@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { drawNpcBody } from './CharacterSprite';
+import { rasterizeGraphics } from '../engine3d/GraphicsRaster';
 
 // ── Procedural trainer-class battle portraits ────────────────────────────────
 // Most story trainers (gym leaders, chiefs, Elite Four, villains) have an
@@ -62,12 +63,12 @@ function ensureTrainerClassTexture(scene: Phaser.Scene, cls: string): string {
   const key = `trnclass-${cls}`;
   if (scene.textures.exists(key)) return key;
   const look = LOOK[cls] ?? LOOK.generic;
-  const W = 200, H = 260, S = 5, cx = 100, cy = 175;   // body drawn feet-near-bottom
   const g = scene.make.graphics({ x: 0, y: 0 });
-  g.translateCanvas(cx, cy);
-  g.scaleCanvas(S, S);
+  // drawNpcBody clears the command buffer. Rasterize the completed figure
+  // around its own bounds so negative drawing coordinates are not clipped.
   drawNpcBody(g, look.outfit, { hair: look.hair, skin: look.skin, frame: 0 });
-  g.generateTexture(key, W, H);
+  const image = rasterizeGraphics(g, 5);
+  if (image) scene.textures.addCanvas(key, image.canvas);
   g.destroy();
   return key;
 }
@@ -102,9 +103,9 @@ const CLASS_SPRITE: Record<string, string> = {
  * class. Prefers a vendored Pokémon trainer sprite (one per class); falls back
  * to a procedural figure (already generated) if the class has no sprite.
  */
-export function trainerClassPortrait(scene: Phaser.Scene, trainerName: string): { key: string; url: string } {
+export function trainerClassPortrait(scene: Phaser.Scene, trainerName: string, procedural = false): { key: string; url: string } {
   const cls = classifyTrainerClass(trainerName);
   const sprite = CLASS_SPRITE[cls];
-  if (sprite) return { key: `trncls-${sprite}`, url: `assets/trainers/${sprite}.png` };
+  if (sprite && !procedural) return { key: `trncls-${sprite}`, url: `assets/trainers/${sprite}.png` };
   return { key: ensureTrainerClassTexture(scene, cls), url: '' };
 }

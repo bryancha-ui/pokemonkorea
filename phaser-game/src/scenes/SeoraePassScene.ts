@@ -235,6 +235,7 @@ export class SeoraePassScene extends Phaser.Scene {
     if (this.cursors.up.isDown    || this.wasd.up.isDown)    { dy = -1; this.facing = 1; }
     if (this.cursors.down.isDown  || this.wasd.down.isDown)  { dy =  1; this.facing = 0; }
     const moving = dx !== 0 || dy !== 0;
+    let tookStep = false;
     const running = moving && !!this.registry.get('hasRunningShoes') && this.shiftKey.isDown;
     const speed = this.cycling ? BIKE_SPEED : (running ? this.RUN : this.SPEED);
     if (moving) {
@@ -243,10 +244,17 @@ export class SeoraePassScene extends Phaser.Scene {
       if (!this.collides(nx, this.py)) this.px = nx;
       if (!this.collides(this.px, ny)) this.py = ny;
       this.walkTimer += delta;
-      if (this.walkTimer > (running ? 100 : 180)) { this.walkFrame ^= 1; this.walkTimer = 0; this.steps++; this.checkEncounter(); }
+      if (this.walkTimer > (running ? 100 : 180)) {
+        this.walkFrame ^= 1;
+        this.walkTimer = 0;
+        this.steps++;
+        tookStep = true;
+      }
     } else this.walkFrame = 0;
     this.drawChar();
     this.checkTrainers();
+    if (!this.cutsceneActive && tookStep) this.checkEncounter();
+    if (this.cutsceneActive) return;
     this.checkExits();
   }
 
@@ -290,6 +298,7 @@ export class SeoraePassScene extends Phaser.Scene {
     if (Math.random() > 0.2) return;
     this.steps = 0; this.nextEnc = 8 + Math.floor(Math.random() * 8);
     const e = pickEncounter(PASS_ENCOUNTERS);
+    this.cutsceneActive = true;
     this.registry.set('wildId', e.id);
     this.registry.set('wildLevel', randomLevel(e));
     this.registry.set('wildCustom', e.isCustom);

@@ -97,6 +97,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
   }
 
   async create() {
+    this.hudGroup = [];
     this.cameras.main.fadeIn(500);
     this.battleTurn = 1;
     this.lastEnemyMove = '';
@@ -655,7 +656,8 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     this.updateEnemySprite();
     this.enemyNameText.setText(this.enemyHudName());
     this.enemyLvText.setText(`Lv.${this.enemy.level}`);
-    this.enemyHpBar.width = this.hpW; this.enemyHpBar.fillColor = 0x44cc44;
+    this.enemyHpBar.setSize(this.hpW, this.enemyHpBar.height);
+    this.enemyHpBar.fillColor = hpColor(1);
     this.enemyHpText.setText(`${this.enemy.hp}/${this.enemy.maxHp}`);
 
     const names = ['', '', 'Corrpanda'];
@@ -870,7 +872,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     this.playerNameText.setText(this.playerHudName());
     this.playerLvText.setText(`Lv.${this.player.level}`);
     const r = this.player.hp / this.player.maxHp;
-    this.playerHpBar.width = Math.max(0, r * this.hpW);
+    this.playerHpBar.setSize(Math.max(0, r * this.hpW), this.playerHpBar.height);
     this.playerHpBar.fillColor = hpColor(r);
     this.playerHpText.setText(`${this.player.hp}/${this.player.maxHp}`);
   }

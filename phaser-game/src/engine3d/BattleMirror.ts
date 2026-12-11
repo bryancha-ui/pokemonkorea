@@ -756,6 +756,9 @@ export class BattleMirror {
   // ── Sprite adoption ──
   private consider(obj: GO): void {
     if (this.combatants.has(obj) || this.hiddenBackdrops.has(obj)) return;
+    // Retained trainer images still need their projected stage position.
+    // Screen-space HUD elements need no mirror processing.
+    if (obj.getData?.('battleUi2D') && !(obj instanceof Phaser.GameObjects.Image)) return;
 
     // The painted 2D backdrop (sky/field/mountains) is one near-fullscreen
     // Graphics — hide it so the 3D arena shows. Small graphics (HP accents,

@@ -33,7 +33,7 @@ export class BattleStatusBadge {
       fontStyle: 'bold',
       color: '#ffffff',
       padding: { x: 4, y: 2 },
-    }).setOrigin(0, 0).setVisible(false).setDepth(depth ?? nameText.depth + 1);
+    }).setOrigin(0, 0).setVisible(false).setDepth(depth ?? nameText.depth + 1).setScrollFactor(0);
   }
 
   sync(status?: string): void {

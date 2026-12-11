@@ -89,6 +89,7 @@ export class RivalBattleScene extends Phaser.Scene {
   }
 
   create() {
+    this.hudGroup = [];
     this.cameras.main.fadeIn(400);
     this.battleTurn = 1;
     this.lastRivalMoveName = '';

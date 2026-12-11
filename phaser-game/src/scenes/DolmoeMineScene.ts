@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { tr, speakerName } from '../systems/i18n';
 import { playBgm } from '../systems/Music';
 import { vanishesAfterDefeat } from '../data/Villains';
-import { drawTrainerBody, playerDesign } from '../data/CharacterSprite';
+import { drawTrainerBody, markProceduralCharacter3D, playerDesign } from '../data/CharacterSprite';
 import { DialogBox } from '../ui/DialogBox';
 import { SaveManager } from '../utils/SaveManager';
 import { maybeLaunchEvolution } from '../systems/EvolutionSystem';
@@ -179,9 +179,12 @@ export class DolmoeMineScene extends Phaser.Scene {
       g.fillStyle(0xffcc99); g.fillRect(-6, -22, 12, 12);
       g.fillStyle(0xffe066); g.fillRect(-5, -23, 10, 4);   // miner's headlamp band
       g.fillStyle(0x000000); g.fillRect(-3, -16, 2, 2); g.fillRect(1, -16, 2, 2);
-      this.add.text(tr.col * TILE + 16, tr.row * TILE - 12, speakerName(tr.label), {
+      markProceduralCharacter3D(g, { outfit: tr.color, outfitStyle: 'coat' });
+      this.add.text(tr.col * TILE + 16, tr.row * TILE - 12, speakerName(tr.name), {
         fontSize: '8px', color: '#fff', backgroundColor: '#00000088', padding: { x: 2, y: 1 }, align: 'center',
-      }).setOrigin(0.5).setDepth(9).setName(`${tr.key}__label`);
+      }).setOrigin(0.5).setDepth(9).setName(`${tr.key}__label`)
+        .setData('characterLabel3D', true)
+        .setData('characterLabelTarget3D', g);
     }
   }
 
@@ -223,6 +226,7 @@ export class DolmoeMineScene extends Phaser.Scene {
     if (this.cursors.up.isDown    || this.wasd.up.isDown)    { dy = -1; this.facing = 1; }
     if (this.cursors.down.isDown  || this.wasd.down.isDown)  { dy =  1; this.facing = 0; }
     const moving = dx !== 0 || dy !== 0;
+    let tookStep = false;
     const running = moving && !!this.registry.get('hasRunningShoes') && this.shiftKey.isDown;
     const speed = running ? this.RUN : this.SPEED;
     if (moving) {
@@ -231,10 +235,17 @@ export class DolmoeMineScene extends Phaser.Scene {
       if (!this.collides(nx, this.py)) this.px = nx;
       if (!this.collides(this.px, ny)) this.py = ny;
       this.walkTimer += delta;
-      if (this.walkTimer > (running ? 100 : 180)) { this.walkFrame ^= 1; this.walkTimer = 0; this.steps++; this.checkEncounter(); }
+      if (this.walkTimer > (running ? 100 : 180)) {
+        this.walkFrame ^= 1;
+        this.walkTimer = 0;
+        this.steps++;
+        tookStep = true;
+      }
     } else this.walkFrame = 0;
     this.drawChar();
     this.checkTrainers();
+    if (!this.cutsceneActive && tookStep) this.checkEncounter();
+    if (this.cutsceneActive) return;
     if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) this.checkCart();
     this.checkExits();
   }
@@ -299,6 +310,7 @@ export class DolmoeMineScene extends Phaser.Scene {
     if (Math.random() > 0.16) return;
     this.steps = 0; this.nextEnc = 9 + Math.floor(Math.random() * 8);
     const e = pickEncounter(MINE_ENCOUNTERS);
+    this.cutsceneActive = true;
     this.registry.set('wildId', e.id);
     this.registry.set('wildLevel', randomLevel(e));
     this.registry.set('wildCustom', e.isCustom);

@@ -975,7 +975,7 @@ export class WildBattleScene extends Phaser.Scene {
     this.playerLvText.setText(`Lv.${this.player.level}`);
     const switchRatio = Phaser.Math.Clamp(this.player.hp / this.player.maxHp, 0, 1);
     this.playerHpBar.fillColor = hpColor(switchRatio);
-    this.playerHpBar.width     = this.hpW * switchRatio;
+    this.playerHpBar.setSize(this.hpW * switchRatio, this.playerHpBar.height);
     this.playerHpText.setText(`${this.player.hp}/${this.player.maxHp}`);
 
     setBattlePokemonSprite(this, this.playerSprite, entry.spriteKey);
@@ -1042,7 +1042,7 @@ export class WildBattleScene extends Phaser.Scene {
     this.playerLvText.setText(`Lv.${this.player.level}`);
     const switchRatio = Phaser.Math.Clamp(this.player.hp / this.player.maxHp, 0, 1);
     this.playerHpBar.fillColor = hpColor(switchRatio);
-    this.playerHpBar.width     = this.hpW * switchRatio;
+    this.playerHpBar.setSize(this.hpW * switchRatio, this.playerHpBar.height);
     this.playerHpText.setText(`${this.player.hp}/${this.player.maxHp}`);
 
     // Swap sprite

@@ -207,6 +207,7 @@ export class TrainerBattleScene extends Phaser.Scene {
     this.trainerName = (this.registry.get('trainerName')     as string) ?? 'Trainer';
     this.trainerKey  = (this.registry.get('trainerKey')      as string) ?? 'trainer';
     this.resetTrainerPresentation();
+    this.state = 'loading';
     this.totalExp    = (this.registry.get('trainerExpPool')  as number) ?? 30;
     // Which scene to return to after the battle (route or gym)
     this._returnScene = (this.registry.get('trainerReturnScene') as string) ?? 'RouteScene';
@@ -268,7 +269,7 @@ export class TrainerBattleScene extends Phaser.Scene {
 
     this.drawBackground();
     this.createDialogBox();
-    this.typeDialog('Loading…');
+    this.dialogText.setText(tr('Loading…'));
     this.spaceKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     // Open party/bag menu anytime
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.M).on('down', () => this.scene.launch('MenuScene'));
@@ -278,7 +279,9 @@ export class TrainerBattleScene extends Phaser.Scene {
     await this.loadEnemyPokemon(0);
     this.buffBoss();   // 우두머리 bosses get extra HP
 
-    // Load this trainer's battle portrait (shown only during the intro).
+    // The HP cards only need battle data. Show them even if portrait or
+    // battler image loading takes longer than expected.
+    this.createHUDs();
     this.preparedTrainerPortrait = await this.prepareTrainerPortrait();
 
     // Guarantee the lead's sprite texture is loaded before we build the battler.
@@ -290,7 +293,6 @@ export class TrainerBattleScene extends Phaser.Scene {
     if (lead) await ensurePartyTexture(this, lead);
 
     this.createSprites();
-    this.createHUDs();
     this.createActionPanel();
     this.createMovePanel();
     this.createBagPanel();
@@ -593,7 +595,7 @@ export class TrainerBattleScene extends Phaser.Scene {
     this.load.image(portrait.key, portrait.url);
     await new Promise<void>(resolve => {
       this.load.once(Phaser.Loader.Events.COMPLETE, resolve);
-      this.load.start();
+      if (!this.load.isLoading()) this.load.start();
     });
     return this.textures.exists(portrait.key);
   }
@@ -609,7 +611,9 @@ export class TrainerBattleScene extends Phaser.Scene {
     console.warn(`[TrainerBattle] Portrait unavailable for ${this.trainerKey}: ${authored.url}`);
     if (this.isBossThreat || this.trainerKey.startsWith('rival')) return undefined;
     const fallback = trainerClassPortrait(this, this.trainerName);
-    return await this.loadPortraitTexture(fallback) ? fallback : undefined;
+    if (fallback.key !== authored.key && await this.loadPortraitTexture(fallback)) return fallback;
+    const generated = trainerClassPortrait(this, this.trainerName, true);
+    return this.textures.exists(generated.key) ? generated : undefined;
   }
 
   /** A 우두머리 (boss) — the 어사대 mission threats (Rampaging Gyarados, Fog-Wraith
@@ -675,9 +679,11 @@ export class TrainerBattleScene extends Phaser.Scene {
   // ── Dialog ────────────────────────────────────────────────────────────────
 
   private createDialogBox() {
+    this.add.rectangle(0, this.H - 120, this.W, 120, 0x0d0d2e, 0.94)
+      .setOrigin(0).setDepth(8).setScrollFactor(0);
     this.dialogText = this.add.text(16, this.H - 108, '', {
       fontSize: '16px', color: '#fff', wordWrap: { width: this.W * 0.58 }, lineSpacing: 5,
-    }).setDepth(10);
+    }).setDepth(10).setScrollFactor(0);
   }
 
   private typeDialog(text: string, onDone?: () => void) {
@@ -1506,7 +1512,7 @@ export class TrainerBattleScene extends Phaser.Scene {
     this.playerLvText.setText(`Lv.${this.player.level}`);
     const switchRatio = Phaser.Math.Clamp(this.player.hp / this.player.maxHp, 0, 1);
     this.playerHpBar.fillColor = hpColor(switchRatio);
-    this.playerHpBar.width     = this.hpW * switchRatio;
+    this.playerHpBar.setSize(this.hpW * switchRatio, this.playerHpBar.height);
     this.playerHpText.setText(`${this.player.hp}/${this.player.maxHp}`);
 
     // Swap sprite

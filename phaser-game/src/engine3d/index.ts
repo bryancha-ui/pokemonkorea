@@ -319,6 +319,7 @@ class Engine3D {
         this.mirrorApplied = false;
       }
       this.stage?.setVisible(false);
+      this.releaseWorld2D();
       return;
     }
 
@@ -333,7 +334,9 @@ class Engine3D {
     // Only until this scene's mirror has applied: afterwards the mirror owns
     // every object's 2D/3D visibility.
     // Objects of a departing scene must not stay in the loading set.
-    if (this.mirrorScene !== pick.scene) this.loadingSuppressed.clear();
+    // During recovery mirrorScene is null, but the guard still owns filters
+    // on the active scene. Release those filters before rebuilding the mirror.
+    if (this.mirrorScene !== pick.scene) this.releaseWorld2D();
     if (this.mirrorScene !== pick.scene || !this.mirrorApplied) this.suppressWorld2D(pick.scene);
     this.setCamTransparent(pick.scene, true);
 
@@ -378,6 +381,7 @@ class Engine3D {
   private recover3DOnly(scene: Phaser.Scene | null, reason: unknown): void {
     console.warn('[engine3d] 3D frame failed; rebuilding the 3D renderer:', reason);
     const affected = scene ?? this.mirrorScene;
+    try { this.mirror?.restore2D(); } catch { /* context already lost */ }
     if (affected) {
       this.suppressWorld2D(affected);
       this.setCamTransparent(affected, true);
