@@ -269,23 +269,18 @@ export function markRivalPortrait(
 // 2D trainer (gym leaders, Elite Four, rivals and ordinary trainers) tiny in
 // the 3D battle layout. Keep their per-image tuning, but render them at twice
 // the previous global size.
-const GLOBAL_PORTRAIT_SCALE = 0.8;
+// Uniform human-height normalization for ALL 130+ NPC battle portraits.
+// Previously `Math.min(maxW / box.w, maxH / box.h)` shrank trainers with wide
+// props/capes (fishing rods, wings, ski poles: ~157–192px tall) while per-NPC
+// 1.305× multipliers inflated select bosses to ~303px tall. Normalizing by
+// opaque vertical stature (`maxH`) with a generous horizontal prop allowance
+// makes every trainer stand at a consistent ~226px head-to-toe proportion.
+const GLOBAL_PORTRAIT_SCALE = 0.78;
 
-// Per-portrait extra tweak (by texture key) for figures that fill their frame too
-// tightly. Multiplied on top of the global scale. 1 = the standard fit.
 const PORTRAIT_SCALE: Record<string, number> = {
-  npc_byeoksan: 1.305,   // Baekdu gym leader
-  npc_gyeoul:   1.305,   // Elite Four
-  npc_hwageum:  1.305,
-  npc_baram:    1.305,
-  npc_saleum:   1.105,  // 0.85 × 1.3 — Saleum's portrait enlarged 1.3×
-  npc_ryeo:     1.305,   // Commander Ryeo (Team Suri)
-  npc_jito:     1.305,
-  npc_gapcheol: 1.305,
-  // Yunho's broad dragon-wing cape fills the source width, so the standard
-  // width fit made his body much shorter than every other route trainer.
-  'dragon tamer yunho': 1.55,
-  'trncls-worker': 1.35, // Snow Worker Deok's 80px source needs more stage presence
+  // Optical head-to-body trim for Gyeoul's wider chibi-proportioned artwork so
+  // her apparent head and body size match every other Elite Four and route NPC.
+  npc_gyeoul: 0.94,
 };
 
 // Cache of the opaque (non-transparent) bounding box per texture key, so we only
@@ -333,5 +328,6 @@ export function fitPortrait(img: Phaser.GameObjects.Image, maxW = 200, maxH = 29
   const srcW = src.width || 1, srcH = src.height || 1;
   if (box.w < srcW * 0.2 && box.h < srcH * 0.2) box = { w: srcW, h: srcH };
   const s = (PORTRAIT_SCALE[img.texture.key] ?? 1) * GLOBAL_PORTRAIT_SCALE;
-  img.setScale(Math.min(maxW / box.w, maxH / box.h) * s);
+  const wideAllowance = Math.max(maxW * 1.45, maxH * 1.05);
+  img.setScale(Math.min(wideAllowance / box.w, maxH / box.h) * s);
 }

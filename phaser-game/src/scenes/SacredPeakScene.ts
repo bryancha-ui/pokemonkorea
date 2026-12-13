@@ -270,13 +270,8 @@ export class SacredPeakScene extends Phaser.Scene {
         { key: 'woosa', x: altarX + halfWidth, y: altarY + radius / 2, label: '우사', color: '#bfe6ff' },
       ];
       for (const attendant of attendants) {
-        // These three currently have no local production GLB. Leave them as
-        // ordinary Images so OverworldMirror turns the authored art into an
-        // upright world-space relief at the triangle vertex. Tagging them as
-        // unavailable GLB creatures kept the 2D fallback camera-aligned and
-        // made it overlap Hwanung instead of occupying the altar position.
-        const spirit = this.add.image(attendant.x, attendant.y, attendant.key).setDepth(24);
-        this.fitSprite(spirit, 52);
+        const spirit = this.build3DCreature(attendant.key, attendant.key, attendant.x, attendant.y, 1.9, 52)
+          .setDepth(24);
         this.add.text(attendant.x, attendant.y - 34, attendant.label, {
           fontSize: '8px', color: attendant.color, backgroundColor: '#00000099', padding: { x: 2, y: 1 },
         }).setOrigin(0.5).setDepth(9)

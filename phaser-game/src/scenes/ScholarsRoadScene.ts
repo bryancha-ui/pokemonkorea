@@ -94,8 +94,12 @@ function buildMap(): Tile[][] {
   // Scholar statues lining the path
   for (const [r, c] of [[51,8],[39,15],[27,7],[15,16],[7,10],[7,18]] as [number,number][])
     if (m[r]?.[c] === T.ROCK) m[r][c] = T.STATUE;
-  // Rest Pavilion (a heal spot) at the mid-point
+  // Rest Pavilion (a heal spot) at the mid-point — connect stone walkways from
+  // both the mid-switchback road (north) and the ascending road (east) so the
+  // player can walk directly onto the pavilion terrace.
   fill(31, 33, 12, 16, T.PAVILION);
+  fill(30, 31, 13, 15, T.PATH);
+  fill(31, 33, 16, 17, T.PATH);
   // Badge-scanner checkpoint across the entry chokepoint (needs every badge)
   for (let c = 10; c < 14; c++) m[54][c] = T.SCANGATE;
   // The League gate at the summit (opens once the Rival is beaten)
@@ -106,9 +110,19 @@ function buildMap(): Tile[][] {
 
 export class ScholarsRoadScene extends Phaser.Scene {
   public grassTileIds3D = [T.GRASS];
+  public flatTileIds3D = [T.PATH, T.PAVILION, T.SCANGATE];
   private map!: Tile[][];
-  /** A mountain road, not a town: drop any building the terrain heuristics
-   *  hallucinate from cliff/forest shading. */
+  /** Place a 3D Korean pavilion shrine immediately behind the walkable terrace
+   *  and stone lanterns/bench framing the approach, while suppressing any
+   *  false cliff-shaded buildings. */
+  public buildingPlots = [
+    { x: 12, y: 33, w: 4, h: 2, model: 'shrine' },
+  ];
+  public propPlots = [
+    { x: 12, y: 30, kind: 'lantern' as const },
+    { x: 15, y: 30, kind: 'lantern' as const },
+    { x: 16, y: 30, kind: 'lantern' as const },
+  ];
   public onlyNamedBuildings = true;
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -434,11 +448,17 @@ export class ScholarsRoadScene extends Phaser.Scene {
 
   /** Rest Pavilion — heal the whole party. */
   private checkPavilion() {
-    const wx = this.PAV.col * TILE + 16, wy = this.PAV.row * TILE + 16;
-    if (Math.hypot(this.px - wx, this.py - wy) > TILE * 1.6) return;
+    const col = Math.floor(this.px / TILE), row = Math.floor(this.py / TILE);
+    const onPavilionTile = this.map[row]?.[col] === T.PAVILION;
+    const cx = 14 * TILE, cy = 32 * TILE;
+    if (!onPavilionTile && Math.hypot(this.px - cx, this.py - cy) > TILE * 2.1) {
+      this.enterPrompt.setVisible(false);
+      return;
+    }
     this.enterPrompt.setText(tr('SPACE — Rest & heal your team')).setVisible(true);
     if (!Phaser.Input.Keyboard.JustDown(this.spaceKey)) return;
     PartySystem.healAll(this.registry);
+    SaveManager.save(this.registry, this.px, this.py, 'ScholarsRoadScene');
     this.cutsceneActive = true;
     this.enterPrompt.setVisible(false);
     this.dialog.show(['You rest at the pavilion. Your Pokémon were fully healed!'], () => { this.cutsceneActive = false; });

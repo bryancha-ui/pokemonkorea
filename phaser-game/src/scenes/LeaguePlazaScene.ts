@@ -98,6 +98,7 @@ function buildMap(): Tile[][] {
 export class LeaguePlazaScene extends Phaser.Scene {
   // Painted tree tiles grow real 3D trees and their flat 2D art is wiped.
   public treeTileIds3D = [T.TREE];
+  public flatTileIds3D = [T.PLAZA, T.PATH, T.WALL, T.GRASS];
   private map!: Tile[][];
   /** The palace hall is the generated League building, centred on the entrance
    *  gap (DOOR.col 13) so its doorway lines up with where the player walks in.
@@ -199,7 +200,7 @@ export class LeaguePlazaScene extends Phaser.Scene {
 
   // ── The grand palace (ancient-Korean style, drawn as an overlay) ───────────
   private drawPalace() {
-    const g = this.add.graphics().setDepth(4);
+    const g = this.add.graphics().setDepth(2);
     const cx = 14 * TILE;            // courtyard centre
     const baseY = 11 * TILE;         // ground level of the hall
     // Exactly the wall footprint (cols 3–24). At 21 tiles the painted hall stopped
@@ -283,7 +284,7 @@ export class LeaguePlazaScene extends Phaser.Scene {
     b: Service,
     style: { roof: number; roofDark: number; wall: number; sign: string; cross: boolean },
   ) {
-    const g = this.add.graphics().setDepth(3);
+    const g = this.add.graphics().setDepth(2);
     const left = b.col * TILE, top = b.row * TILE;
     const w = b.w * TILE, h = b.h * TILE;
     const eaveY = top + h * 0.42;

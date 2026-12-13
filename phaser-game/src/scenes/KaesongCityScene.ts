@@ -91,6 +91,7 @@ export class KaesongCityScene extends Phaser.Scene {
   // Solid rock/cliff tiles become real 3D rock (masses → mountain range, lone
   // tiles → a boulder) and their flat painted icons are wiped from the ground.
   public mountainTileIds3D = [T.ROCK];
+  public flatTileIds3D = [T.GROUND, T.PATH, T.BRIDGE, T.GINSENG, T.FLOWER, T.MOUNTAIN_PATH];
   private map!: Tile[][];
   // Songhyeon's real buildings get named 3D models — Poké Mart + Pokémon Center
   // reuse the custom Higgsfield models, the 어사대 Hall uses the palace model.

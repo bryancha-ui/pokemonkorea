@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { pushBgm, popBgm, stopBgm, playJingle, TRACKS } from '../systems/Music';
+import { pushBgm, popBgm, stopBgm, playJingle, warmBgm } from '../systems/Music';
 import {
   deckShowBattleActions, deckHideBattleActions, deckShowMoves, deckHideMoves, deckSetBattleMode,
 } from '../systems/TouchControls';
@@ -21,7 +21,7 @@ import { genderedName } from '../data/PokemonGender';
 import { actsBefore, battleWeather } from '../systems/AbilitySystem';
 import { enemyLearnset, mergeLearnset } from '../data/Learnsets';
 import { BattleStatusBadge } from '../systems/BattleStatusBadge';
-import { createBattleHud, modernButton, modernMoveButton, styleBattleDialogBar, syncBattleHudTypes, type BattleHud } from '../systems/ProductionUi';
+import { configureBattleDialogText, createBattleHud, fitImmediateBattleDialog, modernButton, modernMoveButton, styleBattleDialogBar, syncBattleHudTypes, typeBattleDialog, type BattleHud } from '../systems/ProductionUi';
 import { animateBattleHp, BATTLE_PACING, snapBattleHp } from '../systems/BattlePacing';
 import { playBattleEndTurn } from '../systems/BattleEndTurn';
 import { chooseBattleMove } from '../systems/BattleAI';
@@ -96,9 +96,8 @@ export class RivalBattleScene extends Phaser.Scene {
     this.activeSlot = 0;
     this.battleTurn = 1;
     this.lastRivalMoveName = '';
-    // Keep the ambient track playing through the rival's run-in + dialogue, and preload
-    // the rival battle theme now so it can start the INSTANT the battle begins (revealBattle).
-    if (!this.cache.audio.exists('rival') && TRACKS.rival) { this.load.audio('rival', TRACKS.rival); this.load.start(); }
+    // Pre-warm the streaming rival battle theme so it starts instantaneously at battle reveal.
+    warmBgm('rival');
     deckSetBattleMode(true);   // battle is touch-only: hide the walking stick + A/B
     this.events.once('shutdown', () => { deckSetBattleMode(false); popBgm(this); deckHideBattleActions(); deckHideMoves(); });
     this.buildPokemon();
@@ -293,22 +292,18 @@ export class RivalBattleScene extends Phaser.Scene {
       stroke: '#040a16', strokeThickness: 2,
       wordWrap: { width: this.W * 0.54 }, lineSpacing: 5,
     }).setDepth(10).setScrollFactor(0);
+    configureBattleDialogText(this, this.dialogText, this.W, this.H);
   }
 
   private typeDialog(text: string, onDone?: () => void) {
-    text = tr(text);
-    this.dialogText.setText('');
-    let i = 0;
-    const ev = this.time.addEvent({
-      delay: BATTLE_PACING.dialogCharacterMs, repeat: text.length - 1,
-      callback: () => {
-        this.dialogText.setText(text.slice(0, ++i));
-        if (i >= text.length) {
-          ev.destroy();
-          if (onDone) this.time.delayedCall(BATTLE_PACING.dialogHoldMs, onDone);
-        }
-      },
-    });
+    typeBattleDialog(
+      this,
+      this.dialogText,
+      text,
+      BATTLE_PACING.dialogCharacterMs,
+      BATTLE_PACING.dialogHoldMs,
+      onDone,
+    );
   }
 
   // ── Action panel ──────────────────────────────────────────────────────────
@@ -404,7 +399,7 @@ export class RivalBattleScene extends Phaser.Scene {
   }
 
   private revealBattle() {
-    pushBgm(this, 'rival');   // rival battle music starts exactly as the battle begins
+    if (this.registry.get('bgmWanted') !== 'rival') pushBgm(this, 'rival');
     // Portraits fade out; the Pokémon take their places.
     if (this.playerTrainer) this.tweens.add({ targets: this.playerTrainer, alpha: 0, duration: 300 });
     if (this.rivalTrainer)  this.tweens.add({ targets: this.rivalTrainer, alpha: 0, duration: 300 });
@@ -712,7 +707,7 @@ export class RivalBattleScene extends Phaser.Scene {
     }
     text += `\n${tr('Returning to Waterfall City...')}`;
 
-    this.dialogText.setText(text);
+    fitImmediateBattleDialog(this.dialogText, text);
 
     const px = 22 * 32 + 16, py = 50 * 32 + 16;
     this.registry.set('returnX', px);
@@ -730,7 +725,8 @@ export class RivalBattleScene extends Phaser.Scene {
     this.state = 'over';
     this.hideAllPanels();
 
-    this.dialogText.setText(
+    fitImmediateBattleDialog(
+      this.dialogText,
       `${t('You lost...', '패배했다...')}\n`
       + `${speakerName(this.rivalTName)}: ${t("Don't give up. Come back stronger!", '포기하지 마. 더 강해져서 돌아와!')}\n`
       + `${t('Mom healed your Pokémon at home.', '엄마가 집에서 포켓몬을 회복시켜 주었다.')}`,

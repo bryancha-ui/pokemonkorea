@@ -68,6 +68,7 @@ export class Route4Scene extends Phaser.Scene {
   public mountainTileIds3D = [T.CLIFF, T.ROCK];
   /** Road, beach and boulder footprints remain ground-level in the 3D pass. */
   public flatTileIds3D = [T.PATH, T.SAND, T.ROCK];
+  public onlyNamedBuildings = true;
   public noRocks3D = true;
   /** Isolated rock markings become correctly sized 3D boulders, not full peaks. */
   public propPlots: PropPlot[] = R4_ROCKS.map(([r, c], i) => ({

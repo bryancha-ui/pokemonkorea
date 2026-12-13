@@ -35,8 +35,12 @@ const modelManifest = JSON.parse(readFileSync('public/assets/models3d/manifest.j
 };
 
 const engine = readFileSync('src/engine3d/index.ts', 'utf8');
-expect(engine.includes("if (battle && !obj.getData('pk3dBackdrop')) continue;"),
+const arenaThemes = readFileSync('src/engine3d/BattleArenaThemes.ts', 'utf8');
+expect(engine.includes("if (battle && obj.getData?.('pk3dBackdrop') !== true) continue;"),
   'battle command panels and trainer portraits can be suppressed along with arena art');
+expect(arenaThemes.includes('pad.position.set(x, -0.017, z)') && arenaThemes.includes('ring.position.set(x, 0.003, z)')
+  && glbModels.includes('function measureLowestFloorY('),
+  'battlefield floor pads/rings or GLB floor grounding can occlude lower Pokémon feet');
 for (const scene of [trainerBattle, gymBattle, rivalBattle, wildBattle]) {
   expect(scene.includes(".setData('pk3dBackdrop', true)"), 'battle arena has no explicit backdrop tag');
   expect(scene.includes('this.add.rectangle(0, this.H - 120'), 'battle dialogue background is part of the arena');
@@ -110,9 +114,19 @@ expect(Math.abs(battle2DSpriteScale('enemy-445') - 1.45 * GARCHOMP_BATTLE_MULTIP
 expect(battle3DSizeScale('enemy-306', 0.73) === 1.00
   && Math.abs(battle2DSpriteScale('enemy-306') - 1.87 * 1.1) < 0.0001,
   'Aggron lost its requested 1.5× reduction');
-expect(battle3DSizeScale('enemy-464', 0.73) === 0.73
-  && Math.abs(battle2DSpriteScale('enemy-464') - 1.40 * 1.1) < 0.0001,
-  'Rhyperior lost its requested 1.5× reduction');
+expect(battle3DSizeScale('enemy-464', 0.73) === 1.32
+  && Math.abs(battle2DSpriteScale('enemy-464') - 1.85 * 1.1) < 0.0001,
+  'Rhyperior lost its requested enlarged battle presentation');
+expect(battle3DSizeScale('enemy-437', 0.6) === 1.38
+  && Math.abs(battle2DSpriteScale('enemy-437') - 1.55 * 1.1) < 0.0001,
+  'Bronzong lost its requested enlarged battle presentation');
+expect(battle3DSizeScale('enemy-395', 0.6) === 1.12
+  && Math.abs(battle2DSpriteScale('enemy-395') - 1.50 * 1.1) < 0.0001
+  && companion3DTargetHeight('owned-395', 0.6) === 0.86,
+  'Empoleon lost its requested enlarged battle and companion presentation');
+expect(battle3DSizeScale('enemy-waterdeer', 1.18) === 0.68
+  && companion3DTargetHeight('owned-waterdeer', 0.92) === 0.52,
+  'Waterdeer lost its compact 3D battle and companion scale');
 expect(battle3DSizeScale('enemy-635', 0.8) === 1.25
   && battle3DSizeScale('enemy-730', 0.8) === 1.18,
   'Hydreigon or Primarina lost its large-final-evolution battle size');
@@ -166,10 +180,16 @@ for (const [key, rotY] of [
   expect(typeof entry !== 'string' && entry?.rotY === rotY,
     `${key} lost its requested presentation-axis correction`);
 }
-expect(/gorcobat: \{ pos: \[-0\.149, 0\.361, 0\.752\]/.test(glbModels)
+expect(glbModels.includes("key === 'gorcobat'")
+  && glbModels.includes('__gorcobatEyeRepair')
+  && glbModels.includes('[-0.1689, 0.3450, 0.7305]')
+  && glbModels.includes('[0.2322, 0.3450, 0.7285]')
   && /moranlovebird: \{ pos: \[-0\.372, 0\.280, 0\.700\]/.test(glbModels)
   && glbModels.includes('MISSING_EYE_REPAIRS[key]'),
-  'Gorcobat/Moranlovebird lost the mirrored copy of their single painted eye');
+  'Gorcobat symmetric paired-eye repair or Moranlovebird eye repair is missing');
+const waterdeerEntry = modelManifest.models?.find(item => typeof item !== 'string' && item.key === 'waterdeer');
+expect(typeof waterdeerEntry !== 'string' && waterdeerEntry?.rotY === 78,
+  'Waterdeer lost its +Z presentation-axis orientation correction');
 expect(/'148': \[\['Tail1', 25\]/.test(glbModels) && glbModels.includes('applySerpentRestPose(scene, key)'),
   'Dragonair/Dratini are balanced on their tail tips again instead of resting their tails on the ground');
 expect(battleMirror.includes('moransae: -75'),

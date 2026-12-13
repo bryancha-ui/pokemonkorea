@@ -40,11 +40,11 @@ import { buildSurfMountModel, type SurfMountModel } from './SurfMountModel';
 import { buildFlatCard, buildRelief, reliefMaterials } from './Extruder';
 import { drawCommands, hashCommands, measureCommands, rasterizeGraphics } from './GraphicsRaster';
 import { generateNabihalmangAppearance, type GeneratedCreatureAnimation } from './GeneratedCreatureAnimation';
-import { getModel, hasModel, manifestReady, modelBaseYawRad, pinModel, primeManifest, unpinModel } from './GlbModels';
+import { getModel, hasModel, manifestReady, modelBaseYawRad, pinModel, preloadModel, primeManifest, unpinModel } from './GlbModels';
 import { HatchEffect3D, type HatchEffectProfile3D } from './HatchEffect3D';
 import { makeBlobShadow } from './Props';
 import { OverworldCompanion } from './OverworldCompanion';
-import { getProp, propFailed, type PropDef } from './PropModels';
+import { getProp, preloadProps, propFailed, type PropDef } from './PropModels';
 import { buildTerrain, PX, TerrainResult } from './TerrainBuilder';
 import { disposeDeep, ThreeStage, type EnvProfile } from './ThreeStage';
 
@@ -360,6 +360,13 @@ export class OverworldMirror {
       waterStyle3D?: 'default' | 'alpine';
     };
     const known = sc.buildingPlots ?? [];
+    if (known.length) {
+      preloadProps(known.map(p => p.model).filter((m): m is string => typeof m === 'string' && m.length > 0));
+    }
+    for (const child of this.scene.children.list) {
+      const ck = (child as GO).getData?.('creatureModel3DKey');
+      if (typeof ck === 'string' && ck) preloadModel(ck);
+    }
     const useFreeCityBuildings = sc.freeBuildings ?? (
       !this.isInterior && !sc.onlyNamedBuildings && isUrbanMapScene(this.scene.scene.key)
     );
@@ -774,6 +781,39 @@ export class OverworldMirror {
     const buf = (g as unknown as { commandBuffer: unknown[] }).commandBuffer;
     if (!buf || buf.length === 0) return;
     const hash = hashCommands(buf);
+
+    // Fast pure-3D path: the player and explicitly tagged 3D characters never
+    // need a 3× offscreen 2D canvas rasterization or voxel relief extrusion.
+    const taggedModelKey = g.getData?.('characterModel3DKey') as string | undefined;
+    if (g === this.playerObj || taggedModelKey) {
+      const measured = measureCommands(buf);
+      const foot = Number(g.getData?.('characterFootY3D'));
+      const footY = Number.isFinite(foot) ? foot : (measured ? measured.maxY : 14);
+      const halfW = measured ? Math.max(0.2, ((measured.maxX - measured.minX) / 2) / PX) : 0.28;
+      const holder = new THREE.Group();
+      const shadow = makeBlobShadow(Math.min(0.65, halfW * 0.9));
+      holder.add(shadow);
+      this.root.add(holder);
+      const tracked: Tracked = {
+        obj: g, mesh: holder, mats: [], shadow, kind: g === this.playerObj ? 'graphics' : 'character', hash,
+        footY, halfW, baseColor: new THREE.Color(0xffffff), phase: Math.random() * Math.PI * 2,
+        aspect: 0.6,
+      };
+      if (taggedModelKey && g !== this.playerObj) {
+        const profile = taggedModelKey.startsWith('generated_')
+          ? g.getData?.('characterProfile3D') as Partial<CharacterProfile> | undefined
+          : undefined;
+        const taggedGender = g.getData?.('characterGender3D') as ('boy' | 'girl' | undefined);
+        const fallback = taggedGender ?? (taggedModelKey.includes('girl') ? 'girl' : 'boy');
+        tracked.character = buildCharacterModel(taggedModelKey, fallback, profile);
+        tracked.characterPhase = Math.random() * Math.PI * 2;
+        holder.add(tracked.character.group);
+      }
+      this.tracked.set(g, tracked);
+      this.hideFrom2D(g);
+      return;
+    }
+
     const ras = rasterizeGraphics(g, 3);
     if (!ras) return;
     const relief = buildRelief(`gfx:${this.scene.scene.key}:${hash}`, ras.canvas, Math.max(4, ras.width * 0.14) * ras.scale);
@@ -786,7 +826,6 @@ export class OverworldMirror {
     mesh.scale.setScalar(s);
     const holder = new THREE.Group();
     holder.add(mesh);
-    // Foot line: bottom of drawing in local px (maxY = minY + height).
     const footY = ras.minY + ras.height;
     const halfW = (ras.width / 2) / PX;
     const shadow = makeBlobShadow(Math.min(0.65, halfW * 0.9));
@@ -801,22 +840,9 @@ export class OverworldMirror {
     this.tracked.set(g, tracked);
     this.hideFrom2D(g);
 
-    // Every authored human becomes a genuine rotatable humanoid. Shared drawing
-    // helpers tag their exact palette; older hand-drawn NPCs are detected from
-    // their compact body proportions and skin-tone face, then receive a profile
-    // derived from the raster itself. The player is handled by updateHero().
-    let modelKey = g.getData?.('characterModel3DKey') as string | undefined;
-    let profile = modelKey?.startsWith('generated_')
-      ? g.getData?.('characterProfile3D') as Partial<CharacterProfile> | undefined
-      : undefined;
-    if (!modelKey && g !== this.playerObj) {
-      profile = this.inferCharacterProfile(ras.canvas, ras.width, ras.height);
-      if (profile) modelKey = 'generated_boy';
-    }
-    if (modelKey && g !== this.playerObj) {
-      const taggedGender = g.getData?.('characterGender3D') as ('boy' | 'girl' | undefined);
-      const fallback = taggedGender ?? (modelKey.includes('girl') ? 'girl' : 'boy');
-      tracked.character = buildCharacterModel(modelKey, fallback, profile);
+    const profile = this.inferCharacterProfile(ras.canvas, ras.width, ras.height);
+    if (profile) {
+      tracked.character = buildCharacterModel('generated_boy', 'boy', profile);
       tracked.characterPhase = Math.random() * Math.PI * 2;
       tracked.kind = 'character';
       const foot = Number(g.getData?.('characterFootY3D'));
@@ -1318,12 +1344,16 @@ export class OverworldMirror {
         if (this.mapHashes.get(g) !== h) { dirty = true; break; }
       }
       if (!dirty) {
-        // Baked map textures can be repainted after we composited them
-        // (detail passes, delayed draws) — watch their pixel content too.
+        // Watch texture object identity instead of running a 2Hz getImageData
+        // GPU readback on static baked map textures.
         for (const gi of this.mapImages) {
           const im = gi as unknown as Phaser.GameObjects.Image;
-          const sig = this.imageSig(im);
-          if (this.mapImgSigs.get(gi) !== sig) {
+          const texSrc = im.texture?.getSourceImage?.() as { width?: number; height?: number } | undefined;
+          const sig = ((im.texture?.key ?? '').length * 31 + (texSrc?.width ?? 0) * 17 + (texSrc?.height ?? 0)) | 0;
+          const prev = this.mapImgSigs.get(gi);
+          if (prev === undefined) {
+            this.mapImgSigs.set(gi, sig);
+          } else if (prev !== sig) {
             this.mapImgSigs.set(gi, sig);
             dirty = true;
             break;
@@ -1708,10 +1738,7 @@ export class OverworldMirror {
     if (!this.built) return false;
     this.stopHatchEffect();
     const loaded = getModel(profile.key);
-    // The Phaser hatch scene already owns the real species artwork. If its GLB
-    // is not ready, use that 2D path instead of inventing a generic 3D creature.
-    if (!loaded) return false;
-    this.hatchEffect = new HatchEffect3D(this.stage, loaded, profile.type1);
+    this.hatchEffect = new HatchEffect3D(this.stage, loaded, profile.type1, profile.key);
     pinModel(profile.key);
     this.hatchModelKey = profile.key;
     return true;

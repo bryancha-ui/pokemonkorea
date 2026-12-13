@@ -298,10 +298,8 @@ export class SunriseGymScene extends Phaser.Scene {
     ];
     for (const spec of specs) {
       const platform = this.add.graphics().setDepth(2).setPosition(10 * IT, spec.y * IT);
-      platform.fillStyle(0x33475f, 0.88);
-      platform.fillRoundedRect(-9 * IT, -spec.depth * IT / 2, 18 * IT, spec.depth * IT, 12);
-      platform.lineStyle(3, spec.accent, 0.72);
-      platform.strokeRoundedRect(-8.8 * IT, -spec.depth * IT / 2 + 5, 17.6 * IT, spec.depth * IT - 10, 10);
+      platform.fillStyle(0x000000, 0.01);
+      platform.fillRect(0, 0, 1, 1);
       platform.setData('stormCliffProp3D', { kind: 'platform', width: 20.25, depth: spec.depth * IT / 32, accent: spec.accent });
       platform.setData('stormBaseElevation3D', spec.elevation);
       platform.setData('stormCue3D', 0);
@@ -335,9 +333,8 @@ export class SunriseGymScene extends Phaser.Scene {
     for (const pad of STORM_INSULATED_PADS) {
       const rod = STORM_RODS.find(entry => entry.id === pad.rodId)!;
       const graphic = this.add.graphics().setDepth(8).setPosition(pad.col * IT, pad.row * IT);
-      graphic.fillStyle(0x1c222a); graphic.fillCircle(0, 0, 25);
-      graphic.lineStyle(6, 0xf2c94c); graphic.strokeCircle(0, 0, 22);
-      graphic.fillStyle(0x83ebff, 0.35); graphic.fillCircle(0, 0, 15);
+      graphic.fillStyle(0x000000, 0.01);
+      graphic.fillRect(0, 0, 1, 1);
       graphic.setData('stormCliffProp3D', { kind: 'insulated-pad', width: 1.7, depth: 1.7, accent: rod.accent });
       graphic.setData('stormBaseElevation3D', this.rodBaseElevation(rod));
       this.padGraphics.set(rod.id, graphic);

@@ -19,6 +19,21 @@ export interface ReliefMesh {
 }
 
 const cache = new Map<string, ReliefMesh>();
+const MAX_RELIEF_CACHE = 96;
+
+function storeRelief(key: string, value: ReliefMesh): ReliefMesh {
+  if (cache.has(key)) cache.delete(key);
+  cache.set(key, value);
+  while (cache.size > MAX_RELIEF_CACHE) {
+    const oldest = cache.keys().next().value;
+    if (oldest === undefined) break;
+    const victim = cache.get(oldest);
+    cache.delete(oldest);
+    victim?.geometry.dispose();
+    victim?.texture.dispose();
+  }
+  return value;
+}
 
 export function clearReliefCache(): void {
   for (const r of cache.values()) { r.geometry.dispose(); r.texture.dispose(); }
@@ -245,8 +260,7 @@ export function buildRelief(
     pxWidth: tw, pxHeight: th,
     trimX: tx0, trimY: ty0, origWidth: W, origHeight: H,
   };
-  cache.set(key, relief);
-  return relief;
+  return storeRelief(key, relief);
 }
 
 /**
@@ -270,8 +284,7 @@ export function buildFlatCard(
     pxWidth: W, pxHeight: H,
     trimX: 0, trimY: 0, origWidth: W, origHeight: H,
   };
-  cache.set(key, relief);
-  return relief;
+  return storeRelief(key, relief);
 }
 
 /** Build a companion-specific 3D sprite shell. Unlike the general relief

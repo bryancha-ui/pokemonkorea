@@ -270,22 +270,39 @@ export function synchronousPropIds(): string[] {
   return SYNCHRONOUS_PROP_CATALOG.map(def => def.id);
 }
 
-/** Release props after the old world is detached. Active placements share
- * their geometry and textures, so never evict a prop during a terrain pass.
- * Keep a small decoded cache across map transitions. */
-export function releasePropGpuResources(): void {
+/** Pre-warm a list of named prop GLBs so buildings attach on Frame 0. */
+export function preloadProps(ids: readonly string[]): void {
+  for (const id of ids) {
+    const def = propById(id);
+    if (def) getProp(def);
+  }
+}
+
+/** Trim least-recently-used prop GLBs beyond the active budget without
+ *  disposing the GPU buffers/textures of entries that remain in cache. */
+export function trimPropCache(max = performanceProfile().constrained ? 16 : 42): void {
+  const loaded = [...cache.entries()]
+    .filter((entry): entry is [string, THREE.Group] => entry[1] !== 'loading' && entry[1] !== 'failed')
+    .sort(([left], [right]) => (propUse.get(right) ?? 0) - (propUse.get(left) ?? 0));
+  for (const [key, group] of loaded.slice(max)) {
+    disposePropGpu(group);
+    cache.delete(key);
+    propUse.delete(key);
+  }
+}
+
+/** Release all cached prop GPU resources when tearing down a WebGL context. */
+export function releasePropGpuResources(destroyAll = false): void {
+  if (!destroyAll) {
+    trimPropCache();
+    return;
+  }
   for (const entry of cache.values()) {
     if (entry === 'loading' || entry === 'failed') continue;
     disposePropGpu(entry);
   }
-  const keep = performanceProfile().constrained ? 4 : 10;
-  const loaded = [...cache.entries()]
-    .filter((entry): entry is [string, THREE.Group] => entry[1] !== 'loading' && entry[1] !== 'failed')
-    .sort(([left], [right]) => (propUse.get(right) ?? 0) - (propUse.get(left) ?? 0));
-  for (const [key] of loaded.slice(keep)) {
-    cache.delete(key);
-    propUse.delete(key);
-  }
+  cache.clear();
+  propUse.clear();
 }
 
 function propAllowed(def: PropDef): boolean {

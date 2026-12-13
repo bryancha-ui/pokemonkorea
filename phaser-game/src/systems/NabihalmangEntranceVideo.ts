@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { t } from './i18n';
 import { MOBILE_ACTION_EVENT } from './TouchControls';
 import { fitCutsceneVideo } from './CutsceneVideoLayout';
+import { pauseBgm, resumeBgm } from './Music';
 
 export const NABIHALMANG_ENTRANCE_VIDEO_URL =
   'assets/cutscenes/nabihalmang_jeju_crater_entrance_final.mp4';
@@ -59,7 +60,10 @@ export function playNabihalmangEntranceVideo(
     window.removeEventListener(MOBILE_ACTION_EVENT, handleAction);
     if (video.isPlaying()) video.stop();
     root.destroy(true);
-    if (musicPaused) scene.sound.resumeAll();
+    if (musicPaused) {
+      scene.sound.resumeAll();
+      resumeBgm(scene);
+    }
     onDisposed?.();
     return true;
   };
@@ -112,6 +116,7 @@ export function playNabihalmangEntranceVideo(
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, abort);
 
   scene.sound.pauseAll();
+  pauseBgm(scene);
   musicPaused = true;
   try {
     video.loadURL(NABIHALMANG_ENTRANCE_VIDEO_URL, false);

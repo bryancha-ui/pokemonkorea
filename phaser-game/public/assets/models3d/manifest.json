@@ -1794,6 +1794,7 @@
     },
     {
       "key": "waterdeer",
+      "rotY": 78,
       "lightweight": true,
       "optimized": true,
       "source": "hyper3d-rodin",

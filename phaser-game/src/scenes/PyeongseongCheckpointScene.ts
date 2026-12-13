@@ -33,6 +33,8 @@ function buildMap(): Tile[][] {
 }
 
 export class PyeongseongCheckpointScene extends Phaser.Scene {
+  public flatTileIds3D = [T.SNOW, T.PAVE, T.GATE];
+  public onlyNamedBuildings = true;
   private map!: Tile[][];
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;

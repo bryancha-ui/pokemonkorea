@@ -43,6 +43,9 @@ function buildMap(): Tile[][] {
 }
 
 export class CheonjiyeonWaterfallScene extends Phaser.Scene {
+  public onlyNamedBuildings = true;
+  public flatTileIds3D = [T.GRASS, T.PATH];
+  public mountainTileIds3D = [T.ROCK];
   private map!: Tile[][];
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;

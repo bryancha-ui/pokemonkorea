@@ -355,7 +355,7 @@ export class ThreeStage {
     this.canvas.remove();
     try { disposeDeep(this.worldRoot); } catch { /* context may already be gone */ }
     releaseModelGpuResources();
-    releasePropGpuResources();
+    releasePropGpuResources(true);
     clearReliefCache();
     try { this.renderer.dispose(); } catch { /* context may already be gone */ }
   }
@@ -383,12 +383,9 @@ export class ThreeStage {
   resetWorld(): THREE.Group {
     this.scene.remove(this.worldRoot);
     disposeDeep(this.worldRoot);
-    // Relief geometry/texture entries otherwise live for the entire browser
-    // session. Clearing only after the old root is detached is safe and keeps
-    // repeated route/battle transitions from exhausting mobile GPU memory.
-    clearReliefCache();
-    releaseModelGpuResources();
-    releasePropGpuResources();
+    // Keep LRU-bounded GLB, prop and relief caches warm across map and battle
+    // transitions so 3D scenes render on Frame 0 without re-decoding models.
+    releasePropGpuResources(false);
     this.worldRoot = new THREE.Group();
     this.scene.add(this.worldRoot);
     this.preparedMeshes = new WeakSet<THREE.Mesh>();

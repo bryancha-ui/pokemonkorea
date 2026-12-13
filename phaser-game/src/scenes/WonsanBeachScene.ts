@@ -70,6 +70,8 @@ export class WonsanBeachScene extends Phaser.Scene {
   // Solid rock/cliff tiles become real 3D rock (masses → mountain range, lone
   // tiles → a boulder) and their flat painted icons are wiped from the ground.
   public mountainTileIds3D = [T.ROCK];
+  public flatTileIds3D = [T.SAND, T.DUNE, T.BOARDWALK, T.WET_SAND];
+  public onlyNamedBuildings = true;
   private map!: Tile[][];
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;

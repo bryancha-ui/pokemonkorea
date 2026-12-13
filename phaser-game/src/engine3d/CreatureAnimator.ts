@@ -43,6 +43,8 @@ export class CreatureAnimator {
   private action: { kind: MoveCategory | 'combo' | 'flight' | 'hit' | 'faint'; t: number; dur: number; dir: THREE.Vector3; power: number } | null = null;
   private baseY = 0;
   private facing = 0;
+  private footprintHalfW = 0.28;
+  private footprintHalfD = 0.28;
   private onImpact: (() => void) | null = null;
   private impactAt = 0;
   private impactFired = false;
@@ -50,6 +52,12 @@ export class CreatureAnimator {
   constructor(root: THREE.Object3D, animations?: THREE.AnimationClip[]) {
     this.root = root;
     this.facing = root.rotation.y;
+    const box = new THREE.Box3().setFromObject(root);
+    if (!box.isEmpty()) {
+      const sz = box.getSize(new THREE.Vector3());
+      if (Number.isFinite(sz.x) && sz.x > 0) this.footprintHalfW = Math.min(0.95, Math.max(0.16, sz.x * 0.44));
+      if (Number.isFinite(sz.z) && sz.z > 0) this.footprintHalfD = Math.min(0.95, Math.max(0.16, sz.z * 0.44));
+    }
     if (animations && animations.length) {
       const mixer = new THREE.AnimationMixer(root);
       const byState: Clips['byState'] = {};
@@ -287,10 +295,16 @@ export class CreatureAnimator {
       }
     }
 
-    // Clamp to the ground plane: idle bob, lunges, recoil and topples may push
-    // the body around, but a 3D creature must never drop below its feet anchor
-    // (baseY) and sink under the field.
-    const groundedY = Math.max(this.baseY, this.baseY + offY + (this.action ? 0 : idleBob));
+    // Clamp to the ground plane and add tilt clearance: idle bob stays non-negative
+    // and any pitch/roll tilt lifts the pivot by the downward reach of the footprint
+    // so paws, tails and toppled bodies rest on top of the battlefield instead of
+    // clipping underneath y = 0.
+    const positiveBob = this.action ? 0 : (Math.sin(this.t * 2.2 + this.phase) + 1) * 0.011;
+    const tiltClearance = scale * (
+      Math.abs(Math.sin(roll)) * this.footprintHalfW * sx
+      + Math.abs(Math.sin(pitch)) * this.footprintHalfD * sz
+    );
+    const groundedY = Math.max(this.baseY, this.baseY + offY + positiveBob) + tiltClearance;
     this.root.position.set(offX, groundedY, offZ);
     this.root.rotation.set(pitch, this.facing + yaw + (this.action ? 0 : idleSway), roll);
     const breathe = this.action ? 1 : 1 + Math.sin(this.t * 2.4 + this.phase) * 0.015;

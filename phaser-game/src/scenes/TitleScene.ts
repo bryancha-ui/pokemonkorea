@@ -619,8 +619,11 @@ export class TitleScene extends Phaser.Scene {
   private doSelection() {
     this.cameras.main.fadeOut(500, 0, 0, 0, () => {
       if (this.selected === 0) {
+        const wasMuted = !!this.registry.get('bgmMuted');
+        stopBgm(this);
         SaveManager.delete();
         this.registry.reset();
+        if (wasMuted) this.registry.set('bgmMuted', true);
         SaveManager.beginPlaySession(this.registry);
         LeaderboardProgress.startNewRun(this.registry);
         this.scene.start('IntroScene');   // Prof. Song's welcome → boy/girl select → adventure

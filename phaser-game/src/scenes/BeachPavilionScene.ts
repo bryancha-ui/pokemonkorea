@@ -43,6 +43,8 @@ function buildMap(): Tile[][] {
 }
 
 export class BeachPavilionScene extends Phaser.Scene {
+  public onlyNamedBuildings = true;
+  public flatTileIds3D = [T.SAND, T.PATH];
   private map!: Tile[][];
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;

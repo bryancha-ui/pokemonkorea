@@ -50,6 +50,16 @@ function buildMap(): Tile[][] {
 export class JejuPortScene extends Phaser.Scene {
   // Painted tree tiles grow real 3D trees and their flat 2D art is wiped.
   public treeTileIds3D = [T.PALM];
+  // Black-sand beach (`T.SAND`, 0x3a3a44) and wooden pier (`T.DOCK`, 0x8a6a44)
+  // previously classified as `wall-low` and extruded into tall 3D walls across
+  // the entire shore! Pin them flat and declare the two port buildings explicitly.
+  public flatTileIds3D = [T.SAND, T.PATH, T.DOCK, T.VENT];
+  public mountainTileIds3D = [T.ROCK];
+  public onlyNamedBuildings = true;
+  public buildingPlots = [
+    { x: 3,  y: 4, w: 6, h: 5, model: 'pokecenter' },
+    { x: 17, y: 4, w: 6, h: 5, model: 'mart' },
+  ];
   private map!: Tile[][];
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;

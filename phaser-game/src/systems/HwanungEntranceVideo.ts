@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { tr } from './i18n';
 import { fitCutsceneVideo } from './CutsceneVideoLayout';
+import { pauseBgm, resumeBgm } from './Music';
 
 export const HWANUNG_ENTRANCE_VIDEO_KEY = 'hwanung-entrance-final';
 const HWANUNG_ENTRANCE_VIDEO_URL = 'assets/cutscenes/hwanung_entrance_final.mp4';
@@ -95,7 +96,10 @@ export function playHwanungEntranceVideo(
     touchLayer.off('pointerdown', handleAction);
     if (video.isPlaying()) video.stop();
     root.destroy(true);
-    if (musicPaused) scene.sound.resumeAll();
+    if (musicPaused) {
+      scene.sound.resumeAll();
+      resumeBgm(scene);
+    }
     onDisposed?.();
     return true;
   };
@@ -138,6 +142,7 @@ export function playHwanungEntranceVideo(
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, abort);
 
   scene.sound.pauseAll();
+  pauseBgm(scene);
   musicPaused = true;
   
   // Add error handling for mobile devices

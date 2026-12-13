@@ -27,9 +27,9 @@ export class CameraRig {
   // Slightly telephoto and closer than the exploration camera: more of the
   // model's surface detail survives while both combatants stay in frame.
   // Framed slightly higher with a lower pitch target so the player's Pokémon
-  // projects at Y≈520px — cleanly 75px above the Y=600 bottom dialogue panel.
-  private battleBase = new THREE.Vector3(-2.45, 2.75, 6.25);
-  private battleLook = new THREE.Vector3(0.22, 0.44, -0.55);
+  // projects cleanly above the Y=600 bottom dialogue panel from head to toe.
+  private battleBase = new THREE.Vector3(-2.42, 2.90, 6.32);
+  private battleLook = new THREE.Vector3(0.22, 0.48, -0.60);
   private focus = new THREE.Vector3();
   private desired = new THREE.Vector3();
   private desiredLook = new THREE.Vector3();

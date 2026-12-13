@@ -324,7 +324,7 @@ const CHARACTER_PROFILES: Record<string, CharacterProfile> = {
   // white lapel piping and bright gold trim/chain, black trousers with a gold
   // side stripe, white-and-gold high-tops, swept indigo hair. Matches the
   // champion battle portrait (npc_hwangeum.png).
-  npc_hwangeum:  { skin: 0xf0c8a0, hair: 0x342a57, outfit: 0x14181e, secondary: 0xf4f4f2, accent: 0xe0b52e, trousers: 0x15171c, shoes: 0xf2f2f0, body: 'slim', outfitStyle: 'uniform', hairStyle: 'spiky', height: 1.05 },
+  npc_hwangeum:  { skin: 0xf0c8a0, hair: 0x342a57, outfit: 0x14181e, secondary: 0xf4f4f2, accent: 0xe0b52e, trousers: 0x15171c, shoes: 0xf2f2f0, body: 'slim', outfitStyle: 'uniform', hairStyle: 'spiky' },
   npc_jin:       { hair: 0x17161a, outfit: 0x202129, secondary: 0x373844, accent: 0x7d578f, outfitStyle: 'coat', hairStyle: 'bob', hat: 'beret', body: 'slim' },
   npc_byeoksan:  { hair: 0x24201d, outfit: 0xf3f0e8, secondary: 0xe2ded5, accent: 0x17171a, outfitStyle: 'martial', hairStyle: 'short', body: 'broad' },
   npc_namsun:    { hair: 0x55352b, outfit: 0x4c4891, secondary: 0x783b50, accent: 0xd19c55, outfitStyle: 'uniform', hairStyle: 'short', body: 'broad' },
@@ -344,7 +344,7 @@ const CHARACTER_PROFILES: Record<string, CharacterProfile> = {
   npc_chaeyeon:  { hair: 0x191719, outfit: 0x171a20, secondary: 0xa32939, accent: 0xd05a62, outfitStyle: 'coat', hairStyle: 'bob', body: 'slim' },
   npc_mubaek:    { hair: 0xa7a9ac, outfit: 0x171a20, secondary: 0x30343b, accent: 0x8e2530, outfitStyle: 'coat', hairStyle: 'short', body: 'broad' },
   npc_seollan:   { hair: 0xe5e7e8, outfit: 0x171b24, secondary: 0x343b47, accent: 0xaac5d2, outfitStyle: 'winter', hairStyle: 'long', fur: 0xe0e5e5 },
-  npc_seorak:    { hair: 0xb6b7b6, outfit: 0x6d4b35, secondary: 0x3c3028, accent: 0xb28a52, outfitStyle: 'armor', hairStyle: 'wild', fur: 0xb9aa8e, body: 'heroic', height: 1.08 },
+  npc_seorak:    { hair: 0xb6b7b6, outfit: 0x6d4b35, secondary: 0x3c3028, accent: 0xb28a52, outfitStyle: 'armor', hairStyle: 'wild', fur: 0xb9aa8e, body: 'heroic' },
   npc_hanseol:   { hair: 0xebedf0, outfit: 0xe8f2f5, secondary: 0xa5d5e5, accent: 0x6eaec6, outfitStyle: 'winter', hairStyle: 'braid', fur: 0xf5fbfc, body: 'slim' },
   npc_cheolgang: { hair: 0x292829, outfit: 0x252b32, secondary: 0x4a5058, accent: 0x8e2831, outfitStyle: 'armor', hairStyle: 'short', cape: 0x6e2028, body: 'broad' },
   npc_baekho:    { hair: 0xe5e4e5, outfit: 0x59437b, secondary: 0x343040, accent: 0xc4a75a, outfitStyle: 'armor', hairStyle: 'wild', cape: 0xe8e4d8, fur: 0xf1eee5, body: 'heroic' },
@@ -371,7 +371,7 @@ export function buildCharacterModel(
     : DEFAULT_PROFILE;
   const p = { ...fallback, ...(CHARACTER_PROFILES[key] ?? {}), ...(profile ?? {}) };
   const group = new THREE.Group();
-  const width = p.body === 'heroic' ? 1.38 : p.body === 'broad' ? 1.2 : p.body === 'slim' ? 0.9 : 1;
+  const width = p.body === 'heroic' ? 1.12 : p.body === 'broad' ? 1.06 : p.body === 'slim' ? 0.96 : 1;
   const skin = p.skin ?? SKIN;
   const trousers = p.trousers ?? (p.outfitStyle === 'martial' ? 0xeee9df : 0x262a30);
   const shoes = p.shoes ?? 0x191a1e;
@@ -534,7 +534,7 @@ export function buildCharacterModel(
     group.add(propRoot);
   }
 
-  group.scale.setScalar(p.height ?? 1);
+  group.scale.setScalar(1);
   let yaw = 0, targetYaw = 0, restEase = 0;
   return {
     group,

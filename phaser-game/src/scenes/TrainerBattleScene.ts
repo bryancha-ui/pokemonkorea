@@ -36,7 +36,7 @@ import { actsBefore, battleWeather } from '../systems/AbilitySystem';
 import { enemyLearnset, mergeLearnset } from '../data/Learnsets';
 import { BattleStatusBadge } from '../systems/BattleStatusBadge';
 import { queuePostBattleReward } from '../systems/PostBattleRewards';
-import { createBattleHud, hpColor, modernButton, modernMoveButton, sortBattleBagItems, styleBattleDialogBar, syncBattleHudTypes, type BattleHud } from '../systems/ProductionUi';
+import { configureBattleDialogText, createBattleHud, hpColor, modernButton, modernMoveButton, sortBattleBagItems, styleBattleDialogBar, syncBattleHudTypes, typeBattleDialog, type BattleHud } from '../systems/ProductionUi';
 import { animateBattleHp, BATTLE_PACING, snapBattleHp } from '../systems/BattlePacing';
 import { BossPotionAI, type BossTrainerRank, type BossPotionUse } from '../systems/BossTrainerItems';
 import { playBattleEndTurn } from '../systems/BattleEndTurn';
@@ -687,19 +687,18 @@ export class TrainerBattleScene extends Phaser.Scene {
       stroke: '#040a16', strokeThickness: 2,
       wordWrap: { width: this.W * 0.54 }, lineSpacing: 5,
     }).setDepth(10).setScrollFactor(0);
+    configureBattleDialogText(this, this.dialogText, this.W, this.H);
   }
 
   private typeDialog(text: string, onDone?: () => void) {
-    text = tr(text);   // translate static battle lines present in the KO dictionary
-    this.dialogText.setText('');
-    let i = 0;
-    const ev = this.time.addEvent({
-      delay: BATTLE_PACING.dialogCharacterMs, repeat: text.length - 1,
-      callback: () => {
-        this.dialogText.setText(text.slice(0, ++i));
-        if (i >= text.length) { ev.destroy(); if (onDone) this.time.delayedCall(BATTLE_PACING.dialogHoldMs, onDone); }
-      },
-    });
+    typeBattleDialog(
+      this,
+      this.dialogText,
+      text,
+      BATTLE_PACING.dialogCharacterMs,
+      BATTLE_PACING.dialogHoldMs,
+      onDone,
+    );
   }
 
   // ── Panels ────────────────────────────────────────────────────────────────
