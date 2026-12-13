@@ -72,6 +72,8 @@ function buildMap(): Tile[][] {
 
 export class Route3Scene extends Phaser.Scene {
   public grassTileIds3D = [T.TALLGRASS];
+  public flatTileIds3D = [T.GRASS, T.PATH, T.SAND];
+  public onlyNamedBuildings = true;
   // Diamond Gorge: the granite canyon walls (cliffs) and boulders rise as real 3D
   // mountain ranges instead of flat 2D art baked into the ground; pines grow 3D too.
   public mountainTileIds3D = [T.CLIFF, T.ROCK];
@@ -116,6 +118,29 @@ export class Route3Scene extends Phaser.Scene {
 
   private get ryeoDone() { return !!this.registry.get('trainerDefeated_nosdan-ryeo-1'); }
 
+  /** True once the player has already reached Geumgang City or progressed past
+   *  the pre-Geumgang gorge chapter, so legacy saves that predate
+   *  `ryeo1RivalFarewellDone` (or re-entries from the north) never replay the
+   *  rival's "I'll follow her trail and warn the city" farewell. */
+  private get reachedGeumgangOrBeyond(): boolean {
+    const visited = this.registry.get('visitedScenes');
+    const visitedGeumgang = Array.isArray(visited) && visited.includes('GeumgangCityScene');
+    return visitedGeumgang
+      || this.py < 10 * TILE
+      || !!this.registry.get('geumgangVisited')
+      || !!this.registry.get(HWANGEUM_STORY.gorgeRescue)
+      || !!this.registry.get(HWANGEUM_STORY.contest)
+      || !!this.registry.get('geumgangGymDefeated')
+      || !!this.registry.get('trainerDefeated_suri-chaeyeon-1')
+      || !!this.registry.get('trainerDefeated_rival-2')
+      || !!this.registry.get('haeanGymDefeated')
+      || !!this.registry.get('forestGymDefeated')
+      || !!this.registry.get('dolmoeGymDefeated')
+      || !!this.registry.get('seoraeGymDefeated')
+      || !!this.registry.get('sunriseGymDefeated')
+      || !!this.registry.get('championDefeated');
+  }
+
   create() {
     this.cutsceneActive = false; this.walkFrame = 0; this.walkTimer = 0; this.steps = 0;
     playBgm(this, 'route3');
@@ -124,6 +149,22 @@ export class Route3Scene extends Phaser.Scene {
     const ry = this.registry.get('route3ReturnY') as number | undefined;
     if (rx !== undefined) { this.px = rx; this.py = ry as number; }
     this.registry.remove('route3ReturnX'); this.registry.remove('route3ReturnY');
+
+    // Reconcile pre-Geumgang gorge flags for saves that already progressed to
+    // or beyond Geumgang City so Suyeon never repeats her pre-city warning line.
+    if (this.ryeoDone && this.reachedGeumgangOrBeyond) {
+      if (!this.registry.get('ryeo1RivalFarewellDone')) {
+        this.registry.set('ryeo1RivalFarewellDone', true);
+      }
+      if (!this.registry.get(HWANGEUM_STORY.gorgeRescue) && (
+        this.registry.get(HWANGEUM_STORY.contest)
+        || this.registry.get('geumgangGymDefeated')
+        || this.registry.get('trainerDefeated_rival-2')
+        || this.registry.get('championDefeated')
+      )) {
+        recordHwangeumBeat(this.registry, HWANGEUM_STORY.gorgeRescue);
+      }
+    }
 
     // Lock edge exits until the player steps inward (prevents entry bounce).
     this.spawnPx = this.px; this.spawnPy = this.py;

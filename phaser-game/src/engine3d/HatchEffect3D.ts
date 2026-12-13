@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CreatureAnimator } from './CreatureAnimator';
-import type { LoadedModel } from './GlbModels';
+import { getModel, preloadModel, type LoadedModel } from './GlbModels';
 import { disposeDeep, ThreeStage } from './ThreeStage';
 
 /** The small, camera-anchored 3D stage used while a nursery Egg hatches. */
@@ -48,12 +48,15 @@ export class HatchEffect3D {
   private readonly burst: BurstPiece[] = [];
   private actualModel: THREE.Group | null = null;
   private animator: CreatureAnimator | null = null;
+  private readonly modelKey: string;
   private time = 0;
   private burstStarted = false;
   private disposed = false;
 
-  constructor(stage: ThreeStage, loaded: LoadedModel, primaryType?: string) {
+  constructor(stage: ThreeStage, loaded: LoadedModel | null, primaryType?: string, modelKey = '') {
     this.stage = stage;
+    this.modelKey = modelKey;
+    if (!loaded && modelKey) preloadModel(modelKey);
     this.root.name = 'egg-hatch-effect-3d';
     this.root.renderOrder = 9000;
     stage.scene.add(this.root);
@@ -97,12 +100,7 @@ export class HatchEffect3D {
     this.root.add(this.egg);
 
     const typeColor = TYPE_COLORS[(primaryType ?? '').toLowerCase()] ?? 0x78c8ff;
-    this.actualModel = loaded.group;
-    this.actualModel.visible = true;
-    this.child.add(this.actualModel);
-    this.animator = new CreatureAnimator(this.actualModel, loaded.animations);
-    this.animator.setBase(0);
-    this.animator.setFacing(0);
+    if (loaded) this.attachModel(loaded);
     this.child.position.y = -0.98;
     this.child.scale.setScalar(0.001);
     this.child.visible = false;
@@ -171,10 +169,24 @@ export class HatchEffect3D {
     }
   }
 
+  private attachModel(loaded: LoadedModel): void {
+    if (this.actualModel) return;
+    this.actualModel = loaded.group;
+    this.actualModel.visible = true;
+    this.child.add(this.actualModel);
+    this.animator = new CreatureAnimator(this.actualModel, loaded.animations);
+    this.animator.setBase(0);
+    this.animator.setFacing(0);
+  }
+
   update(dt: number): void {
     if (this.disposed) return;
     dt = Math.min(0.1, Math.max(0, dt));
     this.time += dt;
+    if (!this.actualModel && this.modelKey) {
+      const ready = getModel(this.modelKey);
+      if (ready) this.attachModel(ready);
+    }
     this.anchorToCamera();
 
     if (this.time < BREAK_AT) {

@@ -76,6 +76,8 @@ export class SijungCoastScene extends Phaser.Scene {
   // tiles → a boulder) and their flat painted icons are wiped from the ground.
   public mountainTileIds3D = [T.ROCK];
   public grassTileIds3D = [T.TALLGRASS];
+  public flatTileIds3D = [T.GRASS, T.PATH, T.SAND];
+  public onlyNamedBuildings = true;
   private map!: Tile[][];
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;

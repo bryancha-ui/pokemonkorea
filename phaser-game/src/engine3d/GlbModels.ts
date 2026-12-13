@@ -5,6 +5,7 @@ import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.j
 import { applyProductionMaterials } from './ModelMaterials';
 import { performanceProfile } from './PerformanceProfile';
 import type { ModelExtent } from '../data/SpriteScale';
+import bundledManifestJson from '../../public/assets/models3d/manifest.json';
 
 // The starter remasters are shipped with the game and remain discoverable even
 // if the manifest itself is unavailable. This lets their local GLB attempt reach
@@ -218,9 +219,6 @@ interface RepairEyeSpec {
 }
 
 const MISSING_EYE_REPAIRS: Readonly<Record<string, RepairEyeSpec>> = {
-  // 곡예산양: the painted eye sits on the head's +X side (x≈0.207); the head's
-  // centre line at that height is x≈0.03, so the bare socket is at x≈-0.149.
-  gorcobat: { pos: [-0.149, 0.361, 0.752], normal: [-0.78, 0.02, 0.62], radius: 0.030, sclera: 0xf4f6ef },
   // 모란앵무: the left eye (with its brow) is painted; the right cheek is bare.
   moranlovebird: { pos: [-0.372, 0.280, 0.700], normal: [-0.52, -0.16, 0.84], radius: 0.050, brow: { tilt: -0.45 } },
 };
@@ -308,11 +306,48 @@ function applySerpentRestPose(scene: THREE.Object3D, key: string): void {
  * views share the same corrected face. */
 function repairSpeciesModel(scene: THREE.Object3D, key: string): void {
   applySerpentRestPose(scene, key);
-  // Some reconstructed textures painted only ONE eye; the other side of the
-  // face is bare, so the creature reads one-eyed from every battle angle.
-  // Copy the painted eye onto the mirrored socket. Positions are measured on
-  // the source mesh in its own (pre-normalization) space: the existing eye's
-  // centre, mirrored across the head's centre line and snapped to the surface.
+  if (key === 'gorcobat') {
+    if (scene.getObjectByName('__gorcobatEyeRepair')) return;
+    // 곡예산양: Hyper3D painted a bold dark-charcoal oval eye with a bright white
+    // pupil only on the +X cheek (x≈0.232, y≈0.345, z≈0.729) and left the -X
+    // cheek bare with a small dark smudge near the muzzle. Overlay a matched
+    // symmetric pair of shallow curved eyes on BOTH sockets so both eyes share
+    // identical height, shape, colour and 3D sheen from every angle.
+    const root = new THREE.Group();
+    root.name = '__gorcobatEyeRepair';
+    const irisGeometry = new THREE.SphereGeometry(0.048, 18, 14);
+    const pupilGeometry = new THREE.SphereGeometry(0.0185, 14, 10);
+    const irisMaterial = new THREE.MeshStandardMaterial({ color: 0x1b2124, roughness: 0.42 });
+    const pupilMaterial = new THREE.MeshBasicMaterial({ color: 0xf6faf6 });
+    const sockets = [
+      { position: [-0.1689, 0.3450, 0.7305], normal: [-0.806, 0.168, 0.566] },
+      { position: [0.2322, 0.3450, 0.7285], normal: [0.808, 0.168, 0.566] },
+    ] as const;
+    for (const spec of sockets) {
+      const normal = new THREE.Vector3(...spec.normal).normalize();
+      const socket = new THREE.Group();
+      socket.position.fromArray(spec.position);
+      socket.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+      const iris = new THREE.Mesh(irisGeometry, irisMaterial);
+      iris.scale.set(0.88, 1.06, 0.28);
+      iris.position.z = 0.003;
+      const pupil = new THREE.Mesh(pupilGeometry, pupilMaterial);
+      pupil.scale.set(0.86, 1.05, 0.24);
+      pupil.position.set(0, 0.003, 0.014);
+      socket.add(iris, pupil);
+      root.add(socket);
+    }
+    const smudgeCap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.026, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0xf1efe3, roughness: 0.85 }),
+    );
+    smudgeCap.position.set(-0.112, 0.285, 0.836);
+    smudgeCap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-0.55, 0.05, 0.83).normalize());
+    smudgeCap.scale.set(1, 0.85, 0.24);
+    root.add(smudgeCap);
+    scene.add(root);
+    return;
+  }
   const missingEye = MISSING_EYE_REPAIRS[key];
   if (missingEye) {
     if (scene.getObjectByName('__missingEyeRepair')) return;
@@ -450,50 +485,54 @@ export function normalizeKey(key: string): string {
  *  keep serving a stale copy of the registry. */
 const MANIFEST_VERSION = '2026-11-23a';
 
+function parseManifestEntries(entries: readonly Entry[]): Map<string, ModelSpec> {
+  const m = new Map<string, ModelSpec>();
+  for (const e of entries) {
+    if (typeof e === 'string') m.set(normalizeKey(e), {});
+    else if (e && e.key) {
+      const rot = (e.rotX || e.rotY || e.rotZ)
+        ? { x: e.rotX ?? 0, y: e.rotY ?? 0, z: e.rotZ ?? 0 }
+        : undefined;
+      m.set(normalizeKey(e.key), {
+        rot,
+        scale: e.scale,
+        lightweight: e.lightweight === true,
+        generated: e.generated === true,
+        proceduralVolumetric: e.proceduralVolumetric === true,
+        offsetX: typeof e.offsetX === 'number' ? e.offsetX : undefined,
+        offsetZ: typeof e.offsetZ === 'number' ? e.offsetZ : undefined,
+        companionOnly: e.companionOnly === true,
+        source: e.source,
+      });
+    }
+  }
+  return m;
+}
+
+// Hydrate synchronously at module load from the bundled manifest so Frame 0 of
+// every map and battle knows every registered 3D species with zero network wait.
+if (bundledManifestJson?.models?.length) {
+  manifest = parseManifestEntries(bundledManifestJson.models as unknown as Entry[]);
+}
+
 /** Fetch attempts before settling for the bundled core registry. */
 const MANIFEST_ATTEMPTS = 3;
 let manifestAttempts = 0;
 
 export function primeManifest(): void {
-  if (manifest || manifestLoading) return;
+  if (manifest || manifestLoading) {
+    if (manifest && pendingPreloads.size) flushPendingPreloads();
+    return;
+  }
   manifestLoading = true;
-  // Cache-bust deliberately. manifest.json lives in public/, so browsers and
-  // the dev server hand back a cached copy indefinitely — per-species fixes
-  // (rotY, offsetX/offsetZ) were edited in the file and had NO effect in the
-  // running game because the old manifest was still being served.
   fetch(assetUrl(`assets/models3d/manifest.json?v=${MANIFEST_VERSION}`), { cache: 'no-cache' })
     .then(r => {
-      // A 404 or an HTML error page used to resolve to null and then build an
-      // EMPTY manifest, which is indistinguishable from "this game has no 3D
-      // models": every species reported hasModel() === false and silently fell
-      // back to its 2D artwork for the rest of the session. Treat a bad response
-      // as a failure so the retry path below can recover from it.
       if (!r.ok) throw new Error(`manifest HTTP ${r.status}`);
       return r.json();
     })
     .then((j: { models?: Entry[] } | null) => {
       if (!j?.models?.length) throw new Error('manifest empty');
-      const m = new Map<string, ModelSpec>();
-      for (const e of j?.models ?? []) {
-        if (typeof e === 'string') m.set(normalizeKey(e), {});
-        else if (e && e.key) {
-          const rot = (e.rotX || e.rotY || e.rotZ)
-            ? { x: e.rotX ?? 0, y: e.rotY ?? 0, z: e.rotZ ?? 0 }
-            : undefined;
-          m.set(normalizeKey(e.key), {
-            rot,
-            scale: e.scale,
-            lightweight: e.lightweight === true,
-            generated: e.generated === true,
-            proceduralVolumetric: e.proceduralVolumetric === true,
-            offsetX: typeof e.offsetX === 'number' ? e.offsetX : undefined,
-            offsetZ: typeof e.offsetZ === 'number' ? e.offsetZ : undefined,
-            companionOnly: e.companionOnly === true,
-            source: e.source,
-          });
-        }
-      }
-      manifest = m;
+      manifest = parseManifestEntries(j.models);
       flushPendingPreloads();
       // GLBs remain lazy: only a Pokémon entering a scene is decoded. Its 2D
       // sprite stays hidden during that request to preserve visual consistency.
@@ -664,7 +703,7 @@ export function getModel(key: string): LoadedModel | null {
         const clips = gltf.animations ?? [];
         // Never replace the visible presentation with an empty/corrupt GLB. Empty
         // scenes previously normalized to Infinity and made that Pokémon vanish.
-        if (!normalize(inner, spec.scale ?? 1, isBindPosed(gltf.scene, clips), spec) || !isRenderableModel(inner)) {
+        if (!normalize(inner, spec.scale ?? 1, isBindPosed(gltf.scene, clips), spec, clips) || !isRenderableModel(inner)) {
           return false;
         }
         // Dev-only placement readout. Repeated "is the fix live?" rounds cost more
@@ -844,9 +883,79 @@ function normalizeBindPosed(root: THREE.Group, sizeScale: number, spec: ModelSpe
   return isRenderableModel(root);
 }
 
+/** Exact lowest world-space Y across all meshes, including un-strided static
+ *  toes/claws and keyframed idle-clip stances so no part of a Pokémon sinks
+ *  below y = 0 on the battlefield. */
+function measureLowestFloorY(root: THREE.Group, clips: readonly THREE.AnimationClip[], fallbackMinY: number): number {
+  let skinned = false;
+  root.traverse(o => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned = true; });
+  if (!skinned) {
+    // Non-skinned static meshes: scan every vertex without stride sub-sampling
+    // so dense 50k+ vertex models never miss their lowest toe/claw vertex.
+    root.updateMatrixWorld(true);
+    let minY = Infinity;
+    const v = new THREE.Vector3();
+    root.traverse(o => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || mesh.visible === false) return;
+      const pos = mesh.geometry?.getAttribute?.('position');
+      if (!pos || pos.count < 3) return;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+        if (Number.isFinite(v.y) && v.y < minY) minY = v.y;
+      }
+    });
+    return Number.isFinite(minY) ? minY : fallbackMinY;
+  }
+
+  const ptsMin = (pts: readonly THREE.Vector3[]) => (pts.length ? Math.min(...pts.map(p => p.y)) : Infinity);
+  let floorY = ptsMin(sampleVertices(root));
+  const idleClip = clips.find(c => /idle|breath|stand|rest|loop/i.test(c.name));
+  if (idleClip && idleClip.duration > 0) {
+    const savedQuats = new Map<THREE.Object3D, THREE.Quaternion>();
+    const savedPos = new Map<THREE.Object3D, THREE.Vector3>();
+    root.traverse(o => {
+      savedQuats.set(o, o.quaternion.clone());
+      savedPos.set(o, o.position.clone());
+    });
+    const mixer = new THREE.AnimationMixer(root);
+    const action = mixer.clipAction(idleClip);
+    action.play();
+    let animMinY = Infinity;
+    for (const frac of [0, 0.2, 0.4, 0.6, 0.8]) {
+      mixer.setTime(frac * idleClip.duration);
+      root.updateMatrixWorld(true);
+      root.traverse(o => {
+        const sm = o as THREE.SkinnedMesh;
+        if (sm.isSkinnedMesh && sm.skeleton) sm.skeleton.update();
+      });
+      const m = ptsMin(sampleVertices(root));
+      if (m < animMinY) animMinY = m;
+    }
+    mixer.stopAllAction();
+    root.traverse(o => {
+      const q = savedQuats.get(o);
+      const p = savedPos.get(o);
+      if (q) o.quaternion.copy(q);
+      if (p) o.position.copy(p);
+      const sm = o as THREE.SkinnedMesh;
+      if (sm.isSkinnedMesh && sm.skeleton) sm.skeleton.update();
+    });
+    root.updateMatrixWorld(true);
+    if (Number.isFinite(animMinY)) floorY = animMinY;
+  }
+  return Number.isFinite(floorY) ? floorY : fallbackMinY;
+}
+
 /** Scale so the model is `sizeScale` units tall (default 1) with feet on y=0,
  *  centered. A sizeScale < 1 renders the creature proportionally smaller. */
-function normalize(root: THREE.Group, sizeScale = 1, bindPosed = false, spec: ModelSpec = {}): boolean {
+function normalize(
+  root: THREE.Group,
+  sizeScale = 1,
+  bindPosed = false,
+  spec: ModelSpec = {},
+  clips: readonly THREE.AnimationClip[] = [],
+): boolean {
   if (!isRenderableModel(root) || !Number.isFinite(sizeScale) || sizeScale <= 0) return false;
   if (bindPosed) {
     if (normalizeBindPosed(root, sizeScale, spec)) return true;
@@ -877,12 +986,9 @@ function normalize(root: THREE.Group, sizeScale = 1, bindPosed = false, spec: Mo
   // offsetZ), where they can be judged one Pokémon at a time.
   root.position.x -= center.x;
   root.position.z -= center.z;
-  // Ground on the POSED silhouette. Box3.setFromObject reports a skinned mesh's
-  // bind-pose bounds, so a model whose rest pose differs — Pikachu sits in a
-  // mid-leap bind pose — was grounded on geometry that is not what the GPU draws
-  // and ended up hovering above the floor.
-  const pts = sampleVertices(root);
-  const posedFloor = pts.length ? Math.min(...pts.map(p => p.y)) : box2.min.y;
+  // Ground on the exact posed/idle silhouette so neither dense static toes nor
+  // animated idle frames ever dip below y = 0.
+  const posedFloor = measureLowestFloorY(root, clips, box2.min.y);
   root.position.y -= Number.isFinite(posedFloor) ? posedFloor : box2.min.y;
   applyAuthoredOffset(root, sizeScale, spec);
   root.updateMatrixWorld(true);
@@ -958,11 +1064,9 @@ export function releaseModelGpuResources(): void {
 }
 
 function trimModelCache(except: string): void {
-  // Sized for a full trainer battle: both rosters stay decoded so a switch or
-  // the next send-out never waits on a re-decode. Creature meshes are capped
-  // near 40–60k triangles, so twelve entries cost less than two of the old
-  // 500k-triangle models did.
-  const max = allowsHeavy3DAssets() ? 12 : 4;
+  // Sized for persistent cross-scene residency so party, wild encounters and
+  // full trainer rosters stay decoded across map/battle transitions.
+  const max = allowsHeavy3DAssets() ? 18 : 6;
   const loaded = [...models.entries()].filter(([, v]) => v !== 'loading' && v !== 'failed') as [string, LoadedModel][];
   while (loaded.length > max) {
     loaded.sort(([a], [b]) => (modelUse.get(a) ?? 0) - (modelUse.get(b) ?? 0));

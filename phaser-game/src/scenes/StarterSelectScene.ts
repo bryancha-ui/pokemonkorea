@@ -5,8 +5,10 @@ import { DexTracker } from '../systems/DexTracker';
 import { Inventory } from '../systems/Items';
 import { rivalTrainerName } from '../data/CharacterSprite';
 import { t, tr, pokeNameEn, abilityName, typeName } from '../systems/i18n';
-import { sfxBallOpen, sfxCancel, sfxConfirm, sfxMove } from '../systems/UiSfx';
+import { sfxBallOpen, sfxConfirm, sfxMove } from '../systems/UiSfx';
 import { isTouchDevice } from '../systems/TouchControls';
+import { StarterPreview3D } from '../engine3d/StarterPreview3D';
+import { preloadModel } from '../engine3d/GlbModels';
 
 // ── Desk + reveal geometry (the lab's authored 800×500 space) ─────────────────
 // The three balls sit in a row on the desk, and the reveal stage is anchored
@@ -29,11 +31,10 @@ const BAND_BOTTOM = 497;
 
 export class StarterSelectScene extends Phaser.Scene {
   private selectedIdx = 0;
-  private cards: Phaser.GameObjects.Container[] = [];
   /** One Poké Ball per starter, resting on the lab desk. */
   private balls: Phaser.GameObjects.Container[] = [];
-  /** The reveal stage above the desk: name plate + 3D model when available. */
-  private revealSprite?: Phaser.GameObjects.Image;
+  /** Dedicated 3D starter turntable stage above the selected Poké Ball. */
+  private preview3D?: StarterPreview3D;
   /** Spotlight pool behind the reveal; slides along the desk with the selection. */
   private revealGlow!: Phaser.GameObjects.Container;
   private nameText!: Phaser.GameObjects.Text;
@@ -71,16 +72,12 @@ export class StarterSelectScene extends Phaser.Scene {
   constructor() { super('StarterSelectScene'); }
 
   preload() {
-    STARTERS.forEach(s => {
-      if (!this.textures.exists(s.spriteKey))
-        this.load.image(s.spriteKey, s.data.spriteUrl);
-    });
+    STARTERS.forEach(s => preloadModel(s.spriteKey));
   }
 
   create() {
     this.selectedIdx = 0;
     this.openedIdx = -1;
-    this.cards = [];
     this.balls = [];
     this.typeBadges = [];
     this.confirmIdx = 0;
@@ -229,12 +226,12 @@ export class StarterSelectScene extends Phaser.Scene {
       this.add.ellipse(0, STAGE_BOTTOM - 44, 210, 132, 0xffe9b8, 0.10),
     ]);
 
-    // The starter is shown as its own 2D artwork. A turntabling 3D model was tried
-    // here and read as busy next to the flat, hand-drawn lab: the artwork is the
-    // same drawing used everywhere else in the game, so the picker now matches the
-    // Pokédex and the battle HUD instead of introducing a third look.
-    this.revealSprite = this.add.image(BALL_XS[0], ARTWORK_Y, '__none__')
-      .setDepth(6).setVisible(false);
+    this.preview3D = new StarterPreview3D(this, {
+      x: BALL_XS[0] - ARTWORK_MAX / 2,
+      y: STAGE_TOP,
+      w: ARTWORK_MAX,
+      h: ARTWORK_MAX,
+    });
 
     this.nameText = this.add.text(BALL_XS[0], NAME_BASELINE, '', {
       fontSize: '22px', color: '#ffffff', fontStyle: 'bold',
@@ -245,10 +242,14 @@ export class StarterSelectScene extends Phaser.Scene {
   /** Slide the whole reveal stage over the ball at `idx`. */
   private positionRevealStage(idx: number, animated: boolean) {
     const anchorX = BALL_XS[idx] ?? 400;
+    this.preview3D?.setRect({
+      x: anchorX - ARTWORK_MAX / 2,
+      y: STAGE_TOP,
+      w: ARTWORK_MAX,
+      h: ARTWORK_MAX,
+    });
     const followers: Phaser.GameObjects.GameObject[] = [this.revealGlow, this.nameText];
-    if (this.revealSprite) followers.push(this.revealSprite);
     if (animated) {
-      // Glide rather than cut, so the eye tracks the reveal from ball to ball.
       this.tweens.add({ targets: followers, x: anchorX, duration: 180, ease: 'Cubic.Out' });
     } else {
       for (const f of followers) (f as unknown as { x: number }).x = anchorX;
@@ -302,48 +303,7 @@ export class StarterSelectScene extends Phaser.Scene {
     return c;
   }
 
-  private buildCard(s: StarterDef, x: number, y: number): Phaser.GameObjects.Container {
-    const c = this.add.container(x, y).setDepth(10);
 
-    // Card bg
-    const bg = this.add.rectangle(0, 0, 178, 238, 0xf5f0e8).setStrokeStyle(3, 0x334466);
-    c.add(bg);
-
-    // Sprite — fit full image inside card without cropping
-    if (this.textures.exists(s.spriteKey)) {
-      const img = this.add.image(0, -38, s.spriteKey).setOrigin(0.5);
-      const tex  = this.textures.get(s.spriteKey).getSourceImage();
-      const dim  = Math.max((tex.width as number) || 1, (tex.height as number) || 1);
-      img.setScale(140 / dim);
-      c.add(img);
-    }
-
-    // Name
-    const name = this.add.text(0, 32, pokeNameEn(s.data.name), {
-      fontSize: '16px', color: '#1a2a4a', fontStyle: 'bold',
-    }).setOrigin(0.5);
-    c.add(name);
-
-    // Type badges
-    const types = [s.data.type1, s.data.type2].filter(Boolean) as string[];
-    types.forEach((t, ti) => {
-      const tx = (types.length === 1 ? 0 : ti === 0 ? -32 : 32);
-      const badge = this.add.rectangle(tx, 56, 56, 18, TYPE_COLORS[t] ?? 0x888888, 1)
-        .setStrokeStyle(1, 0x000000, 0.3);
-      const label = this.add.text(tx, 56, typeName(t), {
-        fontSize: '9px', color: '#ffffff', fontStyle: 'bold',
-      }).setOrigin(0.5);
-      c.add([badge, label]);
-    });
-
-    // Ability
-    const abil = this.add.text(0, 80, `${t('Ability', '특성')}: ${abilityName(s.ability)}`, {
-      fontSize: '10px', color: '#555555',
-    }).setOrigin(0.5);
-    c.add(abil);
-
-    return c;
-  }
 
   // ── Info area (bottom) ────────────────────────────────────────────────────
 
@@ -440,7 +400,8 @@ export class StarterSelectScene extends Phaser.Scene {
     this.downKey  = kb.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN);
   }
 
-  update() {
+  update(_time: number, delta: number) {
+    this.preview3D?.update(Math.min(0.1, delta / 1000));
     const advancePressed = Phaser.Input.Keyboard.JustDown(this.spaceKey)
       || Phaser.Input.Keyboard.JustDown(this.enterKey);
     if (this.professorDialogueActive) {
@@ -545,29 +506,7 @@ export class StarterSelectScene extends Phaser.Scene {
     this.abilityText.setText(`${t('Ability', '특성')}: ${abilityName(s.ability)}`);
     this.buildTypeBadges(s);
 
-    this.showArtwork(s, animated);
-  }
-
-  /** Present the starter's 2D artwork on the reveal stage. */
-  private showArtwork(s: StarterDef, animated: boolean) {
-    {
-      if (this.revealSprite && this.textures.exists(s.spriteKey)) {
-        this.revealSprite
-          .setTexture(s.spriteKey).setVisible(true).setAlpha(1)
-          .setPosition(BALL_XS[this.selectedIdx] ?? 400, ARTWORK_Y);
-        const tex = this.textures.get(s.spriteKey).getSourceImage();
-        const dim = Math.max((tex.width as number) || 1, (tex.height as number) || 1);
-        this.revealSprite.setScale(ARTWORK_MAX / dim);
-        if (animated) {
-          // Rise out of the ball rather than fading in over it.
-          this.revealSprite.setAlpha(0).setY(ARTWORK_Y + 16);
-          this.tweens.add({
-            targets: this.revealSprite, alpha: 1, y: ARTWORK_Y,
-            duration: 260, ease: 'Back.Out',
-          });
-        }
-      }
-    }
+    this.preview3D?.show(s.spriteKey);
   }
 
   /** Type chips under the reveal, rebuilt whenever the starter changes. */

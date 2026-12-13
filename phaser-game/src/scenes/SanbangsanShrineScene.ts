@@ -46,6 +46,9 @@ function buildMap(): Tile[][] {
 }
 
 export class SanbangsanShrineScene extends Phaser.Scene {
+  public interior3D = true;
+  public onlyNamedBuildings = true;
+  public flatTileIds3D = [T.FLOOR, T.PATH, T.MAT];
   private map!: Tile[][];
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;

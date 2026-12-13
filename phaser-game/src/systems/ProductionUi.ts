@@ -101,6 +101,168 @@ export function styleBattleDialogBar(
   return g;
 }
 
+/** Configure a battle scene's `dialogText` with safe wrap bounds and an inner
+ *  geometry mask matching `styleBattleDialogBar` so long localized strings can
+ *  never spill horizontally or vertically outside the dialogue capsule. */
+export function configureBattleDialogText(
+  scene: Phaser.Scene,
+  dialogText: Phaser.GameObjects.Text,
+  W: number,
+  H: number,
+): void {
+  const barX = 12;
+  const barY = H - 114;
+  const barW = Math.round(W * 0.588);
+  const barH = 104;
+  const maxW = Math.max(220, barW - 38);
+  const maxH = barH - 20;
+  dialogText.setPosition(barX + 18, barY + 10);
+  dialogText.setWordWrapWidth(maxW, true);
+  dialogText.setData('battleDialogMaxW', maxW);
+  dialogText.setData('battleDialogMaxH', maxH);
+  dialogText.setData('battleDialogBaseFontPx', parseFloat(String(dialogText.style.fontSize)) || 16);
+
+  const maskGfx = scene.make.graphics({ x: 0, y: 0 });
+  maskGfx.setScrollFactor(0);
+  maskGfx.fillStyle(0xffffff, 1);
+  maskGfx.fillRoundedRect(barX + 6, barY + 4, barW - 12, barH - 8, 12);
+  const geomMask = maskGfx.createGeometryMask();
+  dialogText.setMask(geomMask);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    dialogText.clearMask(true);
+    maskGfx.destroy();
+  });
+}
+
+/** Break a translated battle message into pixel-measured visual lines & pages
+ *  guaranteed to fit inside the `104px`-tall battle dialogue capsule. */
+function paginateBattleDialogPages(
+  dialogText: Phaser.GameObjects.Text,
+  translatedText: string,
+): string[] {
+  const maxW = (dialogText.getData('battleDialogMaxW') as number | undefined) ?? 690;
+  const maxH = (dialogText.getData('battleDialogMaxH') as number | undefined) ?? 84;
+  const basePx = (dialogText.getData('battleDialogBaseFontPx') as number | undefined) ?? 16;
+  const prev = dialogText.text;
+  dialogText.setFontSize(`${basePx}px`);
+
+  const visualLines: string[] = [];
+  const rawWrapped = dialogText.getWrappedText(translatedText);
+  for (const seg of rawWrapped) {
+    dialogText.setWordWrapWidth(0);
+    dialogText.setText(seg);
+    if (dialogText.width <= maxW) {
+      visualLines.push(seg);
+    } else {
+      let buf = '';
+      for (const ch of [...seg]) {
+        const cand = buf + ch;
+        dialogText.setText(cand);
+        if (buf.length > 0 && dialogText.width > maxW) {
+          visualLines.push(buf.trimEnd());
+          buf = ch.trimStart();
+        } else {
+          buf = cand;
+        }
+      }
+      if (buf) visualLines.push(buf);
+    }
+  }
+  dialogText.setWordWrapWidth(maxW, true);
+
+  const pages: string[] = [];
+  let cur: string[] = [];
+  for (const vl of visualLines) {
+    const cand = [...cur, vl];
+    dialogText.setText(cand.join('\n'));
+    if (cur.length > 0 && (cand.length > 3 || dialogText.height > maxH)) {
+      pages.push(cur.join('\n'));
+      cur = [vl];
+    } else {
+      cur = cand;
+    }
+  }
+  if (cur.length > 0) pages.push(cur.join('\n'));
+  dialogText.setText(prev);
+  return pages.length ? pages : [translatedText];
+}
+
+/** Typewrite a battle message inside `dialogText`, automatically cancelling any
+ *  overlapping timer and paginating long lines (such as Rival/Boss speeches +
+ *  prize money) so nothing ever overflows the battle dialogue box. */
+export function typeBattleDialog(
+  scene: Phaser.Scene,
+  dialogText: Phaser.GameObjects.Text,
+  rawText: string,
+  charDelayMs: number,
+  holdDelayMs: number,
+  onDone?: () => void,
+): void {
+  const prevTimer = dialogText.getData('battleTypeTimer') as Phaser.Time.TimerEvent | undefined;
+  const prevHold = dialogText.getData('battleHoldTimer') as Phaser.Time.TimerEvent | undefined;
+  prevTimer?.remove(false);
+  prevHold?.remove(false);
+
+  const fullTranslated = tr(rawText);
+  const translated = (fullTranslated === rawText && rawText.includes('\n'))
+    ? rawText.split('\n').map(part => tr(part)).join('\n')
+    : fullTranslated;
+
+  const pages = paginateBattleDialogPages(dialogText, translated);
+  let pageIdx = 0;
+
+  const playPage = () => {
+    const page = pages[pageIdx] ?? '';
+    dialogText.setText('');
+    if (!page.length) {
+      if (onDone) {
+        const hold = scene.time.delayedCall(holdDelayMs, onDone);
+        dialogText.setData('battleHoldTimer', hold);
+      }
+      return;
+    }
+    let i = 0;
+    const ev = scene.time.addEvent({
+      delay: charDelayMs,
+      repeat: page.length - 1,
+      callback: () => {
+        dialogText.setText(page.slice(0, ++i));
+        if (i >= page.length) {
+          ev.destroy();
+          pageIdx++;
+          if (pageIdx < pages.length) {
+            const nextHold = scene.time.delayedCall(Math.max(520, holdDelayMs), playPage);
+            dialogText.setData('battleHoldTimer', nextHold);
+          } else if (onDone) {
+            const doneHold = scene.time.delayedCall(holdDelayMs, onDone);
+            dialogText.setData('battleHoldTimer', doneHold);
+          }
+        }
+      },
+    });
+    dialogText.setData('battleTypeTimer', ev);
+  };
+
+  playPage();
+}
+
+/** Fit an immediate multi-line battle summary into `dialogText` without overflow. */
+export function fitImmediateBattleDialog(dialogText: Phaser.GameObjects.Text, text: string): void {
+  const prevTimer = dialogText.getData('battleTypeTimer') as Phaser.Time.TimerEvent | undefined;
+  const prevHold = dialogText.getData('battleHoldTimer') as Phaser.Time.TimerEvent | undefined;
+  prevTimer?.remove(false);
+  prevHold?.remove(false);
+  const maxW = (dialogText.getData('battleDialogMaxW') as number | undefined) ?? 690;
+  const maxH = (dialogText.getData('battleDialogMaxH') as number | undefined) ?? 84;
+  const basePx = (dialogText.getData('battleDialogBaseFontPx') as number | undefined) ?? 16;
+  dialogText.setWordWrapWidth(maxW, true);
+  for (const ratio of [1, 0.88, 0.78, 0.68]) {
+    dialogText.setFontSize(`${Math.max(11, Math.round(basePx * ratio))}px`);
+    dialogText.setText(text);
+    if (dialogText.height <= maxH) return;
+  }
+}
+
 /** Sort usable battle bag items so Poké Balls (Master Ball → Ultra → Great → Poké)
  *  always appear first on Page 1, followed by HP heals, status cures, PP heals, and revives. */
 export function sortBattleBagItems(items: ItemDef[]): ItemDef[] {

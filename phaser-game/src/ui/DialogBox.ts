@@ -17,7 +17,9 @@ export class DialogBox {
   private charIdx = 0;
   private typeTimer?: Phaser.Time.TimerEvent;
   private arrowTween?: Phaser.Tweens.Tween;
-  private maxTextLines = 4;
+  private maxTextLines = 3;
+  private maxTextWidth = 700;
+  private maxTextHeight = 110;
 
   private inChoice = false;
   private choiceIdx = 0;
@@ -40,13 +42,16 @@ export class DialogBox {
     const boxW = W - boxX * 2;
     const boxH = Math.min(Math.round(176 + 72 * (S - 1)), Math.round(H * 0.34));
     const boxTop = H - boxH - 12;
-    const textInset = Math.round(16 + 4 * (S - 1));
-    this.maxTextLines = Math.max(2, Math.floor((boxH - 24) / (30 * S)));
+    const textInset = Math.round(18 + 4 * (S - 1));
+    const topPad = Math.round(12 + 3 * (S - 1));
+    this.maxTextWidth = Math.max(160, boxW - textInset * 2 - 8);
+    this.maxTextHeight = Math.max(52, boxH - topPad - 36);
+    this.maxTextLines = Math.min(3, Math.max(2, Math.floor(this.maxTextHeight / (30 * S))));
     this.bg = this.makePanel(boxX, boxTop, boxW, boxH, 18).setVisible(false);
 
-    this.msgText = scene.add.text(boxX + textInset, boxTop + Math.round(8 + 3 * (S - 1)), '', {
+    this.msgText = scene.add.text(boxX + textInset, boxTop + topPad, '', {
       fontSize: '22px', color: '#ffffff',
-      wordWrap: { width: boxW - textInset * 2, useAdvancedWrap: true }, lineSpacing: 8,
+      wordWrap: { width: this.maxTextWidth, useAdvancedWrap: true }, lineSpacing: 8,
     }).setVisible(false);
 
     this.arrow = scene.add.text(boxX + boxW - Math.round(18 + 4 * (S - 1)), H - 38, tr('▼  ENTER'), {
@@ -205,14 +210,49 @@ export class DialogBox {
 
   // ── Private ────────────────────────────────────────────────────────────────
 
+  /** Measure rendered pixel width & height on `msgText` to wrap CJK/em-dash
+   *  clauses and paginate cleanly so no line ever overflows `boxW` or `boxH`. */
   private paginate(line: string): string[] {
-    const wrapped = this.msgText.getWrappedText(line);
-    if (wrapped.length <= this.maxTextLines) return [line];
-    const pages: string[] = [];
-    for (let i = 0; i < wrapped.length; i += this.maxTextLines) {
-      pages.push(wrapped.slice(i, i + this.maxTextLines).join('\n'));
+    const prevText = this.msgText.text;
+    const visualLines: string[] = [];
+    const rawLines = this.msgText.getWrappedText(line);
+    for (const seg of rawLines) {
+      this.msgText.setWordWrapWidth(0);
+      this.msgText.setText(seg);
+      if (this.msgText.width <= this.maxTextWidth) {
+        visualLines.push(seg);
+      } else {
+        let buf = '';
+        for (const ch of [...seg]) {
+          const cand = buf + ch;
+          this.msgText.setText(cand);
+          if (buf.length > 0 && this.msgText.width > this.maxTextWidth) {
+            visualLines.push(buf.trimEnd());
+            buf = ch.trimStart();
+          } else {
+            buf = cand;
+          }
+        }
+        if (buf) visualLines.push(buf);
+      }
     }
-    return pages;
+    this.msgText.setWordWrapWidth(this.maxTextWidth, true);
+
+    const pages: string[] = [];
+    let curPage: string[] = [];
+    for (const vl of visualLines) {
+      const candidate = [...curPage, vl];
+      this.msgText.setText(candidate.join('\n'));
+      if (curPage.length > 0 && (candidate.length > this.maxTextLines || this.msgText.height > this.maxTextHeight)) {
+        pages.push(curPage.join('\n'));
+        curPage = [vl];
+      } else {
+        curPage = candidate;
+      }
+    }
+    if (curPage.length > 0) pages.push(curPage.join('\n'));
+    this.msgText.setText(prevText);
+    return pages.length ? pages : [line];
   }
 
   private typeNext() {

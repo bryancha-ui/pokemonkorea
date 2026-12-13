@@ -80,6 +80,9 @@ interface Foe {
 }
 
 export class BaekduSummitScene extends Phaser.Scene {
+  public flatTileIds3D = [T.SNOW, T.DRIFT, T.SUMMIT, T.ALTAR];
+  public grassTileIds3D = [T.DRIFT];
+  public onlyNamedBuildings = true;
   private map!: Tile[][];
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;

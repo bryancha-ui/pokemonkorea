@@ -341,8 +341,8 @@ export function buildTerrain(
   // Classification only needs a handful of samples per tile. Keep the full
   // resolution texture on the 3D ground, but read a small sampling canvas back.
   const samples = document.createElement('canvas');
-  samples.width = Math.min(ground.width, cols * 8);
-  samples.height = Math.min(ground.height, rows * 8);
+  samples.width = Math.min(ground.width, cols * 4);
+  samples.height = Math.min(ground.height, rows * 4);
   const sctx = samples.getContext('2d', { willReadFrequently: true })!;
   sctx.imageSmoothingEnabled = false;
   sctx.drawImage(ground, 0, 0, samples.width, samples.height);
@@ -357,7 +357,7 @@ export function buildTerrain(
     let sr = 0, sg = 0, sb = 0;
     const x0 = Math.floor(c * sampleX), y0 = Math.floor(r * sampleY);
     const x1 = Math.min(gw, Math.floor((c + 1) * sampleX)), y1 = Math.min(samples.height, Math.floor((r + 1) * sampleY));
-    const step = Math.max(1, Math.floor((x1 - x0) / 4));
+    const step = 1;
     for (let y = y0; y < y1; y += step) {
       for (let x = x0; x < x1; x += step) {
         const i = (y * gw + x) * 4;
@@ -530,6 +530,18 @@ export function buildTerrain(
   // exactly — far more reliable than reading the painted pixels.
   const usedTileMap = !interior && !!tileMap && tileMap.length === rows && (tileMap[0]?.length ?? 0) === cols;
   if (usedTileMap && tileMap) {
+    // Never mistake an explicitly classified walkable/terrain tile id (sand,
+    // path, stone, grass, bridge, road, sidewalk, tree, mountain) for a 3D
+    // building footprint, even when a patch of sand or plaza forms a rectangle.
+    const nonBuildingTileIds = new Set<number>([
+      ...flatTileIds3D,
+      ...grassTileIds3D,
+      ...treeTileIds3D,
+      ...mountainTileIds3D,
+      ...(cityTiles3D?.road ?? []),
+      ...(cityTiles3D?.sidewalk ?? []),
+      ...(cityTiles3D?.bridge ?? []),
+    ]);
     const freq = new Map<number, number>();
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const t = tileMap[r][c];
@@ -542,6 +554,7 @@ export function buildTerrain(
         if (seen[idx]) continue;
         if (cells[idx] === 'building') { seen[idx] = 1; continue; }   // claimed by a known plot
         const id = tileMap[r][c];
+        if (nonBuildingTileIds.has(id)) { seen[idx] = 1; continue; }
         // Skip terrain classes we already render (ground, water, foliage) and
         // any tile that unambiguously blankets the map (roads, grass, pavement).
         const cell = cells[idx];
@@ -1318,13 +1331,29 @@ export function buildTerrain(
       const holder = new THREE.Group();
       holder.name = `building:${def.id}`;
       holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
+      const h = plotHeight(b.w, b.d);
+      const cachedModel = getProp(def);
+      if (cachedModel) {
+        const box = new THREE.Box3().setFromObject(cachedModel);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const fit = Math.min(
+          b.w / Math.max(0.001, size.x),
+          b.d / Math.max(0.001, size.z),
+          h,
+        );
+        cachedModel.scale.multiplyScalar(fit);
+        holder.add(cachedModel);
+        group.add(holder);
+        blockers.push({ node: holder, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
+        continue;
+      }
       // Never expose an empty plot while a large GLB streams in. A category-
       // specific 3D building remains visible if decoding fails; no named model
       // is ever represented by the old neutral concrete extrusion.
       const fallback = makeThemedBuildingFallback(b.w, b.d, def);
       holder.add(fallback);
       group.add(holder);
-      const h = plotHeight(b.w, b.d);
       // Named landmark buildings face the street (door side toward +z / camera)
       // rather than a random hash rotation.
       pendingProps.push({ group: holder, fallback, def, b, h, rot: 0 });

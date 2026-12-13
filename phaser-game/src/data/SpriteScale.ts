@@ -65,8 +65,10 @@ const NUMERIC_SPECIES_SCALE: Record<number, number> = {
   373: 1.40,  // Salamence
   376: 1.40,  // Metagross
   384: 1.80,  // Rayquaza
+  395: 1.48,  // Empoleon (엠페르트 — 1.7 m final-stage starter)
+  437: 1.55,  // Bronzong (동탁군 — giant bronze bell)
   445: 1.45,  // Garchomp
-  464: 1.40,  // Rhyperior
+  464: 1.85,  // Rhyperior (거대코뿌리 — 2.4 m armoured juggernaut)
   483: 1.60,  // Dialga
   484: 1.55,  // Palkia
   486: 1.60,  // Regigigas
@@ -137,10 +139,13 @@ const BATTLE_2D_OVERRIDES: Readonly<Record<string, number>> = {
   // These official-model species were also reported as undersized. Keep the
   // emergency 2D path in step with their authored 3D stage presence.
   '306': 1.87, // 보스로라 — reduce the reported 2.80 presentation by 1.5×
-  '464': 1.40, // 거대코뿌리 — reduce the reported 2.10 presentation by 1.5×
+  '395': 1.50, // 엠페르트 — 1.7 m final-evolution starter
+  '437': 1.55, // 동탁군 — heavy bronze bell final evolution
+  '464': 1.85, // 거대코뿌리 — restore imposing 2.4 m final-evolution scale
   '635': 1.80, // 삼삼드래
   '699': 1.95, // 아마루르가
   '730': 1.65, // 누리레느
+  waterdeer: 0.82, // 고라니 — compact water deer despite stage-4 legendary flag
   // The high-resolution fallback has a tall, narrow silhouette and read too
   // small beside the final-stage starter models.
   banderado: 1.44,
@@ -186,11 +191,14 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   // battle mirror. Exact final heights here deliberately bypass that reduction
   // for the reported large final evolutions.
   '306': 1.00, // 보스로라 — reduce the reported 1.50 presentation by 1.5×
-  '464': 0.73, // 거대코뿌리 — reduce the reported 1.10 presentation by about 1.5×
+  '395': 1.12, // 엠페르트 — counter 0.6 borrowed-model shrink so final starter stands at natural height
+  '437': 1.38, // 동탁군 — bypass 0.6 borrowed-model & raised-arm bind-pose shrink so bronze bell looms properly
+  '464': 1.32, // 거대코뿌리 — 2.4 m Rock/Ground final evolution (0.73 was smaller than first-form starters)
   '635': 1.25, // 삼삼드래
   '699': 1.52, // 아마루르가 — bypass 0.6 borrowed-model shrink so 2.7m sauropod towers properly
   '730': 1.18, // 누리레느
   dracopaia: 1.30,
+  waterdeer: 0.68, // 고라니 — compact deer (tall ears previously inflated stage-4 height)
 };
 const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
   // 돌제비: the former 0.10 follower was hard to see beside the trainer.
@@ -213,7 +221,11 @@ const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
   onnujang: 0.58,
   // Exceptional custom silhouettes. These remain imposing while respecting
   // the street/camera-safe companion ceiling.
+  '395': 0.86,
+  '437': 0.96,
+  '464': 1.00,
   '699': 1.04,
+  waterdeer: 0.52,
   arctorodon: 1.02,
   daejangseung: 0.98,
   hwanwoong: 1.08,

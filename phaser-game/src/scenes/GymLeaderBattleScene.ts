@@ -27,7 +27,7 @@ import { mergeLearnset } from '../data/Learnsets';
 import { BattleStatusBadge } from '../systems/BattleStatusBadge';
 import { blackoutMessage, blackoutToCenter } from '../systems/Blackout';
 import { queuePostBattleReward } from '../systems/PostBattleRewards';
-import { createBattleHud, hpColor, modernButton, modernMoveButton, sortBattleBagItems, styleBattleDialogBar, syncBattleHudTypes, type BattleHud } from '../systems/ProductionUi';
+import { configureBattleDialogText, createBattleHud, hpColor, modernButton, modernMoveButton, sortBattleBagItems, styleBattleDialogBar, syncBattleHudTypes, typeBattleDialog, type BattleHud } from '../systems/ProductionUi';
 import { animateBattleHp, BATTLE_PACING } from '../systems/BattlePacing';
 import { BossPotionAI, type BossPotionUse } from '../systems/BossTrainerItems';
 import { playBattleEndTurn } from '../systems/BattleEndTurn';
@@ -331,23 +331,15 @@ export class GymLeaderBattleScene extends Phaser.Scene {
       .setOrigin(0).setDepth(8).setScrollFactor(0);
     styleBattleDialogBar(this, this.W, this.H, 0xb268db);
     this.dialogText = this.add.text(28, this.H - 102, '', {
-      fontSize: '16px', color: '#f8fbff',
+      fontSize: '15.5px', color: '#f8fbff',
       stroke: '#040a16', strokeThickness: 2,
-      wordWrap: { width: this.W * 0.54 }, lineSpacing: 5,
+      wordWrap: { width: this.W * 0.54, useAdvancedWrap: true }, lineSpacing: 4,
     }).setDepth(10).setScrollFactor(0);
+    configureBattleDialogText(this, this.dialogText, this.W, this.H);
   }
 
   private typeDialog(text: string, onDone?: () => void) {
-    text = tr(text);
-    this.dialogText.setText('');
-    let i = 0;
-    const ev = this.time.addEvent({
-      delay: BATTLE_PACING.dialogCharacterMs, repeat: text.length - 1,
-      callback: () => {
-        this.dialogText.setText(text.slice(0, ++i));
-        if (i >= text.length) { ev.destroy(); if (onDone) this.time.delayedCall(BATTLE_PACING.dialogHoldMs, onDone); }
-      },
-    });
+    typeBattleDialog(this, this.dialogText, text, BATTLE_PACING.dialogCharacterMs, BATTLE_PACING.dialogHoldMs, onDone);
   }
 
   // ── Panels ────────────────────────────────────────────────────────────────

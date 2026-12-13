@@ -1,15 +1,19 @@
 import Phaser from 'phaser';
 
-// ── Background music (Instant Streaming Architecture) ────────────────────────
-// Previously `playBgm` called `scene.load.audio(key, url)` + WebAudio
-// `decodeAudioData`, which blocked BGM playback for 2.5–3.5 seconds on every new
-// map entry until the entire multi-megabyte MP3 finished downloading and decoding.
-//
-// We now stream tracks immediately via cached `HTMLAudioElement` instances
-// (`preload = 'auto'`), starting playback within <50 ms as soon as the first audio
-// frames buffer, while keeping a Phaser-Sound-compatible handle in `registry`
-// (`bgmSound`, `bgmKey`, `bgmWanted`, `bgmMuted`) and automatically resuming on
-// the first user gesture when browser autoplay policy defers initial playback.
+// ── Background music (Strict Singleton Instant-Streaming Controller) ─────────
+// Streams tracks immediately via cached `HTMLAudioElement` instances
+// (`preload = 'auto'`), starting playback within <50 ms while enforcing a
+// global single-active-BGM invariant across:
+//   • Module-level singleton state (survives `registry.reset()` on New Game)
+//   • Monotonic request sequence tokens (`bgmSeq`) preventing async `.play()`
+//     and browser gesture-unlock races from starting two tracks concurrently
+//   • Phaser `SoundManager` sweep so legacy `scene.sound.add(...)` tracks
+//     (e.g. ending credits) can never overlap streaming `<audio>` BGM
+//   • Cutscene video pause/resume (`pauseBgm` / `resumeBgm`)
+//   • Automatic BGM ducking while one-shot jingles (`victory`, `badge`, `heal`)
+//     play so musical fanfares never clash at full volume over map themes
+//   • Non-clobbering `pushBgm` / `popBgm` guards so duplicate battle pushes or
+//     next-scene `create()` BGM transitions cannot be overwritten on shutdown.
 
 const BASE = 'assets/bgm/';   // relative so BGM resolves under the GitHub Pages subpath
 export const TRACKS: Record<string, string> = {
@@ -114,7 +118,7 @@ export const TRACKS: Record<string, string> = {
   endingcredits2: BASE + 'pokemon_endingcretids.mp3', // Ending credits — second movement
 };
 
-// Short, one-shot jingles that play OVER the current music (non-looping).
+// Short, one-shot jingles (non-looping). Active BGM ducks while a jingle plays.
 export const JINGLES: Record<string, string> = {
   victory:    BASE + 'bgm_victory.mp3',     // battle victory fanfare
   badge:      BASE + 'bgm_badge.mp3',       // badge / milestone get
@@ -123,6 +127,7 @@ export const JINGLES: Record<string, string> = {
 
 const VOLUME = 0.35;
 const JINGLE_VOLUME = 0.5;
+const TRACK_KEY_SET = new Set<string>([...Object.keys(TRACKS), ...Object.keys(JINGLES)]);
 
 interface BgmHandle {
   key: string;
@@ -134,6 +139,20 @@ interface BgmHandle {
 
 const bgmElements = new Map<string, HTMLAudioElement>();
 const jingleElements = new Map<string, HTMLAudioElement>();
+
+// Module-level singleton state — survives `registry.reset()` so no `<audio>`
+// element can ever become an unstoppable orphan across New Game / Continue.
+let activeBgmKey = '';
+let activeBgmEl: HTMLAudioElement | null = null;
+let activeBgmHandle: BgmHandle | null = null;
+let activeJingleKey = '';
+let activeJingleEl: HTMLAudioElement | null = null;
+let activeJingleHandle: BgmHandle | null = null;
+let bgmSeq = 0;
+let jingleSeq = 0;
+let bgmPausedDepth = 0;
+let pushedAmbientKey = '';
+let pushedTempKey = '';
 let unlockArmed = false;
 let pendingUnlockRetry: (() => void) | null = null;
 
@@ -144,7 +163,17 @@ function resolveAudioUrl(rel: string): string {
   return rel;
 }
 
-function getOrCreateAudio(cache: Map<string, HTMLAudioElement>, key: string, url: string, loop: boolean, volume: number): HTMLAudioElement | null {
+function effectiveBgmVolume(): number {
+  return activeJingleEl ? 0 : VOLUME;
+}
+
+function getOrCreateAudio(
+  cache: Map<string, HTMLAudioElement>,
+  key: string,
+  url: string,
+  loop: boolean,
+  volume: number,
+): HTMLAudioElement | null {
   if (typeof Audio === 'undefined') return null;
   let el = cache.get(key);
   if (!el) {
@@ -158,6 +187,45 @@ function getOrCreateAudio(cache: Map<string, HTMLAudioElement>, key: string, url
     el.volume = volume;
   }
   return el;
+}
+
+/** Guarantee that every cached BGM `<audio>` except `keep` is paused and reset. */
+function silenceAllOtherBgmElements(keep: HTMLAudioElement | null): void {
+  for (const el of bgmElements.values()) {
+    if (el === keep) continue;
+    try {
+      if (!el.paused) el.pause();
+      if (el.currentTime > 0) el.currentTime = 0;
+    } catch { /* ignore media reset errors */ }
+  }
+}
+
+/** Guarantee that every cached jingle `<audio>` except `keep` is paused and reset. */
+function silenceAllOtherJingleElements(keep: HTMLAudioElement | null): void {
+  for (const el of jingleElements.values()) {
+    if (el === keep) continue;
+    try {
+      el.onended = null;
+      if (!el.paused) el.pause();
+      if (el.currentTime > 0) el.currentTime = 0;
+    } catch { /* ignore media reset errors */ }
+  }
+}
+
+/** Sweep Phaser's `SoundManager` so any BGM track added directly via
+ *  `scene.sound.add(...)` (such as ending credits) stops when BGM changes. */
+function stopPhaserManagedBgmSounds(scene?: Phaser.Scene): void {
+  const mgr = scene?.game?.sound as (Phaser.Sound.BaseSoundManager & { sounds?: Phaser.Sound.BaseSound[] }) | undefined;
+  const list = mgr?.sounds;
+  if (!Array.isArray(list) || !list.length) return;
+  for (const snd of [...list]) {
+    if (snd && TRACK_KEY_SET.has(snd.key)) {
+      try {
+        snd.stop();
+        snd.destroy();
+      } catch { /* ignore */ }
+    }
+  }
 }
 
 function armGestureUnlock(scene: Phaser.Scene): void {
@@ -176,7 +244,7 @@ function armGestureUnlock(scene: Phaser.Scene): void {
   scene.sound?.on?.(Phaser.Sound.Events.UNLOCKED, retry);
 }
 
-function makeHandle(key: string, el: HTMLAudioElement): BgmHandle {
+function makeHandle(key: string, el: HTMLAudioElement, onStop?: () => void): BgmHandle {
   let active = true;
   return {
     key,
@@ -188,8 +256,9 @@ function makeHandle(key: string, el: HTMLAudioElement): BgmHandle {
       active = false;
       try {
         el.pause();
-        el.currentTime = 0;
+        if (el.currentTime > 0) el.currentTime = 0;
       } catch { /* ignore media reset errors */ }
+      onStop?.();
     },
     destroy() {
       this.stop();
@@ -204,53 +273,113 @@ export function playBgm(scene: Phaser.Scene, key: string): void {
   const reg = scene.game.registry;
   const muted = !!reg.get('bgmMuted');
   reg.set('bgmWanted', key);
-  if (muted) return;
-
-  const curKey = reg.get('bgmKey') as string | undefined;
-  const cur = reg.get('bgmSound') as BgmHandle | undefined;
-  if (curKey === key && cur && cur.isPlaying) return;
 
   const url = TRACKS[key];
   if (!url) return;
 
-  // Stop outgoing track immediately so previous map BGM never bleeds over.
-  if (cur) {
-    cur.stop();
-    cur.destroy();
+  // Always silence any stray Phaser-managed BGM tracks and any non-target
+  // `<audio>` elements — even if `registry` was reset externally.
+  stopPhaserManagedBgmSounds(scene);
+
+  if (muted) {
+    bgmSeq++;
+    pendingUnlockRetry = null;
+    activeBgmHandle?.stop();
+    silenceAllOtherBgmElements(null);
+    activeBgmKey = '';
+    activeBgmEl = null;
+    activeBgmHandle = null;
     reg.remove('bgmSound');
     reg.remove('bgmKey');
+    return;
+  }
+
+  // Idempotent guard: if this exact track is ALREADY our singleton active track
+  // (either actively playing or already loading/awaiting gesture unlock), do NOT
+  // restart from 0 or spawn a duplicate `.play()` race — just ensure all other
+  // elements are silenced and registry references are intact.
+  if (activeBgmKey === key && activeBgmEl && activeBgmHandle) {
+    silenceAllOtherBgmElements(activeBgmEl);
+    activeBgmEl.muted = false;
+    activeBgmEl.volume = effectiveBgmVolume();
+    reg.set('bgmSound', activeBgmHandle);
+    reg.set('bgmKey', key);
+    if (activeBgmEl.paused && bgmPausedDepth === 0) {
+      const mySeq = bgmSeq;
+      const p = activeBgmEl.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          if (bgmSeq === mySeq && activeBgmKey === key) {
+            pendingUnlockRetry = () => {
+              if (bgmSeq === mySeq && reg.get('bgmWanted') === key && !reg.get('bgmMuted')) {
+                playBgm(scene, key);
+              }
+            };
+          }
+        });
+      }
+    }
+    return;
+  }
+
+  const mySeq = ++bgmSeq;
+  pendingUnlockRetry = null;
+
+  // Stop outgoing track & any active jingle immediately so nothing overlaps.
+  const prevReg = reg.get('bgmSound') as BgmHandle | undefined;
+  if (prevReg && prevReg !== activeBgmHandle) {
+    try { prevReg.stop(); prevReg.destroy(); } catch { /* ignore */ }
+  }
+  if (activeBgmHandle) {
+    activeBgmHandle.stop();
   }
   stopJingle(scene);
 
-  const el = getOrCreateAudio(bgmElements, key, url, true, VOLUME);
+  const el = getOrCreateAudio(bgmElements, key, url, true, effectiveBgmVolume());
   if (!el) return;
-  el.muted = muted;
+  silenceAllOtherBgmElements(el);
+  el.muted = false;
+  el.volume = effectiveBgmVolume();
   try {
     if (el.currentTime > 0) el.currentTime = 0;
   } catch { /* metadata not yet loaded — starts at 0 automatically */ }
 
-  const handle = makeHandle(key, el);
+  activeBgmKey = key;
+  activeBgmEl = el;
+  const handle = makeHandle(key, el, () => {
+    if (activeBgmEl === el) {
+      activeBgmKey = '';
+      activeBgmEl = null;
+      activeBgmHandle = null;
+    }
+  });
+  activeBgmHandle = handle;
   reg.set('bgmSound', handle);
   reg.set('bgmKey', key);
 
   armGestureUnlock(scene);
-  const startPlayback = () => {
-    if (reg.get('bgmWanted') !== key || reg.get('bgmMuted')) return;
-    const p = el.play();
-    if (p && typeof p.catch === 'function') {
-      p.catch(() => {
-        // Browser autoplay blocked before first user interaction — queue immediate retry
-        if (reg.get('bgmWanted') === key) {
-          pendingUnlockRetry = () => {
-            if (reg.get('bgmWanted') === key && !reg.get('bgmMuted')) {
-              playBgm(scene, key);
-            }
-          };
-        }
-      });
-    }
-  };
-  startPlayback();
+  if (bgmPausedDepth > 0) return;
+
+  const p = el.play();
+  if (p && typeof p.then === 'function') {
+    p.then(() => {
+      // If another track took over while this promise was resolving, immediately pause!
+      if (bgmSeq !== mySeq || activeBgmEl !== el || reg.get('bgmMuted') || bgmPausedDepth > 0) {
+        try { el.pause(); } catch { /* ignore */ }
+      }
+    }).catch(() => {
+      if (bgmSeq === mySeq && reg.get('bgmWanted') === key) {
+        pendingUnlockRetry = () => {
+          if (bgmSeq === mySeq && reg.get('bgmWanted') === key && !reg.get('bgmMuted')) {
+            activeBgmKey = '';
+            activeBgmEl = null;
+            activeBgmHandle = null;
+            playBgm(scene, key);
+          }
+        };
+      }
+    });
+  }
 }
 
 /** Pre-warm a BGM track so future transitions have zero network latency. */
@@ -260,56 +389,173 @@ export function warmBgm(key: string): void {
   getOrCreateAudio(bgmElements, key, url, true, VOLUME);
 }
 
+/** Temporarily pause streaming BGM (e.g. during audible cutscene videos). */
+export function pauseBgm(scene?: Phaser.Scene): void {
+  bgmPausedDepth++;
+  if (activeBgmEl && !activeBgmEl.paused) {
+    try { activeBgmEl.pause(); } catch { /* ignore */ }
+  }
+  if (activeJingleEl && !activeJingleEl.paused) {
+    try { activeJingleEl.pause(); } catch { /* ignore */ }
+  }
+  void scene;
+}
+
+/** Resume streaming BGM after a cutscene video completes. */
+export function resumeBgm(scene: Phaser.Scene): void {
+  bgmPausedDepth = Math.max(0, bgmPausedDepth - 1);
+  if (bgmPausedDepth > 0) return;
+  const reg = scene.game.registry;
+  if (reg.get('bgmMuted')) return;
+  if (activeBgmEl && activeBgmKey) {
+    silenceAllOtherBgmElements(activeBgmEl);
+    activeBgmEl.volume = effectiveBgmVolume();
+    const p = activeBgmEl.play();
+    if (p && typeof p.catch === 'function') p.catch(() => { /* await next gesture */ });
+  } else {
+    const wanted = reg.get('bgmWanted') as string | undefined;
+    if (wanted && TRACKS[wanted]) playBgm(scene, wanted);
+  }
+}
+
 /** Play a temporary track (e.g. a battle theme), remembering the current ambient
- *  track so `popBgm` can restore it when the battle ends. */
+ *  track so `popBgm` can restore it when the battle ends. Calling `pushBgm`
+ *  repeatedly with the same battle track never overwrites the saved ambient key. */
 export function pushBgm(scene: Phaser.Scene, key: string): void {
   const reg = scene.game.registry;
-  const activeKey = (reg.get('bgmKey') as string) || (reg.get('bgmWanted') as string) || '';
-  reg.set('bgmPrevKey', activeKey);
+  const current = activeBgmKey || (reg.get('bgmKey') as string) || (reg.get('bgmWanted') as string) || '';
+  if (current && current !== key) {
+    pushedAmbientKey = current;
+    reg.set('bgmPrevKey', current);
+  } else if (!pushedAmbientKey) {
+    const existingPrev = (reg.get('bgmPrevKey') as string) || '';
+    if (existingPrev && existingPrev !== key) pushedAmbientKey = existingPrev;
+  }
+  pushedTempKey = key;
   playBgm(scene, key);
 }
 
-/** Restore the ambient track saved by `pushBgm`. */
+/** Restore the ambient track saved by `pushBgm`, UNLESS a new scene has already
+ *  started a different BGM track prior to the old battle scene's shutdown event. */
 export function popBgm(scene: Phaser.Scene): void {
   const reg = scene.game.registry;
-  const prev = reg.get('bgmPrevKey') as string | undefined;
+  const prev = pushedAmbientKey || (reg.get('bgmPrevKey') as string | undefined) || '';
+  const tempKey = pushedTempKey;
+  pushedAmbientKey = '';
+  pushedTempKey = '';
   reg.remove('bgmPrevKey');
+
+  // Always stop lingering battle victory jingles on battle exit.
+  if (activeJingleKey === 'victory') stopJingle(scene);
+
+  // If another scene already took ownership of BGM with a track different from
+  // the pushed battle track, never clobber the new scene's music!
+  const currentWanted = (reg.get('bgmWanted') as string | undefined) || activeBgmKey;
+  if (tempKey && currentWanted && currentWanted !== tempKey) {
+    return;
+  }
+
   if (prev) playBgm(scene, prev);
   else stopBgm(scene);
 }
 
 export function stopBgm(scene: Phaser.Scene): void {
   const reg = scene.game.registry;
+  bgmSeq++;
   pendingUnlockRetry = null;
   const cur = reg.get('bgmSound') as BgmHandle | undefined;
-  if (cur) { cur.stop(); cur.destroy(); }
+  if (cur && cur !== activeBgmHandle) {
+    try { cur.stop(); cur.destroy(); } catch { /* ignore */ }
+  }
+  if (activeBgmHandle) activeBgmHandle.stop();
+  silenceAllOtherBgmElements(null);
+  stopPhaserManagedBgmSounds(scene);
+  activeBgmKey = '';
+  activeBgmEl = null;
+  activeBgmHandle = null;
   reg.remove('bgmSound');
   reg.remove('bgmKey');
   reg.remove('bgmWanted');
 }
 
-/** Stop a currently-playing one-shot jingle (if any). */
-export function stopJingle(scene: Phaser.Scene): void {
-  const reg = scene.game.registry;
-  const j = reg.get('bgmJingle') as BgmHandle | undefined;
-  if (j) { j.stop(); j.destroy(); }
-  reg.remove('bgmJingle');
+/** Restore ducked BGM volume once a jingle finishes or is stopped. */
+function restoreDuckedBgmVolume(scene?: Phaser.Scene): void {
+  if (!activeBgmEl) return;
+  const muted = !!(scene?.game?.registry?.get('bgmMuted'));
+  activeBgmEl.volume = muted ? 0 : VOLUME;
 }
 
-/** Play a short one-shot jingle (victory fanfare, badge get) OVER the current BGM. */
+/** Stop a currently-playing one-shot jingle (if any). */
+export function stopJingle(scene: Phaser.Scene): void {
+  jingleSeq++;
+  const reg = scene.game.registry;
+  const j = reg.get('bgmJingle') as BgmHandle | undefined;
+  if (j && j !== activeJingleHandle) {
+    try { j.stop(); j.destroy(); } catch { /* ignore */ }
+  }
+  if (activeJingleHandle) activeJingleHandle.stop();
+  silenceAllOtherJingleElements(null);
+  activeJingleKey = '';
+  activeJingleEl = null;
+  activeJingleHandle = null;
+  reg.remove('bgmJingle');
+  restoreDuckedBgmVolume(scene);
+}
+
+/** Play a short one-shot jingle (victory fanfare, badge get, heal chime),
+ *  temporarily ducking any active BGM so two musical tracks never overlap. */
 export function playJingle(scene: Phaser.Scene, key: string): void {
   if (scene.game.registry.get('bgmMuted')) return;
   const url = JINGLES[key];
   if (!url) return;
   stopJingle(scene);
+  const myJingleSeq = ++jingleSeq;
   const el = getOrCreateAudio(jingleElements, key, url, false, JINGLE_VOLUME);
   if (!el) return;
+  silenceAllOtherJingleElements(el);
   el.muted = false;
-  try { el.currentTime = 0; } catch { /* ignore */ }
-  const handle = makeHandle(key, el);
+  el.volume = JINGLE_VOLUME;
+  try { if (el.currentTime > 0) el.currentTime = 0; } catch { /* ignore */ }
+
+  // Duck active BGM cleanly for the duration of the jingle.
+  if (activeBgmEl) activeBgmEl.volume = 0;
+
+  activeJingleKey = key;
+  activeJingleEl = el;
+  const handle = makeHandle(key, el, () => {
+    if (activeJingleEl === el) {
+      activeJingleKey = '';
+      activeJingleEl = null;
+      activeJingleHandle = null;
+      restoreDuckedBgmVolume(scene);
+    }
+  });
+  activeJingleHandle = handle;
   scene.game.registry.set('bgmJingle', handle);
+
+  el.onended = () => {
+    if (jingleSeq !== myJingleSeq) return;
+    el.onended = null;
+    if (activeJingleEl === el) {
+      activeJingleKey = '';
+      activeJingleEl = null;
+      activeJingleHandle = null;
+      scene.game.registry.remove('bgmJingle');
+      restoreDuckedBgmVolume(scene);
+    }
+  };
+
   const p = el.play();
-  if (p && typeof p.catch === 'function') p.catch(() => { /* ignore locked jingle */ });
+  if (p && typeof p.catch === 'function') {
+    p.catch(() => {
+      if (jingleSeq === myJingleSeq) {
+        activeJingleKey = '';
+        activeJingleEl = null;
+        activeJingleHandle = null;
+        restoreDuckedBgmVolume(scene);
+      }
+    });
+  }
 }
 
 /** Toggle mute. Returns the new muted state. */
@@ -317,11 +563,17 @@ export function toggleBgmMute(scene: Phaser.Scene): boolean {
   const reg = scene.game.registry;
   const muted = !reg.get('bgmMuted');
   reg.set('bgmMuted', muted);
-  const cur = reg.get('bgmSound') as BgmHandle | undefined;
-  if (cur) cur.setMute(muted);
-  if (!muted) {
-    const wanted = reg.get('bgmWanted') as string | undefined;
-    if (wanted && (!cur || !cur.isPlaying)) {
+  if (muted) {
+    if (activeBgmHandle) activeBgmHandle.setMute(true);
+    silenceAllOtherBgmElements(activeBgmEl);
+    stopJingle(scene);
+  } else {
+    if (activeBgmHandle && activeBgmEl) {
+      activeBgmHandle.setMute(false);
+      activeBgmEl.volume = effectiveBgmVolume();
+    }
+    const wanted = (reg.get('bgmWanted') as string | undefined) || activeBgmKey;
+    if (wanted && (!activeBgmHandle || !activeBgmHandle.isPlaying)) {
       playBgm(scene, wanted);
     }
   }

@@ -420,7 +420,7 @@ function addHauntedBackdrop(root: THREE.Group, theme: OutdoorBattleTheme): void 
 }
 
 function addVolcanicVents(root: THREE.Group, theme: OutdoorBattleTheme): void {
-  for (const [x, z] of [[-7, -5.3], [-5.6, 5.4], [5.7, -6], [7.4, 3.6]] as const) {
+  for (const [x, z] of [[-7, -5.3], [-7.2, 3.8], [5.7, -6], [7.4, 3.6]] as const) {
     const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.62, 0.75, 7), toonMat(theme.rock));
     vent.position.set(x, 0.34, z);
     root.add(vent);
@@ -484,18 +484,27 @@ function addScenery(root: THREE.Group, theme: OutdoorBattleTheme): void {
     treeCount = 10; rockCount = 18; grassCount = 15;
   }
 
+  // Keep foreground trees, boulders and grass tufts out of the battle camera
+  // sightline wedge so scenery never obscures the lower body of the player's Pokémon.
+  const inCameraSightline = (px: number, pz: number) => pz > 1.4 && px > -5.8 && px < 2.2;
   for (let i = 0; i < treeCount; i++) {
     const a = (i / Math.max(1, treeCount)) * Math.PI * 2 + rnd(-0.12, 0.12);
     const r = rnd(8.8, 10.7);
-    trees.place(Math.cos(a) * r, Math.sin(a) * r, rnd(0.9, 1.45), rnd(0, Math.PI * 2));
+    const px = Math.cos(a) * r, pz = Math.sin(a) * r;
+    if (inCameraSightline(px, pz)) continue;
+    trees.place(px, pz, rnd(0.9, 1.45), rnd(0, Math.PI * 2));
   }
   for (let i = 0; i < rockCount; i++) {
     const a = rnd(0, Math.PI * 2), r = rnd(7.4, 10.5);
-    rocks.place(Math.cos(a) * r, Math.sin(a) * r, rnd(0.65, 1.35), rnd(0, Math.PI * 2));
+    const px = Math.cos(a) * r, pz = Math.sin(a) * r;
+    if (inCameraSightline(px, pz)) continue;
+    rocks.place(px, pz, rnd(0.65, 1.35), rnd(0, Math.PI * 2));
   }
   for (let i = 0; i < grassCount; i++) {
-    const a = rnd(0, Math.PI * 2), r = rnd(5.8, 10.4);
-    grass.place(Math.cos(a) * r, Math.sin(a) * r, rnd(0.7, 1.25), rnd(0, Math.PI));
+    const a = rnd(0, Math.PI * 2), r = rnd(6.2, 10.4);
+    const px = Math.cos(a) * r, pz = Math.sin(a) * r;
+    if (inCameraSightline(px, pz)) continue;
+    grass.place(px, pz, rnd(0.7, 1.25), rnd(0, Math.PI));
   }
   trees.finalize(); rocks.finalize(); grass.finalize();
   for (const mesh of [...trees.meshes, ...rocks.meshes, ...grass.meshes]) root.add(mesh);
@@ -530,7 +539,7 @@ export function buildGeographicBattleArena(root: THREE.Group, chosen?: OutdoorBa
   if (theme.geography === 'mountain' || theme.geography === 'gorge') addMountainBackline(root, theme);
   if (theme.geography === 'coldPlateau' || theme.geography === 'snow') addMountainBackline(root, theme, true);
   if (theme.geography === 'iceCave') {
-    for (const [x, z, s] of [[-7.4, -5.8, 1.4], [-5.6, 6.0, 0.9], [5.8, -6.5, 1.2], [7.4, 4.8, 1.35]] as const) {
+    for (const [x, z, s] of [[-7.4, -5.8, 1.4], [-7.2, 3.8, 0.9], [5.8, -6.5, 1.2], [7.4, 4.8, 1.35]] as const) {
       addCrystal(root, x, z, theme.accent, s);
     }
   }

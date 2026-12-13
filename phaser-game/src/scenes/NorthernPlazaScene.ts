@@ -59,6 +59,7 @@ const RIVAL_TEAM = [
 ];
 
 export class NorthernPlazaScene extends Phaser.Scene {
+  public flatTileIds3D = [T.GROUND, T.PAVE, T.CARPET];
   private map!: Tile[][];
   // Give the forecourt real 3D buildings: the grand hall gets the League model,
   // the Center/Mart kiosks reuse the Pokémon Center & mart models. Only these

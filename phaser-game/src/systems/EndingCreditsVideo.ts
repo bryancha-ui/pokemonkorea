@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { t } from './i18n';
 import { MOBILE_ACTION_EVENT } from './TouchControls';
 import { fitCutsceneVideo } from './CutsceneVideoLayout';
+import { stopBgm, stopJingle } from './Music';
 
 export const ENDING_CREDITS_VIDEO_URL =
   'assets/cutscenes/pokemon_korea_ending_credits_original_audio_bug_backup.mp4';
@@ -17,6 +18,8 @@ export const ENDING_CREDITS_BGM_KEYS = ['endingcredits', 'endingcredits2'] as co
  * asset is replaced by a shorter master later).
  */
 export function playEndingCreditsBgm(scene: Phaser.Scene): () => void {
+  stopBgm(scene);
+  stopJingle(scene);
   const registry = scene.game.registry;
   let stopped = false;
   let current: Phaser.Sound.BaseSound | undefined;

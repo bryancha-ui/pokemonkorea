@@ -292,20 +292,8 @@ export class ForestGymScene extends Phaser.Scene {
     const selected = this.selectedTarget()?.id === node.id;
     const trainerActive = !!node.trainerKey && !this.registry.get(`trainerDefeated_${node.trainerKey}`);
     prop.clear();
-    if (node.id === 'summit') {
-      prop.fillStyle(0x6b472b); prop.fillEllipse(0, 0, 96, 62);
-      prop.fillStyle(worldTreeComplete(key => this.registry.get(key)) ? 0x78b85a : 0x506640);
-      prop.fillEllipse(0, -4, 82, 49);
-    } else {
-      prop.fillStyle(0x704526); prop.fillRoundedRect(-52, -13, 104, 26, 12);
-      prop.fillStyle(visited ? 0x72ad54 : 0x426f3a); prop.fillEllipse(0, -3, 52, 30);
-    }
-    if (trainerActive) {
-      prop.lineStyle(4, 0xffc95f, 0.95); prop.strokeCircle(0, -2, 23);
-    }
-    if (selected) {
-      prop.lineStyle(5, 0xfff37b, 1); prop.strokeEllipse(0, -2, node.id === 'summit' ? 108 : 66, node.id === 'summit' ? 72 : 48);
-    }
+    prop.fillStyle(0x000000, 0.01);
+    prop.fillRect(0, 0, 1, 1);
     prop.setData('worldTreeVisited3D', visited ? 1 : 0);
     prop.setData('worldTreeSelected3D', selected ? 1 : 0);
     prop.setData('worldTreeElevation3D', node.elevation - 0.36);

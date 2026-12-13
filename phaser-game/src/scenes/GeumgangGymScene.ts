@@ -296,27 +296,14 @@ export class GeumgangGymScene extends Phaser.Scene {
 
   private redrawLanternFallback(
     g: Phaser.GameObjects.Graphics,
-    lantern: LanternStageLantern,
-    rotation: number,
-    active: number,
-    aligned: boolean,
+    _lantern: LanternStageLantern,
+    _rotation: number,
+    _active: number,
+    _aligned: boolean,
   ): void {
     g.clear();
-    const directions: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-    const [dx, dy] = directions[rotation] ?? directions[0];
-    if (active > 0.01) {
-      const beamLength = Math.hypot(LOTUS_COL - lantern.col, LOTUS_ROW - lantern.row) * IT;
-      g.lineStyle(18, lantern.color, (0.08 + active * 0.12) * (aligned ? 1.4 : 1));
-      g.lineBetween(0, 0, dx * beamLength, dy * beamLength);
-    }
-    g.fillStyle(0x130d1c, 0.25); g.fillEllipse(0, 11, 34, 10);
-    g.fillStyle(0x6d4930); g.fillRect(-4, -36, 8, 47);
-    g.fillStyle(0xd1a34f); g.fillRect(-16, -39, 32, 4);
-    g.fillStyle(active > 0.01 ? lantern.color : 0x443849, 0.92);
-    g.fillRoundedRect(-12, -30, 24, 26, 6);
-    g.lineStyle(2, aligned ? 0xffefac : 0xc6984c); g.strokeRoundedRect(-12, -30, 24, 26, 6);
-    g.fillStyle(active > 0.01 ? 0xffffff : 0x67586b, active > 0.01 ? 0.76 : 0.42);
-    g.fillCircle(0, -17, active > 0.01 ? 5 : 3);
+    g.fillStyle(0x000000, 0.01);
+    g.fillRect(0, 0, 1, 1);
   }
 
   private redrawFloorEmblem(
@@ -326,31 +313,18 @@ export class GeumgangGymScene extends Phaser.Scene {
     symbol?: LanternDancePad['symbol'],
   ): void {
     g.clear();
-    const radius = lotus ? 27 : 19;
-    g.fillStyle(0x2c203b, 0.92); g.fillCircle(0, 0, radius);
-    g.lineStyle(3, 0xd0a451, 0.9); g.strokeCircle(0, 0, radius - 2);
-    const petals = lotus ? 8 : 5;
-    for (let index = 0; index < petals; index++) {
-      const angle = index / petals * Math.PI * 2;
-      g.fillStyle(color, lotus ? 0.44 : 0.34);
-      g.fillEllipse(Math.sin(angle) * radius * 0.43, Math.cos(angle) * radius * 0.43, 8, 14);
-    }
+    g.fillStyle(0x000000, 0.01);
+    g.fillRect(0, 0, 1, 1);
     const glyph = symbol === 'moon' ? '☾' : symbol === 'star' ? '✦' : symbol === 'blossom' ? '✿' : '✾';
     this.add.text(g.x, g.y, glyph, { fontSize: lotus ? '18px' : '14px', color: `#${color.toString(16).padStart(6, '0')}` })
       .setOrigin(0.5).setDepth(g.depth + 1).setData('no3d', true);
   }
 
-  private redrawGateFallback(closed: number): void {
+  private redrawGateFallback(_closed: number): void {
     const g = this.gateG;
     g.clear();
-    g.fillStyle(0x512455); g.fillRect(-68, -45, 8, 54); g.fillRect(60, -45, 8, 54);
-    g.fillStyle(0xd1a654); g.fillCircle(-64, -48, 6); g.fillCircle(64, -48, 6);
-    g.fillStyle(0x512455); g.fillRect(-68, -48, 136, 8);
-    if (closed > 0.02) {
-      g.fillStyle(0xff86da, 0.18 * closed); g.fillRect(-58, -38, 116, 47);
-      g.lineStyle(2, 0xffd3f0, 0.66 * closed);
-      for (let x = -48; x <= 48; x += 16) g.lineBetween(x, -36, x, 8);
-    }
+    g.fillStyle(0x000000, 0.01);
+    g.fillRect(0, 0, 1, 1);
   }
 
   private drawTrainers(): void {

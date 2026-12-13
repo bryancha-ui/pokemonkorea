@@ -174,9 +174,10 @@ function glowSphere(root: THREE.Object3D, color: number, pos: [number, number, n
 }
 
 function floorRing(root: THREE.Object3D, x: number, z: number, color: number, radius = 1.62): void {
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.055, 6, 40), glowingMaterial(color));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.026, 6, 48), glowingMaterial(color));
   ring.rotation.x = Math.PI / 2;
-  ring.position.set(x, 0.055, z);
+  ring.scale.z = 0.14;
+  ring.position.set(x, 0.003, z);
   root.add(ring);
 }
 
@@ -315,9 +316,9 @@ function addRoomShell(root: THREE.Group, theme: BattleArenaTheme): void {
   // Leader's raised background dais and two battle-position floor seals.
   box(root, [7.2, 0.28, 2.0], theme.trim, [1.8, 0.02, -5.65]);
   box(root, [7.6, 0.12, 2.28], theme.accent, [1.8, -0.08, -5.65]);
-  for (const [x, z] of [[-1.82, 0.72], [2.0, -2.4]] as const) {
-    const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.62, 0.1, 36), toonMat(theme.floorAlt));
-    pad.position.set(x, 0.01, z);
+  for (const [x, z] of [[-1.78, 0.42], [2.0, -2.4]] as const) {
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.62, 0.036, 36), toonMat(theme.floorAlt));
+    pad.position.set(x, -0.017, z);
     root.add(pad);
     floorRing(root, x, z, theme.accent);
   }
@@ -509,7 +510,7 @@ function addMotifDecor(root: THREE.Group, theme: BattleArenaTheme): void {
       for (const z of [-5.4, -3.6, -1.5, 0.8, 3.0]) {
         const water = new THREE.Mesh(new THREE.PlaneGeometry(12.5, 1.05), glowingMaterial(0x39bde8, 0.17));
         water.rotation.x = -Math.PI / 2;
-        water.position.set(0, 0.065, z);
+        water.position.set(0, 0.003, z);
         root.add(water);
       }
       break;

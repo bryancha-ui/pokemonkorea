@@ -65,6 +65,9 @@ function buildMap(): Tile[][] {
 interface Trainer { key: string; name: string; col: number; row: number; color: number; label: string; line: string; pokemon: string; expPool: number; }
 
 export class FogboundManorScene extends Phaser.Scene {
+  public interior3D = true;
+  public flatTileIds3D = [T.FLOOR, T.RUG, T.GATE];
+  public onlyNamedBuildings = true;
   private map!: Tile[][];
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;

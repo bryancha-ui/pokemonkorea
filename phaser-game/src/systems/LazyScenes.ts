@@ -109,6 +109,23 @@ export function preloadWorldRenderer(): Promise<typeof import('../engine3d')> {
   });
 }
 
+const CORE_IDLE_PREFETCH_KEYS = [
+  'WorldMapScene', 'WildBattleScene', 'TrainerBattleScene', 'MenuScene',
+  'PokemonCenterScene', 'StarterSelectScene', 'RivalBattleScene',
+] as const;
+let idleScenesPrefetched = false;
+
+/** Warm core overworld, battle and menu chunks during browser idle time so the
+ *  first 3D map entry and battle transitions open with zero chunk-fetch stall. */
+export function preloadCoreGameplayScenes(): void {
+  if (idleScenesPrefetched) return;
+  idleScenesPrefetched = true;
+  void preloadWorldRenderer().catch(() => {});
+  for (const key of CORE_IDLE_PREFETCH_KEYS) {
+    void loadSceneClass(key).catch(() => {});
+  }
+}
+
 async function ensureWorldRenderer(game: Phaser.Game): Promise<void> {
   const { bootstrap3D } = await preloadWorldRenderer();
   bootstrap3D(game);

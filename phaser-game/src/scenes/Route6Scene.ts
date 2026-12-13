@@ -67,6 +67,7 @@ export class Route6Scene extends Phaser.Scene {
   public mountainTileIds3D = [T.CLIFF, T.ROCK];
   public grassTileIds3D = [T.TALLGRASS];
   public flatTileIds3D = [T.PATH, T.SAND, T.ROCK, T.LANTERN];
+  public onlyNamedBuildings = true;
   public noRocks3D = true;
   public propPlots: PropPlot[] = [
     ...R6_LANTERNS.map(([r, c]) => ({ x: c, y: r, kind: 'lantern' as const, scale: 1.18 })),

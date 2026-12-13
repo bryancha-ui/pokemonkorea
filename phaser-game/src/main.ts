@@ -50,7 +50,7 @@ window.addEventListener('unhandledrejection', (e) =>
 
 import { TitleScene } from './scenes/TitleScene';
 import { configureRyeoBattleTest } from './scenes/RyeoBattleTestScene';
-import { createLazySceneTypes, materializeScene, preloadWorldRenderer, STORY_SCENE_KEYS } from './systems/LazyScenes';
+import { createLazySceneTypes, materializeScene, preloadCoreGameplayScenes, preloadWorldRenderer, STORY_SCENE_KEYS } from './systems/LazyScenes';
 import { setupMobileShell } from './systems/TouchControls';
 import { installMobileMenuBridge } from './systems/MobileMenuBridge';
 import { installFontScaling } from './systems/UiScale';
@@ -65,6 +65,7 @@ import { showRewardCeremony } from './systems/RewardCeremony';
 import { installFieldItems } from './systems/FieldItems';
 import { installPostBattleRewards } from './systems/PostBattleRewards';
 import { PostBattleRewardScene } from './scenes/PostBattleRewardScene';
+import { installNavigationGuide } from './systems/NavigationGuide';
 
 
 // ── Build stamp (dev only) ───────────────────────────────────────────────────
@@ -690,6 +691,7 @@ if (shell.mobile) {
 
 initI18n(game);   // load the saved KO/EN language preference before any scene renders
 installFieldItems(game);
+installNavigationGuide(game);
 LeaderboardProgress.install(game, snapshot => LeaderboardApi.queue(snapshot));
 
 if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;
@@ -699,13 +701,15 @@ if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game =
 // third-person + cinematic battle cameras) beneath the Phaser canvas, which
 // keeps drawing all UI. Three.js is a separate lazy chunk so the title can
 // become interactive without first parsing the full 3D engine on a phone.
-// Warm the module while the title is idle. The lazy scene loader awaits the
-// same import before entering gameplay, then allocates WebGL on demand.
-const warmWorldRenderer = () => { void preloadWorldRenderer().catch(() => { /* scene loader retries */ }); };
+// Warm the 3D engine and core overworld/battle chunks while the title is idle.
+const warmWorldRenderer = () => {
+  void preloadWorldRenderer().catch(() => { /* scene loader retries */ });
+  preloadCoreGameplayScenes();
+};
 if (typeof window.requestIdleCallback === 'function') {
-  window.requestIdleCallback(warmWorldRenderer, { timeout: 1200 });
+  window.requestIdleCallback(warmWorldRenderer, { timeout: 800 });
 } else {
-  globalThis.setTimeout(warmWorldRenderer, 250);
+  globalThis.setTimeout(warmWorldRenderer, 150);
 }
 
 // Open isolated scene-flow checks directly from their dedicated URLs.

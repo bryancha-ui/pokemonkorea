@@ -120,18 +120,25 @@ function buildMap(): Tile[][] {
 export class JejuCityScene extends Phaser.Scene {
   // Painted tree tiles grow real 3D trees and their flat 2D art is wiped.
   public treeTileIds3D = [T.TREE, T.PALM, T.TANGERINE];
+  // Black-sand beach (`T.SAND`), basalt boulevards (`T.STONE`), paths and flower
+  // fields are all walkable ground — never extrude them as 3D walls or phantom boxes.
+  public flatTileIds3D = [T.GRASS, T.PATH, T.STONE, T.SAND, T.CANOLA, T.FLOWER];
+  public onlyNamedBuildings = true;
   private map!: Tile[][];
-  // Major landmarks get their own generated GLBs (PC & mart reuse the shared
-  // models); every other building keeps its original design via the procedural
-  // facade extrusion (no onlyNamedBuildings). caveFloorHint keeps the dark
-  // black-sand/basalt tiles walkable so they don't wall the player in.
+  // Every authored landmark building gets an explicit 3D building plot so
+  // `onlyNamedBuildings` renders all 10 structures cleanly while keeping the
+  // black-sand beach and basalt streets completely flat.
   public buildingPlots = [
     { x: 10, y: 7,  w: 4, h: 4, model: 'pokecenter' },
     { x: 26, y: 8,  w: 3, h: 3, model: 'mart' },
     { x: 2,  y: 5,  w: 4, h: 4, model: 'sanbangsan' },
     { x: 34, y: 4,  w: 4, h: 4, model: 'cheonjiyeon' },
     { x: 26, y: 15, w: 5, h: 4, model: 'jejumarket' },
-    { x: 2,  y: 10, w: 4, h: 2, model: 'hanok' },        // Harbor Tavern (선술집)
+    { x: 2,  y: 10, w: 4, h: 2, model: 'hanok' },          // Harbor Tavern (선술집)
+    { x: 3,  y: 15, w: 5, h: 4, model: 'snowmeltbaths' },  // Haenyeo Hot Spring
+    { x: 10, y: 15, w: 4, h: 4, model: 'pinehouse' },      // Jeju Library
+    { x: 33, y: 15, w: 4, h: 4, model: 'shrine' },         // Hallasan Gardens
+    { x: 24, y: 20, w: 4, h: 3, model: 'hanok' },          // Beach Pavilion
   ];
   public caveFloorHint = true;
   private playerG!: Phaser.GameObjects.Graphics;
