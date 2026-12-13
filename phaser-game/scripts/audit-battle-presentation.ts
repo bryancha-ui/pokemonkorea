@@ -131,7 +131,7 @@ expect(trainerBattle.includes('prepareTrainerPortrait()')
   'a failed authored trainer portrait can still leave a battle with no trainer visible');
 expect(trainerBattle.includes(".setData('battleUi2D', true)")
   && productionUi.includes(".setScrollFactor(0).setData('battleUi2D', true)")
-  && engine3d.includes("obj.getData?.('battleUi2D')"),
+  && engine3d.includes("battle && obj.getData?.('pk3dBackdrop') !== true"),
   'trainer portraits or Pokémon HP cards can still be hidden by the 3D loading guard');
 expect(seoraePass.includes('markProceduralCharacter3D(g, {')
   && seoraePass.includes("tr.key === 'pass-yuna' ? 'girl' : 'boy'")

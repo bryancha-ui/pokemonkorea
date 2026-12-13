@@ -15,13 +15,10 @@ interface CompanionVisual {
   relief?: THREE.Mesh;
   mixer?: THREE.AnimationMixer;
   idle?: THREE.AnimationAction;
-  walk?: THREE.AnimationAction;
-  current?: THREE.AnimationAction;
   baseYaw: number;
 }
 
 const IDLE_CLIP = /idle|breath|stand|rest|loop/i;
-const WALK_CLIP = /walk|run|move|trot|crawl|fly|swim/i;
 
 function canonicalKey(key: string): string {
   return key.toLowerCase().replace(/^(wild|enemy|foe|ally|player|te|api|gym|owned)-/, '');
@@ -115,6 +112,7 @@ export class OverworldCompanion {
   private wasMoving = false;
   private desiredYaw = 0;
   private walkPhase = 0;
+  private gait = 0;
   private appear = 0;
   private companionHeight = 0.72;
   private destroyed = false;
@@ -152,6 +150,8 @@ export class OverworldCompanion {
     this.lastPlayer.copy(player);
     this.position.set(player.x, 0, player.z + followDistance);
     this.previousPosition.copy(this.position);
+    this.wasMoving = false;
+    this.gait = 0;
     this.holder.position.copy(this.position);
     this.initialized = true;
   }
@@ -171,7 +171,7 @@ export class OverworldCompanion {
     if (!this.initialized || player.distanceToSquared(this.lastPlayer) > 36) this.resetAt(player);
     appendFollowerPoint(this.trail, player);
     this.lastPlayer.copy(player);
-    followerPointBehind(this.trail, this.currentFollowDistance(), this.pathTarget);
+    followerPointBehind(this.trail, this.currentFollowDistance(), this.pathTarget, player);
 
     this.previousPosition.copy(this.position);
     const targetX = this.pathTarget.x;
@@ -198,7 +198,7 @@ export class OverworldCompanion {
     this.wasMoving = moving;
     // Damped shortest-arc turning. Snapping yaw to the per-frame atan2 of a
     // damped path amplified its numeric noise into visible body shake.
-    if (moving && speed > 0.05) this.desiredYaw = Math.atan2(dx, dz) - this.visual.baseYaw;
+    if (moving && speed > 0.24) this.desiredYaw = Math.atan2(dx, dz) - this.visual.baseYaw;
     const arc = this.desiredYaw - this.holder.rotation.y;
     this.holder.rotation.y += Math.atan2(Math.sin(arc), Math.cos(arc)) * (1 - Math.exp(-9 * dt));
 
@@ -288,14 +288,12 @@ export class OverworldCompanion {
     // the mesh into an accordion. Static procedural motion is safer when no
     // explicitly named idle exists.
     const idleClip = loaded.animations.find(clip => IDLE_CLIP.test(clip.name));
-    const walkClip = loaded.animations.find(clip => WALK_CLIP.test(clip.name));
     const idle = mixer && idleClip ? mixer.clipAction(idleClip) : undefined;
-    const walk = mixer && walkClip ? mixer.clipAction(walkClip) : undefined;
     idle?.play();
     // Fold presentation yaw into the authored front axis. The existing yaw
     // hand-off then stays seamless even when the lead changes while idle.
     const baseYaw = modelBaseYawRad(key) - companion3DYawOffset(key);
-    this.visual = { model, mixer, idle, walk, current: idle, baseYaw };
+    this.visual = { model, mixer, idle, baseYaw };
     this.shadow.visible = true;
     // The relief may have been facing the correct travel direction while the
     // GLB streamed in. Preserve that world-facing direction even if the player
@@ -376,26 +374,20 @@ export class OverworldCompanion {
   }
 
   private updateAnimation(dt: number, moving: boolean, types: string[]): void {
-    this.walkPhase += dt * (moving ? 8.5 : 2.0);
+    this.gait += ((moving ? 1 : 0) - this.gait) * (1 - Math.exp(-7 * dt));
+    this.walkPhase += dt * (2 + 5 * this.gait);
     this.appear = Math.min(1, this.appear + dt * 3.6);
     const reveal = 1 - Math.pow(1 - this.appear, 3);
-    // A rigged clip owns the body: stacking the procedural gait on top of a
-    // playing walk/idle animation doubled every bounce, and the constant
-    // scale-pulse "breathing" made even standing partners look like they were
-    // vibrating. Clip-driven models get no procedural layer at all, and
-    // procedural models breathe with a tiny positional bob instead of scaling,
-    // with amplitudes proportional to the creature's own height.
-    const clipDriven = !!this.visual.current;
+    // Walking clips can contain root motion that fights the breadcrumb path.
+    // Keep the model on the follower anchor and blend in a small vertical step.
     this.visualRoot.scale.setScalar(reveal);
 
     const hover = types.includes('flying')
       ? THREE.MathUtils.clamp(0.16 + this.companionHeight * 0.13, 0.22, 0.34)
       : types.includes('ghost') ? THREE.MathUtils.clamp(this.companionHeight * 0.14, 0.09, 0.18) : 0;
-    const stepBob = clipDriven ? 0
-      : moving ? Math.abs(Math.sin(this.walkPhase)) * 0.05 * this.companionHeight
-      : Math.sin(this.walkPhase * 0.72) * 0.012 * this.companionHeight;
+    const stepBob = Math.abs(Math.sin(this.walkPhase)) * this.gait * Math.min(0.025, 0.022 * this.companionHeight);
     this.visualRoot.position.y = hover + stepBob;
-    this.visualRoot.rotation.z = (clipDriven || !moving) ? 0 : Math.sin(this.walkPhase * 0.5) * 0.018;
+    this.visualRoot.rotation.z = 0;
     // A flat artwork card has no back, so it must not turn with the direction of
     // travel the way a GLB does. The overworld camera never yaws — it always sits
     // at target + (0, up, back) looking down -Z — so cancelling the holder's yaw
@@ -405,13 +397,7 @@ export class OverworldCompanion {
     const footprint = THREE.MathUtils.clamp(0.34 + this.companionHeight * 0.32, 0.46, 0.76);
     this.shadow.scale.set(footprint * shadowScale, footprint * shadowScale, footprint * shadowScale);
 
-    const desired = moving && this.visual.walk ? this.visual.walk : this.visual.idle;
-    if (desired && desired !== this.visual.current) {
-      this.visual.current?.fadeOut(0.16);
-      desired.reset().fadeIn(0.16).play();
-      this.visual.current = desired;
-    }
-    this.visual.mixer?.update(dt);
+    this.visual.mixer?.update(dt * (1 - this.gait));
   }
 
   /** Larger partners trail slightly farther back so their body does not overlap

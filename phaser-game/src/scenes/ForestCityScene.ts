@@ -129,7 +129,7 @@ export class ForestCityScene extends Phaser.Scene {
     const nabiOwned = this.ownsNabihalmang();
     if (nabiOwned && !this.registry.get('chapter9Done')) this.registry.set('chapter9Done', true);
 
-    if (this.registry.get('forestGymDefeated') && DexTracker.isSeen(this.registry, 'nabihalmang')
+    if (this.registry.get('forestGymDefeated') && DexTracker.isCaught(this.registry, 'nabihalmang')
         && !nabiOwned && !this.registry.get('chapter9Done')) {
       // RECOVERY (edge case): 나비할망 was met/caught at the vents but was lost — restore her.
       this.grantNabihalmang();

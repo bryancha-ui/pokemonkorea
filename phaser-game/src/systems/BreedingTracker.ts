@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { t } from './i18n';
+import { getLang, t } from './i18n';
 import { BreedingSystem, type BreedingAdvanceResult } from './BreedingSystem';
 import { PedometerSystem } from './PedometerSystem';
 import { fontScaleForScene } from './UiScale';
@@ -55,7 +55,8 @@ export class BreedingTrackerPlugin extends Phaser.Plugins.ScenePlugin {
     const menuOverlayOpen = scene.scene.key === 'MenuScene'
       || scene.scene.key === 'RegionMapScene'
       || scene.scene.key === 'LeaderboardScene';
-    if (!isTopScene || !scene.registry.get('starterChosen') || shopCheckoutOpen || battleOpen || hatchCutsceneOpen || menuOverlayOpen) {
+    const position = this.explorationPosition(scene);
+    if (!isTopScene || !position || !this.hasStarter(scene) || shopCheckoutOpen || battleOpen || hatchCutsceneOpen || menuOverlayOpen) {
       this.setWidgetVisible(false);
       this.lastX = this.lastY = undefined;
       return;
@@ -71,11 +72,6 @@ export class BreedingTrackerPlugin extends Phaser.Plugins.ScenePlugin {
       this.refreshWidget();
     }
 
-    const position = this.explorationPosition(scene);
-    if (!position) {
-      this.lastX = this.lastY = undefined;
-      return;
-    }
     const { x, y } = position;
     if (this.lastX === undefined || this.lastY === undefined) {
       this.lastX = x; this.lastY = y;
@@ -108,6 +104,11 @@ export class BreedingTrackerPlugin extends Phaser.Plugins.ScenePlugin {
       });
       scene.scene.pause();
     }
+  }
+
+  private hasStarter(scene: Phaser.Scene): boolean {
+    // Older saves can have a starter without the newer story flag.
+    return !!(scene.registry.get('starterChosen') || scene.registry.get('starterKey'));
   }
 
   /** Battle scenes expose return coordinates named px/py, but those are not a
@@ -161,7 +162,7 @@ export class BreedingTrackerPlugin extends Phaser.Plugins.ScenePlugin {
     if (!scene || !this.widgetText?.active) return;
     const total = PedometerSystem.get(scene.registry);
     const egg = BreedingSystem.getState(scene.registry).carriedEgg;
-    const signature = `${total}:${egg?.stepsRemaining ?? ''}`;
+    const signature = `${getLang()}:${total}:${egg?.stepsRemaining ?? ''}`;
     if (!force && signature === this.widgetSignature) return;
     this.widgetSignature = signature;
     const totalText = total.toLocaleString('ko-KR');

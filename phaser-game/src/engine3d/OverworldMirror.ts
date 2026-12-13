@@ -698,8 +698,7 @@ export class OverworldMirror {
       if (this.mapGraphics.has(obj) || this.isMapPainting(obj)) {
         if (!this.mapGraphics.has(obj)) {
           this.mapGraphics.add(obj);
-          this.redrawGround();
-          if (this.built) this.needsTerrainRebuild = true;
+          this.needsTerrainRebuild = true;
         }
         this.hideFrom2D(obj);
         return;
@@ -716,8 +715,7 @@ export class OverworldMirror {
       if (this.mapImages.has(obj) || this.isMapImage(obj)) {
         if (!this.mapImages.has(obj)) {
           this.mapImages.add(obj);
-          this.redrawGround();
-          if (this.built) this.needsTerrainRebuild = true;
+          this.needsTerrainRebuild = true;
         }
         this.hideFrom2D(obj);
         return;
@@ -1304,6 +1302,7 @@ export class OverworldMirror {
     this.time += dt;
     if (this.needsTerrainRebuild) {
       this.needsTerrainRebuild = false;
+      this.redrawGround();
       this.rebuildTerrain();
     }
     this.updateInteriorModel(dt);
@@ -1332,7 +1331,6 @@ export class OverworldMirror {
         }
       }
       if (dirty) {
-        this.redrawGround();
         this.needsTerrainRebuild = true;
       }
     }
@@ -1624,24 +1622,35 @@ export class OverworldMirror {
     node.traverse(o => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh || !mesh.material) return;
-      const ud = mesh.userData as { fadeMats?: THREE.Material[] };
+      const ud = mesh.userData as {
+        fadeMats?: Array<{ material: THREE.Material; opacity: number; transparent: boolean; depthWrite: boolean }>;
+        sharedMat?: boolean;
+        sharedTextures?: boolean;
+      };
       // Clone materials once per mesh so shared (GLB prop) materials elsewhere
       // in the city aren't ghosted along with this one building.
       if (!ud.fadeMats) {
         const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         const clones = mats.map(m => m.clone());
         mesh.material = Array.isArray(mesh.material) ? clones : clones[0];
-        ud.fadeMats = clones;
-        mesh.userData.sharedMat = false;
+        // Cloning a Three.js material keeps the original texture references.
+        ud.sharedTextures = ud.sharedMat === true;
+        ud.sharedMat = false;
+        ud.fadeMats = clones.map(material => ({
+          material, opacity: material.opacity, transparent: material.transparent, depthWrite: material.depthWrite,
+        }));
       }
-      for (const m of ud.fadeMats) {
-        const mm = m as THREE.Material & { opacity: number; transparent: boolean; depthWrite: boolean };
-        mm.transparent = fade > 0.01;
+      for (const { material, opacity, transparent, depthWrite } of ud.fadeMats) {
+        const nextTransparent = transparent || fade > 0.01;
+        if (material.transparent !== nextTransparent) {
+          material.transparent = nextTransparent;
+          material.needsUpdate = true;
+        }
         // Occluders are decorative geometry, while the map/collision remains
         // underneath. Make a blocking object almost fully transparent so the
         // player, doors and interaction markers always remain readable.
-        mm.opacity = 1 - fade * 0.94;
-        mm.depthWrite = fade < 0.5;
+        material.opacity = opacity * (1 - fade * 0.94);
+        material.depthWrite = depthWrite && fade < 0.5;
       }
     });
   }

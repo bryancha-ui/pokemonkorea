@@ -36,7 +36,7 @@ function buildMap(): Tile[][] {
   for (const [r, c] of [[4, 3], [4, 16], [8, 2], [8, 17]] as [number, number][]) m[r][c] = T.ROCK;
 
   // Hot spring (center area)
-  m[7][10] = T.WATER;
+  m[7][12] = T.WATER;
 
   return m;
 }
@@ -189,7 +189,7 @@ export class JejuVentsPortScene extends Phaser.Scene {
   private checkExits() {
     if (this.cutsceneActive) return;
     // North → to Jeju Vents
-    if (this.py < 2 * TILE) {
+    if (this.py < 2 * TILE && this.px > 9 * TILE && this.px < 11 * TILE) {
       this.cutsceneActive = true;
       this.cameras.main.fadeOut(400, 0, 0, 0, () => {
         this.registry.set('jejuVentReturnX', 12 * TILE + 16);

@@ -103,6 +103,8 @@ export class FerryScene extends Phaser.Scene {
 
   create() {
     this.cutsceneActive = false; this.walkFrame = 0; this.walkTimer = 0; this.steps = 0;
+    this.px = 9 * TILE + 16;
+    this.py = 30 * TILE + 16;
     this.storyRival = undefined;
     this.input.keyboard?.resetKeys();
     const rx = this.registry.get('ferryReturnX') as number | undefined;
@@ -271,6 +273,7 @@ export class FerryScene extends Phaser.Scene {
     if (this.cursors.up.isDown    || this.wasd.up.isDown)    { dy = -1; this.facing = 1; }
     if (this.cursors.down.isDown  || this.wasd.down.isDown)  { dy =  1; this.facing = 0; }
     const moving = dx !== 0 || dy !== 0;
+    let tookStep = false;
     const running = moving && !!this.registry.get('hasRunningShoes') && this.shiftKey.isDown;
     const speed = running ? this.RUN : this.SPEED;
     if (moving) {
@@ -279,14 +282,23 @@ export class FerryScene extends Phaser.Scene {
       if (!this.collides(nx, this.py)) this.px = nx;
       if (!this.collides(this.px, ny)) this.py = ny;
       this.walkTimer += delta;
-      if (this.walkTimer > (running ? 100 : 180)) { this.walkFrame ^= 1; this.walkTimer = 0; this.steps++; this.checkEncounter(); }
+      if (this.walkTimer > (running ? 100 : 180)) {
+        this.walkFrame ^= 1;
+        this.walkTimer = 0;
+        this.steps++;
+        tookStep = true;
+      }
     } else this.walkFrame = 0;
     this.drawChar();
     this.checkTrainers();
+    if (this.cutsceneActive) return;
     this.checkMira();
+    if (this.cutsceneActive) return;
     this.checkRigging();
+    if (this.cutsceneActive) return;
     this.checkHatch();
     this.checkExits();
+    if (!this.cutsceneActive && tookStep) this.checkEncounter();
   }
 
   // Step onto the stern hatch → descend to the below-deck passageway and cabins.
@@ -317,6 +329,7 @@ export class FerryScene extends Phaser.Scene {
     if (Math.random() > 0.25) return;
     this.steps = 0; this.nextEnc = 6 + Math.floor(Math.random() * 6);
     const e = pickEncounter(FERRY_ENCOUNTERS);
+    this.cutsceneActive = true;
     this.registry.set('wildId', e.id);
     this.registry.set('wildLevel', randomLevel(e));
     this.registry.set('wildCustom', e.isCustom);
@@ -349,7 +362,9 @@ export class FerryScene extends Phaser.Scene {
   private checkMira() {
     if (this.stormOn) return;
     const wx = 9 * TILE + 16, wy = 19 * TILE + 16;
-    if (Math.hypot(this.px - wx, this.py - wy) < TILE * 1.6) {
+    // Mira calls from the cargo area. Reaching the bow by a side aisle also
+    // starts the storm, so a missed NPC radius never locks disembarkation.
+    if (Math.hypot(this.px - wx, this.py - wy) < TILE * 1.6 || this.py < 7 * TILE) {
       this.cutsceneActive = true;
       this.registry.set('ferryStorm', true);
       playBgm(this, 'ferrystorm');   // The Strait's Fury
@@ -381,7 +396,7 @@ export class FerryScene extends Phaser.Scene {
     ], () => this.dismissRival(() => {
       this.cutsceneActive = false;
       // refresh signpost
-      this.add.text(10 * TILE, 1 * TILE, tr('↑ Disembark — Jeju Vents'), {
+      this.add.text(10 * TILE, 1 * TILE, tr('↑ Disembark — Jeju City'), {
         fontSize: '10px', color: '#fff', backgroundColor: '#1a4a6a99', padding: { x: 4, y: 2 },
       }).setOrigin(0.5).setDepth(5);
     })));
@@ -418,12 +433,10 @@ export class FerryScene extends Phaser.Scene {
     if (Math.hypot(this.px - this.spawnPx, this.py - this.spawnPy) < 1.4 * TILE) return;
     // North → disembark at Jeju City (after the rigging is secured).
     // The bow gap is only at row 2 (cols 9-10), so this fires only there.
-    if (this.py < 3 * TILE && this.riggingDone) {
+    if (this.py < 3 * TILE && this.px > 9 * TILE && this.px < 11 * TILE && this.riggingDone) {
       this.cutsceneActive = true;
       this.cameras.main.fadeOut(500, 0, 0, 0, () => {
-        this.registry.set('jejuCityReturnX', 16 * 32 + 16);
-        this.registry.set('jejuCityReturnY', 22 * 32 + 16);  // Spawn at south edge of city
-        this.scene.start('JejuCityScene');
+        this.scene.start('JejuPortScene');
       });
     }
     // South → step off the stern gangway (rows 31-32, cols 9-10) back to Haean City,

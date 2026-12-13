@@ -55,7 +55,7 @@ export class PostBattleRewardScene extends Phaser.Scene {
     const tmDisplay = tmName ? tr(tmName) : '';
     const title = tmName
       ? t(`Received TM — ${tmDisplay}!`, `기술머신 — ${tmDisplay}을(를) 받았다!`, `わざマシン「${tmDisplay}」を てにいれた！`)
-      : t(`${badgeDisplay} was added to the Badge Case!`, `${badgeDisplay}가 배지 케이스에 등록되었다!`, `${badgeDisplay}を バッジケースに おさめた！`);
+      : t(`${badgeDisplay} was added to the Badge Case!`, `${badgeDisplay}(이)가 배지 케이스에 등록되었다!`, `${badgeDisplay}を バッジケースに おさめた！`);
     const subtitle = tmName
       ? t('It is now available in your Bag.', '가방에서 바로 확인할 수 있다.', 'バッグから かくにんできます。')
       : t('Your Gym victory is now official.', '체육관 승리가 공식적으로 기록되었다.', 'ジムしょうりが きろくされました。');

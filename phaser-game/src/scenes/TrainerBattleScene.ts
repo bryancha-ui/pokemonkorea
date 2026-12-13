@@ -438,7 +438,7 @@ export class TrainerBattleScene extends Phaser.Scene {
   // ── Background ────────────────────────────────────────────────────────────
 
   private drawBackground() {
-    const g = this.add.graphics();
+    const g = this.add.graphics().setData('pk3dBackdrop', true);
     g.fillStyle(0x6688bb); g.fillRect(0, 0, this.W, 300);
     g.fillStyle(0x4a7a3a); g.fillRect(0, 200, this.W, this.H - 320);   // green field down to the dialog box (no black gap)
     g.fillStyle(0x8a9a6a);

@@ -109,11 +109,13 @@ export function currentQuest(registry: Phaser.Data.DataManager): QuestObjective 
     progress: t('8 / 8 Gym Badges', '체육관 배지 8 / 8'),
   };
 
-  if (registry.get('seoraeGymDefeated') && !registry.get('chapter9Done')) return {
+  if (registry.get('seoraeGymDefeated') && (!registry.get('chapter9Done')
+    || (!registry.get('nabiCaughtBeat') && registry.get('phase1Legendary') !== 'nabihalmang'))) return {
     title: t('Rescue the Guardian of Jeju', '제주의 수호자를 구하라'),
-    detail: t('Return to the summit of the Jeju volcanic vents. Team Nos is moving against Nabihalmang.',
-      '제주 화산 분화구 정상으로 돌아가세요. 노스단이 나비할망을 노리고 있습니다.'),
-    destination: t('Jeju Vents Summit', '제주 분화구 정상'),
+    detail: t('Talk to Dosik at Haean Harbor to board the ferry. On Jeju, follow the north road through the city to the volcanic vents.',
+      '해안 시티 부두에서 도식 어르신에게 말을 걸어 제주행 배에 타세요. 제주에 도착하면 시티의 북쪽 길을 따라 분화구로 가세요.',
+      'ヘアンの港でトシクさんに話しかけて乗船しよう。済州に着いたら、街から北へ進んで火口を目指そう。'),
+    destination: t('Haean Harbor → Jeju Vents', '해안 시티 부두 → 제주 분화구', 'ヘアンの港 → 済州火口'),
     progress: t('7 / 8 Gym Badges', '체육관 배지 7 / 8'),
   };
 

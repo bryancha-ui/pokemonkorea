@@ -297,7 +297,6 @@ export class OceanScene extends Phaser.Scene {
       });
     } else if (this.py < 1 * TILE) {   // north → Jeju City's southern harbour
       this.cutsceneActive = true;
-      this.registry.set('chapter9Done', true);   // reaching Jeju by sea keeps the return ferry available
       this.cameras.main.fadeOut(400, 0, 0, 0, () => {
         // Land on the central waterfront road, far enough inside the map that
         // Jeju City's south-edge exit cannot immediately bounce the player out.

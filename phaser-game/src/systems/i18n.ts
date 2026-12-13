@@ -231,22 +231,29 @@ export function toggleLang(): Lang {
 // this post-pass reads the character right before the placeholder and picks the
 // correct particle, so the player never sees a raw "다람톨(으)로".
 function lastHangulJong(word: string): number {
-  const ch = word.charCodeAt(word.length - 1);
+  const wordEnding = word.replace(/[\s"'”’」』〉》\]\)♂♀]+$/u, '').normalize('NFC').slice(-1);
+  const digitEndings: Record<string, number> = { '0': 21, '1': 8, '3': 16, '6': 1, '7': 8, '8': 8 };
+  if (/^[0-9]$/.test(wordEnding)) return digitEndings[wordEnding] ?? 0;
+  const ch = wordEnding.charCodeAt(0);
   if (Number.isNaN(ch) || ch < 0xAC00 || ch > 0xD7A3) return -1;   // not a Hangul syllable
   return (ch - 0xAC00) % 28;                                        // 0 = no 받침, 8 = ㄹ
 }
 /** Resolve every josa placeholder in a finished Korean string. Non-Hangul words
  *  (e.g. an English name) fall back to the no-받침 form, which reads naturally. */
 export function resolveJosa(s: string): string {
-  if (typeof s !== 'string' || s.indexOf('(') < 0) return s;   // fast path: no placeholders
-  const hasB = (b: string) => lastHangulJong(b) > 0;
-  return s
-    .replace(/(.)(?:\(은\)는|은\(는\))/g, (_, b) => b + (hasB(b) ? '은' : '는'))
-    .replace(/(.)(?:\(이\)가|이\(가\))/g, (_, b) => b + (hasB(b) ? '이' : '가'))
-    .replace(/(.)(?:을\(를\)|\(을\)를|를\(을\)|\(를\)을)/g, (_, b) => b + (hasB(b) ? '을' : '를'))
-    .replace(/(.)(?:\(과\)와|과\(와\)|\(와\)과|와\(과\))/g, (_, b) => b + (hasB(b) ? '과' : '와'))
-    .replace(/(.)\(으\)로/g, (_, b) => { const j = lastHangulJong(b); return b + (j > 0 && j !== 8 ? '으로' : '로'); })
-    .replace(/(.)\(도\)/g, (_, b) => b + '도');
+  if (typeof s !== 'string' || !/[(/]/.test(s)) return s;
+  return s.replace(
+    /([\p{L}\p{N}]+["'”’」』〉》\]\)♂♀]*?)(\(은\)는|은\(는\)|은\/는|\(이\)가|이\(가\)|이\/가|을\(를\)|\(을\)를|를\(을\)|\(를\)을|을\/를|\(과\)와|과\(와\)|\(와\)과|와\(과\)|과\/와|\(으\)로|으로\/로|\(도\))/gu,
+    (_, ending: string, particle: string) => {
+      const jong = lastHangulJong(ending);
+      if (particle.includes('은')) return ending + (jong > 0 ? '은' : '는');
+      if (particle.includes('이')) return ending + (jong > 0 ? '이' : '가');
+      if (particle.includes('을')) return ending + (jong > 0 ? '을' : '를');
+      if (particle.includes('과')) return ending + (jong > 0 ? '과' : '와');
+      if (particle.includes('로')) return ending + (jong > 0 && jong !== 8 ? '으로' : '로');
+      return ending + '도';
+    },
+  );
 }
 
 /** The player-chosen (or gender-default) name for the rival, read live from the
@@ -636,7 +643,7 @@ const BATTLE_PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/^(.+)'s Overcoat blocked the powder!$/, m => `${P(m[1])}의 폭풍대비 특성으로 가루를 막았다!`],
   // Evolution
   [/^What\? (.+) is evolving!$/,                       m => `어라? ${P(m[1])}의 모습이...!`],
-  [/^Congratulations! Your ([\s\S]+?)\nevolved into (.+)!$/, m => `축하해! ${P(m[1])}가\n${P(m[2])}(으)로 진화했다!`],
+  [/^Congratulations! Your ([\s\S]+?)\nevolved into (.+)!$/, m => `축하해! ${P(m[1])}(이)가\n${P(m[2])}(으)로 진화했다!`],
   [/^(.+) stopped evolving!$/,                         m => `${P(m[1])}의 진화가 멈췄다!`],
   // Trainer battle flow
   [/^(.+) wants to battle!$/,   m => `${S(m[1])}(이)가 승부를 걸어왔다!`],
@@ -671,7 +678,7 @@ const BATTLE_PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/^Received: TM — (.+)!  \(Check your Bag to teach it\.\)$/, m => `받았다: 기술머신 — ${KMOVE(m[1])}!  (가방에서 가르칠 수 있어.)`],
   // ── Trainer battle flow ──
   [/^(.+) sent out (.+)\.\nWill you switch your Pokémon\?$/, m => `${S(m[1])}(이)가 ${P(m[2])}(을)를 내보냈다.\n포켓몬을 교체할까?`],
-  [/^([\s\S]+)\nYou got (.+) for winning!$/, m => `${tr(m[1])}\n이겨서 ${m[2]}을 얻었다!`],
+  [/^([\s\S]+)\nYou got (.+) for winning!$/, m => `${tr(m[1])}\n승리 보상으로 ${m[2]}을(를) 얻었다!`],
   // ── Rival battle ──
   [/^(.+): Tch\. You got me this time\.\n(.+) gained (\d+) EXP!$/, m => `${S(m[1])}: 쳇. 이번엔 네가 이겼군.\n${P(m[2])}(은)는 ${m[3]} 경험치를 얻었다!`],
   [/^You lost\.\.\.\n(.+): Don't give up\. Come back stronger!\nMom healed your Pokémon at home\.$/, m => `졌다...\n${S(m[1])}: 포기하지 마. 더 강해져서 돌아와!\n엄마가 집에서 네 포켓몬을 회복시켜줬다.`],
@@ -1051,7 +1058,7 @@ let autoCacheLang: Lang | null = null;
  */
 export function autoTranslateDisplay(value: string): string {
   if (currentLang === 'en' || typeof value !== 'string' || value.length < 2) return value;
-  if (!/[A-Za-z]{2}/.test(value)) return value;          // nothing English to translate
+  if (!/[A-Za-z]{2}/.test(value)) return currentLang === 'ko' ? resolveJosa(value) : value;
   if (autoCacheLang !== currentLang) { autoCache.clear(); autoCacheLang = currentLang; }
   const hit = autoCache.get(value);
   if (hit !== undefined) return hit;

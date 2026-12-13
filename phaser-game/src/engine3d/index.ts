@@ -96,7 +96,8 @@ class Engine3D {
   /** Pick the scene that should drive 3D: battle first, else any scene with a
    *  detectable player (camera-follow overworld or static-camera interior). */
   private pickScene(): { scene: Phaser.Scene; kind: 'battle' | 'overworld' } | null {
-    const active = this.game.scene.getScenes(true);
+    const active = this.game.scene.getScenes(true).filter(scene =>
+      !(scene as Phaser.Scene & { __deferredScene?: boolean }).__deferredScene);
     // A scene can opt out of 3D entirely (e.g. the multi-floor department store,
     // whose flat interior + elevator UI must stay pure 2D) by setting disable3D.
     const opted = (sc: Phaser.Scene) => !!(sc as unknown as { disable3D?: boolean }).disable3D;
@@ -173,14 +174,15 @@ class Engine3D {
   private suppressWorld2D(scene: Phaser.Scene): void {
     const cam = scene.cameras?.main as (Phaser.Cameras.Scene2D.Camera & { id: number }) | undefined;
     if (!cam) return;
+    const battle = /Battle/i.test(scene.scene.key);
     for (const child of scene.children?.list ?? []) {
       const obj = child as Phaser.GameObjects.GameObject & {
         scrollFactorX?: number; scrollFactorY?: number; cameraFilter?: number;
         getData?: (key: string) => unknown;
       };
-      // Battle HUDs and retained trainer portraits are authored screen-space
-      // overlays. They must survive both the first 3D frame and renderer recovery.
-      if (obj.getData?.('battleUi2D')) continue;
+      // Battle presentation is screen-space by default. Only authored arena
+      // art is suppressed here. BattleMirror owns battlers and their 2D art.
+      if (battle && obj.getData?.('pk3dBackdrop') !== true) continue;
       if (obj.scrollFactorX === 0 && obj.scrollFactorY === 0) continue;
       // Leave objects someone else already hid alone, so releasing this
       // guard can never reveal them.
@@ -215,7 +217,9 @@ class Engine3D {
       const heldPaused = !!this.mirrorScene?.scene.isPaused();
       const targetFps = heldPaused ? this.performance.paused3DFps : this.performance.target3DFps;
       const interval = 1 / targetFps;
-      if (this.renderAccumulator + 0.0005 < interval) return;
+      // Scene changes bypass the FPS limiter so even the first Phaser frame
+      // stays covered while the new 3D world is constructed.
+      if (this.renderAccumulator + 0.0005 < interval && (this.pickScene()?.scene ?? null) === this.mirrorScene) return;
       const renderDt = Math.min(this.renderAccumulator, 0.1);
       this.renderAccumulator = Math.max(0, this.renderAccumulator - interval);
       if (this.renderAccumulator > interval * 2) this.renderAccumulator = 0;
@@ -323,11 +327,6 @@ class Engine3D {
       return;
     }
 
-    if (!this.ensureStage()) return;
-    const stage = this.stage!;
-    stage.attachDom();
-    if (!stage.isHealthy()) throw new Error('Three.js WebGL context was lost');
-
     // From this point onward the map is 3D-only, including its loading frame.
     // Phaser keeps simulating collisions and UI, but its world/background can
     // never become a visible substitute for the volumetric terrain.
@@ -339,6 +338,11 @@ class Engine3D {
     if (this.mirrorScene !== pick.scene) this.releaseWorld2D();
     if (this.mirrorScene !== pick.scene || !this.mirrorApplied) this.suppressWorld2D(pick.scene);
     this.setCamTransparent(pick.scene, true);
+
+    if (!this.ensureStage()) return;
+    const stage = this.stage!;
+    stage.attachDom();
+    if (!stage.isHealthy()) throw new Error('Three.js WebGL context was lost');
 
     if (this.mirrorScene !== pick.scene) {
       if (this.mirror && this.mirrorScene) {
@@ -399,7 +403,10 @@ class Engine3D {
   }
 }
 
+const bootstrappedGames = new WeakSet<Phaser.Game>();
 export function bootstrap3D(game: Phaser.Game): void {
+  if (bootstrappedGames.has(game)) return;
+  bootstrappedGames.add(game);
   const start = () => {
     try {
       const eng = new Engine3D(game);

@@ -168,7 +168,7 @@ export class RivalBattleScene extends Phaser.Scene {
   // ── Background ────────────────────────────────────────────────────────────
 
   private drawBackground() {
-    const g = this.add.graphics();
+    const g = this.add.graphics().setData('pk3dBackdrop', true);
     // Sky gradient simulation
     g.fillStyle(0x87ceeb, 1); g.fillRect(0, 0, this.W, this.H * 0.55);
     // Distant hills

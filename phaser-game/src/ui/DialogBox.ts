@@ -89,6 +89,13 @@ export class DialogBox {
     scene.input.keyboard?.on('keydown-ENTER', onEnter);
     this.bg.setInteractive(new Phaser.Geom.Rectangle(boxX, boxTop, boxW, boxH), Phaser.Geom.Rectangle.Contains);
     this.bg.on('pointerdown', () => { if (!this.inChoice) this.advance(); });
+    this.choiceItems.forEach((item, index) => {
+      item.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
+        if (!this.inChoice || !this.root.visible) return;
+        this.choiceIdx = index;
+        this.confirmChoice();
+      });
+    });
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.input.keyboard?.off('keydown-ENTER', onEnter));
   }
 
