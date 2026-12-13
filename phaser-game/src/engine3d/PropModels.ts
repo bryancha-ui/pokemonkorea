@@ -57,8 +57,8 @@ const SYNCHRONOUS_PROP_CATALOG: PropDef[] = [
   localBuilding('gym', ['gym']),
   {
     id: 'dolmoe-pokemon-gym', role: 'building', tags: ['gym', 'dolmoe'],
-    url: 'assets/bgm/DS%20_%20DSi%20-%20Pokemon%20Diamond%20_%20Pearl%20-%20Map%20Objects%20-%20Pokemon%20Gym/Poke%CC%81mon%20Gym.obj',
-    mtl: 'assets/bgm/DS%20_%20DSi%20-%20Pokemon%20Diamond%20_%20Pearl%20-%20Map%20Objects%20-%20Pokemon%20Gym/Poke%CC%81mon%20Gym.mtl',
+    url: 'assets/bgm/DS%20_%20DSi%20-%20Pokemon%20Diamond%20_%20Pearl%20-%20Map%20Objects%20-%20Pokemon%20Gym/Pok%C3%A9mon%20Gym.obj',
+    mtl: 'assets/bgm/DS%20_%20DSi%20-%20Pokemon%20Diamond%20_%20Pearl%20-%20Map%20Objects%20-%20Pokemon%20Gym/Pok%C3%A9mon%20Gym.mtl',
     invertTr: true,
   },
   localBuilding('palace', ['traditional']),

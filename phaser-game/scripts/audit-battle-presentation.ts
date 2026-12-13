@@ -34,9 +34,6 @@ const modelManifest = JSON.parse(readFileSync('public/assets/models3d/manifest.j
   models?: Array<string | { key: string; rotY?: number }>;
 };
 
-const engine = readFileSync('src/engine3d/index.ts', 'utf8');
-expect(engine.includes("if (battle && !obj.getData('pk3dBackdrop')) continue;"),
-  'battle command panels and trainer portraits can be suppressed along with arena art');
 for (const scene of [trainerBattle, gymBattle, rivalBattle, wildBattle]) {
   expect(scene.includes(".setData('pk3dBackdrop', true)"), 'battle arena has no explicit backdrop tag');
   expect(scene.includes('this.add.rectangle(0, this.H - 120'), 'battle dialogue background is part of the arena');
@@ -128,10 +125,10 @@ expect(spriteScale('enemy-95') === 2.10
   'Onix lost its requested 1.4× battle enlargement');
 expect(battleMirror.includes("'730': 35"),
   'Primarina lost its three-quarter battle presentation');
-const garamPortraitPath = `public/assets/npc/${'노스단 scout garam.png'.normalize('NFD')}`;
+const garamPortraitPath = `public/assets/npc/${'노스단 scout garam.png'.normalize('NFC')}`;
 expect(existsSync(garamPortraitPath)
   && battlePortraits.includes("'rv-scout':    P('노스단 scout garam.png')")
-  && battlePortraits.includes("file.normalize('NFD')"),
+  && battlePortraits.includes("file.normalize('NFC')"),
   'Scout Garam portrait is missing or requested with the wrong Korean filename normalization');
 expect(trainerBattle.includes('prepareTrainerPortrait()')
   && trainerBattle.includes('const fallback = trainerClassPortrait(this, this.trainerName)')

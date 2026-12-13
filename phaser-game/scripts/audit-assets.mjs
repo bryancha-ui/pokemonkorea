@@ -7,7 +7,7 @@ const portraitSource = await fs.readFile('src/data/BattlePortraits.ts', 'utf8');
 const portraitFiles = new Set(await fs.readdir(path.join(assetRoot, 'assets/npc')));
 const portraitMappings = [...portraitSource.matchAll(/:\s*P\('([^']+)'\)/g)];
 for (const [, filename] of portraitMappings) {
-  if (!portraitFiles.has(filename.normalize('NFD'))) failures.push(`missing trainer portrait: ${filename}`);
+  if (!portraitFiles.has(filename.normalize('NFC'))) failures.push(`missing trainer portrait: ${filename}`);
 }
 const props = JSON.parse(await fs.readFile(path.join(assetRoot, 'assets/models3d/props.json'), 'utf8'));
 let needsDraco = false;

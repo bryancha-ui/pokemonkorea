@@ -12,11 +12,8 @@ const NPC = 'assets/npc/';
 // human-readable raw name; only the fetched URL is percent-encoded.
 const P = (file: string): Portrait => ({
   key: file.replace(/\.\w+$/, ''),
-  // Git preserves macOS Korean filenames in decomposed (NFD) form. Linux web
-  // servers compare URL bytes exactly, so requesting the composed NFC spelling
-  // 404ed even though the portrait was present in the deployment. Match the
-  // vendored filenames deterministically; ASCII filenames are unchanged.
-  url: encodeURI(NPC + file.normalize('NFD')),
+  // Match the NFC filenames committed to Git, including on Linux.
+  url: encodeURI(NPC + file.normalize('NFC')),
 });
 
 export const PORTRAITS: Record<string, Portrait> = {
