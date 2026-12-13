@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { caughtOriginForDexKey, POKEDEX, POKEDEX_COUNT, DexEntry } from '../data/Pokedex';
 import { DexTracker } from '../systems/DexTracker';
 import { TYPE_COLORS } from '../data/StarterData';
-import { t, pokeName, typeName, abilityName } from '../systems/i18n';
+import { t, tr, pokeName, typeName, abilityName } from '../systems/i18n';
+import { localizedCaughtLocation } from '../data/PokemonOrigin';
 
 const PER_PAGE = 12;     // 3 columns × 4 rows
 const COLS = 3;
@@ -210,15 +211,24 @@ export class PokedexScene extends Phaser.Scene {
     });
     if (entry.ability) c.add(this.add.text(ix, cy - 118,
       `${t('Ability', '특성')}: ${abilityName(entry.ability)}`, { fontSize: '14px', color: '#aaccff' }));
-    const habitat = caughtOriginForDexKey(entry.key) ?? t('Unknown location', '알 수 없는 장소');
-    c.add(this.add.text(ix, cy - 92, t(`Found: ${entry.dist} — ${habitat}`, `서식지: ${entry.dist} — ${habitat}`), { fontSize: '13px', color: '#cccccc', wordWrap: { width: 360 } }));
+    const rawOrigin = caughtOriginForDexKey(entry.key);
+    const habitat = rawOrigin ? localizedCaughtLocation(rawOrigin) : t('Unknown location', '알 수 없는 장소', '不明な場所');
+    const distKo: Record<string, string> = {
+      Starter: '스타팅', Wild: '야생', Gym: '체육관', Trainer: '트레이너',
+      Gift: '선물', Evolve: '진화', Legendary: '전설',
+    };
+    const distJa: Record<string, string> = {
+      Starter: '最初のパートナー', Wild: '野生', Gym: 'ジム', Trainer: 'トレーナー',
+      Gift: '贈り物', Evolve: '進化', Legendary: '伝説',
+    };
+    c.add(this.add.text(ix, cy - 92, t(`Found: ${entry.dist} — ${habitat}`, `서식지: ${distKo[entry.dist] ?? tr(entry.dist)} — ${habitat}`, `生息地：${distJa[entry.dist] ?? tr(entry.dist)} — ${habitat}`), { fontSize: '13px', color: '#cccccc', wordWrap: { width: 360 } }));
     if (entry.evolvesTo) {
       const to = POKEDEX.find(e => e.key === entry.evolvesTo);
-      c.add(this.add.text(ix, cy - 50, t(`Evolves into ${to?.name ?? '???'} at Lv. ${entry.evolvesAtLevel}`, `Lv. ${entry.evolvesAtLevel}에 ${to ? pokeName(to.key, to.name) : '???'}(으)로 진화`), {
+      c.add(this.add.text(ix, cy - 50, t(`Evolves into ${to?.name ?? '???'} at Lv. ${entry.evolvesAtLevel}`, `Lv. ${entry.evolvesAtLevel}에 ${to ? pokeName(to.key, to.name) : '???'}(으)로 진화`, `Lv.${entry.evolvesAtLevel}で ${to ? pokeName(to.key, to.name) : '???'}に 進化`), {
         fontSize: '13px', color: '#ffcc88',
       }));
     }
-    c.add(this.add.text(ix, cy - 16, entry.dexText, {
+    c.add(this.add.text(ix, cy - 16, tr(entry.dexText), {
       fontSize: '14px', color: '#e8e8f0', wordWrap: { width: 380 }, lineSpacing: 5,
     }));
     if (entry.legendary) c.add(this.add.text(ix, cy + 120, t('★ Legendary Pokémon', '★ 전설의 포켓몬'), { fontSize: '14px', color: '#ffcc44', fontStyle: 'bold' }));

@@ -99,24 +99,30 @@ export class DialogBox {
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.input.keyboard?.off('keydown-ENTER', onEnter));
   }
 
-  /** Layered navy/white/red panel used by every overworld conversation. */
+  /** Sleek Pokémon Violet dark-indigo glass + warm gold trim overworld dialogue capsule. */
   private makePanel(x: number, y: number, w: number, h: number, radius: number): Phaser.GameObjects.Graphics {
     const g = this.scene.add.graphics();
-    g.fillStyle(0x071027, 0.36);
-    g.fillRoundedRect(x + 5, y + 7, w, h, radius);
-    g.fillStyle(0xf7fbff, 0.98);
+    g.fillStyle(0x020612, 0.45);
+    g.fillRoundedRect(x + 5, y + 8, w, h, radius);
+    g.fillStyle(0x091328, 0.91);
     g.fillRoundedRect(x, y, w, h, radius);
-    g.fillStyle(0x15264d, 0.98);
-    g.fillRoundedRect(x + 4, y + 4, w - 8, h - 8, Math.max(4, radius - 4));
-    g.lineStyle(3, 0xe9443f, 0.95);
+    g.fillStyle(0xffffff, 0.048);
+    g.fillRoundedRect(x + 4, y + 4, w - 8, Math.max(18, Math.round(h * 0.36)), Math.max(6, radius - 4));
+    g.lineStyle(2.2, 0xf4c84b, 0.92);
+    g.strokeRoundedRect(x, y, w, h, radius);
+    g.lineStyle(1, 0x62d8ff, 0.28);
+    g.strokeRoundedRect(x + 4, y + 4, w - 8, h - 8, Math.max(4, radius - 4));
+    g.fillStyle(0xf4c84b, 0.96);
+    g.fillRoundedRect(x + 8, y + 16, 4, Math.max(16, h - 32), 2);
+    g.lineStyle(2.5, 0xffe57f, 0.95);
     g.beginPath();
-    g.moveTo(x + radius, y + 5);
-    g.lineTo(x + w * 0.34, y + 5);
+    g.moveTo(x + radius, y + 1);
+    g.lineTo(x + w * 0.30, y + 1);
     g.strokePath();
-    g.lineStyle(2, 0x67b9e8, 0.9);
+    g.lineStyle(2, 0x59d8ff, 0.85);
     g.beginPath();
-    g.moveTo(x + w * 0.66, y + h - 5);
-    g.lineTo(x + w - radius, y + h - 5);
+    g.moveTo(x + w * 0.70, y + h - 1);
+    g.lineTo(x + w - radius, y + h - 1);
     g.strokePath();
     return g;
   }

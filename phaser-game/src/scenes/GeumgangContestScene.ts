@@ -132,6 +132,8 @@ export class GeumgangContestScene extends Phaser.Scene {
   }
 
   create() {
+    this.exiting = false;
+    this.phase = 'transition';
     this.party = PartySystem.get(this.registry);
     this.drawBroadcastStage();
     this.setupInput();

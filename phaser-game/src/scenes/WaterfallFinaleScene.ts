@@ -156,15 +156,15 @@ export class WaterfallFinaleScene extends Phaser.Scene {
       this.dialog?.show([
         t(
           'When the ending credits finish, you return to Waterfall City. Every lantern in your hometown is already alight.',
-          '엔딩크레딧이 끝나고, 너는 폭포시티로 돌아온다. 고향의 모든 등불이 이미 환하게 밝혀져 있다.',
+          '엔딩 크레딧이 끝나고 고향 폭포시티로 돌아오자, 마을 곳곳의 등불이 이미 환하게 밝혀져 있다.',
         ),
         t(
           'Professor Song, all eight southern Gym Leaders, the Elite Four, Champion Hwangeum, your family and every friend from the journey have gathered beside the waterfall.',
-          '송 박사와 남쪽의 여덟 체육관 관장, 사천왕, 챔피언 황금, 가족과 여행에서 만난 모든 주요 인물이 폭포 앞에 모여 있다.',
+          '송 박사와 남쪽의 여덟 체육관 관장, 사천왕, 챔피언 황금, 가족과 여정에서 만난 모든 인연이 폭포 앞에 모여 있다.',
         ),
         t(
           'Professor Song: Two Leagues and one reunited Onnuri. No trainer in our history has ever walked as far as you did. Welcome home, Champion.',
-          '송 박사: 두 개의 리그, 그리고 다시 하나가 된 온누리. 우리 역사에서 너만큼 멀리 걸어간 트레이너는 없었단다. 돌아온 걸 환영한다, 챔피언.',
+          '송 박사: 두 개의 리그를 넘어 다시 하나가 된 온누리라니. 우리 역사에서 이토록 먼 길을 해낸 트레이너는 없었단다. 고향에 돌아온 걸 환영한다, 챔피언.',
         ),
         t(
           'Leader Byeoksan: Every Gym in the south closed its doors tonight. This night belongs to the Champion of Champions!',
@@ -172,7 +172,7 @@ export class WaterfallFinaleScene extends Phaser.Scene {
         ),
         t(
           'Champion Hwangeum: No titles, no battles. Eat, laugh and remember everyone who carried you this far. You earned this.',
-          '챔피언 황금: 오늘은 직함도, 배틀도 없다. 먹고, 웃고, 여기까지 너와 함께한 모두를 기억해. 넌 그럴 자격이 있어.',
+          '챔피언 황금: 오늘은 직함도, 배틀도 내려놓자. 마음껏 먹고 웃으면서 여기까지 함께한 모두를 떠올려 봐. 넌 충분히 그럴 자격이 있어.',
         ),
         t(
           'Music, fireworks and falling petals fill Waterfall City until the last guests finally begin to leave.',
@@ -318,7 +318,7 @@ export class WaterfallFinaleScene extends Phaser.Scene {
         ),
         t(
           `${rivalName}: I still cannot believe you became the unified Champion of Onnuri... Time really flies.`,
-          `${rivalName}: 너가 온누리 통합 챔피언이 되다니 정말 믿기지가 않네.. 시간이 참 빠르다`,
+          `${rivalName}: 네가 온누리 통합 챔피언이 되다니 정말 믿기지가 않네… 시간이 참 빠르다.`,
         ),
         t(
           `${rivalName}: Even after all this... are you going to keep travelling?`,

@@ -215,7 +215,7 @@ export class SeoraeGymScene extends Phaser.Scene {
     if (this.registry.get('seoraeGymDefeated') && !this.registry.get('yeonaFarewell')) {
       this.registry.set('yeonaFarewell', true);
       this.showDialogue([
-        t('Yeona: You joined control, speed and expression into one performance. The Frostbell Badge belongs with you.', '연아: 제어와 속도, 표현을 하나의 연기로 엮어냈군요. 서리종배지는 당신에게 어울려요.', 'ヨナ：制御と速さ、表現を一つの演技へ結んだ。霜鈴バッジはあなたにふさわしい。'),
+        t('Yeona: You joined control, speed and expression into one performance. The Frostbell Badge belongs with you.', '연아: 제어와 속도, 표현을 하나의 연기로 엮어냈군요. 서리종배지를 받을 자격이 충분해요.', 'ヨナ：制御と速さ、表現を一つの演技へ結んだ。霜鈴バッジはあなたにふさわしい。'),
         t('Yeona: Beyond Seorae, the road descends toward Sunrise City and Onnuri’s first light.', '연아: 서래 너머 길은 일출시티와 온누리의 첫 빛을 향해 내려가요.', 'ヨナ：ソレの先の道は、日の出シティとオンヌリ最初の光へ下っていく。'),
         t('Professor Song calls urgently: Team Nos is moving against Nabihalmang at the Jeju vents.', '송 박사에게서 긴급 연락이 왔다. 노스단이 제주 분화구의 나비할망을 노리고 있다.', 'ソン博士から緊急連絡だ。ノス団が済州火口のナビハルマンを狙っている。'),
         t('Prof. Song: Talk to Dosik at Haean Harbor. His ferry can take you to Jeju.', '송 박사: 해안 시티 부두의 도식 어르신을 찾아가렴. 제주행 배에 태워 주실 거야.', 'ソン博士：ヘアンの港でトシクさんに声をかけて。済州行きの船に乗せてくれるよ。'),
@@ -907,7 +907,7 @@ export class SeoraeGymScene extends Phaser.Scene {
     if (!ready || this.py >= 2.85 * IT) return;
     this.showDialogue([
       t('(Yeona traces a perfect circle on the ice and stops without a sound.)', '(연아가 빙판 위에 완벽한 원을 그린 뒤 소리 없이 멈춰 선다.)', '（ヨナは氷上に完璧な円を描き、音もなく止まった。）'),
-      t('Yeona: Short track taught control, speed skating taught rhythm, and figure skating revealed your expression.', '연아: 쇼트트랙에서는 제어를, 스피드스케이팅에서는 리듬을, 피겨스케이팅에서는 당신의 표현을 보았어요.', 'ヨナ：ショートトラックでは制御、スピードスケートではリズム、フィギュアではあなたの表現を見た。'),
+      t('Yeona: Short track taught control, speed skating taught rhythm, and figure skating revealed your expression.', '연아: 쇼트트랙에서는 제어를, 스피드스케이팅에서는 리듬을, 피겨스케이팅에서는 풍부한 표현력을 보았어요.', 'ヨナ：ショートトラックでは制御、スピードスケートではリズム、フィギュアではあなたの表現を見た。'),
       t('Yeona: Now weave all three into one battle on my winter stage.', '연아: 이제 세 가지를 하나로 엮어 제 겨울 무대에서 승부해요.', 'ヨナ：今度は三つを一つに結び、私の冬の舞台で勝負しよう。'),
     ], () => this.startLeaderBattle());
   }
@@ -929,7 +929,7 @@ export class SeoraeGymScene extends Phaser.Scene {
     this.registry.set('trainerBadgeTM', 'Aurora Veil');
     this.registry.set('trainerWinLine', t(
       'Yeona: Even the deepest winter yields to your performance. Go warmly.',
-      '연아: 가장 깊은 겨울도 당신의 연기에는 길을 내주는군요. 따뜻하게 나아가세요.',
+      '연아: 가장 깊은 겨울도 그 멋진 연기 앞에서는 길을 내주는군요. 따뜻하게 나아가세요.',
       'ヨナ：最も深い冬も、あなたの演技には道を譲る。温かく進みなさい。',
     ));
     this.exiting = true;

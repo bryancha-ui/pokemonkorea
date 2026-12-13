@@ -57,6 +57,12 @@ export class BoxScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.selected = undefined;
+    this.target = undefined;
+    this.pressed = undefined;
+    this.dragging = false;
+    this.dragGhost = undefined;
+    this.lastHover = '';
     this.scene.bringToTop();
     this.cameras.main.fadeIn(180);
     this.drawChrome();

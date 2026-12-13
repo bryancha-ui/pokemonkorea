@@ -40,32 +40,14 @@ const KEYS: Key[] = [
   { t: 2.15, pose: { armLX: 0.05, armRX: -0.05, elbowL: -0.12, elbowR: -0.12 } },
 
   // ── the throw ──
-  // The battle camera sits almost on the line he throws along, so a throw aimed
-  // straight down that line foreshortens into nothing. `spin` turns him to a
-  // three-quarter stance first: the arm then sweeps across the screen plane,
-  // and unwinding that stance through release doubles as the hip drive.
-  // gather: hands meet at the chest, the ball is produced, he opens his stance
-  { t: 2.80, pose: { armRX: -0.95, armRZ: 0.22, elbowR: -1.85, armLX: -0.8, armLZ: -0.15, elbowL: -1.6, torsoTwist: 0.1, headTurn: -0.08, spin: 0.26 } },
-  // aim: left arm points out at the challenger, right hand drops back and out,
-  // weight settles onto the back foot
-  { t: 3.05, pose: { armRX: 0.5, armRZ: -0.6, elbowR: -1.2, armLX: -1.5, armLZ: -0.2, elbowL: -0.15, torsoTwist: 0.4, torsoTilt: 0.1, legRX: -0.3, legLX: 0.12, headTurn: -0.14, spin: 0.52 } },
-  // max coil: arm cocked high and wide behind him, chest turned away, front foot
-  // light. Everything is stored here.
-  { t: 3.28, ease: 'settle', pose: { armRX: 1.55, armRZ: -0.92, armRY: -0.25, elbowR: -1.55, armLX: -1.65, armLZ: -0.32, elbowL: -0.1, torsoTwist: 0.62, torsoTilt: 0.2, legRX: -0.45, legLX: 0.34, headTurn: -0.16, hop: 0.03, spin: 0.62 } },
-  // stride + hip fire: the front foot plants and the STANCE unwinds before the
-  // arm does — the arm is still trailing behind the shoulders here
-  { t: 3.40, ease: 'snap', pose: { armRX: 1.15, armRZ: -1.02, armRY: -0.12, elbowR: -1.95, armLX: -1.0, armLZ: 0.02, elbowL: -0.6, torsoTwist: 0.05, torsoTilt: 0.14, legLX: 0.52, legRX: -0.28, spin: 0.44 } },
-  // elbow lead: the elbow has driven up and forward while the forearm is STILL
-  // laid back. This lag is what sells the whip.
-  { t: 3.45, ease: 'snap', pose: { armRX: -0.25, armRZ: -0.78, elbowR: -2.15, armLX: -0.45, armLZ: 0.28, elbowL: -1.0, torsoTwist: -0.3, torsoTilt: 0.02, legLX: 0.44, legRX: -0.14, spin: 0.16 } },
-  // RELEASE: forearm snaps through, arm long, hand over the top toward the arena
-  { t: 3.50, ease: 'snap', pose: { armRX: -1.62, armRZ: -0.2, elbowR: -0.1, armLX: -0.1, armLZ: 0.34, elbowL: -1.3, torsoTwist: -0.5, torsoTilt: -0.14, legLX: 0.38, legRX: -0.06, headTurn: 0.06, spin: -0.08 } },
-  // follow-through: the arm keeps going down and across the body, shoulders
-  // rotate past, back leg trails up. Nothing stops at release.
-  { t: 3.62, ease: 'snap', pose: { armRX: -0.95, armRZ: 0.42, armRY: 0.2, elbowR: -0.55, armLX: 0.15, armLZ: 0.48, elbowL: -0.7, torsoTwist: -0.66, torsoTilt: -0.24, legLX: 0.3, legRX: -0.4, headTurn: 0.12, spin: -0.26 } },
-  { t: 3.82, pose: { armRX: -0.2, armRZ: 0.86, armRY: 0.3, elbowR: -1.05, armLX: 0.32, armLZ: 0.42, elbowL: -0.45, torsoTwist: -0.72, torsoTilt: -0.3, legLX: 0.24, legRX: -0.5, headTurn: 0.14, hop: 0.02, spin: -0.34 } },
-  // recover
-  { t: 4.00, ease: 'settle', pose: { armRX: -0.5, armRZ: 0.2, elbowR: -0.5, armLX: 0.1, armLZ: 0.2, elbowL: -0.3, torsoTwist: -0.18, torsoTilt: -0.05, legLX: 0.05, spin: -0.12 } },
+  // Smooth, grounded kinetic chain without micro-hops or abrupt 50ms spin whips.
+  { t: 2.80, pose: { armRX: -0.88, armRZ: 0.18, elbowR: -1.75, armLX: -0.72, armLZ: -0.14, elbowL: -1.5, torsoTwist: 0.12, headTurn: -0.06, spin: 0.18 } },
+  { t: 3.06, pose: { armRX: 0.46, armRZ: -0.52, elbowR: -1.18, armLX: -1.35, armLZ: -0.18, elbowL: -0.16, torsoTwist: 0.34, torsoTilt: 0.08, legRX: -0.22, legLX: 0.10, headTurn: -0.11, spin: 0.34 } },
+  { t: 3.28, ease: 'settle', pose: { armRX: 1.38, armRZ: -0.82, armRY: -0.20, elbowR: -1.48, armLX: -1.48, armLZ: -0.26, elbowL: -0.12, torsoTwist: 0.48, torsoTilt: 0.14, legRX: -0.32, legLX: 0.24, headTurn: -0.13, spin: 0.42 } },
+  { t: 3.40, pose: { armRX: 0.72, armRZ: -0.84, armRY: -0.10, elbowR: -1.82, armLX: -0.88, armLZ: 0.04, elbowL: -0.55, torsoTwist: 0.08, torsoTilt: 0.08, legLX: 0.36, legRX: -0.20, spin: 0.24 } },
+  { t: 3.50, ease: 'snap', pose: { armRX: -1.52, armRZ: -0.18, elbowR: -0.12, armLX: -0.12, armLZ: 0.30, elbowL: -1.15, torsoTwist: -0.38, torsoTilt: -0.10, legLX: 0.30, legRX: -0.08, headTurn: 0.05, spin: -0.06 } },
+  { t: 3.74, pose: { armRX: -0.45, armRZ: 0.62, armRY: 0.22, elbowR: -0.85, armLX: 0.24, armLZ: 0.38, elbowL: -0.52, torsoTwist: -0.52, torsoTilt: -0.18, legLX: 0.20, legRX: -0.32, headTurn: 0.10, spin: -0.18 } },
+  { t: 4.02, ease: 'settle', pose: { armRX: -0.32, armRZ: 0.16, elbowR: -0.38, armLX: 0.08, armLZ: 0.14, elbowL: -0.24, torsoTwist: -0.14, torsoTilt: -0.04, legLX: 0.04, spin: -0.06 } },
   // proud stand
   { t: 4.30, pose: { armLX: 0.05, armRX: -0.05, elbowL: -0.12, elbowR: -0.12 } },
 ];

@@ -82,7 +82,7 @@ export class DeptStoreScene extends Phaser.Scene {
   constructor() { super('DeptStoreScene'); }
 
   create() {
-    this.cutsceneActive = false; this.walkFrame = 0; this.floorTransitioning = false;
+    this.cutsceneActive = false; this.walkFrame = 0; this.floorTransitioning = false; this.elevatorOpen = false;
     this.input.keyboard?.resetKeys();
     this.floor = (this.registry.get('deptFloor') as number) ?? 1;
     this.clerkAt = this.floor === 6 ? { col: 3, row: 6 } : { col: 5, row: 2 };

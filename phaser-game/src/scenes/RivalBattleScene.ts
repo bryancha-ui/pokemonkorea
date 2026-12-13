@@ -21,7 +21,7 @@ import { genderedName } from '../data/PokemonGender';
 import { actsBefore, battleWeather } from '../systems/AbilitySystem';
 import { enemyLearnset, mergeLearnset } from '../data/Learnsets';
 import { BattleStatusBadge } from '../systems/BattleStatusBadge';
-import { createBattleHud, modernButton, modernMoveButton, syncBattleHudTypes, type BattleHud } from '../systems/ProductionUi';
+import { createBattleHud, modernButton, modernMoveButton, styleBattleDialogBar, syncBattleHudTypes, type BattleHud } from '../systems/ProductionUi';
 import { animateBattleHp, BATTLE_PACING, snapBattleHp } from '../systems/BattlePacing';
 import { playBattleEndTurn } from '../systems/BattleEndTurn';
 import { chooseBattleMove } from '../systems/BattleAI';
@@ -91,6 +91,9 @@ export class RivalBattleScene extends Phaser.Scene {
   create() {
     this.hudGroup = [];
     this.cameras.main.fadeIn(400);
+    this.state = 'intro';
+    this.resolvingFaint = false;
+    this.activeSlot = 0;
     this.battleTurn = 1;
     this.lastRivalMoveName = '';
     // Keep the ambient track playing through the rival's run-in + dialogue, and preload
@@ -282,10 +285,13 @@ export class RivalBattleScene extends Phaser.Scene {
   // ── Dialog ────────────────────────────────────────────────────────────────
 
   private createDialogBox() {
-    this.add.rectangle(0, this.H - 120, this.W, 120, 0x0d0d2e, 0.94)
+    this.add.rectangle(0, this.H - 120, this.W, 120, 0x060d1c, 0.16)
       .setOrigin(0).setDepth(8).setScrollFactor(0);
-    this.dialogText = this.add.text(16, this.H - 112, '', {
-      fontSize: '16px', color: '#ffffff', wordWrap: { width: this.W * 0.6 - 32 }, lineSpacing: 5,
+    styleBattleDialogBar(this, this.W, this.H);
+    this.dialogText = this.add.text(28, this.H - 104, '', {
+      fontSize: '16px', color: '#f8fbff',
+      stroke: '#040a16', strokeThickness: 2,
+      wordWrap: { width: this.W * 0.54 }, lineSpacing: 5,
     }).setDepth(10).setScrollFactor(0);
   }
 
@@ -369,8 +375,8 @@ export class RivalBattleScene extends Phaser.Scene {
   }
 
   private introDialogue() {
-    const sName = this.player.name;
-    const rName = this.rival.name;   // dynamic — matches actual rival Pokémon
+    const sName = pokeNameEn(this.player.name);
+    const rName = pokeNameEn(this.rival.name);
     this.typeDialog(`${this.rivalTName}: Hey! Stop right there.`, () => {
       this.typeDialog(`${this.rivalTName}: You think you can just leave town with ${sName}?`, () => {
         this.typeDialog(`${this.rivalTName}: I chose ${rName}.\nWe have both been waiting for this.`, () => {
@@ -409,12 +415,12 @@ export class RivalBattleScene extends Phaser.Scene {
       x: RIVAL_STAGE_X, y: RIVAL_STAGE_Y,
       duration: 500, ease: 'Power2',
       onComplete: () => {
-        this.typeDialog(`${this.rivalTName} sent out ${this.rival.name}!`, () => {
+        this.typeDialog(`${this.rivalTName} sent out ${pokeNameEn(this.rival.name).toUpperCase()}!`, () => {
           // Player Pokémon slides in from bottom-left
           this.playerSprite.setAlpha(1);
           this.tweens.add({
             targets: this.playerSprite,
-            x: 200, y: 258,
+            x: 200, y: 244,
             duration: 500, ease: 'Power2',
             onComplete: () => {
               // Fade in HUDs
@@ -423,7 +429,7 @@ export class RivalBattleScene extends Phaser.Scene {
                 alpha: 1,
                 duration: 350,
                 onComplete: () => {
-                  this.typeDialog(`Go! ${this.player.name}!`, () => this.playerAction());
+                  this.typeDialog(`Go! ${pokeNameEn(this.player.name).toUpperCase()}!`, () => this.playerAction());
                 },
               });
             },
@@ -595,7 +601,7 @@ export class RivalBattleScene extends Phaser.Scene {
       () => {
         this.state = 'playerAction';
         this.showActionPanel();
-        this.typeDialog(`What will ${this.player.name} do?`);
+        this.typeDialog(`What will ${pokeNameEn(this.player.name).toUpperCase()} do?`);
       },
       (idx) => this.voluntarySwitch(idx),
     );
@@ -621,10 +627,10 @@ export class RivalBattleScene extends Phaser.Scene {
     }
     this.playerSprite.setAlpha(0);
     this.tweens.add({
-      targets: this.playerSprite, alpha: 1, x: 200, y: 258, duration: 400,
+      targets: this.playerSprite, alpha: 1, x: 200, y: 244, duration: 400,
       onComplete: () => {
         // Voluntary switch costs the turn — rival gets to attack
-        this.typeDialog(`Go, ${this.player.name}!`, () => this.afterPlayerAttack(0));
+        this.typeDialog(`Go, ${pokeNameEn(this.player.name).toUpperCase()}!`, () => this.afterPlayerAttack(0));
       },
     });
   }
@@ -668,10 +674,10 @@ export class RivalBattleScene extends Phaser.Scene {
     }
     this.playerSprite.setAlpha(0);
     this.tweens.add({
-      targets: this.playerSprite, alpha: 1, x: 200, y: 258, duration: 400,
+      targets: this.playerSprite, alpha: 1, x: 200, y: 244, duration: 400,
       onComplete: () => {
         this.resolvingFaint = false;   // switch-in done — ready for the next KO
-        this.typeDialog(`Go, ${this.player.name}!`, () => this.playerAction());
+        this.typeDialog(`Go, ${pokeNameEn(this.player.name).toUpperCase()}!`, () => this.playerAction());
       },
     });
   }
@@ -695,10 +701,10 @@ export class RivalBattleScene extends Phaser.Scene {
     // Build the victory message from translated lines — this panel writes straight
     // to the Text object (no typeDialog), so each fragment must be tr()'d itself or
     // it renders in English. The first two lines together match a battle pattern.
-    let text = tr(`${this.rivalTName}: Tch. You got me this time.\n${this.player.name} gained ${expGained} EXP!`);
+    let text = tr(`${this.rivalTName}: Tch. You got me this time.\n${pokeNameEn(this.player.name).toUpperCase()} gained ${expGained} EXP!`);
     if (levelledUp) {
       this.playerLvText.setText(`Lv.${this.player.level}`);
-      text += `\n${tr(`✨ ${this.player.name} grew to Lv. ${this.player.level}!`)}`;
+      text += `\n${tr(`✨ ${pokeNameEn(this.player.name).toUpperCase()} grew to Lv. ${this.player.level}!`)}`;
     }
     // Other participants share the EXP too.
     for (const line of awardBenchExp(this.registry, this.participants, this.activeSlot, expGained)) {

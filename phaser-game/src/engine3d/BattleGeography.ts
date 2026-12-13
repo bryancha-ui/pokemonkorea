@@ -143,6 +143,13 @@ const SCENE_GEOGRAPHY: Record<string, Geography> = {
   NampoBeachScene: 'coast',
   OceanScene: 'ocean',
   FerryScene: 'ferry',
+  FerryDepartScene: 'ferry',
+  FerryCorridorScene: 'ferry',
+  FerryRoomAScene: 'ferry',
+  FerryRoomBScene: 'ferry',
+  FerryRoomCScene: 'ferry',
+  JejuPortScene: 'coast',
+  JejuVentsPortScene: 'volcano',
 
   ForestShrineScene: 'forest',
   JejuVentScene: 'volcano',
@@ -160,6 +167,18 @@ const SCENE_GEOGRAPHY: Record<string, Geography> = {
   RangrimSummitScene: 'snow',
 
   // Outdoor city battles still inherit the region visible around the arena.
+  WorldMapScene: 'meadow',
+  PineNeedleTownScene: 'woodland',
+  CapitolCityScene: 'meadow',
+  BaekduCityScene: 'snow',
+  HaeanCityScene: 'coast',
+  ForestCityScene: 'forest',
+  DolmoeCityScene: 'mountain',
+  SeoraeTownScene: 'snow',
+  SunriseCityScene: 'coast',
+  JejuCityScene: 'coast',
+  LeaguePlazaScene: 'mountain',
+  PyeongseongCheckpointScene: 'mountain',
   KaesongCityScene: 'meadow',
   GeumgangCityScene: 'mountain',
   PyeongyangCityScene: 'meadow',
@@ -284,6 +303,27 @@ function makeGroundTexture(theme: OutdoorBattleTheme): THREE.CanvasTexture {
     spot(351, 141);
   }
 
+  // Scarlet/Violet-style subtle glowing battle court markings (outer rectangle,
+  // centre line and Poké Ball court ring) give every outdoor & deck battle a
+  // crisp modern stadium/court read without overpowering natural terrain.
+  ctx.save();
+  ctx.strokeStyle = theme.geography === 'ferry' ? 'rgba(255, 245, 220, 0.34)' : 'rgba(255, 255, 255, 0.22)';
+  ctx.lineWidth = 3.5;
+  ctx.strokeRect(76, 96, 360, 320);
+  ctx.beginPath();
+  ctx.moveTo(76, 256);
+  ctx.lineTo(206, 256);
+  ctx.moveTo(306, 256);
+  ctx.lineTo(436, 256);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(256, 256, 50, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(256, 256, 14, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.magFilter = THREE.LinearFilter;
@@ -338,11 +378,26 @@ function addMountainBackline(root: THREE.Group, theme: OutdoorBattleTheme, snowC
 
 function addFerryRails(root: THREE.Group): void {
   for (const x of [-8.7, 8.7]) {
-    addBox(root, [0.12, 0.75, 12], 0xd3d7da, [x, 0.62, -0.3]);
-    for (let z = -5.8; z <= 5.8; z += 1.5) addBox(root, [0.18, 1.1, 0.18], 0x6f7479, [x, 0.55, z]);
+    addBox(root, [0.22, 0.42, 12.2], 0x6d4728, [x, 0.21, -0.3]);
+    addBox(root, [0.12, 0.78, 12], 0xe4eaef, [x, 0.68, -0.3]);
+    addBox(root, [0.08, 0.08, 12], 0xb8c4ce, [x, 0.72, -0.3]);
+    for (let z = -5.8; z <= 5.8; z += 1.5) addBox(root, [0.18, 1.15, 0.18], 0x616c78, [x, 0.58, z]);
   }
-  addBox(root, [17.4, 0.13, 0.13], 0xd3d7da, [0, 1.0, -6.2]);
-  for (let x = -8.4; x <= 8.4; x += 1.5) addBox(root, [0.18, 1.1, 0.18], 0x6f7479, [x, 0.55, -6.2]);
+  addBox(root, [17.6, 0.42, 0.24], 0x6d4728, [0, 0.21, -6.2]);
+  addBox(root, [17.4, 0.13, 0.13], 0xe4eaef, [0, 1.08, -6.2]);
+  addBox(root, [17.4, 0.08, 0.08], 0xb8c4ce, [0, 0.72, -6.2]);
+  for (let x = -8.4; x <= 8.4; x += 1.5) addBox(root, [0.18, 1.15, 0.18], 0x616c78, [x, 0.58, -6.2]);
+  for (const lx of [-4.5, 4.5]) {
+    const buoy = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.11, 10, 24), toonMat(0xe04838));
+    buoy.position.set(lx, 0.78, -6.04);
+    root.add(buoy);
+    for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.24, 0.24), toonMat(0xf7f9fb));
+      band.position.set(lx + Math.cos(a) * 0.36, 0.78 + Math.sin(a) * 0.36, -6.04);
+      band.rotation.z = a;
+      root.add(band);
+    }
+  }
 }
 
 function addDolmens(root: THREE.Group, theme: OutdoorBattleTheme): void {

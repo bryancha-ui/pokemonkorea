@@ -82,8 +82,9 @@ interface Combatant {
 
 const ANCHORS = {
   // Slot 1 stays beside slot 0: intro portraits hand the spot to the Pokémon,
-  // so both must occupy the same stage position.
-  player: [new THREE.Vector3(-1.85, 0, 1.15), new THREE.Vector3(-2.1, 0, 1.3)],
+  // so both must occupy the same stage position. Nudged forward in -Z so the
+  // player's Pokémon stands well above the bottom dialogue bar on every device.
+  player: [new THREE.Vector3(-1.82, 0, 0.72), new THREE.Vector3(-2.06, 0, 0.88)],
   enemy:  [new THREE.Vector3(2.0, 0, -2.4), new THREE.Vector3(2.25, 0, -2.6)],
 };
 

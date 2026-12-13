@@ -42,6 +42,9 @@ export class IntroScene extends Phaser.Scene {
 
   create() {
     this.idx = 0;
+    this.busy = false;
+    this.currentLine = '';
+    this.input.enabled = true;
     // ── Hard-separate Prof. Song's intro music ──────────────────────────────────
     // Destroy EVERY lingering / queued sound before starting. On mobile the audio
     // context is locked until the first touch; the Title track's play() call is

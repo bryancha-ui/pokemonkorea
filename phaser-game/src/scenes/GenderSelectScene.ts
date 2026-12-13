@@ -24,10 +24,12 @@ export class GenderSelectScene extends Phaser.Scene {
   }
 
   create() {
+    this.confirmed = false;
+    this.choice = 'boy';
     this.cameras.main.fadeIn(300);
     this.add.rectangle(this.W / 2, this.H / 2, this.W, this.H, 0x0a0e1c, 1);
 
-    this.add.text(this.W / 2, 70, t('Who are you?', '너는 누구니?'), {
+    this.add.text(this.W / 2, 70, t('Who are you?', '모험을 떠날 주인공을 골라 주세요'), {
       fontSize: '30px', color: '#ffe44e', fontStyle: 'bold', stroke: '#221133', strokeThickness: 5,
     }).setOrigin(0.5);
     this.add.text(this.W / 2, 112, t('Choose your character. Your rival will be the opposite.', '캐릭터를 선택하세요. 라이벌은 반대 성별이 됩니다.'), {

@@ -256,6 +256,20 @@ export const KO_SPEAKERS: Record<string, string> = {
   "Boatswain": "갑판장",
   "Engineer": "기관사",
 
+  "노스단 Scout Ryun": "노스단 정찰대 륜",
+  "노스단 Courier Cheol": "노스단 전령 철",
+  "노스단 Scout Hyeol": "노스단 정찰대 혈",
+  "노스단 Sentry": "노스단 보초",
+  "Skating Coach Nunsong": "스케이팅 코치 눈송",
+  "Speed Coach Baram": "스피드 코치 바람",
+  "Storm Engineer Seongwoo": "폭풍 기술자 성우",
+  "Grid Engineer Daehwi": "전력망 기술자 대휘",
+  "마패 Inspector": "마패 감찰관",
+  "Wave Attendant": "파도 안내원",
+  "MC Mirae": "MC 미래",
+  "Minho": "민호",
+  "Daehwi": "대휘",
+  "Byungchan": "병찬",
 };
 
 export const KO_STRINGS: Record<string, string> = {
@@ -910,7 +924,7 @@ export const KO_STRINGS: Record<string, string> = {
   '(The bow is clear — disembark to the north when you\'re ready.)': '(뱃머리가 정리됐다 — 준비되면 북쪽으로 하선해.)',
   '↑ Disembark — Jeju Vents': '↑ 하선 — 제주 분화구',
   'Heeheehee... the manor whispered you\'d come. It so wants to keep you. Won\'t you play with my spirits first?': '히히히... 저택이 네가 올 거라고 속삭였어. 널 정말 붙잡아두고 싶어 해. 먼저 내 혼령들과 놀아주지 않을래?',
-  'As Medium Yeong\'s spirits scatter, a cold iron key slips from her sleeve and rings on the floor.': '영매 영의 혼령들이 흩어지자, 차가운 쇠열쇠가 그녀의 소매에서 빠져나와 바닥에 쨍그랑 떨어진다.',
+  'As Medium Yeong\'s spirits scatter, a cold iron key slips from her sleeve and rings on the floor.': '영매 영의 혼령들이 흩어지자, 차가운 쇠열쇠가 소매에서 빠져나와 바닥에 쨍그랑 떨어진다.',
   'WASD move  SPACE act  M menu   ·   Find the Fog-Wraith in the séance hall': 'WASD 이동  SPACE 행동  M 메뉴   ·   강령술 홀에서 안개 망령을 찾아라',
   'A wave of cold fog rolls out — and deep within, something is grinning.': '차가운 안개의 물결이 밀려 나오고 — 그 깊은 곳에서, 무언가가 히죽이고 있다.',
   'SPACE — Face the Fog-Wraith': 'SPACE — 안개 망령과 대면',
@@ -924,15 +938,15 @@ export const KO_STRINGS: Record<string, string> = {
   'A monk calls softly: "Heart first, then Dusk, then Dawn. Let the old lullaby lead you."': '한 스님이 나직이 부른다: "마음 먼저, 그다음 황혼, 그다음 새벽. 옛 자장가가 너를 이끌게 하라."',
   'The three bells answer as one — a warm, wooden pulse rolls through the shrine.': '세 개의 종이 하나로 답한다 — 따뜻하고 나무 같은 울림이 사당을 타고 퍼진다.',
   'Monk: Calm the two guardians. Then ring the bells in the old lullaby — Heart, Dusk, Dawn — to open the way.': '스님: 두 수호자를 진정시켜라. 그런 다음 옛 자장가로 종을 울려라 — 마음, 황혼, 새벽 — 길을 열도록.',
-  'Monk: The forest breathes easy again. The rhythm is safe — with you, and with the spirit that loved it.': '스님: 숲이 다시 편히 숨 쉰다. 리듬은 안전하다 — 너와 함께, 그리고 그것을 사랑한 정령과 함께.',
+  'Monk: The forest breathes easy again. The rhythm is safe — with you, and with the spirit that loved it.': '스님: 숲이 다시 편히 숨 쉰다. 가락도 이제 안전하구나 — 그대와, 그 가락을 아끼던 정령 덕분에.',
   'Monk: Rest here whenever the road wearies you. The shrine is open to you always.': '스님: 길이 지칠 때면 언제든 여기서 쉬어라. 사당은 언제나 네게 열려 있다.',
   'Monk: Calm the two guardian-spirits first. They cannot hear reason until the drum returns.': '스님: 먼저 두 수호 정령을 진정시켜라. 북이 돌아오기 전까진 그들이 이치를 듣지 못한다.',
   'Monk: Now the bells. The old lullaby: Heart, then Dusk, then Dawn.': '스님: 이제 종이다. 옛 자장가: 마음, 그다음 황혼, 그다음 새벽.',
   'Monk: The gate is open. Go gently — grief is a frightened thing.': '스님: 문이 열렸다. 조심히 가라 — 슬픔은 겁먹은 것이니.',
   'A small wooden drum-spirit hovers over the altar, tapping a slow, lonely beat.': '작은 나무 북 정령이 제단 위를 맴돌며, 느리고 외로운 박자를 두드린다.',
-  'Monk (from the aisle): It is the old master\'s grief given shape. When he passed, none kept the rhythm — so IT did, alone, all these years.': '스님 (통로에서): 그것은 형체를 얻은 옛 스승의 슬픔이다. 그가 떠났을 때 아무도 리듬을 잇지 않았지 — 그래서 그것이, 홀로, 이 오랜 세월을 이어온 것이다.',
-  'Monk: It will not surrender the drum willingly. Free it the only way a trainer can — meet it, and let it choose you.': '스님: 그것은 북을 순순히 내놓지 않을 것이다. 트레이너만이 할 수 있는 방법으로 풀어주어라 — 그것과 마주하고, 그것이 너를 택하게 하라.',
-  'The moktak\'s spirit has chosen to walk with you — its rhythm now beats at your side.': '목탁의 정령이 너와 함께 걷기로 했다 — 이제 그 리듬이 네 곁에서 뛴다.',
+  'Monk (from the aisle): It is the old master\'s grief given shape. When he passed, none kept the rhythm — so IT did, alone, all these years.': '스님 (통로에서): 옛 스승의 슬픔이 형체를 얻은 것이다. 스승이 떠난 뒤 아무도 박자를 잇지 않자, 그 아이가 홀로 이 오랜 세월 동안 가락을 지켜온 것이지.',
+  'Monk: It will not surrender the drum willingly. Free it the only way a trainer can — meet it, and let it choose you.': '스님: 순순히 목탁을 내놓지는 않을 것이다. 트레이너다운 방법으로 한을 풀어주어라 — 정면으로 마주해 스스로 그대를 택하게 하라.',
+  'The moktak\'s spirit has chosen to walk with you — its rhythm now beats at your side.': '목탁의 정령이 함께 길을 걷기로 했다 — 이제 그 가락이 곁에서 고요히 울린다.',
   'The monks bow deeply. "Then the lullaby is not lost. It simply found new hands."': '스님들이 깊이 절한다. "그렇다면 자장가는 사라지지 않았구나. 그저 새로운 손을 찾았을 뿐."',
   'A monk lifts the drum and begins the old, slow beat. All through the shrine, the tension unwinds.': '한 스님이 북을 들어 올려 옛, 느린 박자를 시작한다. 사당 곳곳에서 긴장이 풀려나간다.',
   'The Ancient Forest exhales. Far off, the lashing vines go still.': '고대 숲이 숨을 내쉰다. 저 멀리, 후려치던 덩굴들이 잠잠해진다.',
@@ -1003,7 +1017,7 @@ export const KO_STRINGS: Record<string, string> = {
   '↑ Vent Trail (the climb)': '↑ 분화구 등반로 (오르막)',
   '↓ Ferry → back to Haean City': '↓ 여객선 → 해안시로 돌아가기',
   'Dock Worker: Nobody climbs that fast without a reason. The summit\'s no place for tourists — mind the lava.': '부두 인부: 이유 없이 그렇게 빨리 오르는 사람은 없지. 정상은 관광객이 갈 곳이 아니야 — 용암을 조심해.',
-  'Commander Ryeo: No. They don\'t. (She turns and walks down the mountain, alone.)': '려 사령관: 그래. 더는 닿지 않지. (그녀는 돌아서서 홀로 산을 내려간다.)',
+  'Commander Ryeo: No. They don\'t. (She turns and walks down the mountain, alone.)': '려 사령관: 그래. 더는 닿지 않지. (려는 돌아서서 홀로 산을 내려간다.)',
   '⛰ Summit — the Vents': '⛰ 정상 — 분화구',
   'Commander Ryeo: Hold it. HOLD IT.': '려 사령관: 멈춰. 멈추라고.',
   'Commander Ryeo: ...Impossible. She was never going to be a battery. She\'s not a tool. We were wrong about what she was. (She orders a retreat.)': '려 사령관: ...말도 안 돼. 나비할망은 애초에 동력원이 될 존재가 아니었어. 도구가 아니야. 우리가 그분을 잘못 이해했어. (려가 후퇴를 명령한다.)',
@@ -1011,7 +1025,7 @@ export const KO_STRINGS: Record<string, string> = {
   'Prof. Song: Your Master Ball — this is the moment Dosik meant. Weaken her first, then throw it.': '송 박사: 네 마스터볼 — 이게 바로 도식이 말한 순간이야. 먼저 나비할망의 힘을 빼고 던져.',
   '🌋 Jeju Vents Portal': '🌋 제주 분화구 관문',
   'WASD: move  SHIFT: run  M: menu': 'WASD: 이동  SHIFT: 달리기  M: 메뉴',
-  'My deer graze this whole plateau, from lake to larch. They fear neither cold nor stranger — let\'s see if you do!': '내 사슴들은 이 고원 전체를, 호수에서 낙엽송까지 누비며 풀을 뜯지. 추위도 낯선 이도 두려워하지 않아 — 너는 어떤지 보자!',
+  'My deer graze this whole plateau, from lake to larch. They fear neither cold nor stranger — let\'s see if you do!': '내 사슴들은 호수에서 낙엽송 숲까지 이 고원 전체를 누비며 풀을 뜯지. 추위도 낯선 이도 두려워하지 않아 — 네 실력은 어느 정도인지 볼까!',
   'This is the roof of the whole country — 1,300 metres up. The air\'s thin, but my resolve is not. Battle me!': '여긴 온 나라의 지붕이야 — 1,300미터 위. 공기는 희박해도 내 각오는 그렇지 않지. 나랑 배틀하자!',
   'True or false: a Water-type move is super-effective against a Ground-type Pokémon.': '참 또는 거짓: 물타입 기술은 땅타입 포켓몬에게 효과가 굉장하다.',
   'True or false: an Electric-type move deals normal damage to a Ground-type Pokémon.': '참 또는 거짓: 전기타입 기술은 땅타입 포켓몬에게 보통의 데미지를 준다.',
@@ -1024,7 +1038,7 @@ export const KO_STRINGS: Record<string, string> = {
   'Hyeon: ...No. Mark that error, and reason more carefully.': '현: ...아니다. 그 오류를 새기고, 더 신중히 헤아려라.',
   'Veteran: I\'ve stood in this courtyard four times. Reached the Champion twice. Never beat him.': '베테랑: 난 이 뜰에 네 번 섰지. 챔피언까지 두 번 올랐고. 한 번도 그를 못 이겼어.',
   'Veteran: Hwangeum kneels to his Pokémon before he stands. Win or lose. That\'s the trainer you have to surpass.': '베테랑: 황금은 일어서기 전에 자기 포켓몬에게 무릎을 꿇어. 이기든 지든. 네가 뛰어넘어야 할 트레이너가 바로 그런 사람이야.',
-  'Reporter: Onnuri News, live from the League steps! You — you came down from Baekdu Peak, didn\'t you?': '기자: 온누리 뉴스, 리그 계단에서 생방송입니다! 당신 — 백두봉에서 내려오셨죠, 그렇죠?',
+  'Reporter: Onnuri News, live from the League steps! You — you came down from Baekdu Peak, didn\'t you?': '기자: 온누리 뉴스, 리그 계단에서 생방송입니다! 거기 트레이너님 — 방금 백두봉에서 내려오신 거죠?',
   'Reporter: The whole region is watching. If you take the title today, you\'ll be the trainer who healed the land AND became Champion. Some story!': '기자: 온 지역이 지켜보고 있습니다. 오늘 타이틀을 차지하면, 땅을 치유하고 챔피언까지 된 트레이너가 되는 거죠. 굉장한 이야깃거리예요!',
   'Beyond the summit gate, the road opens onto a vast stone courtyard.': '정상 관문 너머로, 길이 드넓은 돌 안뜰로 이어진다.',
   'The Onnuri Pokémon League rises before you — a great palace hall in the old style, its tiered roofs sweeping skyward, eaves bright with dancheong, vermilion pillars catching the light.': '온누리 포켓몬 리그가 네 앞에 솟아 있다 — 옛 양식의 거대한 궁궐 전각, 층층이 겹친 지붕이 하늘로 치켜 올라가고, 처마는 단청으로 밝고, 주홍빛 기둥이 빛을 받는다.',
@@ -1037,7 +1051,7 @@ export const KO_STRINGS: Record<string, string> = {
   'Veteran: The trainer who finally surpassed Hwangeum... I\'m glad I lived to see it. Congratulations, Champion.': '베테랑: 마침내 황금을 뛰어넘은 트레이너라... 살아서 보게 되어 기뻐. 축하하네, 챔피언.',
   'Reporter: Onnuri News, LIVE — we have a NEW CHAMPION, and you saw it here first!': '기자: 온누리 뉴스, 생방송입니다 — 새로운 챔피언이 탄생했고, 여러분은 여기서 가장 먼저 보셨습니다!',
   'Reporter: From Baekdu Peak to the throne of the League — the trainer who healed the land now wears the crown. What a day for the region!': '기자: 백두봉에서 리그의 왕좌까지 — 땅을 치유한 트레이너가 이제 왕관을 씁니다. 지역에 참으로 대단한 날이에요!',
-  'Receptionist: Champion! It is an honour to have you back. Your team is enshrined in the Hall of Fame.': '안내원: 챔피언님! 다시 모시게 되어 영광입니다. 당신의 팀은 명예의 전당에 모셔져 있어요.',
+  'Receptionist: Champion! It is an honour to have you back. Your team is enshrined in the Hall of Fame.': '안내원: 챔피언님! 다시 모시게 되어 영광입니다. 챔피언님의 팀은 명예의 전당에 모셔져 있어요.',
   'Receptionist: The whole region heard the news. Whenever you wish to defend your title, the halls are open to you.': '안내원: 온 지역이 소식을 들었습니다. 타이틀을 방어하고 싶으실 때면 언제든 전당은 열려 있어요.',
   'Receptionist: All four of the Elite Four — defeated. Only the Champion remains beyond the final hall.': '안내원: 사천왕 네 명 모두 — 격파. 이제 마지막 전각 너머엔 챔피언만 남았습니다.',
   'Receptionist: Heal here, steady yourself, and walk through. Hwangeum is waiting at the throne.': '안내원: 여기서 회복하고, 마음을 다잡고, 걸어 들어가세요. 황금이 왕좌에서 기다리고 있어요.',
@@ -1046,7 +1060,7 @@ export const KO_STRINGS: Record<string, string> = {
   'Receptionist: Beyond these doors wait the Elite Four — Gyeoul, Hwageum, Baram, and Saleum — and then the Champion, Hwangeum.': '안내원: 이 문 너머엔 사천왕이 기다립니다 — 겨울, 화금, 바람, 그리고 사름 — 그다음엔 챔피언 황금이 있죠.',
   'Receptionist: Each hall restores your team to full before its match, so battle freely. Stock up at the Mart, then climb. Good luck.': '안내원: 각 전각은 대결 전에 팀을 완전히 회복시켜 드리니 마음껏 싸우세요. 마트에서 물자를 채운 다음, 올라가세요. 행운을 빌어요.',
   'Nurse: Welcome to the League Pokémon Center.': '간호사: 리그 포켓몬 센터에 오신 걸 환영합니다.',
-  'Nurse: Your Pokémon are fully healed. We hope to see your name in the Hall of Fame!': '간호사: 포켓몬이 완전히 회복됐어요. 명예의 전당에서 당신의 이름을 보길 바랄게요!',
+  'Nurse: Your Pokémon are fully healed. We hope to see your name in the Hall of Fame!': '간호사: 포켓몬이 완전히 회복됐어요. 명예의 전당에서 트레이너님의 이름을 보길 바랄게요!',
   '🏪  POKÉ MART  🏪': '🏪  포켓몬 마트  🏪',
   'Mart Clerk: Welcome to the Poké Mart! What can I get you?': '마트 점원: 포켓몬 마트에 오신 걸 환영합니다! 뭘 도와드릴까요?',
   'which move to forget?': '어떤 기술을 잊게 할까?',
@@ -1079,7 +1093,7 @@ export const KO_STRINGS: Record<string, string> = {
   'Rival: Now I will challenge the strongest trainer in Onnuri region! One more, for old times\' sake!': '라이벌: 이제 내가 온누리 지역 최강의 트레이너에게 도전하겠어! 옛정을 봐서, 한 판 더!',
   'SPACE — Enter the Northern League': 'SPACE — 북부 리그 입장',
   'League Warden: Eight southern badges first, southerner. Come back a Champion.': '리그 문지기: 남쪽 배지 여덟 개부터다, 남쪽 것. 챔피언이 되어 돌아와.',
-  'League Warden: The Northern League awaits you, Champion. Prove yourself worthy of the title.': '리그 문지기: 북부 리그가 당신을 기다립니다, 챔피언. 그 타이틀에 걸맞음을 증명하세요.',
+  'League Warden: The Northern League awaits you, Champion. Prove yourself worthy of the title.': '리그 문지기: 북부 리그가 기다리고 있습니다, 챔피언. 그 칭호에 걸맞은 실력을 증명해 보이세요.',
   'Nurse: Welcome to the Northern League Pokémon Center.': '간호사: 북부 리그 포켓몬 센터에 오신 걸 환영합니다.',
   'Nurse: Your team is fully restored. May you climb higher than any southerner before you.': '간호사: 팀이 완전히 회복됐어요. 그 어떤 남쪽 사람보다 더 높이 오르시길.',
   'Beyond the border tunnels, the Northern Reaches open into a vast, silent snow-forest — pines heavy with frost as far as the eye can see, the trail a thin white thread winding north through the trees.': '국경 터널 너머로, 북부 변방이 드넓고 고요한 눈 덮인 숲으로 펼쳐진다 — 눈길 닿는 데까지 서리 무겁게 인 소나무들, 오솔길은 나무 사이로 북쪽을 향해 굽이치는 가느다란 흰 실이다.',
@@ -1100,7 +1114,7 @@ export const KO_STRINGS: Record<string, string> = {
   'Smeargle?': '루브도?',
   'A Smeargle is curled by the garden window, clutching an ink brush!': '루브도 한 마리가 정원 창가에 웅크린 채, 잉크 붓을 꼭 쥐고 있다!',
   'Smeargle: Smear~ ♪': '루브도: 루브~ ♪',
-  'It recognizes the studio\'s scent and happily follows you inside.': '그것은 화실의 냄새를 알아보고 기쁘게 너를 따라 안으로 들어온다.',
+  'It recognizes the studio\'s scent and happily follows you inside.': '화실 냄새를 알아채고 기쁜 듯 뒤따라 안으로 들어온다.',
   'Artist Sora: Thanks to you, my brush is back. The highland map should help your journey north!': '화가 소라: 네 덕분에 붓이 돌아왔어. 이 고원 지도가 북쪽으로 가는 네 여정에 도움이 될 거야!',
   'Artist Sora: My Smeargle! And my brush! Oh, thank you, thank you!': '화가 소라: 내 루브도! 그리고 내 붓! 오, 고마워, 정말 고마워!',
   'Artist Sora: They look like an ancient seal — but freshly disturbed. Be careful up there.': '화가 소라: 고대의 봉인처럼 보이는데 — 방금 막 건드려진 것 같아. 저 위에선 조심해.',
@@ -1140,7 +1154,7 @@ export const KO_STRINGS: Record<string, string> = {
   '🏆 Your team is enshrined in the Hall of Fame once more!': '🏆 팀이 다시 한 번 명예의 전당에 새겨진다!',
   'Your Pokémon have been fully restored. You will now return to the Pokémon League entrance.': '포켓몬이 모두 회복되었다. 이제 포켓몬 리그 입구로 돌아간다.',
   'Receptionist: Champion! Your title still stands — there is no one below to challenge you yet.': '접수원: 챔피언님! 아직 챔피언 자리에 도전할 트레이너는 나타나지 않았어요.',
-  'Receptionist: They say a Sovereign sleeps in the far north. Should you ever bring 환웅 itself back down the mountain, the Elite Four have sworn to rise and challenge you anew.': '접수원: 먼 북방에 군림하는 존재가 잠들어 있다고 하죠. 만약 당신이 환웅을 직접 산에서 데리고 내려온다면, 사천왕이 다시 일어나 당신에게 새로이 도전하기로 맹세했답니다.',
+  'Receptionist: They say a Sovereign sleeps in the far north. Should you ever bring 환웅 itself back down the mountain, the Elite Four have sworn to rise and challenge you anew.': '접수원: 먼 북방에 군림하는 존재가 잠들어 있다고 하죠. 언젠가 환웅을 직접 모시고 산에서 내려오신다면, 사천왕이 다시 일어나 챔피언님께 새로이 도전하기로 맹세했답니다.',
   'You were defeated. The four halls seal shut behind you once more.': '패배했다. 네 개의 전각이 다시 뒤로 봉인된다.',
   'The Onnuri Pokémon League. Four masters guard the road to the Champion, each in their own hall.': '온누리 포켓몬 리그. 네 명의 명인이 챔피언으로 가는 길을 지키며, 저마다 자기 전각을 맡고 있다.',
   '🏆 HALL OF FAME': '🏆 명예의 전당',
@@ -1159,7 +1173,7 @@ export const KO_STRINGS: Record<string, string> = {
   'Supreme Gwang: Only then will you be worthy of challenging the Supreme Commander of Gwanmunseong.': '총수 광: 그래야만 비로소 관문 시티의 총사령관에게 도전할 자격이 있을 것이다.',
   'SPACE — Challenge Supreme Gwang': 'SPACE — 총수 광에게 도전',
   'SPACE — Grand Avenue → Northern League': 'SPACE — 대로 → 북부 리그',
-  'Gate Warden: ...Southern Champion. You are cleared to the League grounds. The Grand Avenue is yours.': '관문 경비대: ...남쪽 챔피언. 리그 경내로 통과 허가됐소. 대로는 당신 것이오.',
+  'Gate Warden: ...Southern Champion. You are cleared to the League grounds. The Grand Avenue is yours.': '관문 경비대: ...남쪽 챔피언. 리그 경내 통행을 허가하오. 대로를 지나가도 좋소.',
   'Gate Warden: Win or lose up there, you return by this same road. Carry yourself well — the capital is watching, and it remembers.': '관문 경비대: 저 위에서 이기든 지든, 이 같은 길로 돌아오게 되오. 처신을 잘하시오 — 수도가 지켜보고 있고, 기억하니까.',
   'A voice echoes from the stone: "Only those who have proven themselves in the Northern League may ascend. Return after you have conquered the north."': '돌에서 목소리가 울린다: "북부 리그에서 자신을 증명한 자만이 오를 수 있다. 북부를 정복한 뒤에 돌아오라."',
   'You lay your hand on the ancient statue. The stone is ice-cold, but it does not respond.': '고대 석상에 손을 얹는다. 돌은 얼음처럼 차갑지만, 아무 응답이 없다.',
@@ -1208,7 +1222,7 @@ export const KO_STRINGS: Record<string, string> = {
   'Commander Ryeo stands at the shrine gate, silhouetted against the rising sun.': '려 사령관이 떠오르는 해를 등지고, 사당 문 앞에 실루엣으로 서 있다.',
   'Commander Ryeo: It will be us who will be selected by the Grandmother .': '려 사령관: 결국 할망에게 선택받는 것은 우리다',
   'Commander Ryeo: But the Jeju vent remains. I\'ll see you at the top — and I cannot guarantee your safety.': '려 사령관: 하지만 제주 분화구는 그대로다. 정상에서 보지 — 그리고 네 안전은 보장 못 한다.',
-  '(She walks on toward the Sunrise Cliffs without another word.)': '(그녀는 더 말없이 해돋이 절벽 쪽으로 걸어간다.)',
+  '(She walks on toward the Sunrise Cliffs without another word.)': '(려는 아무 말 없이 해돋이 절벽 쪽으로 걸어간다.)',
   '← walk in the grass to find them': '← 풀숲을 걸으며 찾아봐',
   '🗺 Route 1 — Mountain Pass': '🗺 1번 도로 — 산길 고개',
   'WASD/Arrows: move  |  SHIFT: run  |  M: menu': 'WASD/화살표: 이동  |  SHIFT: 달리기  |  M: 메뉴',
@@ -1262,7 +1276,7 @@ export const KO_STRINGS: Record<string, string> = {
   'Yeona: The thaw you carry will melt more than snow, I think. Go gently with it.': '여나: 네가 지닌 해빙은 눈보다 더 많은 걸 녹일 거야, 아마도. 그걸 조심히 다뤄.',
   'Prof. Song: Sail back to Jeju and climb the vent trail. Old Dosik\'s ferry will carry you. Go — she needs a guardian who can stand.': '송 박사: 제주로 다시 항해해서 분화구 등반로를 올라. 늙은 도식의 여객선이 데려다줄 거야. 가 — 그에겐 굳건히 설 수 있는 수호자가 필요해.',
   '← LEADER YEONA →': '← 리더 여나 →',
-  '(A poised woman in white-and-frost-blue robes rings a small frost-bell once. Her breath mists.)': '(하양과 서리 파랑 의상을 입은 침착한 여인이 작은 서리종을 한 번 울린다. 그녀의 숨결이 뿌옇게 서린다.)',
+  '(A poised woman in white-and-frost-blue robes rings a small frost-bell once. Her breath mists.)': '(하얗고 푸른 서릿빛 의상을 입은 침착한 여인이 작은 서리종을 한 번 울리자 하얀 입김이 서린다.)',
   'Fresh powder and a fresh challenger! Both make my day. Ready?': '갓 내린 눈과 갓 온 도전자! 둘 다 내 하루를 즐겁게 하지. 준비됐어?',
   'I clear this pass every dawn. Nothing on it gets by me — not even you.': '난 매일 새벽 이 고개를 치워. 여기선 아무것도 날 지나치지 못해 — 너조차도.',
   'The summit tests everyone. Consider me your first foothold.': '정상까지 가는 길은 누구에게나 만만치 않아. 첫 관문이라 생각하고 나와 겨뤄 봐.',
@@ -1286,7 +1300,7 @@ export const KO_STRINGS: Record<string, string> = {
   'Prof. Song\'s Pokémon Lab': '송 박사의 포켓몬 연구소',
   'You take the express boat back to Sudo City and hurry to Professor Song\'s lab.': '쾌속선을 타고 수도시로 돌아와 송 박사의 연구소로 서둘러 간다.',
   '(She unrolls a faded scroll painting of a vast, moth-like Pokémon.)': '(그녀가 거대한 나방 같은 포켓몬이 그려진 빛바랜 두루마리 그림을 펼친다.)',
-  'Prof. Song: If they can\'t harvest the Jeju vent directly, they\'ll use HER as a living battery instead.': '송 박사: 제주 분화구의 분출 에너지를 직접 거둘 수 없다면, 그들은 대신 나비할망을 살아 있는 동력원으로 쓰려 할 거야.',
+  'Prof. Song: If they can\'t harvest the Jeju vent directly, they\'ll use HER as a living battery instead.': '송 박사: 제주 분화구의 분출 에너지를 직접 거둘 수 없다면, 대신 나비할망을 살아 있는 동력원으로 쓰려 할 거야.',
   'Rival: Then we protect her too. ...But first —': '라이벌: 그럼 그녀도 우리가 지키자. ...하지만 먼저 —',
   'Rival: Before we split up to cover ground, one more battle. I told you my starter would evolve.': '라이벌: 흩어져서 넓게 살피기 전에, 한 판 더. 내 스타팅 포켓몬이 진화할 거라고 했잖아.',
   '🌟  POKÉMON  KOREA  🌟': '🌟  포켓몬  코리아  🌟',
@@ -1448,7 +1462,7 @@ export const KO_STRINGS: Record<string, string> = {
   'You have arrived at Capitol City!': '소올 시티에 도착했다!',
   'This vast capital holds the heart of the nation.': '이 거대한 수도는 나라의 중심지다.',
   'You reach Seolbong City (설봉시티).': '설봉시티에 도착했다.',
-  'You descend into Haean City (해안 시티).': '해안 시티로 내려간다.',
+  'You descend into Haean City (해안 시티).': '언덕길을 내려오자 해안 시티가 펼쳐진다.',
   'You reach Sunrise City (일출 시티) — the easternmost city, first to greet the dawn.':
     '일출 시티에 도착했다 — 새벽을 가장 먼저 맞이하는 가장 동쪽의 도시.',
   'You entered the Capitol Gym!': '수도 체육관에 들어섰다!',
@@ -1497,7 +1511,7 @@ export const KO_STRINGS: Record<string, string> = {
   'The Living Temple gym rises among the roots ahead.':
     '앞쪽 뿌리 사이로 생명 신전 체육관이 솟아 있다.',
   'Prof. Song (over the Pokédex): There she is. She never truly left you — the bond holds.':
-    '송 박사 (도감 너머로): 저기 있구나. 그녀는 결코 널 떠난 적이 없었어 — 유대는 이어져 있단다.',
+    '송 박사 (도감 너머로): 저기 있구나. 나비할망은 결코 네 곁을 떠난 적이 없었어 — 유대는 계속 이어져 있단다.',
   "Prof. Song (over the Pokédex): The Ancient Keeper Badge — your fifth. Well done. But drop everything and come back to 소올 (So-ol).":
     '송 박사 (도감 너머로): 고대 수호자 배지 — 다섯 번째로군. 잘했어. 하지만 모든 걸 멈추고 소올로 돌아와 줘.',
   "Prof. Song (over the Pokédex): I've pieced together what Team Suri and 노스단 are really after. You need to hear this in person.":
@@ -1515,7 +1529,7 @@ export const KO_STRINGS: Record<string, string> = {
   'Explore the city, visit the Capitol Tower,\nand challenge the Capitol Gym!':
     '도시를 둘러보고, 수도 타워를 방문하고,\n수도 체육관에 도전하세요!',
   'The Gym Leader Jin awaits at the northern gym.\nPrepare well — her shadow Pokémon are powerful.':
-    '관장 진이 북쪽 체육관에서 기다리고 있어요.\n잘 준비하세요 — 그녀의 섀도우 포켓몬은 강력합니다.',
+    '관장 진이 북쪽 체육관에서 기다리고 있어요.\n단단히 준비하세요 — 관장님의 그림자 포켓몬은 강력하니까요.',
 
   // ── Baekdu Gym (Summit Dojo) ──
   'Open-walled training hall built into the mountainside, overlooking the highland lake.':
@@ -1904,7 +1918,7 @@ export const KO_STRINGS: Record<string, string> = {
   '어사대장 Amrok: ...You crossed. Few do.':
     '어사대장 압록: ...건넜군. 해내는 이는 드물다.',
   '어사대장 Amrok: ...The cracking has stopped. The crossing holds. You slid blind through that frozen maze and faced the beast in its own lair.':
-    '어사대장 압록: ...갈라지는 소리가 멎었다. 건널목은 버텨냈다. 너는 얼어붙은 미로를 앞도 보지 못한 채 지나, 녀석의 소굴에서 정면으로 맞섰군.',
+    '어사대장 압록: ...갈라지는 소리가 멎었다. 건널목은 무사하군. 한치 앞도 안 보이는 얼음 미로를 뚫고 녀석의 소굴에서 정면으로 맞서다니.',
   '(unused — the Beartic is confronted in the heart of the ice cave.)':
     '(사용하지 않음 — 툰베어는 얼음 동굴 중심부에서 대면한다.)',
   'Stationmaster: Welcome to the 압록강 국제철도역! Grandest terminal in the north — and the emptiest.':
@@ -2040,7 +2054,7 @@ export const KO_STRINGS: Record<string, string> = {
   'Team Suri wants to set off the Jeju vent and control it — to heal the region. Misguided, dangerous.':
     '수리단은 제주 분화구를 터뜨려 통제하려 해 — 지방을 치유하려고. 그릇되고 위험한 생각이지.',
   "But 노스단 doesn't care about the vent itself. They want to be PRESENT when it erupts —":
-    '하지만 노스단은 분화구 자체엔 관심 없어. 그들은 분화구가 분출할 때 그 자리에 있으려 해 —',
+    '하지만 노스단은 분화구 자체엔 관심 없어. 분화구가 터지는 바로 그 순간을 노리고 있지 —',
   '— to harvest the catastrophic eruption energy and weaponize it against the south.':
     '— 그 파국적인 분출 에너지를 수확해 남부를 향한 무기로 삼으려는 거야.',
   // Jeju Vent (나비할망 + Commander Ryeo)
@@ -2056,9 +2070,9 @@ export const KO_STRINGS: Record<string, string> = {
   'That moth was supposed to be OUR key to reshaping this peninsula! And you—':
     '그 나방은 이 반도를 다시 빚을 우리의 열쇠였어! 그런데 네가—',
   "...Then I'll take it from your corpse. One final test. You and me. No team. Just will.":
-    '...그럼 네 시체에서 빼앗겠어. 마지막 시험이다. 너와 나. 팀도 없이. 오직 의지로.',
+    '...그렇다면 쓰러뜨리고서라도 빼앗겠다. 마지막 승부다. 일대일로, 팀도 없이, 오직 의지만으로.',
   "...She looks at you like you're not a tool to be used. Like you matter. That's what I never understood about this region. That's what we tried to control.":
-    '...그녀는 널 이용할 도구가 아닌 것처럼 봐. 네가 소중한 것처럼. 그게 내가 이 지방에 대해 끝내 이해하지 못한 거야. 그게 우리가 통제하려 했던 거고.',
+    '...나비할망은 널 도구가 아니라 진심으로 아끼는 존재처럼 바라보는군. 내가 이 땅에 대해 끝내 이해하지 못한 게 바로 그거였어. 우린 그 유대마저 통제하려 했지.',
   // Baekdu Summit (matrix / Director Suri sacrifice)
   "The matrix is almost complete. You're too late to matter!": '매트릭스가 거의 완성됐어. 넌 너무 늦어서 아무 소용 없어!',
   "Commander Ryeo gave the order. The trio's power will wake Hwanwoong — and the south will kneel.":
@@ -2242,7 +2256,7 @@ export const KO_STRINGS: Record<string, string> = {
   "See that green patch to the north? That's the palace grounds.": '북쪽에 저 초록빛 구역 보여요? 저게 궁궐 부지예요.',
   'And to the south — Route 1 cutting through the mountains.': '그리고 남쪽으로는 — 산을 가로지르는 1번 도로가 있죠.',
   'Somewhere out there, the next great trainer is on their journey.': '저 어딘가에서, 다음 위대한 트레이너가 여정을 걷고 있어요.',
-  "Maybe that's you! 🌟": '어쩌면 그게 당신일지도! 🌟',
+  "Maybe that's you! 🌟": '어쩌면 바로 눈앞의 트레이너님일지도요! 🌟',
   'This is the Ancient Palace, 600 years of history.': '이곳은 고궁, 육백 년의 역사죠.',
   'The original rulers once walked these halls.': '옛 통치자들이 한때 이 회랑을 거닐었습니다.',
   'They say their spirits still watch over the city.': '그들의 혼이 여전히 도시를 지켜본다고들 하죠.',
@@ -2334,7 +2348,7 @@ export const KO_STRINGS: Record<string, string> = {
   'Hwangeum: This is the recorder. Set your team on it — all six.':
     '황금: 이게 기록기야. 네 팀을 여기 올려놔 — 여섯 마리 전부.',
   'Hwangeum: It reads them itself. Names, levels, everything they became with you.':
-    '황금: 나머지는 기계가 알아서 읽어. 이름도, 레벨도, 너와 함께 되어온 전부를.',
+    '황금: 나머지는 기계가 알아서 읽어. 이름도, 레벨도, 너와 함께 걸어오며 이룬 모든 걸.',
   'Hwangeum: You know the drill. Six balls, six sockets.':
     '황금: 익숙하겠지. 볼 여섯, 자리 여섯.',
   'The recorder hums, and one by one your Pokémon are entered into the register of the Onnuri League.':
@@ -2369,7 +2383,7 @@ export const KO_STRINGS: Record<string, string> = {
   "...The Jeju vent will erupt. The only question is who controls what happens next — and it will NOT be Team Suri.":
     '...제주 분화구는 분출할 거야. 문제는 그다음을 누가 통제하느냐지 — 그건 수리단이 아니야.',
   "...This changes nothing. The array will be ready when the vent erupts. (She withdraws south.)":
-    '...이걸로 달라지는 건 없어. 분화구가 분출할 때 장치는 준비돼 있을 거야. (그녀는 남쪽으로 물러난다.)',
+    '...이걸로 달라지는 건 없어. 분화구가 분출할 때 장치는 준비돼 있을 거야. (채연은 남쪽으로 물러난다.)',
   "...Okay. Not luck. You're the real thing. My starter's almost ready for its final form. Next time, you won't recognize it.":
     '...좋아. 운이 아니었어. 넌 진짜야. 내 스타팅 포켓몬도 최종 진화가 거의 준비됐어. 다음엔 못 알아볼걸.',
   "Final form and all — and you STILL beat me. You're the real deal. Let's go save that moth grandmother.":
@@ -2379,7 +2393,7 @@ export const KO_STRINGS: Record<string, string> = {
   "...You've beaten me on the cliff. But the array is the real threat — and it is not yet finished.":
     '...절벽에서 날 이겼군. 하지만 진짜 위협은 장치야 — 아직 완성되지 않았지.',
   "...Enough. You and your friend fight like the region itself is at your back. Perhaps it is.":
-    '...그만하면 됐어. 너와 네 친구는 마치 이 지방 전체를 등에 업은 듯 싸우는군. 어쩌면 정말 그런지도.',
+    '...그만하면 됐어. 둘 다 마치 온누리 전체를 등에 업은 듯 싸우는군. 어쩌면 정말 그럴지도 모르지.',
   "The perimeter's yours. It won't matter — the towers will hold.": '경계선은 네 거다. 소용없어 — 탑들이 버틸 테니.',
   'Fall back! Fall back to the courtyard!': '후퇴! 안뜰로 후퇴하라!',
   "The west light's dead... the courtyard's exposed!": '서쪽 조명이 꺼졌다... 안뜰이 노출됐어!',
@@ -2519,13 +2533,13 @@ export const KO_STRINGS: Record<string, string> = {
   "Prof. Song (over the Pokédex, grim): 노스단. Again — but bigger. With Commander Ryeo imprisoned, someone new has taken the banner, and they've abandoned the old plan entirely.":
     '송 박사 (도감 너머로, 심각하게): 노스단이야. 또 — 하지만 더 커졌어. 사령관 려가 투옥되자, 누군가 새로 깃발을 잡았고, 옛 계획을 완전히 버렸어.',
   "Prof. Song: I'm sending an image to your Pokédex now — an old scroll. A radiant figure descending, three spirits at its side. They reach for the one power above all others. 환웅 — Hwanung, the Sovereign Who Descended.":
-    '송 박사: 지금 네 도감으로 이미지를 보내고 있어 — 오래된 두루마리야. 세 정령을 곁에 두고 강림하는 빛나는 존재. 그들은 무엇보다 위대한 단 하나의 힘을 노려. 환웅 — 강림한 군주.',
+    '송 박사: 지금 도감으로 오래된 두루마리 그림을 보냈어. 세 정령을 거느리고 내려오는 빛나는 존재 — 놈들은 무엇보다 위대한 단 하나의 힘, 강림한 군주 환웅을 노리고 있어.',
   'Prof. Song: If 노스단 captures Hwanung, they command the very force that shaped the region — north and south, in a single stroke.':
     '송 박사: 노스단이 환웅을 잡으면, 이 지방을 빚어낸 바로 그 힘을 손에 넣어 — 남과 북을, 단번에.',
   'Prof. Song: But the Sovereign only descends for one who has gathered his three attendants — 풍백 the Wind, 우사 the Rain, 운사 the Clouds. Find and catch them before 노스단 does.':
     '송 박사: 하지만 군주는 세 시종을 모은 자에게만 강림해 — 바람의 풍백, 비의 우사, 구름의 운사. 노스단보다 먼저 그들을 찾아 잡아.',
   "Prof. Song: One more thing. The northern reaches are guarded by the 어사대 — the Royal Inspectorate. They trust outsiders even less than 노스단 does. You'll have to earn them, city by city.":
-    '송 박사: 한 가지 더. 북방 관문은 어사대 — 왕실 감찰부가 지켜. 그들은 노스단보다도 외지인을 안 믿어. 도시 하나하나 신뢰를 얻어야 할 거야.',
+    '송 박사: 한 가지 더. 북방 관문은 왕실 감찰부인 어사대가 지키고 있어. 어사대는 노스단보다도 외지인을 경계하니, 도시마다 직접 신뢰를 얻어야 할 거야.',
   "Prof. Song: Ready the strongest team you have ever fielded, then take the road north. I'll stay on the Pokédex the whole way. Shall we go?":
     '송 박사: 네가 꾸린 가장 강한 팀을 준비하고, 북쪽 길에 올라. 가는 내내 내가 도감으로 함께할게. 갈까?',
   '📟 Your Pokédex buzzes — Professor Song.': '📟 도감이 울린다 — 송 박사.',
@@ -2541,7 +2555,7 @@ export const KO_STRINGS: Record<string, string> = {
   '나비할망 launches into the center of the storm. Her metallic, dancheong-patterned wings unfurl — wider, and wider — into a vast translucent dome whose patterns exactly match the ancient tablets.':
     '나비할망이 폭풍의 중심으로 날아든다. 금속성 단청 무늬 날개가 펼쳐진다 — 점점, 더 넓게 — 고대 석판의 무늬와 정확히 일치하는 거대한 반투명 돔으로.',
   'The dome drinks in the chaotic red-and-purple spikes torn from 풍백, 우사, and 운사 — and converts them into a slow, gentle aurora that washes down across the peak.':
-    '돔이 풍백, 우사, 운사에게서 뜯겨 나온 혼돈의 붉고 보랏빛 가시들을 빨아들인다 — 그리고 그것을 봉우리를 타고 흘러내리는 느리고 부드러운 오로라로 바꾼다.',
+    '돔이 풍백, 우사, 운사에게서 뜯겨 나온 검붉은 폭주 에너지를 빨아들이더니, 봉우리를 타고 흐르는 은은한 오로라로 바꾸어 놓는다.',
   'Far across the Taebaek range, three cries echo — Wind, Rain, and Clouds, set free. The chains of the matrix shatter; the trio scatter back into the wild peaks.':
     '태백 산맥 저편에서 세 울음이 메아리친다 — 풀려난 바람, 비, 구름. 매트릭스의 사슬이 부서지고, 세 정령은 야생의 봉우리로 흩어져 돌아간다.',
   'Hwanwoong, his borrowed agony lifted, slowly stills. His corona fades from violent red to a calm, deep blue.':
@@ -2554,7 +2568,7 @@ export const KO_STRINGS: Record<string, string> = {
   'Hwanwoong is yours — its corona gone, the lake mirror-still beneath a clearing sky.':
     '환웅은 이제 네 것이다 — 코로나가 사라지고, 개어가는 하늘 아래 호수는 거울처럼 고요하다.',
   'Rival climbs to the summit, Executive Mubaek defeated behind them, and joins you at the central altar.':
-    '라이벌이 간부 무백을 뒤에 물리치고 정상에 올라, 중앙 제단에서 너와 합류한다.',
+    '간부 무백을 물리친 라이벌이 정상으로 올라와 중앙 제단 곁에 나란히 선다.',
   'Rival: ...We actually did it. Together, then. Like always.': '라이벌: ...우리 정말 해냈어. 그럼 함께한 거네. 늘 그렇듯이.',
   'The bruised red sky clears. Gentle lines of golden light spread outward from the peak, flowing back down across the entire peninsula, settling the disturbed land and restoring its natural balance.':
     '멍든 붉은 하늘이 개인다. 부드러운 황금빛 선들이 봉우리에서 바깥으로 퍼져 나가, 반도 전체를 타고 도로 흘러내리며, 어지러워진 땅을 가라앉히고 그 자연의 균형을 회복시킨다.',
@@ -2563,7 +2577,7 @@ export const KO_STRINGS: Record<string, string> = {
   '나비할망 folds her glowing wings and settles beside you. The first clean stars appear over Baekdu Peak.':
     '나비할망이 빛나는 날개를 접고 네 곁에 내려앉는다. 백두봉 위로 첫 맑은 별들이 나타난다.',
   'You and the Rival make the long descent together, off the sacred mountain.':
-    '너와 라이벌은 함께 성스러운 산을 내려가는 긴 하산길에 오른다.',
+    '라이벌과 나란히 성스러운 산에서 긴 하산길에 오른다.',
   '▶ Chapter 11 complete. Phase 2: Northern League — COMPLETE ✓': '▶ 11장 완료. 2막: 북방 리그 — 완료 ✓',
   'Post-game begins: The world is yours to explore, and some say the 어사대 still stirs in the unreached corners of the realm.':
     '포스트게임 시작: 세계는 네가 탐험할 몫이고, 어떤 이들은 어사대가 아직 닿지 않은 세상의 구석에서 꿈틀댄다고 말한다.',
@@ -2652,11 +2666,11 @@ export const KO_STRINGS: Record<string, string> = {
   'Your Pokémon are refreshed and fully restored!': '포켓몬들이 상쾌해지고 완전히 회복되었다!',
   '사장님: 맛있게 드셨어요? 또 오세요 — come again, Champion!': '사장님: 맛있게 드셨어요? 또 오세요, 챔피언!',
   'You and your team share a hot meal by the hearth. Everyone is rested and fully restored!':
-    '너와 팀은 화로 옆에서 따뜻한 식사를 나눈다. 모두 쉬고 완전히 회복되었다!',
+    '화로 옆에서 포켓몬들과 따뜻한 식사를 나누며 푹 쉬었다. 모두 완전히 회복되었다!',
   'You sip a sweet iced tea while your Pokémon nap in the sun. Everyone feels refreshed and fully healed!':
     '포켓몬들이 햇볕 아래 낮잠 자는 동안 달콤한 아이스티를 마신다. 모두 상쾌해지고 완전히 회복되었다!',
   "You and your Pokémon steam away the day's aches. Everyone emerges glowing — fully restored!":
-    '너와 포켓몬들은 하루의 피로를 김으로 씻어낸다. 모두 반짝이며 나온다 — 완전히 회복되었다!',
+    '따뜻한 김 속에서 포켓몬들과 하루의 피로를 말끔히 씻어냈다. 모두 활기를 되찾아 완전히 회복되었다!',
   'You rest until the foghorns fade to a lullaby. Your team wakes fully restored!':
     '무적 소리가 자장가처럼 잦아들 때까지 쉰다. 팀이 완전히 회복되어 깨어난다!',
   'Trader: The bridge to the far bank is broken, but the trade never stops. Careful who you deal with here, Champion.':
@@ -2826,11 +2840,11 @@ export const KO_STRINGS: Record<string, string> = {
   "Off-watch, but never off my guard. Show me the mainland trains its trainers right.": "당직은 끝났지만, 경계는 늦추지 않아. 육지가 트레이너를 제대로 키우는지 보여 봐.",
   "Keep it down by the engine — she rattles enough. You want a bout? Quick, then.": "엔진 옆에선 조용히 해 — 안 그래도 시끄러우니까. 한 판 붙자고? 그럼 빨리.",
   "Prof. Song (comms): 노스단 hasn't moved on this place. Keep earning badges — I'll call you the moment it matters.": "송 박사 (통신): 노스단은 아직 이곳엔 손대지 않았어. 배지를 계속 모으게 — 중요한 순간이 오면 바로 연락하지.",
-  "You crest the black-rock summit. 나비할망 — wings of hammered, dancheong-patterned metal, dusted in luminous fairy scales — thrashes inside a straining 노스단 rig.": "검은 바위 정상에 올랐다. 나비할망 — 단청 무늬로 두드려 편 금속 날개에, 빛나는 페어리 비늘이 뿌려진 — 이 팽팽히 당겨진 노스단 장치 안에서 몸부림친다.",
+  "You crest the black-rock summit. 나비할망 — wings of hammered, dancheong-patterned metal, dusted in luminous fairy scales — thrashes inside a straining 노스단 rig.": "검은 바위 정상에 오르자, 단청 무늬 금속 날개에 빛나는 페어리 인분이 흩뿌려진 나비할망이 노스단의 포박 장치 안에서 거세게 몸부림치고 있다.",
   "나비할망's metallic wings flare — and the restraint field SHATTERS. The 노스단 equipment overloads in a cascade of sparks; operatives are thrown back.": "나비할망의 금속 날개가 번쩍인다 — 그리고 구속 필드가 산산이 부서진다. 노스단 장비가 불꽃을 쏟으며 과부하되고, 요원들은 뒤로 나동그라진다.",
   "Commander Ryeo: That moth was supposed to be OUR key to reshaping this peninsula! And you—": "사령관 려: 그 나방은 이 반도를 뜯어고칠 우리의 열쇠였어! 그런데 네가—",
-  "Commander Ryeo: ...Then I'll take it from your corpse. One final test. You and me. No team. Just will.": "사령관 려: ...그럼 네 시체에서 빼앗지. 마지막 시험이다. 너와 나. 팀도 없이. 오직 의지로만.",
-  "Commander Ryeo: ...She looks at you like you're not a tool to be used. Like you matter. That's what I never understood about this region. That's what we tried to control.": "사령관 려: ...저 아이는 널 이용할 도구가 아닌 것처럼 봐. 네가 소중한 존재인 것처럼. 그게 내가 이 지역에 대해 끝내 이해하지 못한 거였어. 그게 우리가 통제하려 했던 거였고.",
+  "Commander Ryeo: ...Then I'll take it from your corpse. One final test. You and me. No team. Just will.": "사령관 려: ...그렇다면 쓰러뜨리고 빼앗겠다. 마지막 승부다. 단둘이서, 팀도 없이 오직 의지만으로.",
+  "Commander Ryeo: ...She looks at you like you're not a tool to be used. Like you matter. That's what I never understood about this region. That's what we tried to control.": "사령관 려: ...나비할망은 널 도구가 아니라 소중한 동반자처럼 바라보는군. 내가 이 땅에 대해 끝내 이해하지 못한 게 바로 그거였어. 우린 그 마음마저 통제하려 했지.",
   "Commander Ryeo: The 노스단 southern operations are done. Your rig is scrap. Your orders don't reach here anymore.": "사령관 려: 노스단의 남부 작전은 끝났어. 네 장치는 고철이고. 네 명령은 더는 여기까지 닿지 않아.",
   "Prof. Song: She's leaving. Let her. 노스단's reach here is broken.": "송 박사: 그녀가 떠나는군. 내버려 둬. 이곳에 뻗친 노스단의 손길은 끊겼어.",
   "나비할망's wings catch the dawn light. You've earned something rare — the choice of a legendary.": "나비할망의 날개에 새벽빛이 번진다. 전설의 포켓몬이 제 뜻으로 곁에 남기로 했다.",
@@ -2841,17 +2855,17 @@ export const KO_STRINGS: Record<string, string> = {
   "(Two maps cover the wall: red pins mark Team Suri digs, black pins mark 노스단 installations.)": "(벽에 지도 두 장이 붙어 있다: 붉은 핀은 수리단의 발굴지, 검은 핀은 노스단의 시설을 표시한다.)",
   "Prof. Song: Team Suri is unknowingly doing 노스단's work for them.": "송 박사: 수리단은 자기도 모르게 노스단의 일을 대신 해 주고 있어.",
   "Prof. Song: 나비할망 — the Grandmother Moth. Fairy/Steel. She sleeps near the Jeju volcanic vents.": "송 박사: 나비할망 — 할망 나방이지. 페어리/강철 타입. 제주 화산 분화구 근처에서 잠들어 있어.",
-  "Prof. Song: Her metallic wings can ABSORB and neutralize enormous energy. 노스단 knows this.": "송 박사: 그녀의 금속 날개는 막대한 에너지를 흡수해 중화할 수 있어. 노스단도 그걸 알고 있지.",
+  "Prof. Song: Her metallic wings can ABSORB and neutralize enormous energy. 노스단 knows this.": "송 박사: 나비할망의 금속 날개는 막대한 에너지를 흡수해 중화할 수 있어. 노스단도 그 점을 노린 거야.",
   "Arrows / WASD: move   ·   SPACE: exit": "방향키 / WASD: 이동   ·   SPACE: 나가기",
   "어사대장 Jinnok: The 어사대 hold the peak. Summon the Sovereign, Champion.": "어사대장 진녹: 어사대가 봉우리를 장악했다. 수장을 소환하라, 챔피언.",
   "노스단's leader is dragged from the altar. For a moment, the peak is silent.": "노스단의 우두머리가 제단에서 끌려 나온다. 잠시 봉우리는 고요해진다.",
   "Then 풍백, 우사 and 운사 rise from your side of their own accord and take their places around the altar — Wind, Rain and Cloud, wheeling in harmony. The sky splits with light.": "그러자 풍백, 우사, 운사가 네 곁에서 스스로 떠올라 제단 주위 제자리를 잡는다 — 바람과 비와 구름이 조화롭게 선회한다. 하늘이 빛으로 갈라진다.",
   "🌟 환웅 (Hwanung), the Sovereign Who Descended, alights upon the altar — but the raw energy of his descent screams off the peak, and the god's eyes blaze with a fury older than the mountains.": "🌟 환웅, 강림한 수장이 제단 위에 내려선다 — 그러나 그 강림의 날것 그대로의 에너지가 봉우리를 뒤흔들며 비명을 지르고, 신의 두 눈은 산맥보다도 오래된 분노로 타오른다.",
-  "Prof. Song (at your side, urgent): That awakening energy will tear the peak apart! You need something that can absorb it — 나비할망! Her wings, Champion, NOW!": "송 박사 (네 곁에서 다급하게): 저 각성 에너지가 봉우리를 찢어 놓을 거야! 그걸 흡수할 무언가가 필요해 — 나비할망! 그녀의 날개야, 챔피언, 지금 당장!",
+  "Prof. Song (at your side, urgent): That awakening energy will tear the peak apart! You need something that can absorb it — 나비할망! Her wings, Champion, NOW!": "송 박사 (곁에서 다급하게): 저 각성 에너지가 봉우리를 찢어 놓을 거야! 에너지를 받아낼 존재가 필요해 — 나비할망의 날개야, 챔피언, 지금 당장!",
   "You send out 나비할망. The Grandmother Moth spreads her vast metallic wings and drinks in the storm of light, and the god's rage drains away into a deep, ancient calm.": "나비할망을 내보낸다. 할망 나방이 거대한 금속 날개를 펼쳐 빛의 폭풍을 들이마시고, 신의 분노는 깊고 오래된 고요 속으로 잦아든다.",
   "환웅 lowers his head and regards you at last — not as prey, but as the one worthy to summon him. It steadies itself to test your strength.": "환웅이 고개를 숙여 마침내 이쪽을 바라본다 — 먹잇감이 아니라, 자신을 소환할 자격이 있는 자로서. 그 힘을 시험하려 자세를 가다듬는다.",
   "노스단 is dismantled for good, Sovereign Clemont imprisoned alongside Ryeo. The founding myth's ancient retinue is united under a single trainer for the first time in millennia.": "노스단은 완전히 해체되고, 수장 클레몽은 려와 함께 투옥된다. 건국 신화의 오래된 수행신들이 수천 년 만에 처음으로 한 명의 트레이너 아래 하나로 모인다.",
-  "어사대장 Jinnok (bowing, the deepest honour of her order): Four hundred years the 어사대 guarded these peaks against outsiders. Today an outsider guarded them for US. You are no outsider anymore, southerner.": "어사대장 진녹 (그녀의 문파에서 가장 깊은 예를 갖춰 절하며): 사백 년 동안 어사대는 외지인으로부터 이 봉우리들을 지켜 왔다. 오늘은 한 외지인이 우리를 위해 그것들을 지켰지. 너는 더 이상 외지인이 아니다, 남쪽 사람이여.",
+  "어사대장 Jinnok (bowing, the deepest honour of her order): Four hundred years the 어사대 guarded these peaks against outsiders. Today an outsider guarded them for US. You are no outsider anymore, southerner.": "어사대장 진녹 (어사대 최고의 예를 갖춰 깊이 절하며): 사백 년 동안 어사대는 외지인에게서 이 봉우리를 지켜 왔다. 그러나 오늘 그대가 우리를 대신해 이곳을 지켜 주었군. 이제 그대는 더 이상 외지인이 아니다.",
   "어사대장 Jinnok: Carry this 마패. Any 어사대 in any northern city will aid you on sight. The north will remember your name as long as the mountains stand.": "어사대장 진녹: 이 마패를 지녀라. 어느 북부 도시의 어사대든 이걸 보면 곧바로 널 도울 것이다. 산이 서 있는 한, 북부는 네 이름을 기억할 것이다.",
   "🏆 You hold 환웅, 풍백, 우사, 운사, 나비할망 — the complete mythological pantheon of Onnuri.": "🏆 환웅, 풍백, 우사, 운사, 나비할망까지 온누리 신화 속 전설의 포켓몬을 모두 만났다!",
   "A grand stone gate behind the palace marks the trailhead of Scholars' Road (선비로), inscribed with a single line:": "궁궐 뒤편의 웅장한 돌문이 선비로의 들머리를 표시하며, 한 줄 글귀가 새겨져 있다:",
@@ -2867,7 +2881,7 @@ export const KO_STRINGS: Record<string, string> = {
   "The League is a single ascent — best all four masters again, in one unbroken run, to reach the Champion.": "리그는 단 한 번의 등정이다 — 네 명의 마스터를 다시, 한 번도 끊기지 않고 연달아 꺾어야 챔피언에게 이른다.",
   "Each master occupies a separate floor. Defeat one, climb the newly opened stairs, and continue upward.": "각 마스터는 서로 다른 층을 차지하고 있다. 하나를 이기고, 새로 열린 계단을 올라, 계속 위로 나아가라.",
   "The Champion awaits on the fifth-floor main stage. Each floor restores your team before its match.": "챔피언은 5층 메인 무대에서 기다린다. 각 층은 대전 전에 네 팀을 회복시켜 준다.",
-  "— culminating in 나비할망's metallic wings catching the dawn light as she settles beside you, the guardian of the south you have become.": "— 그리고 그 끝에서, 나비할망의 금속 날개가 새벽빛을 머금으며 네 곁에 내려앉는다. 너는 남부의 수호자가 되었다.",
+  "— culminating in 나비할망's metallic wings catching the dawn light as she settles beside you, the guardian of the south you have become.": "— 그리고 그 끝에서, 새벽빛을 머금은 금속 날개를 접으며 나비할망이 곁에 내려앉는다. 진정한 남부의 수호자로 거듭난 순간이다.",
   'Back in Capitol City, your Rival is already jogging over — because of course they are.': '소올 시티로 돌아오자, 네 라이벌이 벌써 달려온다 — 당연하다는 듯이.',
   "Rival: Champion of the south. And 나비할망's chosen one. Has a ring to it.": "라이벌: 남부의 챔피언. 게다가 나비할망이 택한 자. 어감이 근사하네.",
   "↓ League Plaza": "↓ 리그 광장",
@@ -2911,7 +2925,7 @@ export const KO_STRINGS: Record<string, string> = {
   "League Warden: Halt. The eight 어사대장 must vouch for you — in 마패.": "리그 관리관: 멈춰라. 여덟 어사대장이 너를 보증해야 한다 — 마패로써.",
   "League Warden: Excellent. All eight 마패 are in your possession, including the final tablet from Supreme Gwang himself.": "리그 관리관: 훌륭하다. 총수 광께서 친히 내리신 마지막 패를 포함해, 여덟 마패가 모두 네 손에 있군.",
   "At the Forest Shrine, Team Suri is mid-excavation. On the ridge, 노스단 watches — then moves on the shrine.": "숲 신전에서 수리단이 한창 발굴 중이다. 능선 위에선 노스단이 지켜보다가 — 이내 신전으로 움직인다.",
-  "In the chaos, Admin Chaeyeon's grunts accidentally fight alongside you to drive 노스단 back.": "혼란 속에서, 채연 간부의 부하들이 얼떨결에 너와 나란히 싸우며 노스단을 몰아낸다.",
+  "In the chaos, Admin Chaeyeon's grunts accidentally fight alongside you to drive 노스단 back.": "혼란 속에서 간부 채연의 부하들까지 얼떨결에 힘을 합쳐 노스단을 몰아낸다.",
   "So the Inspectorate's errand-runner reaches Yeomyeong. Beyond this fog is Muyeonhang — and 노스단 runs that port. Turn back!": "어사대의 심부름꾼이 여명까지 왔군. 이 안개 너머는 무연 시티다 — 그 항구는 노스단이 장악하고 있지. 돌아가라!",
   "You climb into Dolmoe City (돌뫼 시티) — a city hewn entirely from granite, dolmen fields and rock-cut Buddha carvings watching from the cliffs.": "산길을 오르자 화강암 도시 돌뫼 시티가 펼쳐진다. 벌판에는 고인돌이 늘어서 있고, 절벽에 새긴 마애불이 그 모습을 내려다본다.",
   "Rival: 노스단 — that's what the locals call them. \"Group North.\" Ryeo's people.": "라이벌: 노스단 — 주민들이 저들을 그렇게 불러. \"북부 조직\"이라는 뜻이지. 려의 부하들이야.",
@@ -3019,8 +3033,8 @@ export const KO_STRINGS: Record<string, string> = {
   "어사대장 Salmu: Word runs ahead of you through the woods now — the southern champion who chased the shadows off our mountain.": "어사대장 살무: 이제 소문이 숲을 가로질러 너보다 앞서 달린다 — 우리 산에서 그림자들을 몰아낸 남부의 챔피언 이야기가.",
   "어사대장 Gapcheol: You bled for a forest that was never yours. The last of the inspectors will not go easy for it.": "어사대장 갑철: 넌 결코 네 것이 아니었던 숲을 위해 피를 흘렸지. 마지막 조사관인 나는 그렇다고 봐주지 않는다.",
   "At the tree-line, where the woods give way to the bare peak, the head of the order waits with the full 어사대 gathered behind her.": "숲이 헐벗은 봉우리에 자리를 내주는 수목한계선에서, 문파의 수장이 어사대 전원을 뒤에 거느린 채 기다린다.",
-  "어사대장 Jinnok: Four hundred years the 어사대 judged outsiders. Today we judge in your favour. You came to save Onnuri — north and south both.": "어사대장 진녹: 사백 년 동안 어사대는 외지인을 심판해 왔다. 오늘 우리는 네 편에 서서 판결한다. 너는 온누리를 — 북과 남 모두를 — 구하러 왔으니.",
-  "어사대장 Jinnok: One last measure. Then the wards open, and we climb to the shrines together.": "어사대장 진녹: 마지막 시험 하나. 그것이 끝나면 봉인이 열리고, 우리는 함께 사당으로 오른다.",
+  "어사대장 Jinnok: Four hundred years the 어사대 judged outsiders. Today we judge in your favour. You came to save Onnuri — north and south both.": "어사대장 진녹: 사백 년 동안 어사대는 외지인을 심판해 왔으나, 오늘 우리는 그대의 뜻을 인정한다. 북과 남을 아울러 온누리를 구하러 왔으니.",
+  "어사대장 Jinnok: One last measure. Then the wards open, and we climb to the shrines together.": "어사대장 진녹: 마지막 시험이다. 이 관문만 넘기면 봉인이 열리고, 우리도 함께 사당으로 오르겠다.",
   "Steward: Cabins are down this passage — lounge forward, crew berth amidships, cargo hold aft.": "승무원: 선실은 이 통로 아래에 있어요 — 앞쪽이 라운지, 중앙이 선원 침실, 뒤쪽이 화물칸이죠.",
   "Steward: Stairs at the end take you back up to the open deck. Mind the swell.": "승무원: 끝에 있는 계단으로 올라가면 갑판으로 돌아가요. 너울 조심하세요.",
   "Traveler: First crossing to Jeju? The vents glow at night — you can see them from the rail.": "여행자: 제주로 가는 첫 항해예요? 분화구는 밤에 빛나요 — 난간에서도 보인답니다.",
@@ -3037,7 +3051,7 @@ export const KO_STRINGS: Record<string, string> = {
   "The Spirit of Cheonji rises, dragging the siphoned power of the captured trio in a thrashing red-and-purple corona around its body.": "천지신이 솟아오른다. 붙잡힌 삼신에게서 빼앗은 힘이 붉고 보랏빛인 격렬한 광륜으로 그 몸을 휘감는다.",
   "It is not attacking out of malice. It is in agony — the matrix is wrenching at its waking mind, and the trio's chained energy feeds the overload.": "천지신은 악의로 공격하는 것이 아니다. 장치가 깨어나는 정신을 비틀고, 속박된 삼신의 힘이 폭주를 키워 고통받고 있다.",
   "Prof. Song (comms): Listen to me — you can't DEFEAT it! That energy isn't its own; it's 풍백, 우사, and 운사's power forced through it! Every hit you land just feeds the matrix more!": "송 박사 (통신): 잘 들어 — 천지신을 쓰러뜨려선 안 돼! 저건 천지신의 힘이 아니라 풍백, 우사, 운사의 힘을 억지로 흘려보내는 거야! 공격할수록 장치만 더 강해져!",
-  "You burst onto the summit. At the center of the ring of towers, the volcanic lake churns as the matrix tears open the sky.": "정상으로 뛰어오른다. 탑들이 둘러싼 중심에서 장치가 하늘을 찢고, 화구호가 거세게 소용돌이친다.",
+  "You burst onto the summit. At the center of the ring of towers, the volcanic lake churns as the matrix tears open the sky.": "단숨에 정상으로 달려 올라갔다. 탑들이 둘러싼 중심에서 장치가 하늘을 가르고, 화구호가 거세게 소용돌이친다.",
   "Spirit of Cheonji — 천지신": "천지신",
   "The Spirit of Cheonji is yours — its corona gone, the lake mirror-still beneath a clearing sky.": "천지신이 네 동료가 되었다. 광륜은 사라지고, 맑아지는 하늘 아래 호수는 거울처럼 잔잔하다.",
   "Prof. Song: You've done something no one has in a thousand years. The south has its guardian in 나비할망, and the Spirit of Cheonji has restored balance to the northern range. You carry the trust of both now.": "송 박사: 넌 천 년 동안 아무도 못 한 일을 해냈어. 남부에는 나비할망이라는 수호자가 있고, 천지신은 북부 산맥의 균형을 되찾았지. 이제 두 존재 모두가 널 믿고 있어.",
@@ -3062,7 +3076,7 @@ export const KO_STRINGS: Record<string, string> = {
   "You throw your shoulder against the ancient door. The rotten lock finally gives with a crack.": "낡은 문에 어깨를 들이받자 썩은 자물쇠가 마침내 부서진다.",
   "Minho: Roots run deeper than you think. Mind your footing.": "민호: 뿌리는 네 생각보다 깊어. 발밑을 조심해.",
   "The spirit's grief eases. It sets the 목탁 gently upon the altar and fades into the roots, at peace.": "정령의 슬픔이 누그러진다. 목탁을 제단에 살며시 내려놓고, 평온한 모습으로 뿌리 속에 스며든다.",
-  "Who are you?": "너는 누구니?",
+  "Who are you?": "모험을 떠날 주인공을 골라 주세요",
   "Choose your character. Your rival will be the opposite.": "플레이할 캐릭터를 고르자. 라이벌은 반대 성별이 된다.",
   "Rival: a girl": "라이벌: 여자아이",
   "Rival: a boy": "라이벌: 남자아이",

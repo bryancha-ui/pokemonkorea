@@ -392,7 +392,7 @@ export class SunriseCityScene extends Phaser.Scene {
       t('Hwangeum: The Scholars’ Road is open from the Capitol. Cross it, defeat the Elite Four, and come find me at the top.',
         '황금: 소올시티에서 이어지는 선비로가 열렸어. 그 길을 건너 사천왕을 이기고, 정상에 있는 나를 찾아와.'),
       t('Hwangeum: I will not be testing a stranger. I will be battling the trainer who stood beside this region. Bring everything we have both learned.',
-        '황금: 나는 낯선 사람을 시험하는 게 아니야. 이 지방의 곁에 섰던 트레이너와 싸우는 거지. 우리 둘이 배운 모든 것을 가져와.'),
+        '황금: 낯선 도전자를 시험하려는 게 아니야. 온누리 곁을 지킨 트레이너와 정면으로 승부하려는 거지. 지금까지 함께 배운 모든 걸 보여 줘.'),
     ], () => {
       recordHwangeumBeat(this.registry, HWANGEUM_STORY.leagueInvitation);
       this.registry.set('onnuriLeaguePersonallyInvited', true);

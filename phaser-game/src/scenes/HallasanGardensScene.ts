@@ -58,6 +58,9 @@ export class HallasanGardensScene extends Phaser.Scene {
   constructor() { super('HallasanGardensScene'); }
 
   create() {
+    this.cutsceneActive = false;
+    this.px = 10 * TILE + 16;
+    this.py = 3 * TILE + 16;
     this.map = buildMap();
     this.drawMap();
     this.createPlayer();

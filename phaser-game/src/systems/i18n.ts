@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { dexEntry, POKEDEX } from '../data/Pokedex';
 import { KO_STRINGS, KO_TYPES, KO_SPEAKERS } from '../data/ko_strings';
-import { KO_ABILITIES } from '../data/ko_abilities';
+import { KO_ABILITIES, KO_ABILITY_DESCRIPTIONS } from '../data/ko_abilities';
 import { JA_STRINGS, JA_TYPES, JA_ABILITIES, JA_SPEAKERS, JA_POKEMON, JA_OFFICIAL_POKEMON } from '../data/ja_strings';
 
 // Korean names for the region's custom Pokémon, from public/assets/pokemon_dictionary.xlsx.
@@ -335,7 +335,7 @@ const OFFICIAL_POKE_KR: Record<string, string> = {
   'Sableye': '깜까미', 'Salamence': '보만다', 'Sandshrew': '모래두지', 'Sandslash': '고지',
   'Sawsbuck': '바라철록', 'Scrafty': '곤율거니', 'Seaking': '왕콘치', 'Sentret': '꼬리선',
   'Sharpedo': '샤크니아', 'Shellder': '셀러', 'Shuppet': '어둠대신', 'Skarmory': '무장조',
-  'Skeledirge': '라우드본', 'Skuntank': '스컹탱크', 'Slowbro': '야도란', 'Slugma': '마그마그',
+  'Skeledirge': '라우드본', 'Skuntank': '스컹탱크', 'Slowbro': '야도란', 'Slugma': '마그마그', 'Smeargle': '루브도',
   'Sneasel': '포푸니', 'Sneasler': '포푸니크', 'Snorunt': '눈꼬마', 'Snover': '눈쓰개',
   'Spearow': '깨비참', 'Stantler': '노라키', 'Staraptor': '찌르호크', 'Starmie': '아쿠스타',
   'Staryu': '별가사리', 'Steelix': '강철톤', 'Stoutland': '바랜드', 'Sudowoodo': '꼬지모',
@@ -349,7 +349,9 @@ const OFFICIAL_POKE_KR: Record<string, string> = {
 
 /** Normalize a species name for matching: lower-case, drop spaces/punctuation so a
  *  PokeAPI slug ("mr-mime") and a display name ("Mr. Mime") collapse to one key. */
-const normPoke = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+const normPoke = (s: string) => s.toLowerCase()
+  .replace(/-(?:male|female|incarnate|therian|ordinary|standard|altered|land|aria|baile|midday|solo|disguised|ice|red-striped|white-striped|blue-striped)$/, '')
+  .replace(/[^a-z0-9]/g, '');
 
 // Reverse index: a Pokémon's English name (any case/format) → its Korean name.
 // Battle UIs only have the English `data.name` (a slug, often upper-cased), so we
@@ -425,6 +427,46 @@ const JA_SPEAKER_ROLE_PREFIXES: Array<[RegExp, string]> = [
   [/^Leader\b/i, 'ジムリーダー'], [/^Champion\b/i, 'チャンピオン'],
 ];
 
+const KO_SPEAKER_ROLE_PREFIXES: Array<[RegExp, string]> = [
+  [/^Team Suri Grunts?\b/i, '수리단 조무래기'], [/^Team Suri Operative\b/i, '수리단 대원'],
+  [/^Team Suri Admin\b/i, '수리단 간부'], [/^Team Suri\b/i, '수리단'],
+  [/^노스단 Commander\b/i, '노스단 사령관'], [/^노스단 Sovereign-Claimant\b/i, '노스단 군주 참칭자'],
+  [/^노스단 Garrison Officer\b/i, '노스단 수비대 장교'], [/^노스단 Operative\b/i, '노스단 대원'],
+  [/^노스단 Admin\b/i, '노스단 간부'], [/^노스단 Soldier\b/i, '노스단 병사'],
+  [/^노스단 Grunt\b/i, '노스단 조무래기'], [/^노스단 Lookout\b/i, '노스단 감시병'],
+  [/^노스단 Digger\b/i, '노스단 발굴꾼'], [/^노스단 Scout\b/i, '노스단 정찰대'],
+  [/^노스단 Courier\b/i, '노스단 전령'], [/^노스단 Sentry\b/i, '노스단 보초'],
+  [/^어사대장 Supreme\b/i, '어사대장 총수'], [/^어사대 Inspector\b/i, '어사대 조사관'],
+  [/^Skating Coach\b/i, '스케이팅 코치'], [/^Speed Coach\b/i, '스피드 코치'],
+  [/^Storm Engineer\b/i, '폭풍 기술자'], [/^Grid Engineer\b/i, '전력망 기술자'],
+  [/^Gym Trainer\b/i, '체육관 트레이너'], [/^Ace Trainer\b/i, '엘리트 트레이너'],
+  [/^Bug Catcher\b/i, '벌레잡이 소년'], [/^Bird Keeper\b/i, '새기르기'],
+  [/^Black Belt\b/i, '검은띠'], [/^Dragon Tamer\b/i, '드래곤 조련사'],
+  [/^Hex Maniac\b/i, '마녀'], [/^Aroma Lady\b/i, '아로마 아가씨'],
+  [/^Rich Boy\b/i, '부잣집 도련님'], [/^School Kid\b/i, '학교 학생'],
+  [/^Paddy Farmer\b/i, '논 농부'], [/^Snow Worker\b/i, '제설 작업자'],
+  [/^Quarry Worker\b/i, '채석장 인부'], [/^Steelworker\b/i, '제철공'],
+  [/^Hiker\b/i, '등산가'], [/^Mountaineer\b/i, '등반가'], [/^Skier\b/i, '스키어'],
+  [/^Swimmer\b/i, '수영선수'], [/^Sailor\b/i, '선원'], [/^Fisherman\b/i, '낚시꾼'],
+  [/^Fisher\b/i, '낚시꾼'], [/^Angler\b/i, '낚시꾼'], [/^Camper\b/i, '캠프소년'],
+  [/^Picnicker\b/i, '피크닉소녀'], [/^Psychic\b/i, '초능력자'], [/^Beauty\b/i, '미녀'],
+  [/^Veteran\b/i, '베테랑'], [/^Miner\b/i, '광부'], [/^Digger\b/i, '굴착꾼'],
+  [/^Prospector\b/i, '탐광꾼'], [/^Herder\b/i, '목동'], [/^Deckhand\b/i, '갑판원'],
+  [/^Boatswain\b/i, '갑판장'], [/^Engineer\b/i, '기관사'], [/^Medium\b/i, '영매'],
+  [/^Scholar\b/i, '학자'], [/^Ranger\b/i, '레인저'], [/^Disciple\b/i, '제자'],
+  [/^Dock ?worker\b/i, '부두 인부'], [/^Reporter\b/i, '기자'],
+  [/^Leader\b/i, '관장'], [/^Champion\b/i, '챔피언'],
+];
+
+function koreanSpeakerName(name: string): string {
+  const exact = SPEAKER_LC[name.toLowerCase()];
+  if (exact) return exact;
+  for (const [pattern, role] of KO_SPEAKER_ROLE_PREFIXES) {
+    if (pattern.test(name)) return name.replace(pattern, role);
+  }
+  return name;
+}
+
 function japaneseSpeakerName(name: string): string {
   const exact = SPEAKER_JA_LC[name.toLowerCase()];
   if (exact) return exact;
@@ -442,7 +484,7 @@ const SPEAKER_LABEL_TEXTS = new Set<string>();
 /** Translate a trainer/NPC name to Korean (from KO_SPEAKERS), else return it. */
 export function speakerName(name: string): string {
   let result = typeof name !== 'string' ? name
-    : currentLang === 'ko' ? SPEAKER_LC[name.toLowerCase()] ?? name
+    : currentLang === 'ko' ? koreanSpeakerName(name)
       : currentLang === 'ja' ? japaneseSpeakerName(name)
         : name;
   // The generic rival label — in either language — resolves to the player-chosen name.
@@ -705,10 +747,10 @@ const BATTLE_PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/^어사대장 Hyeon: (\d+) of (\d+)\. A clear and ordered mind\. The academy is satisfied\.$/, m => `어사대장 현: ${m[2]}문제 중 ${m[1]}개 정답. 맑고 정연한 정신이군. 학원은 만족한다.`],
   [/^어사대장 Hyeon: (\d+) of (\d+)\. Not yet — a scholar who guesses is no scholar\.$/, m => `어사대장 현: ${m[2]}문제 중 ${m[1]}개 정답. 아직이다 — 찍는 자는 학자가 아니다.`],
   [/^Receptionist: (\d+) of the Elite Four down already — the whole region is talking about you\.$/, m => `안내원: 벌써 사천왕 중 ${m[1]}명 격파 — 온 지역이 네 이야기로 떠들썩해.`],
-  [/^League Warden: You hold (\d+) of 8 마패\. Complete the inspectorate circuit, defeat Supreme Gwang in Gwanmunseong, and return\.$/, m => `리그 문지기: 너는 8개 중 ${m[1]}개의 마패를 지녔다. 어사대 순회를 마치고, 관문성에서 총수 광을 이기고 돌아와라.`],
-  [/^Royal Warden: You bear (\d+) of the (\d+) regional tablets\. Complete the circuit and return\.$/, m => `왕실 관리인: 너는 ${m[2]}개 중 ${m[1]}개의 지방 석판을 지녔다. 순회를 마치고 돌아오라.`],
-  [/^Royal Warden: You bear (\d+) of the (\d+) regional tablets\. Complete the circuit and return through this checkpoint\.$/, m => `왕실 관리인: 너는 ${m[2]}개 중 ${m[1]}개의 지방 마패를 지녔다. 순회를 마치고 이 검문소로 돌아오라.`],
-  [/^Supreme Gwang: You have (\d+) of the 7 regional 마패\. Return when you have mastered all seven regional trials\.$/, m => `총수 광: 너는 7개 중 ${m[1]}개의 지방 마패를 지녔다. 일곱 지방 시험을 모두 통달한 뒤에 돌아오라.`],
+  [/^League Warden: You hold (\d+) of 8 마패\. Complete the inspectorate circuit, defeat Supreme Gwang in Gwanmunseong, and return\.$/, m => `리그 문지기: 현재 마패 8개 중 ${m[1]}개를 지니고 있군. 어사대 순회를 마치고, 관문성에서 총수 광을 이기고 돌아와라.`],
+  [/^Royal Warden: You bear (\d+) of the (\d+) regional tablets\. Complete the circuit and return\.$/, m => `왕실 관리인: 현재 지방 석판 ${m[2]}개 중 ${m[1]}개를 지니고 있군. 순회를 마치고 돌아오라.`],
+  [/^Royal Warden: You bear (\d+) of the (\d+) regional tablets\. Complete the circuit and return through this checkpoint\.$/, m => `왕실 관리인: 현재 지방 마패 ${m[2]}개 중 ${m[1]}개를 지니고 있군. 순회를 마치고 이 검문소로 돌아오라.`],
+  [/^Supreme Gwang: You have (\d+) of the 7 regional 마패\. Return when you have mastered all seven regional trials\.$/, m => `총수 광: 현재 지방 마패 7개 중 ${m[1]}개를 지니고 있군. 일곱 지방 시험을 모두 통달한 뒤에 돌아오라.`],
   // ── Starter select / badge scanner ──
   [/^Choose (.+)\?$/, m => `${P(m[1])}(으)로 정할까?`],
   [/^Badge Scanner: Scanning trainer credentials\.\.\. (\d+) \/ (\d+) badges detected\.$/, m => `배지 스캐너: 트레이너 자격 확인 중... ${m[2]}개 중 ${m[1]}개 배지 감지됨.`],
@@ -716,7 +758,7 @@ const BATTLE_PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/^Badge Scanner: The gate is sealed\. Still missing: (.+)\.$/, m => `배지 스캐너: 관문이 봉인돼 있다. 아직 부족: ${m[1]}.`],
   // ── Starter select — Prof. Song hands over the Pokédex ──
   [/^Prof\. Song: Excellent choice! (.+) is happy to travel with you\.\nAnd take this — your very own Pokédex! Press M, open your BAG,\nand select the Pokémon Encyclopedia to study every Pokémon you meet\.$/,
-    m => `송 박사: 훌륭한 선택이야! ${P(m[1])}(은)는 너와 함께 여행하게 되어 기뻐하고 있어.\n그리고 이걸 받아 — 너만의 포켓몬 도감이야! M을 눌러 가방을 열고,\n포켓몬 도감을 선택해 만나는 모든 포켓몬을 조사해봐.`],
+    m => `송 박사: 훌륭한 선택이야! ${P(m[1])}(도) 함께 여행하게 되어 기뻐하고 있어.\n그리고 이걸 받으렴 — 전용 포켓몬 도감이야! M을 눌러 가방을 열고,\n포켓몬 도감을 선택해 만나는 모든 포켓몬을 조사해 보렴.`],
   [/^Prof\. Song: One more thing — take this Exp\. Share\.\nWhile it's ON, every Pokémon in your party gains EXP from battle,\neven benched ones\. Open your BAG anytime to switch it on or off\.$/,
     () => `송 박사: 하나 더 — 이 학습장치를 받아.\n켜져 있는 동안엔 배틀에서 얻은 경험치를 파티의 모든 포켓몬이 나눠 받아,\n벤치에 있는 포켓몬도 말이야. 가방에서 언제든 켜고 끌 수 있어.`],
   // ── EXP-to-next-level suffix + map / city signposts ──
@@ -965,14 +1007,19 @@ const KO_STAGE_DIRECTIONS: Record<string, string> = {
 
 /** Korean label for a speaker, including "Name (stage direction)" forms. */
 function koSpeakerLabel(speaker: string): string | undefined {
-  const direct = KO_SPEAKERS[speaker] ?? KO_STRINGS[speaker];
+  const direct = KO_SPEAKERS[speaker] ?? KO_STRINGS[speaker] ?? SPEAKER_LC[speaker.toLowerCase()];
   if (direct) return direct;
   const m = speaker.match(/^(.+?) \((.+)\)$/);
-  if (!m) return undefined;
-  const name = KO_SPEAKERS[m[1]] ?? KO_STRINGS[m[1]];
-  if (!name) return undefined;
-  const note = KO_STAGE_DIRECTIONS[m[2]] ?? KO_STRINGS[m[2]];
-  return note ? `${name} (${note})` : name;
+  if (m) {
+    const base = KO_SPEAKERS[m[1]] ?? KO_STRINGS[m[1]] ?? SPEAKER_LC[m[1].toLowerCase()];
+    const composedBase = !base ? koreanSpeakerName(m[1]) : undefined;
+    const name = base ?? (composedBase !== m[1] ? composedBase : undefined);
+    if (!name) return undefined;
+    const note = KO_STAGE_DIRECTIONS[m[2]] ?? KO_STRINGS[m[2]];
+    return note ? `${name} (${note})` : name;
+  }
+  const composed = koreanSpeakerName(speaker);
+  return composed !== speaker ? composed : undefined;
 }
 
 /** A single battle/system pattern applied to the spoken part of a line. */
@@ -1096,6 +1143,15 @@ export function abilityName(ability: string, localizedKo?: string, localizedJa?:
     const normalized = part.trim().replace(/[-_]+/g, ' ').toLowerCase();
     return JA_ABILITIES[normalized] ?? humanize(part);
   }).join(' / ');
+}
+
+/** Localized Korean battle/status description for an ability (or compound 'A / B'). */
+export function abilityDescription(ability?: string): string {
+  if (!ability || currentLang !== 'ko') return '';
+  return ability.split('/').map(part => {
+    const normalized = part.trim().replace(/[-_]+/g, ' ').toLowerCase();
+    return KO_ABILITY_DESCRIPTIONS[normalized] ?? '';
+  }).filter(Boolean).join(' / ');
 }
 
 /** A Pokémon's display name in the current language (Korean from the dictionary). */

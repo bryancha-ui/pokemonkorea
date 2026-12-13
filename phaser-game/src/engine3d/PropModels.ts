@@ -83,7 +83,7 @@ const SYNCHRONOUS_PROP_CATALOG: PropDef[] = [
   localBuilding('snowmeltbaths', ['bath']),
   localBuilding('skateshop', ['shop']),
   localBuilding('sanbangsan', ['shrine'], 'assets/models3d/shrine.glb'),
-  localBuilding('jejumarket', ['market'], 'assets/models3d/deptstore.glb'),
+  localBuilding('jejumarket', ['market'], 'assets/models3d/jejumarket.glb'),
   localBuilding('cheonjiyeon', ['pavilion'], 'assets/models3d/palace.glb'),
   ...'ABCDEFGH'.split('').map(letter => localBuilding(
     `cityfree_${letter.toLowerCase()}`, ['cityfree'], `assets/map3d/kaykit-city/building_${letter}.gltf`,

@@ -119,6 +119,8 @@ export function resolveBattleArenaTheme(scene: Phaser.Scene): BattleArenaTheme |
   // personal names rather than the leader's city-prefixed key.
   // Any battle fought inside the 노스단 아지트 uses the fortress arena.
   if (NOSDAN_RETURN_SCENES.has(returnScene)) return NOSDAN_THEME;
+  if (returnScene === 'PokemonLeagueScene') return HANBANDO_THEMES['e4-gyeoul'];
+  if (returnScene === 'NorthernColiseumScene') return NORTHERN_THEMES['north-seorak'];
   const returnGym = GYM_RETURN_SCENE[returnScene];
   return returnGym ? GYM_THEMES[returnGym] : undefined;
 }
@@ -313,7 +315,7 @@ function addRoomShell(root: THREE.Group, theme: BattleArenaTheme): void {
   // Leader's raised background dais and two battle-position floor seals.
   box(root, [7.2, 0.28, 2.0], theme.trim, [1.8, 0.02, -5.65]);
   box(root, [7.6, 0.12, 2.28], theme.accent, [1.8, -0.08, -5.65]);
-  for (const [x, z] of [[-1.85, 1.15], [2.0, -2.4]] as const) {
+  for (const [x, z] of [[-1.82, 0.72], [2.0, -2.4]] as const) {
     const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.62, 0.1, 36), toonMat(theme.floorAlt));
     pad.position.set(x, 0.01, z);
     root.add(pad);

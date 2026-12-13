@@ -1,11 +1,15 @@
 import Phaser from 'phaser';
 
-// ── Background music ─────────────────────────────────────────────────────────
-// One looping track plays at a time, owned by the game-global sound manager so it
-// carries across scene changes. A scene calls `playBgm(this, key)` in create();
-// if that track is already playing nothing happens (seamless when moving between
-// a city and its interiors), otherwise the old track stops and the new one starts.
-// Scenes with no BGM call simply leave the current track playing.
+// ── Background music (Instant Streaming Architecture) ────────────────────────
+// Previously `playBgm` called `scene.load.audio(key, url)` + WebAudio
+// `decodeAudioData`, which blocked BGM playback for 2.5–3.5 seconds on every new
+// map entry until the entire multi-megabyte MP3 finished downloading and decoding.
+//
+// We now stream tracks immediately via cached `HTMLAudioElement` instances
+// (`preload = 'auto'`), starting playback within <50 ms as soon as the first audio
+// frames buffer, while keeping a Phaser-Sound-compatible handle in `registry`
+// (`bgmSound`, `bgmKey`, `bgmWanted`, `bgmMuted`) and automatically resuming on
+// the first user gesture when browser autoplay policy defers initial playback.
 
 const BASE = 'assets/bgm/';   // relative so BGM resolves under the GitHub Pages subpath
 export const TRACKS: Record<string, string> = {
@@ -120,77 +124,152 @@ export const JINGLES: Record<string, string> = {
 const VOLUME = 0.35;
 const JINGLE_VOLUME = 0.5;
 
+interface BgmHandle {
+  key: string;
+  readonly isPlaying: boolean;
+  stop(): void;
+  destroy(): void;
+  setMute(muted: boolean): void;
+}
+
+const bgmElements = new Map<string, HTMLAudioElement>();
+const jingleElements = new Map<string, HTMLAudioElement>();
+let unlockArmed = false;
+let pendingUnlockRetry: (() => void) | null = null;
+
+function resolveAudioUrl(rel: string): string {
+  if (typeof document !== 'undefined' && document.baseURI) {
+    return new URL(rel, document.baseURI).toString();
+  }
+  return rel;
+}
+
+function getOrCreateAudio(cache: Map<string, HTMLAudioElement>, key: string, url: string, loop: boolean, volume: number): HTMLAudioElement | null {
+  if (typeof Audio === 'undefined') return null;
+  let el = cache.get(key);
+  if (!el) {
+    el = new Audio(resolveAudioUrl(url));
+    el.preload = 'auto';
+    el.loop = loop;
+    el.volume = volume;
+    cache.set(key, el);
+  } else {
+    el.loop = loop;
+    el.volume = volume;
+  }
+  return el;
+}
+
+function armGestureUnlock(scene: Phaser.Scene): void {
+  if (unlockArmed || typeof window === 'undefined') return;
+  unlockArmed = true;
+  const retry = () => {
+    const fn = pendingUnlockRetry;
+    if (fn) {
+      pendingUnlockRetry = null;
+      fn();
+    }
+  };
+  for (const evt of ['pointerdown', 'keydown', 'touchstart'] as const) {
+    window.addEventListener(evt, retry, { passive: true });
+  }
+  scene.sound?.on?.(Phaser.Sound.Events.UNLOCKED, retry);
+}
+
+function makeHandle(key: string, el: HTMLAudioElement): BgmHandle {
+  let active = true;
+  return {
+    key,
+    get isPlaying() {
+      return active && !el.paused && !el.ended;
+    },
+    stop() {
+      if (!active) return;
+      active = false;
+      try {
+        el.pause();
+        el.currentTime = 0;
+      } catch { /* ignore media reset errors */ }
+    },
+    destroy() {
+      this.stop();
+    },
+    setMute(muted: boolean) {
+      el.muted = muted;
+    },
+  };
+}
+
 export function playBgm(scene: Phaser.Scene, key: string): void {
   const reg = scene.game.registry;
-  if (reg.get('bgmMuted')) return;
+  const muted = !!reg.get('bgmMuted');
+  reg.set('bgmWanted', key);
+  if (muted) return;
 
   const curKey = reg.get('bgmKey') as string | undefined;
-  const cur    = reg.get('bgmSound') as Phaser.Sound.BaseSound | undefined;
-  if (curKey === key && cur && cur.isPlaying) return;   // this track is already going
+  const cur = reg.get('bgmSound') as BgmHandle | undefined;
+  if (curKey === key && cur && cur.isPlaying) return;
 
   const url = TRACKS[key];
   if (!url) return;
 
-  // Record the track we WANT synchronously. A track can be lazy-loaded (its `begin`
-  // fires later, once the file downloads AND the browser unlocks audio on first
-  // input). If, in the meantime, another scene requested a different track, this
-  // deferred `begin` must NOT resurrect the stale one — otherwise two tracks play at
-  // once (e.g. the Title theme leaking over Professor Song's intro).
-  reg.set('bgmWanted', key);
+  // Stop outgoing track immediately so previous map BGM never bleeds over.
+  if (cur) {
+    cur.stop();
+    cur.destroy();
+    reg.remove('bgmSound');
+    reg.remove('bgmKey');
+  }
+  stopJingle(scene);
 
-  // Cut the outgoing (different) track NOW, before the new one lazy-loads — otherwise it
-  // keeps playing during the load and bleeds through (e.g. the Title theme continuing
-  // over Professor Song's intro). Same-track calls already returned above, so this only
-  // fires on a real switch.
-  const outgoing = reg.get('bgmSound') as Phaser.Sound.BaseSound | undefined;
-  if (outgoing) { outgoing.stop(); outgoing.destroy(); reg.remove('bgmSound'); reg.remove('bgmKey'); }
+  const el = getOrCreateAudio(bgmElements, key, url, true, VOLUME);
+  if (!el) return;
+  el.muted = muted;
+  try {
+    if (el.currentTime > 0) el.currentTime = 0;
+  } catch { /* metadata not yet loaded — starts at 0 automatically */ }
 
-  const play = () => {
-    if (reg.get('bgmWanted') !== key) return;   // superseded by a later playBgm/stopBgm — abort
-    stopJingle(scene);   // a new track supersedes any lingering victory/badge fanfare
-    const prev = reg.get('bgmSound') as Phaser.Sound.BaseSound | undefined;
-    if (prev) { prev.stop(); prev.destroy(); }
-    const snd = scene.sound.add(key, { loop: true, volume: VOLUME });
-    snd.play();
-    reg.set('bgmSound', snd);
-    reg.set('bgmKey', key);
+  const handle = makeHandle(key, el);
+  reg.set('bgmSound', handle);
+  reg.set('bgmKey', key);
+
+  armGestureUnlock(scene);
+  const startPlayback = () => {
+    if (reg.get('bgmWanted') !== key || reg.get('bgmMuted')) return;
+    const p = el.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        // Browser autoplay blocked before first user interaction — queue immediate retry
+        if (reg.get('bgmWanted') === key) {
+          pendingUnlockRetry = () => {
+            if (reg.get('bgmWanted') === key && !reg.get('bgmMuted')) {
+              playBgm(scene, key);
+            }
+          };
+        }
+      });
+    }
   };
+  startPlayback();
+}
 
-  // Add/play as soon as the track is DECODED into the cache. If the audio context is
-  // still locked (Safari / iOS before the first tap) that's fine — Phaser queues the
-  // `play()` internally and auto-starts it on the first user gesture. The only thing we
-  // must NOT do is call `sound.add` before the buffer is decoded, because that fails
-  // with 'Audio key "<key>" missing from cache' (sometimes as an uncaught error the
-  // global overlay surfaces). So if the buffer isn't ready we (re)load, then play once
-  // it lands — and if a suspended-context decode was dropped, retry after the unlock.
-  const begin = () => {
-    if (reg.get('bgmWanted') !== key) return;
-    if (scene.cache.audio.exists(key)) { play(); return; }
-    scene.load.audio(key, url);
-    scene.load.once(Phaser.Loader.Events.COMPLETE, () => {
-      if (scene.cache.audio.exists(key)) play();
-      else scene.sound.once(Phaser.Sound.Events.UNLOCKED, begin);
-    });
-    scene.load.start();
-  };
-
-  if (scene.cache.audio.exists(key)) { begin(); return; }
-  // Lazy-load the track, then start it.
-  scene.load.audio(key, url);
-  scene.load.once(Phaser.Loader.Events.COMPLETE, begin);
-  scene.load.start();
+/** Pre-warm a BGM track so future transitions have zero network latency. */
+export function warmBgm(key: string): void {
+  const url = TRACKS[key];
+  if (!url) return;
+  getOrCreateAudio(bgmElements, key, url, true, VOLUME);
 }
 
 /** Play a temporary track (e.g. a battle theme), remembering the current ambient
  *  track so `popBgm` can restore it when the battle ends. */
 export function pushBgm(scene: Phaser.Scene, key: string): void {
   const reg = scene.game.registry;
-  reg.set('bgmPrevKey', (reg.get('bgmKey') as string) ?? '');
+  const activeKey = (reg.get('bgmKey') as string) || (reg.get('bgmWanted') as string) || '';
+  reg.set('bgmPrevKey', activeKey);
   playBgm(scene, key);
 }
 
-/** Restore the ambient track saved by `pushBgm` (the previous track resumes from
- *  its start). Safe to call from a scene 'shutdown' handler — the track is cached. */
+/** Restore the ambient track saved by `pushBgm`. */
 export function popBgm(scene: Phaser.Scene): void {
   const reg = scene.game.registry;
   const prev = reg.get('bgmPrevKey') as string | undefined;
@@ -201,41 +280,36 @@ export function popBgm(scene: Phaser.Scene): void {
 
 export function stopBgm(scene: Phaser.Scene): void {
   const reg = scene.game.registry;
-  const cur = reg.get('bgmSound') as Phaser.Sound.BaseSound | undefined;
+  pendingUnlockRetry = null;
+  const cur = reg.get('bgmSound') as BgmHandle | undefined;
   if (cur) { cur.stop(); cur.destroy(); }
   reg.remove('bgmSound');
   reg.remove('bgmKey');
-  reg.remove('bgmWanted');   // cancel any deferred track load so it can't start after a stop
+  reg.remove('bgmWanted');
 }
 
 /** Stop a currently-playing one-shot jingle (if any). */
 export function stopJingle(scene: Phaser.Scene): void {
   const reg = scene.game.registry;
-  const j = reg.get('bgmJingle') as Phaser.Sound.BaseSound | undefined;
+  const j = reg.get('bgmJingle') as BgmHandle | undefined;
   if (j) { j.stop(); j.destroy(); }
   reg.remove('bgmJingle');
 }
 
-/** Play a short one-shot jingle (victory fanfare, badge get) OVER the current BGM.
- *  Non-looping; doesn't disturb the ambient/battle track. */
+/** Play a short one-shot jingle (victory fanfare, badge get) OVER the current BGM. */
 export function playJingle(scene: Phaser.Scene, key: string): void {
   if (scene.game.registry.get('bgmMuted')) return;
   const url = JINGLES[key];
   if (!url) return;
-  const fire = () => {
-    // Only add once the buffer is decoded (see playBgm) so a one-shot jingle can never
-    // throw 'Audio key "<key>" missing from cache'. A locked context is fine — Phaser
-    // queues the play until the first user gesture.
-    if (!scene.cache.audio.exists(key)) return;
-    stopJingle(scene);   // never stack jingles
-    const snd = scene.sound.add(key, { volume: JINGLE_VOLUME });
-    snd.play();
-    scene.game.registry.set('bgmJingle', snd);
-  };
-  if (scene.cache.audio.exists(key)) { fire(); return; }
-  scene.load.audio(key, url);
-  scene.load.once(Phaser.Loader.Events.COMPLETE, fire);
-  scene.load.start();
+  stopJingle(scene);
+  const el = getOrCreateAudio(jingleElements, key, url, false, JINGLE_VOLUME);
+  if (!el) return;
+  el.muted = false;
+  try { el.currentTime = 0; } catch { /* ignore */ }
+  const handle = makeHandle(key, el);
+  scene.game.registry.set('bgmJingle', handle);
+  const p = el.play();
+  if (p && typeof p.catch === 'function') p.catch(() => { /* ignore locked jingle */ });
 }
 
 /** Toggle mute. Returns the new muted state. */
@@ -243,7 +317,13 @@ export function toggleBgmMute(scene: Phaser.Scene): boolean {
   const reg = scene.game.registry;
   const muted = !reg.get('bgmMuted');
   reg.set('bgmMuted', muted);
-  const cur = reg.get('bgmSound') as Phaser.Sound.BaseSound | undefined;
-  if (cur) (cur as Phaser.Sound.WebAudioSound).setMute?.(muted);
+  const cur = reg.get('bgmSound') as BgmHandle | undefined;
+  if (cur) cur.setMute(muted);
+  if (!muted) {
+    const wanted = reg.get('bgmWanted') as string | undefined;
+    if (wanted && (!cur || !cur.isPlaying)) {
+      playBgm(scene, wanted);
+    }
+  }
   return muted;
 }

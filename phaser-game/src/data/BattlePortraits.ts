@@ -46,13 +46,13 @@ export const PORTRAITS: Record<string, Portrait> = {
   // ── Northern 어사대 (Inspectorate Chiefs) — the 마패 circuit ──
   'eosa-kaesong':      P('npc_eosajang.png'),   // Songhyeon — 어사대장 Hyeon
   'eosa-nampo':        P('어사대장 해민.png'),   // Parangpo — 어사대장 Haemin
-  'eosa-wonsan':       P('npc_jito.png'),       // Haesol — 어사대장 Haegang
+  'eosa-wonsan':       P('npc_haegang.png'),    // Haesol — 어사대장 Haegang (Dragon/Water master)
   'eosa-hamhung':      P('npc_gapcheol.webp'),  // Gangcheoldo — 어사대장 Cheolju (Steel)
-  'eosa-chongjin':     P('npc_dosadae.png'),    // Muyeonhang — 어사대장 Mukyeong
-  'eosa-sinuiju':      P('npc_jinnok.png'),     // Binghagwan — 어사대장 Amrok
-  'eosa-samjiyon':     P('npc_jito.png'),       // Samho — 어사대장 Seolwon
-  'eosa-pyeongyang':   P('npc_dosadae.png'),    // Pyeongyang — 어사대장 Jeongan
-  'eosa-pyeongseong':  P('npc_dosadae.png'),    // Gwanmunseong — Supreme Commander Gwang
+  'eosa-chongjin':     P('npc_mukyeong.png'),   // Muyeonhang — 어사대장 Mukyeong (Fog/Ghost master)
+  'eosa-sinuiju':      P('npc_amrok.png'),      // Binghagwan — 어사대장 Amrok (Ice frontier chief)
+  'eosa-samjiyon':     P('npc_seolwon.png'),    // Samho — 어사대장 Seolwon (Sacred volcano chief)
+  'eosa-pyeongyang':   P('npc_jeongan.png'),    // Pyeongyang — 어사대장 Jeongan (Capital chief)
+  'eosa-pyeongseong':  P('npc_gwang.png'),      // Gwanmunseong — Supreme Commander Gwang
   'suri-chaeyeon-1':   P('npc_chaeyeon.png'),
   'suri-chaeyeon-2':   P('npc_chaeyeon.png'),
   'nosdan-mubaek':     P('npc_mubaek.png'),
@@ -84,10 +84,12 @@ export const PORTRAITS: Record<string, Portrait> = {
   'haean-haedo':      P('gym trainer Haedo.png'),
   'haean-byungchan':  P('gym_trainer_Byungchan.png'),
   'geum-junho':       P('gym trainer Junho.png'),
+  'geum-boram':       P('gym_trainer_boram.png'),
+  'geum-areum':       P('gym_trainer_areum.png'),
   'seorae-nunsong':   P('gym trainer Nunsong.png'),
   'sunrise-daehwi':   P('gym trainer daehwi.png'),
   'sunrise-seongwoo': P('gym trainer seongwoo.png'),
-  'dolmoe-bawoo':     P('hiker_bawoo.png'),
+  'dolmoe-bawoo':     P('gym trainer bawoo.png'),
   'dolmoe-doran':     P('gym trainer doran.png'),
   'baekdu-taeguk':    P('gym trainer taeguk.png'),
   'baekdu-nari':      P('gym_trainer_nari.png'),
@@ -101,18 +103,24 @@ export const PORTRAITS: Record<string, Portrait> = {
   'wonsan-disciple-3': P('disciple cheon.png'),
 
   // Hikers
+  'hiker':       P('hiker_Cheol.png'),
+  'cliff-hiker': P('hiker_baekho.png'),
+  'r2-dongsu':   P('hiker_baekcheol.png'),
+  'pass-han':    P('hiker_cheolho.png'),
+  'km-doam':     P('hiker_daljae.png'),
   'rg-daljae':   P('hiker_daljae.png'),
   'cb-baekcheol': P('hiker_baekcheol.png'),
   'rv-bawoo':    P('hiker_bawoo.png'),
   'ab-cheolho':  P('hiker_cheolho.png'),
   'rg-cheol':    P('hiker_Cheol.png'),
 
-  // Miners / diggers / workers
+  // Miners / diggers / workers / engineers
   'mine-gapdol': P('miner_gapdol.png'),
   'mine-gwang':  P('miner_gwang.png'),
   'mine-baru':   P('Digger_baru.png'),
   'mine-cheol':  P('worker_cheol.png'),
   'sj-cheolsu':  P('steelworker cheolsu.png'),
+  'ferry-cargo-engineer': P('engineer_cheolsu.png'),
 
   // Fishers / anglers
   'rv-miyeon':   P('angler_miyeon.png'),
@@ -125,10 +133,14 @@ export const PORTRAITS: Record<string, Portrait> = {
   'sj-deok':     P('paddy farmer deok.png'),
   'rv-deoksu':   P('paddy farmer deoksu.png'),
 
-  // Sailors
+  // Sailors & ferry crew / passengers
   'ocean-baek':    P('sailor Baek.png'),
   'nampo-manho':   P('sailor Manho.png'),
+  'r4-mansik':     P('sailor Manho.png'),
   'ferry-geumdol': P('sailor_geumdol.png'),
+  'ferry-cor-sailor':     P('sailor_yeongho.png'),
+  'ferry-crew-boatswain': P('boatswain_dukman.png'),
+  'ferry-lounge-beauty':  P('beauty_sora.png'),
 
   // Skiers
   'rg-nunbyeol': P('skier nunbyeol.png'),
@@ -136,6 +148,8 @@ export const PORTRAITS: Record<string, Portrait> = {
 
   // Swimmers
   'kalma-swimmer': P('swimmer_haram.png'),
+  'ocean-jinsu':   P('swimmer_haram.png'),
+  'sj-haruki':     P('swimmer_haram.png'),
   'ocean-miho':    P('swimmer_miho.png'),
   'nampo-yura':    P('swimmer_yura.png'),
 
@@ -145,12 +159,15 @@ export const PORTRAITS: Record<string, Portrait> = {
   'cb-jihu':     P('ace_trainer_jihu.png'),
   'km-seorin':   P('ace_trainer_seorin.png'),
 
-  // Rangers, black belts, dragon tamer, bug catcher
+  // Rangers, black belts, dragon tamer, bug catcher, youngsters
+  'km-boram':    P('ranger_hyunwoo.png'),
   'r3-hyunwoo':  P('ranger_hyunwoo.png'),
   'rg-museon':   P('black belt museon.png'),
   'ab-muljin':   P('Black belt mujin.png'),
   'r6-yunho':    P('dragon tamer yunho.png'),
+  'bug-catcher': P('bug_catcher_bumseok.png'),
   'r5-beomseok': P('bug_catcher_bumseok.png'),
+  'youngster':   P('Youngster Junho.png'),
 
   // 노스단 / villain operatives
   'km-cheol':    P('노스단 courier Cheol.png'),

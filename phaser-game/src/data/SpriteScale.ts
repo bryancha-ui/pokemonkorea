@@ -71,7 +71,7 @@ const NUMERIC_SPECIES_SCALE: Record<number, number> = {
   484: 1.55,  // Palkia
   486: 1.60,  // Regigigas
   646: 1.55,  // Kyurem
-  699: 1.50,  // Aurorus (아마루르가)
+  699: 1.95,  // Aurorus (아마루르가 — 2.7 m tundra sauropod)
 };
 
 /** Battle-only enlargement requested for Garchomp. Companion sizing continues
@@ -139,6 +139,7 @@ const BATTLE_2D_OVERRIDES: Readonly<Record<string, number>> = {
   '306': 1.87, // 보스로라 — reduce the reported 2.80 presentation by 1.5×
   '464': 1.40, // 거대코뿌리 — reduce the reported 2.10 presentation by 1.5×
   '635': 1.80, // 삼삼드래
+  '699': 1.95, // 아마루르가
   '730': 1.65, // 누리레느
   // The high-resolution fallback has a tall, narrow silhouette and read too
   // small beside the final-stage starter models.
@@ -187,6 +188,7 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '306': 1.00, // 보스로라 — reduce the reported 1.50 presentation by 1.5×
   '464': 0.73, // 거대코뿌리 — reduce the reported 1.10 presentation by about 1.5×
   '635': 1.25, // 삼삼드래
+  '699': 1.52, // 아마루르가 — bypass 0.6 borrowed-model shrink so 2.7m sauropod towers properly
   '730': 1.18, // 누리레느
   dracopaia: 1.30,
 };
@@ -211,6 +213,7 @@ const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
   onnujang: 0.58,
   // Exceptional custom silhouettes. These remain imposing while respecting
   // the street/camera-safe companion ceiling.
+  '699': 1.04,
   arctorodon: 1.02,
   daejangseung: 0.98,
   hwanwoong: 1.08,

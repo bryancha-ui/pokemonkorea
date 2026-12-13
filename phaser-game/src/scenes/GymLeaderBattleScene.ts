@@ -12,7 +12,7 @@ import { awardBenchExp } from '../systems/BattleExp';
 import { buildFromEntry, buildReplacement, persistMovePP, persistSwitchOut, transferReplacementState } from '../systems/PartyBattle';
 import { openSwitchPanel } from '../systems/SwitchPanel';
 import { DexTracker } from '../systems/DexTracker';
-import { ITEMS, Inventory, formatMoney, itemName, useItemOnSlot } from '../systems/Items';
+import { ITEMS, Inventory, formatMoney, itemDef, itemName, useItemOnSlot } from '../systems/Items';
 import { SaveManager } from '../utils/SaveManager';
 import { portraitFor, fitPortrait } from '../data/BattlePortraits';
 import { pushBgm, popBgm, stopBgm } from '../systems/Music';
@@ -27,14 +27,14 @@ import { mergeLearnset } from '../data/Learnsets';
 import { BattleStatusBadge } from '../systems/BattleStatusBadge';
 import { blackoutMessage, blackoutToCenter } from '../systems/Blackout';
 import { queuePostBattleReward } from '../systems/PostBattleRewards';
-import { createBattleHud, hpColor, modernButton, modernMoveButton, syncBattleHudTypes, type BattleHud } from '../systems/ProductionUi';
+import { createBattleHud, hpColor, modernButton, modernMoveButton, sortBattleBagItems, styleBattleDialogBar, syncBattleHudTypes, type BattleHud } from '../systems/ProductionUi';
 import { animateBattleHp, BATTLE_PACING } from '../systems/BattlePacing';
 import { BossPotionAI, type BossPotionUse } from '../systems/BossTrainerItems';
 import { playBattleEndTurn } from '../systems/BattleEndTurn';
 import { chooseBattleMove } from '../systems/BattleAI';
 import { battlePokemonTextureKey, setBattlePokemonSprite } from '../systems/BattlePokemonSprite';
 
-type State = 'intro' | 'playerAction' | 'playerMove' | 'busy' | 'over';
+type State = 'intro' | 'playerAction' | 'playerMove' | 'bag' | 'busy' | 'over';
 const HP_W = 200;
 const ENEMY_STAGE_X = 560;
 const ENEMY_STAGE_Y = 130;
@@ -76,6 +76,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
   private actionPanel!:  Phaser.GameObjects.Container;
   private movePanel!:    Phaser.GameObjects.Container;
   private bagPanel!:     Phaser.GameObjects.Container;
+  private bagPage = 0;
   private hudGroup: Phaser.GameObjects.GameObject[] = [];
   private spaceKey!: Phaser.Input.Keyboard.Key;
 
@@ -99,6 +100,9 @@ export class GymLeaderBattleScene extends Phaser.Scene {
   async create() {
     this.hudGroup = [];
     this.cameras.main.fadeIn(500);
+    this.state = 'intro';
+    this.resolvingFaint = false;
+    this.bagPage = 0;
     this.battleTurn = 1;
     this.lastEnemyMove = '';
     this.bossPotionAI = new BossPotionAI('gym');
@@ -114,6 +118,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     this.createDialogBox();
     this.createActionPanel();
     this.createMovePanel();
+    this.createBagPanel();
     this.spaceKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     // Open party/bag menu anytime
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.M).on('down', () => this.scene.launch('MenuScene'));
@@ -322,10 +327,13 @@ export class GymLeaderBattleScene extends Phaser.Scene {
   // ── Dialog ────────────────────────────────────────────────────────────────
 
   private createDialogBox() {
-    this.add.rectangle(0, this.H - 120, this.W, 120, 0x0d0d2e, 0.94)
+    this.add.rectangle(0, this.H - 120, this.W, 120, 0x060d1c, 0.16)
       .setOrigin(0).setDepth(8).setScrollFactor(0);
-    this.dialogText = this.add.text(16, this.H - 108, '', {
-      fontSize: '16px', color: '#fff', wordWrap: { width: this.W * 0.58 }, lineSpacing: 5,
+    styleBattleDialogBar(this, this.W, this.H, 0xb268db);
+    this.dialogText = this.add.text(28, this.H - 102, '', {
+      fontSize: '16px', color: '#f8fbff',
+      stroke: '#040a16', strokeThickness: 2,
+      wordWrap: { width: this.W * 0.54 }, lineSpacing: 5,
     }).setDepth(10).setScrollFactor(0);
   }
 
@@ -390,67 +398,120 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     ]);
     this.actionPanel.setVisible(!onDeck);
     this.movePanel.setVisible(false);
+    if (this.bagPanel) this.bagPanel.setVisible(false);
   }
-  private showMovePanel()   { const onDeck = deckShowMoves(this.player.moves, i => this.onMoveSelected(this.player.moves[i]), () => this.playerAction()); this.movePanel.setVisible(!onDeck); this.actionPanel.setVisible(false); }
+  private showMovePanel()   { const onDeck = deckShowMoves(this.player.moves, i => this.onMoveSelected(this.player.moves[i]), () => this.playerAction()); this.movePanel.setVisible(!onDeck); this.actionPanel.setVisible(false); if (this.bagPanel) this.bagPanel.setVisible(false); }
   private hideAllPanels()   { deckHideBattleActions(); this.actionPanel.setVisible(false); this.movePanel.setVisible(false); if (this.bagPanel) this.bagPanel.setVisible(false); }
 
-  // ── Bag (healing items only — no catching in a gym) ───────────────────────
+  // ── Bag (healing / status / PP / revive items — no catching in a gym) ─────
+  private createBagPanel() {
+    this.bagPanel = this.add.container(0, this.H - 120).setDepth(10).setVisible(false);
+    this.rebuildBagPanel();
+  }
+
   private onBag() {
-    if (this.state !== 'playerAction') return;
-    this.state = 'busy';
+    if (this.state !== 'playerAction' && this.state !== 'bag') return;
+    this.state = 'bag';
     this.rebuildBagPanel();
     this.hideAllPanels();
     this.bagPanel.setVisible(true);
-    this.typeDialog('Use which item?');
+    this.typeDialog('Choose an item!');
   }
 
   private rebuildBagPanel() {
-    if (this.bagPanel) this.bagPanel.destroy(true);
-    this.bagPanel = this.add.container(0, this.H - 120).setDepth(10);
-    const bg = this.add.rectangle(this.W / 2 - 60, 60, this.W * 0.76, 120, 0x110022).setStrokeStyle(1, 0x9933cc);
+    this.bagPanel.removeAll(true);
+    const bg = this.add.rectangle(this.W / 2, 58, this.W - 20, 114, 0x091328, 0.94)
+      .setStrokeStyle(1.8, 0xb268db, 0.92);
     this.bagPanel.add(bg);
-    this.bagPanel.add(this.add.text(this.W - 30, 10, tr('← BACK'), { fontSize: '12px', color: '#aaa' })
+    this.bagPanel.add(this.add.text(this.W - 26, 10, tr('← BACK'), { fontSize: '13px', color: '#ffe57a', fontStyle: 'bold' })
       .setOrigin(1, 0)
       .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => { this.state = 'playerAction'; this.showActionPanel(); this.typeDialog(`What will ${pokeNameEn(this.player.name).toUpperCase()} do?`); }));
+      .on('pointerdown', () => this.playerAction()));
 
     const inv = Inventory.all(this.registry);
-    const heals = ITEMS.filter(it => (inv[it.key] ?? 0) > 0 &&
-      (it.category === 'heal' || it.category === 'status' || it.category === 'revive'));
+    const heals = sortBattleBagItems(ITEMS.filter(it => (inv[it.key] ?? 0) > 0 &&
+      (it.category === 'heal' || it.category === 'status' || it.category === 'ppheal' || it.category === 'revive')));
     if (heals.length === 0) {
-      this.bagPanel.add(this.add.text(this.W / 2 - 60, 50, tr('No usable items. Buy some at a Poké Mart!'),
-        { fontSize: '14px', color: '#ccc' }).setOrigin(0.5));
+      this.bagPanel.add(this.add.text(32, 44, tr('No usable items. Buy some at a Poké Mart!'),
+        { fontSize: '15px', color: '#d4e4f7' }));
       return;
     }
-    const cols = [20, 250, 480, 710];
-    heals.slice(0, 8).forEach((def, i) => {
-      const x = cols[i % 4], y = 18 + Math.floor(i / 4) * 50;
-      const r = this.add.rectangle(x + 100, y + 14, 210, 40, 0x1a3a2a).setStrokeStyle(1, 0x3a8a5a).setInteractive({ useHandCursor: true });
+
+    const pageSize = 8;
+    const pageCount = Math.max(1, Math.ceil(heals.length / pageSize));
+    this.bagPage = Phaser.Math.Clamp(this.bagPage, 0, pageCount - 1);
+    const slice = heals.slice(this.bagPage * pageSize, (this.bagPage + 1) * pageSize);
+
+    const cols = [22, 248, 474, 700];
+    slice.forEach((def, i) => {
+      const x = cols[i % 4], y = 16 + Math.floor(i / 4) * 49;
+      const r = this.add.rectangle(x + 104, y + 17, 212, 41, 0x13342a, 0.95)
+        .setStrokeStyle(1.4, 0x4ad688, 0.88).setInteractive({ useHandCursor: true });
       this.bagPanel.add(r);
-      this.bagPanel.add(this.add.text(x + 8, y + 4, `${def.icon} ${itemName(def)}`, { fontSize: '13px', color: '#fff', fontStyle: 'bold' }));
-      this.bagPanel.add(this.add.text(x + 8, y + 20, `×${inv[def.key]}`, { fontSize: '11px', color: '#ffe44e' }));
-      r.on('pointerover', () => r.setFillStyle(0x2a5a3a));
-      r.on('pointerout',  () => r.setFillStyle(0x1a3a2a));
+      this.bagPanel.add(this.add.text(x + 10, y + 4, `${def.icon} ${itemName(def)}`, { fontSize: '13px', color: '#fff', fontStyle: 'bold' }));
+      this.bagPanel.add(this.add.text(x + 10, y + 22, `×${inv[def.key]}`, { fontSize: '11px', color: '#ffe44e', fontStyle: 'bold' }));
+      r.on('pointerover', () => r.setFillStyle(0x1f5443, 0.98));
+      r.on('pointerout',  () => r.setFillStyle(0x13342a, 0.95));
       r.on('pointerdown', () => this.useHealItem(def.key));
     });
+
+    if (pageCount > 1) {
+      const navX = 995;
+      const prevBtn = this.add.rectangle(navX - 42, 74, 44, 34, 0x15284a, 0.96)
+        .setStrokeStyle(1.4, 0xb268db, 0.9).setInteractive({ useHandCursor: true });
+      const prevTxt = this.add.text(navX - 42, 74, '◀', { fontSize: '14px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+      const pageTxt = this.add.text(navX + 12, 74, `${this.bagPage + 1}/${pageCount}`, {
+        fontSize: '13px', color: '#ffe57a', fontStyle: 'bold',
+      }).setOrigin(0.5);
+      const nextBtn = this.add.rectangle(navX + 66, 74, 44, 34, 0x15284a, 0.96)
+        .setStrokeStyle(1.4, 0xb268db, 0.9).setInteractive({ useHandCursor: true });
+      const nextTxt = this.add.text(navX + 66, 74, '▶', { fontSize: '14px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+      prevBtn.on('pointerdown', () => { this.bagPage = (this.bagPage - 1 + pageCount) % pageCount; this.rebuildBagPanel(); });
+      nextBtn.on('pointerdown', () => { this.bagPage = (this.bagPage + 1) % pageCount; this.rebuildBagPanel(); });
+      this.bagPanel.add([prevBtn, prevTxt, pageTxt, nextBtn, nextTxt]);
+    }
   }
 
   private useHealItem(itemKey: string) {
-    if (this.state !== 'busy') return;
-    const res = useItemOnSlot(this.registry, itemKey, this.activeSlot);
-    if (!res.ok) { this.typeDialog(res.message, () => this.onBag()); return; }
-    const e = PartySystem.get(this.registry)[this.activeSlot];
-    if (e) this.player.hp = e.hp;
+    if (this.state !== 'bag') return;
+    const wantFainted = itemDef(itemKey)?.category === 'revive';
     this.hideAllPanels();
-    this.animateHp('player', () => {
-      this.typeDialog(res.message, () => this.enemyTurn());   // using an item costs the turn
-    });
+    openSwitchPanel(
+      this, this.activeSlot,
+      () => this.onBag(),
+      (slot) => this.useItemOnTarget(itemKey, slot),
+      true,
+      (entry) => wantFainted ? entry.hp <= 0 : entry.hp > 0,
+      wantFainted ? 'Revive which Pokémon?' : 'Use on which Pokémon?',
+    );
+  }
+
+  private useItemOnTarget(itemKey: string, slot: number) {
+    const res = useItemOnSlot(this.registry, itemKey, slot);
+    if (!res.ok) { this.typeDialog(res.message, () => this.onBag()); return; }
+    if (slot === this.activeSlot) {
+      const e = PartySystem.get(this.registry)[this.activeSlot];
+      if (e) {
+        this.player.hp = e.hp;
+        this.player.status = (e.status ?? 'none') as Pokemon['status'];
+        if (e.movePP) {
+          this.player.moves.forEach((m, mi) => {
+            if (typeof e.movePP?.[mi] === 'number') m.pp = e.movePP[mi];
+          });
+          this.refreshMovePanel();
+        }
+      }
+    }
+    this.hideAllPanels();
+    this.state = 'busy';
+    const finish = () => this.typeDialog(res.message, () => this.enemyTurn());
+    if (slot === this.activeSlot) this.animateHp('player', finish); else finish();
   }
 
   // ── Intro ─────────────────────────────────────────────────────────────────
 
   private startIntro() {
-    const rName = this.leaderTeam[this.leaderSlot].name;
+    const rName = pokeNameEn(this.leaderTeam[this.leaderSlot].name);
     this.typeDialog('Leader Jin: Welcome to my domain of shadows.', () => {
       this.typeDialog('Leader Jin: Darkness is not weakness — it is depth.', () => {
         this.typeDialog(`Leader Jin: ${rName}, step forward!`, () => {
@@ -474,7 +535,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
         this.typeDialog(`Leader Jin sent out ${pokeNameEn(this.enemy.name).toUpperCase()}!`, () => {
           this.playerSprite.setAlpha(1);
           this.tweens.add({
-            targets: this.playerSprite, x: 220, y: 310, duration: 400, ease: 'Power2',
+            targets: this.playerSprite, x: 220, y: 248, duration: 400, ease: 'Power2',
             onComplete: () => {
               this.tweens.add({
                 targets: this.hudGroup, alpha: 1, duration: 350,
@@ -662,7 +723,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     const names = ['', '', 'Corrpanda'];
     const intro = this.leaderSlot === 2
       ? 'Leader Jin: Now... my pride. Go, Corrpanda!'
-      : `Leader Jin: You are strong. ${this.enemy.name}, come!`;
+      : `Leader Jin: You are strong. ${pokeNameEn(this.enemy.name)}, come!`;
     this.typeDialog(intro, () => {
       this.enemySprite.setAlpha(0);
       this.tweens.add({
@@ -722,7 +783,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     }
     this.playerSprite.setAlpha(0);
     this.tweens.add({
-      targets: this.playerSprite, alpha: 1, x: 220, y: 310, duration: 400,
+      targets: this.playerSprite, alpha: 1, x: 220, y: 248, duration: 400,
       onComplete: () => {
         this.resolvingFaint = false;   // switch-in done — ready for the next KO
         this.typeDialog(`Go, ${pokeNameEn(this.player.name).toUpperCase()}!`, () => this.playerAction());
@@ -754,7 +815,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
         }
         this.playerSprite.setAlpha(0);
         this.tweens.add({
-          targets: this.playerSprite, alpha: 1, x: 220, y: 310, duration: 400,
+          targets: this.playerSprite, alpha: 1, x: 220, y: 248, duration: 400,
           onComplete: () => { this.typeDialog(`Go, ${pokeNameEn(this.player.name).toUpperCase()}!`, () => this.enemyTurn()); },
         });
       },

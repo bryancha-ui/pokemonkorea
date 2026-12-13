@@ -184,7 +184,7 @@ export class Route5Scene extends Phaser.Scene {
     });
     const contestMemory = this.registry.get(HWANGEUM_STORY.contest)
       ? t('Hwangeum: You read a battlefield the same way you read that contest stage — by watching your partner first.',
-          '황금: 너는 콘테스트 무대를 읽을 때처럼 전장도 읽는군 — 언제나 파트너를 먼저 보고 있어.')
+          '황금: 콘테스트 무대를 읽을 때처럼 전장도 침착하게 읽는군 — 언제나 파트너부터 살피고 있어.')
       : t('Hwangeum: We keep arriving at the same storms. That usually means the region is trying to tell us something.',
           '황금: 자꾸 같은 폭풍 속에서 만나게 되는군. 보통 이런 건 지방이 우리에게 무언가를 말하고 있다는 뜻이야.');
     actor.walkTo(target.x, target.y, { x: this.px, y: this.py }, () => this.dialog.show([

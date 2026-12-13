@@ -276,6 +276,10 @@ function buildRepairEye(spec: RepairEyeSpec): THREE.Group {
 const SERPENT_REST_POSES: Readonly<Record<string, ReadonlyArray<readonly [string, number]>>> = {
   '147': [['Tail1', 28], ['Tail2', 28], ['Tail3', 25], ['Tail5', -15], ['Tail6', -15], ['Spine1', 10], ['Spine3', -8]],
   '148': [['Tail1', 25], ['Tail2', 25], ['Tail3', 25], ['Tail4', 20], ['Tail6', -15], ['Tail8', -20], ['Spine1', 10], ['Spine4', -8]],
+  // Aurorus (아마루르가) ships in a horizontal T-tail bind pose (Tail01..08 stretched
+  // straight back at y≈2.66), inflating its Z-span and shrinking its normalized height.
+  // Drape the tail downward in a natural sauropod S-curve above the ground plane.
+  '699': [['Tail01', -16], ['Tail02', -14], ['Tail03', -12], ['Tail04', -8], ['Tail05', 8], ['Tail06', 12], ['Tail07', 12]],
 };
 
 function applySerpentRestPose(scene: THREE.Object3D, key: string): void {

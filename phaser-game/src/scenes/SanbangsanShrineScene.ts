@@ -60,6 +60,9 @@ export class SanbangsanShrineScene extends Phaser.Scene {
   constructor() { super('SanbangsanShrineScene'); }
 
   create() {
+    this.cutsceneActive = false;
+    this.px = 10 * TILE + 16;
+    this.py = 13 * TILE + 16;
     this.map = buildMap();
     this.drawMap();
     this.createPlayer();

@@ -36,7 +36,7 @@ import { actsBefore, battleWeather } from '../systems/AbilitySystem';
 import { enemyLearnset, mergeLearnset } from '../data/Learnsets';
 import { BattleStatusBadge } from '../systems/BattleStatusBadge';
 import { queuePostBattleReward } from '../systems/PostBattleRewards';
-import { createBattleHud, hpColor, modernButton, modernMoveButton, syncBattleHudTypes, type BattleHud } from '../systems/ProductionUi';
+import { createBattleHud, hpColor, modernButton, modernMoveButton, sortBattleBagItems, styleBattleDialogBar, syncBattleHudTypes, type BattleHud } from '../systems/ProductionUi';
 import { animateBattleHp, BATTLE_PACING, snapBattleHp } from '../systems/BattlePacing';
 import { BossPotionAI, type BossTrainerRank, type BossPotionUse } from '../systems/BossTrainerItems';
 import { playBattleEndTurn } from '../systems/BattleEndTurn';
@@ -173,6 +173,7 @@ export class TrainerBattleScene extends Phaser.Scene {
   private actionPanel!: Phaser.GameObjects.Container;
   private movePanel!: Phaser.GameObjects.Container;
   private bagPanel!: Phaser.GameObjects.Container;
+  private bagPage = 0;
   private spaceKey!: Phaser.Input.Keyboard.Key;
 
   private W = 1280;
@@ -229,6 +230,7 @@ export class TrainerBattleScene extends Phaser.Scene {
     this.advancingEnemy = false;
     this.battleTurn = 1;
     this.lastEnemyMove = '';
+    this.bagPage = 0;
     this.awaitingForcedSwitch = false;
     this.activeSlot = 0;
     this.participants = new Set<number>([0]);
@@ -302,7 +304,7 @@ export class TrainerBattleScene extends Phaser.Scene {
     this.enemySprite.setAlpha(0);
     this.dialogText.setText('');   // clear the "Loading…" text so the portrait hold reads clean
     const leadPlayer = () => playBallSendOut(this, this.playerSprite, {
-      side: 'player', targetX: 180, targetY: 260,
+      side: 'player', targetX: 180, targetY: 244,
       onComplete: () => this.typeDialog(`Go! ${pokeNameEn(this.player.name).toUpperCase()}!`, () => this.playerAction()),
     });
     const sendOut = () => {
@@ -343,7 +345,7 @@ export class TrainerBattleScene extends Phaser.Scene {
             // Launch from his hand, not the middle of the picture: on the release
             // frame the ball is up and to his right.
             throwChampionBall(this,
-              portrait.x + portrait.displayWidth * 0.17,
+              portrait.x + portrait.displayWidth * 0.19,
               portrait.y - portrait.displayHeight * 0.20,
               ENEMY_STAGE_X, ENEMY_STAGE_Y, () => sendOut());
           },
@@ -677,10 +679,13 @@ export class TrainerBattleScene extends Phaser.Scene {
   // ── Dialog ────────────────────────────────────────────────────────────────
 
   private createDialogBox() {
-    this.add.rectangle(0, this.H - 120, this.W, 120, 0x0d0d2e, 0.94)
+    this.add.rectangle(0, this.H - 120, this.W, 120, 0x060d1c, 0.16)
       .setOrigin(0).setDepth(8).setScrollFactor(0);
-    this.dialogText = this.add.text(16, this.H - 108, '', {
-      fontSize: '16px', color: '#fff', wordWrap: { width: this.W * 0.58 }, lineSpacing: 5,
+    styleBattleDialogBar(this, this.W, this.H);
+    this.dialogText = this.add.text(28, this.H - 102, '', {
+      fontSize: '16px', color: '#f8fbff',
+      stroke: '#040a16', strokeThickness: 2,
+      wordWrap: { width: this.W * 0.54 }, lineSpacing: 5,
     }).setDepth(10).setScrollFactor(0);
   }
 
@@ -760,31 +765,55 @@ export class TrainerBattleScene extends Phaser.Scene {
 
   private rebuildBagPanel() {
     this.bagPanel.removeAll(true);
-    const bg = this.add.rectangle(this.W / 2, 60, this.W - 16, 120, 0x111133, 0.95).setStrokeStyle(1, 0x5577aa);
+    const bg = this.add.rectangle(this.W / 2, 58, this.W - 20, 114, 0x091328, 0.94)
+      .setStrokeStyle(1.8, 0xf4c84b, 0.9);
     this.bagPanel.add(bg);
-    this.bagPanel.add(this.add.text(this.W - 30, 10, tr('← BACK'), { fontSize: '12px', color: '#aaa' })
-      .setOrigin(1, 0)
+    this.bagPanel.add(this.add.text(this.W - 26, 10, tr('← BACK'), {
+      fontSize: '13px', color: '#ffe57a', fontStyle: 'bold',
+    }).setOrigin(1, 0)
       .setInteractive({ useHandCursor: true }).on('pointerdown', () => this.playerAction()));
 
     const inv = Inventory.all(this.registry);
-    const usable = ITEMS.filter(it => (inv[it.key] ?? 0) > 0 &&
-      (it.category === 'heal' || it.category === 'status' || it.category === 'revive'));
+    const usable = sortBattleBagItems(ITEMS.filter(it => (inv[it.key] ?? 0) > 0 &&
+      (it.category === 'heal' || it.category === 'status' || it.category === 'ppheal' || it.category === 'revive')));
     if (usable.length === 0) {
-      this.bagPanel.add(this.add.text(30, 40, tr('No usable items in the bag.'), { fontSize: '15px', color: '#ccc' }));
+      this.bagPanel.add(this.add.text(32, 44, tr('No usable items in the bag.'), { fontSize: '15px', color: '#d4e4f7' }));
       return;
     }
-    const cols = [20, 250, 480, 710];
-    usable.slice(0, 8).forEach((def, i) => {
-      const x = cols[i % 4], y = 18 + Math.floor(i / 4) * 50;
-      const r = this.add.rectangle(x + 100, y + 14, 210, 40, 0x1a3a2a)
-        .setStrokeStyle(1, 0x3a5a8a).setInteractive({ useHandCursor: true });
+
+    const pageSize = 8;
+    const pageCount = Math.max(1, Math.ceil(usable.length / pageSize));
+    this.bagPage = Phaser.Math.Clamp(this.bagPage, 0, pageCount - 1);
+    const slice = usable.slice(this.bagPage * pageSize, (this.bagPage + 1) * pageSize);
+
+    const cols = [22, 248, 474, 700];
+    slice.forEach((def, i) => {
+      const x = cols[i % 4], y = 16 + Math.floor(i / 4) * 49;
+      const r = this.add.rectangle(x + 104, y + 17, 212, 41, 0x13342a, 0.95)
+        .setStrokeStyle(1.4, 0x4ad688, 0.88).setInteractive({ useHandCursor: true });
       this.bagPanel.add(r);
-      this.bagPanel.add(this.add.text(x + 8, y + 4, `${def.icon} ${itemName(def)}`, { fontSize: '13px', color: '#fff', fontStyle: 'bold' }));
-      this.bagPanel.add(this.add.text(x + 8, y + 20, `×${inv[def.key]}`, { fontSize: '11px', color: '#ffe44e' }));
-      r.on('pointerover', () => r.setFillStyle(0x2a5a3a));
-      r.on('pointerout',  () => r.setFillStyle(0x1a3a2a));
+      this.bagPanel.add(this.add.text(x + 10, y + 4, `${def.icon} ${itemName(def)}`, { fontSize: '13px', color: '#ffffff', fontStyle: 'bold' }));
+      this.bagPanel.add(this.add.text(x + 10, y + 22, `×${inv[def.key]}`, { fontSize: '11px', color: '#ffe44e', fontStyle: 'bold' }));
+      r.on('pointerover', () => r.setFillStyle(0x1f5443, 0.98));
+      r.on('pointerout',  () => r.setFillStyle(0x13342a, 0.95));
       r.on('pointerdown', () => this.useHealItem(def.key));
     });
+
+    if (pageCount > 1) {
+      const navX = 995;
+      const prevBtn = this.add.rectangle(navX - 42, 74, 44, 34, 0x15284a, 0.96)
+        .setStrokeStyle(1.4, 0x59d8ff, 0.9).setInteractive({ useHandCursor: true });
+      const prevTxt = this.add.text(navX - 42, 74, '◀', { fontSize: '14px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+      const pageTxt = this.add.text(navX + 12, 74, `${this.bagPage + 1}/${pageCount}`, {
+        fontSize: '13px', color: '#ffe57a', fontStyle: 'bold',
+      }).setOrigin(0.5);
+      const nextBtn = this.add.rectangle(navX + 66, 74, 44, 34, 0x15284a, 0.96)
+        .setStrokeStyle(1.4, 0x59d8ff, 0.9).setInteractive({ useHandCursor: true });
+      const nextTxt = this.add.text(navX + 66, 74, '▶', { fontSize: '14px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+      prevBtn.on('pointerdown', () => { this.bagPage = (this.bagPage - 1 + pageCount) % pageCount; this.rebuildBagPanel(); });
+      nextBtn.on('pointerdown', () => { this.bagPage = (this.bagPage + 1) % pageCount; this.rebuildBagPanel(); });
+      this.bagPanel.add([prevBtn, prevTxt, pageTxt, nextBtn, nextTxt]);
+    }
   }
 
   private onBag() {
@@ -814,10 +843,19 @@ export class TrainerBattleScene extends Phaser.Scene {
   private useItemOnTarget(itemKey: string, slot: number) {
     const r = useItemOnSlot(this.registry, itemKey, slot);
     if (!r.ok) { this.typeDialog(r.message, () => this.onBag()); return; }
-    // If the ACTIVE Pokémon was affected, sync its battle HP + bar.
+    // If the ACTIVE Pokémon was affected, sync its battle HP, status, and PP.
     if (slot === this.activeSlot) {
       const e = PartySystem.get(this.registry)[this.activeSlot];
-      if (e) this.player.hp = e.hp;
+      if (e) {
+        this.player.hp = e.hp;
+        this.player.status = (e.status ?? 'none') as Pokemon['status'];
+        if (e.movePP) {
+          this.player.moves.forEach((m, mi) => {
+            if (typeof e.movePP?.[mi] === 'number') m.pp = e.movePP[mi];
+          });
+          this.refreshMovePanel();
+        }
+      }
     }
     this.hideAllPanels();
     this.state = 'busy';
@@ -1411,7 +1449,7 @@ export class TrainerBattleScene extends Phaser.Scene {
       this.playerSprite.setScale((140 * battle2DSpriteScale(entry.spriteKey)) / dim);
     }
     playBallSendOut(this, this.playerSprite, {
-      side: 'player', targetX: 180, targetY: 260,
+      side: 'player', targetX: 180, targetY: 244,
       onComplete: () => this.typeDialog(`Go, ${pokeNameEn(this.player.name).toUpperCase()}!`, () => this.playerAction()),
     });
   }
@@ -1445,7 +1483,7 @@ export class TrainerBattleScene extends Phaser.Scene {
       this.playerSprite.setScale((140 * battle2DSpriteScale(entry.spriteKey)) / dim);
     }
     playBallSendOut(this, this.playerSprite, {
-      side: 'player', targetX: 180, targetY: 260,
+      side: 'player', targetX: 180, targetY: 244,
       onComplete: () => this.typeDialog(`Go, ${pokeNameEn(this.player.name).toUpperCase()}!`, () => this.enemyTurn()),
     });
   }
@@ -1524,7 +1562,7 @@ export class TrainerBattleScene extends Phaser.Scene {
       this.playerSprite.setScale((140 * battle2DSpriteScale(key)) / dim);
     }
     playBallSendOut(this, this.playerSprite, {
-      side: 'player', targetX: 180, targetY: 260,
+      side: 'player', targetX: 180, targetY: 244,
       onComplete: () => this.typeDialog(`Go, ${pokeNameEn(this.player.name).toUpperCase()}!`, () => this.playerAction()),
     });
   }
