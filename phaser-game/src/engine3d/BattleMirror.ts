@@ -5,7 +5,6 @@ import { buildThemedBattleArena, resolveBattleArenaTheme } from './BattleArenaTh
 import { buildGeographicBattleArena, resolveOutdoorBattleTheme } from './BattleGeography';
 import { buildCharacterModel, ChoreoPose, PlayerModel } from './CharacterModel';
 import { CreatureAnimator, MoveCategory } from './CreatureAnimator';
-import { measureCommands } from './GraphicsRaster';
 import { getModel, hasModel, isBorrowedApiModel, isCompanionOnlyModel, isRenderableModel, manifestReady, modelLoadStatus, modelNormalizedHeight, normalizeKey, pinModel, preloadModel, primeManifest, unpinModel } from './GlbModels';
 import { MoveFX3D } from './MoveFX3D';
 import { RainFX, SandstormFX, SnowFX, SunFX, type WeatherFX3D } from './WeatherFX3D';
@@ -760,28 +759,11 @@ export class BattleMirror {
     // Screen-space HUD elements need no mirror processing.
     if (obj.getData?.('battleUi2D') && !(obj instanceof Phaser.GameObjects.Image)) return;
 
-    // The painted 2D backdrop (sky/field/mountains) is one near-fullscreen
-    // Graphics — hide it so the 3D arena shows. Small graphics (HP accents,
-    // the thrown ball, move FX) stay 2D on top.
+    // Every battle scene tags its arena. A newly opened panel can be any size.
     if (obj instanceof Phaser.GameObjects.Graphics) {
-      // Custom battle scenes can identify their backdrop explicitly. This is
-      // authoritative and avoids relying on command-buffer measurement for
-      // complex art such as Jin's gradient-filled night skyline.
       if (obj.getData('pk3dBackdrop')) {
         this.hiddenBackdrops.add(obj);
         this.scene.cameras.main.ignore(obj);
-        return;
-      }
-      const buf = (obj as unknown as { commandBuffer: unknown[] }).commandBuffer;
-      if (buf?.length) {
-        const m = measureCommands(buf);
-        if (m) {
-          const W = this.scene.scale.width, H = this.scene.scale.height;
-          if ((m.maxX - m.minX) >= W * 0.7 && (m.maxY - m.minY) >= H * 0.55) {
-            this.hiddenBackdrops.add(obj);
-            this.scene.cameras.main.ignore(obj);
-          }
-        }
       }
       return;
     }

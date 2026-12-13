@@ -104,7 +104,7 @@ class Engine3D {
     for (let i = active.length - 1; i >= 0; i--) {
       const sc = active[i];
       if (opted(sc)) continue;
-      if (/Battle/i.test(sc.scene.key)) return { scene: sc, kind: 'battle' };
+      if (sc.scene.key.endsWith('BattleScene')) return { scene: sc, kind: 'battle' };
     }
     // Authored 3D interiors opt in explicitly. Select them even during the
     // brief setup frame before their player object exists; OverworldMirror will
@@ -174,7 +174,7 @@ class Engine3D {
   private suppressWorld2D(scene: Phaser.Scene): void {
     const cam = scene.cameras?.main as (Phaser.Cameras.Scene2D.Camera & { id: number }) | undefined;
     if (!cam) return;
-    const battle = /Battle/i.test(scene.scene.key);
+    const battle = scene.scene.key.endsWith('BattleScene');
     for (const child of scene.children?.list ?? []) {
       const obj = child as Phaser.GameObjects.GameObject & {
         scrollFactorX?: number; scrollFactorY?: number; cameraFilter?: number;
