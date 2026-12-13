@@ -9,10 +9,9 @@ import Phaser from 'phaser';
 // pose, two restrained stage gestures, and five throwing frames — swapped through on the
 // battle portrait itself, the way a sprite-sheet character has always worked.
 //
-// Every frame is generated from the same reference portrait, so the face, the
-// stage jacket and the line weight match the art used in dialogue and the Hall of
-// Fame. Purely presentational: this drives a texture swap and one callback, and
-// reads no battle state.
+// Every frame is generated from the same reference portrait and registered to a
+// single pelvis/ground pivot (x = 255, footY = 510), so the face, stage jacket,
+// line weight and planted stance stay rock-solid without lateral jitter.
 
 const DIR = 'assets/npc/hwangeum/';
 
@@ -56,38 +55,35 @@ export function hwangeumFramesReady(scene: Phaser.Scene): boolean {
   return Object.keys(FILES).every(key => scene.textures.exists(key));
 }
 
-interface Beat { key: string; hold: number; dx?: number; dy?: number; tilt?: number }
+interface Beat { key: string; hold: number; dx?: number; dy?: number }
 
 /**
  * The routine, as (frame, hold-in-ms) pairs.
  *
- * Keep the Champion planted on one stage mark. The former routine combined
- * rapid texture swaps, per-frame sway, translation and rotation; the 3D anchor
- * then re-seated that moving portrait every frame, which read as violent jitter.
- * Two long, readable gestures retain his performer character without moving the
- * portrait's feet or centre point.
+ * Keep the Champion planted on one stage mark. Two poised stage gestures retain
+ * his performer charisma while keeping his feet and centre of gravity grounded.
  */
 const DANCE: Beat[] = [
-  { key: HWANGEUM_FRAMES.stand,  hold: 300 },
+  { key: HWANGEUM_FRAMES.stand,  hold: 340 },
   { key: HWANGEUM_FRAMES.dance1, hold: 600 },
-  { key: HWANGEUM_FRAMES.stand,  hold: 260 },
+  { key: HWANGEUM_FRAMES.stand,  hold: 280 },
   { key: HWANGEUM_FRAMES.dance4, hold: 600 },
-  { key: HWANGEUM_FRAMES.stand,  hold: 520 },
+  { key: HWANGEUM_FRAMES.stand,  hold: 480 },
 ];
 
 /**
- * The throw, timed the way an arm actually moves: a long gather, then a burst.
- * The wind-up holds; the elbow-lead and release frames are nearly flashes; the
- * follow-through decelerates. `release` marks the frame the ball leaves his hand,
- * so the caller can fire its own ball FX on the exact beat.
+ * The throw, timed cleanly across aligned keyframes without artificial rotation
+ * or back-and-forth offset snaps (which previously fought the 3D anchor pin and
+ * swung his planted feet in mid-air). The wind-up gathers smoothly, strides into
+ * release, and settles gently back to neutral.
  */
 const THROW: (Beat & { release?: boolean })[] = [
-  { key: HWANGEUM_FRAMES.throw1, hold: 420, tilt: 0.02 },
-  { key: HWANGEUM_FRAMES.throw2, hold: 380, dx: -10, dy: -4, tilt: 0.06 },
-  { key: HWANGEUM_FRAMES.throw3, hold: 90,  dx: 6, tilt: -0.04 },
-  { key: HWANGEUM_FRAMES.throw4, hold: 110, dx: 16, dy: 2, tilt: -0.08, release: true },
-  { key: HWANGEUM_FRAMES.throw5, hold: 420, dx: 10, dy: 4, tilt: -0.05 },
-  { key: HWANGEUM_FRAMES.stand,  hold: 200 },
+  { key: HWANGEUM_FRAMES.throw1, hold: 400, dx: 0,  dy: 0 },
+  { key: HWANGEUM_FRAMES.throw2, hold: 340, dx: -3, dy: 0 },
+  { key: HWANGEUM_FRAMES.throw3, hold: 150, dx: 1,  dy: 0 },
+  { key: HWANGEUM_FRAMES.throw4, hold: 180, dx: 5,  dy: 0, release: true },
+  { key: HWANGEUM_FRAMES.throw5, hold: 440, dx: 4,  dy: 0 },
+  { key: HWANGEUM_FRAMES.stand,  hold: 260, dx: 0,  dy: 0 },
 ];
 
 export interface HwangeumIntroOptions {
@@ -113,6 +109,17 @@ export const HWANGEUM_RELEASE_MS = (() => {
   return t;
 })();
 
+/** True when BattleMirror owns the portrait's screen coordinates on POST_STEP.
+ *  Writing stale homeX/homeY during Phaser's tween update would yank the sprite
+ *  between the initial 2D position and the live 3D camera anchor every frame. */
+function isPinnedIn3D(scene: Phaser.Scene, portrait: Phaser.GameObjects.Image): boolean {
+  if (!portrait.getData('battleTrainer2DAnchor')) return false;
+  const engine = (globalThis as unknown as {
+    __pk3d?: { isRendering?: (sc: Phaser.Scene) => boolean };
+  }).__pk3d;
+  return !!engine?.isRendering?.(scene);
+}
+
 /**
  * Play the full dance-then-throw routine on `portrait`.
  * Returns a stop() that cancels cleanly if the scene shuts down mid-routine.
@@ -124,26 +131,29 @@ export function playHwangeumIntro(
 ): () => void {
   const beats = [...DANCE, ...THROW];
   const homeX = portrait.x, homeY = portrait.y, homeAngle = portrait.angle;
+  const baseScaleX = portrait.scaleX, baseScaleY = portrait.scaleY;
   const off = { dx: 0, dy: 0 };
   const publish = () => {
     portrait.setData('pin2DOffsetX', off.dx);
     portrait.setData('pin2DOffsetY', off.dy);
-    portrait.setPosition(homeX + off.dx, homeY + off.dy);
+    if (!isPinnedIn3D(scene, portrait)) {
+      portrait.setPosition(homeX + off.dx, homeY + off.dy);
+    }
   };
 
   let cancelled = false;
   let timer: Phaser.Time.TimerEvent | undefined;
   let offsetTween: Phaser.Tweens.Tween | undefined;
-  let angleTween: Phaser.Tweens.Tween | undefined;
+  let settleTween: Phaser.Tweens.Tween | undefined;
   let index = 0;
 
   /** Stop only motion created by this routine; portrait alpha fades belong to
    *  the battle scene and must remain untouched. */
   const cleanup = () => {
     offsetTween?.stop();
-    angleTween?.stop();
+    settleTween?.stop();
     offsetTween = undefined;
-    angleTween = undefined;
+    settleTween = undefined;
   };
 
   const step = () => {
@@ -151,24 +161,37 @@ export function playHwangeumIntro(
     const beat = beats[index] as Beat & { release?: boolean };
     cleanup();
     portrait.setTexture(beat.key);
+    portrait.setAngle(homeAngle);
     options.onFrame?.(beat.key);
-    // Dance beats have no dx/dy/tilt, so they stay perfectly fixed. Only the
-    // deliberate throw follows through by a few pixels.
+
+    // Subtle vertical Cushion on pose arrival (1.5% breath) without shifting feet
+    if (beat.key === HWANGEUM_FRAMES.dance1 || beat.key === HWANGEUM_FRAMES.dance4 || beat.release) {
+      portrait.setScale(baseScaleX * 0.992, baseScaleY * 1.012);
+      settleTween = scene.tweens.add({
+        targets: portrait,
+        scaleX: baseScaleX,
+        scaleY: baseScaleY,
+        duration: Math.min(220, beat.hold * 0.65),
+        ease: 'Cubic.Out',
+      });
+    } else {
+      portrait.setScale(baseScaleX, baseScaleY);
+    }
+
     const targetDx = beat.dx ?? 0;
     const targetDy = beat.dy ?? 0;
-    const targetAngle = homeAngle + Phaser.Math.RadToDeg(beat.tilt ?? 0);
-    if (targetDx === 0 && targetDy === 0 && targetAngle === homeAngle) {
-      off.dx = 0; off.dy = 0;
+    if (Math.abs(off.dx - targetDx) < 0.05 && Math.abs(off.dy - targetDy) < 0.05) {
+      off.dx = targetDx;
+      off.dy = targetDy;
       publish();
-      portrait.setAngle(homeAngle);
     } else {
       offsetTween = scene.tweens.add({
-        targets: off, dx: targetDx, dy: targetDy,
-        duration: Math.max(60, beat.hold * 0.8), ease: 'Sine.Out', onUpdate: publish,
-      });
-      angleTween = scene.tweens.add({
-        targets: portrait, angle: targetAngle,
-        duration: Math.max(60, beat.hold * 0.8), ease: 'Sine.Out',
+        targets: off,
+        dx: targetDx,
+        dy: targetDy,
+        duration: Math.max(90, Math.round(beat.hold * 0.85)),
+        ease: 'Sine.InOut',
+        onUpdate: publish,
       });
     }
     if (beat.release) options.onRelease?.();
@@ -180,8 +203,8 @@ export function playHwangeumIntro(
         cleanup();
         off.dx = 0; off.dy = 0;
         portrait.setData('pin2DOffsetX', 0).setData('pin2DOffsetY', 0);
-        portrait.setPosition(homeX, homeY);
-        portrait.setAngle(homeAngle);
+        if (!isPinnedIn3D(scene, portrait)) portrait.setPosition(homeX, homeY);
+        portrait.setScale(baseScaleX, baseScaleY).setAngle(homeAngle);
         options.onDone?.();
       });
       return;
@@ -196,7 +219,8 @@ export function playHwangeumIntro(
     cleanup();
     if (portrait.scene) {
       portrait.setData('pin2DOffsetX', 0).setData('pin2DOffsetY', 0);
-      portrait.setPosition(homeX, homeY).setAngle(homeAngle);
+      if (!isPinnedIn3D(scene, portrait)) portrait.setPosition(homeX, homeY);
+      portrait.setScale(baseScaleX, baseScaleY).setAngle(homeAngle);
     }
   };
 }
@@ -241,17 +265,16 @@ export function throwChampionBall(
       t += 0.016;
       const k = Math.min(1, t / dur);
       ball.setPosition(fromX + vx * t, fromY + vy * t + 0.5 * GRAV * t * t);
-      // A short motion trail, fading behind the ball.
-      if (k < 1 && Math.random() < 0.7) {
-        const ghost = scene.add.circle(ball.x, ball.y, 5, 0xffffff, 0.4).setDepth(8);
-        scene.tweens.add({ targets: ghost, alpha: 0, scale: 0.4, duration: 180, onComplete: () => ghost.destroy() });
+      if (k < 1 && Math.random() < 0.75) {
+        const ghost = scene.add.circle(ball.x, ball.y, 5, 0xffe9a8, 0.45).setDepth(8);
+        scene.tweens.add({ targets: ghost, alpha: 0, scale: 0.35, duration: 180, onComplete: () => ghost.destroy() });
       }
       if (k >= 1) {
         flight.remove();
         spin.stop();
-        const flash = scene.add.circle(toX, toY, 10, 0xffffff, 0.9).setDepth(10);
+        const flash = scene.add.circle(toX, toY, 10, 0xfff4c2, 0.92).setDepth(10);
         scene.tweens.add({
-          targets: flash, radius: 56, alpha: 0, duration: 260, ease: 'Cubic.Out',
+          targets: flash, radius: 58, alpha: 0, duration: 260, ease: 'Cubic.Out',
           onComplete: () => flash.destroy(),
         });
         ball.destroy();

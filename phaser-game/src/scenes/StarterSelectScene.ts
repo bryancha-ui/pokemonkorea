@@ -78,6 +78,19 @@ export class StarterSelectScene extends Phaser.Scene {
   }
 
   create() {
+    this.selectedIdx = 0;
+    this.openedIdx = -1;
+    this.cards = [];
+    this.balls = [];
+    this.typeBadges = [];
+    this.confirmIdx = 0;
+    this.confirming = false;
+    this.transitioning = false;
+    this.professorPages = [];
+    this.professorPageIdx = -1;
+    this.professorDialogueActive = false;
+    this.professorTyping = false;
+    this.professorFullPage = '';
     this.cameras.main.fadeIn(500);
     // The lab is authored in an 800×500 space; scale it up to fill the game view's
     // height and centre it, so the selection screen fills the screen instead of

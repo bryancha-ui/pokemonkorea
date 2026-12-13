@@ -58,6 +58,12 @@ export class TitleScene extends Phaser.Scene {
     // the automatically booted title scene visually empty during that handoff
     // so its menu cannot remain underneath the battle canvas.
     if (standaloneTestMode()) return;
+    this.confirming = false;
+    this.confirmChoice = 0;
+    this.confirmOverlay = undefined;
+    this.confirmBtns = [];
+    this.stars = [];
+    this.floatObjs = [];
     this.hasSave = SaveManager.exists();
     this.cameras.main.fadeIn(900);
     playBgm(this, 'title');   // starts once the browser unlocks audio on first input

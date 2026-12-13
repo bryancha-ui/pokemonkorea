@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { tr, typeName, abilityName, t, pokeName, pokeNameEn, moveName } from '../systems/i18n';
+import { tr, typeName, abilityName, abilityDescription, t, pokeName, pokeNameEn, moveName } from '../systems/i18n';
 import { STARTERS, TYPE_COLORS, findForm } from '../data/StarterData';
 import { SaveManager } from '../utils/SaveManager';
 import { PartySystem, PartyEntry } from '../systems/PartySystem';
@@ -826,7 +826,7 @@ export class MenuScene extends Phaser.Scene {
       fontSize: '15px', color: '#ffffff', fontStyle: 'bold',
     }));
     overlay.add(this.add.text(rightLeft + 14, abilityY + 50,
-      t('This ability affects how the Pokémon battles.', '이 특성은 배틀 중 포켓몬의 행동과 효과에 영향을 줍니다.'), {
+      abilityDescription(ability), {
         fontSize: '10px', color: '#aabed0', wordWrap: { width: rightW - 28 },
       }));
 
@@ -1332,7 +1332,8 @@ export class MenuScene extends Phaser.Scene {
       const r = this.add.rectangle(cx, y, 400, 42, e.hp <= 0 ? 0x2a1414 : 0x14223a).setStrokeStyle(1, 0x3a5a8a).setInteractive({ useHandCursor: true });
       overlay.add(r);
       overlay.add(this.add.text(cx - 180, y - 9, `${this.partyName(e)}  Lv.${e.level}`, { fontSize: '14px', color: '#fff' }));
-      overlay.add(this.add.text(cx - 180, y + 9, `HP ${e.hp}/${e.maxHp}  ${(e.status && e.status !== 'none') ? e.status.toUpperCase() : ''}`, { fontSize: '11px', color: '#9ab' }));
+      const statusBadge = (e.status && e.status !== 'none') ? tr(e.status.toUpperCase()) : '';
+      overlay.add(this.add.text(cx - 180, y + 9, `HP ${e.hp}/${e.maxHp}  ${statusBadge}`, { fontSize: '11px', color: '#9ab' }));
       r.on('pointerdown', () => {
         const res = useItemOnSlot(this.registry, itemKey, i);
         overlay.destroy(true);

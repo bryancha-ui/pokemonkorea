@@ -22,16 +22,16 @@ interface EnvColors {
 }
 
 const ENVS: Record<EnvProfile, EnvColors> = {
-  day:      { skyTop: 0x3f9ee8, skyBottom: 0xe4f4ff, fog: 0xd4e9f5, fogNear: 36, fogFar: 96,
-              hemiSky: 0xe1f2ff, hemiGround: 0x8fa66f, hemiIntensity: 1.28, sun: 0xfff0d1, sunIntensity: 2.05, showSky: true, cloudOpacity: 0.72 },
-  snow:     { skyTop: 0x80acd8, skyBottom: 0xf5f9ff, fog: 0xedf3f8, fogNear: 22, fogFar: 58,
-              hemiSky: 0xf0f6ff, hemiGround: 0xc8d4df, hemiIntensity: 1.3, sun: 0xfff8ed, sunIntensity: 1.55, showSky: true, cloudOpacity: 0.82 },
+  day:      { skyTop: 0x257be0, skyBottom: 0xdff2ff, fog: 0xd6ecfa, fogNear: 38, fogFar: 104,
+              hemiSky: 0xe6f4ff, hemiGround: 0x8ea870, hemiIntensity: 1.32, sun: 0xfff2d6, sunIntensity: 2.15, showSky: true, cloudOpacity: 0.76 },
+  snow:     { skyTop: 0x6e9fd4, skyBottom: 0xf4f9ff, fog: 0xedf4fa, fogNear: 24, fogFar: 62,
+              hemiSky: 0xf2f7ff, hemiGround: 0xc8d6e2, hemiIntensity: 1.34, sun: 0xfff9ee, sunIntensity: 1.65, showSky: true, cloudOpacity: 0.84 },
   cave:     { skyTop: 0x10101d, skyBottom: 0x28243a, fog: 0x171523, fogNear: 9, fogFar: 32,
-              hemiSky: 0x575176, hemiGround: 0x211d2b, hemiIntensity: 0.92, sun: 0x9d91cb, sunIntensity: 0.72, showSky: true, cloudOpacity: 0 },
+              hemiSky: 0x5c567d, hemiGround: 0x231f2e, hemiIntensity: 0.96, sun: 0xa498d4, sunIntensity: 0.78, showSky: true, cloudOpacity: 0 },
   interior: { skyTop: 0x2a2634, skyBottom: 0x3c3648, fog: 0x302b39, fogNear: 20, fogFar: 48,
-              hemiSky: 0xfff4df, hemiGround: 0x7b6e5c, hemiIntensity: 1.32, sun: 0xffe5ba, sunIntensity: 1.25, showSky: false, cloudOpacity: 0 },
-  battle:   { skyTop: 0x398fdf, skyBottom: 0xe5f4ff, fog: 0xd5e9f8, fogNear: 32, fogFar: 96,
-              hemiSky: 0xe3f1ff, hemiGround: 0x91a875, hemiIntensity: 0.9, sun: 0xffefd1, sunIntensity: 1.5, showSky: true, cloudOpacity: 0.62 },
+              hemiSky: 0xfff4df, hemiGround: 0x7b6e5c, hemiIntensity: 1.36, sun: 0xffe6bd, sunIntensity: 1.32, showSky: false, cloudOpacity: 0 },
+  battle:   { skyTop: 0x2278de, skyBottom: 0xe2f3ff, fog: 0xd8edfc, fogNear: 34, fogFar: 102,
+              hemiSky: 0xe6f3ff, hemiGround: 0x8fa874, hemiIntensity: 1.02, sun: 0xfff0d4, sunIntensity: 1.72, showSky: true, cloudOpacity: 0.68 },
 };
 
 export class ThreeStage {
@@ -80,7 +80,7 @@ export class ThreeStage {
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
     // Three r185 aliases the removed PCFSoft mode to PCF and emits a warning;
     // selecting the effective mode directly keeps the same result without log churn.
@@ -146,18 +146,28 @@ export class ThreeStage {
     this.fill = new THREE.DirectionalLight(0xffb56b, 0);
     this.scene.add(this.rim, this.rim.target, this.fill, this.fill.target);
 
-    // Gradient sky dome.
+    // Multi-stop Scarlet/Violet atmospheric sky dome with warm horizon sheen & soft sun halo.
     this.skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        top: { value: new THREE.Color(0x4f9be8) },
-        bottom: { value: new THREE.Color(0xcfe8ff) },
+        top: { value: new THREE.Color(0x257be0) },
+        bottom: { value: new THREE.Color(0xdff2ff) },
       },
       vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
       fragmentShader: `varying vec3 vP; uniform vec3 top; uniform vec3 bottom;
-        void main(){ float h = clamp(normalize(vP).y*1.4+0.35, 0.0, 1.0);
-        gl_FragColor = vec4(mix(bottom, top, h), 1.0); }`,
+        void main(){
+          vec3 dir = normalize(vP);
+          float h = clamp(dir.y * 1.38 + 0.30, 0.0, 1.0);
+          vec3 mid = mix(bottom, top, 0.46) + vec3(0.03, 0.05, 0.08);
+          vec3 col = h < 0.45 ? mix(bottom, mid, h / 0.45) : mix(mid, top, (h - 0.45) / 0.55);
+          float horizonBand = exp(-abs(dir.y - 0.03) * 11.0);
+          col += vec3(0.11, 0.085, 0.045) * horizonBand;
+          vec3 sunDir = normalize(vec3(-0.46, 0.62, -0.63));
+          float sunDot = max(dot(dir, sunDir), 0.0);
+          col += vec3(0.24, 0.19, 0.10) * pow(sunDot, 18.0) + vec3(0.45, 0.40, 0.28) * pow(sunDot, 160.0);
+          gl_FragColor = vec4(col, 1.0);
+        }`,
     });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(120, 24, 12), this.skyMat);
     this.sky.frustumCulled = false;

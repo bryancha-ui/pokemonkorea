@@ -26,8 +26,10 @@ export class CameraRig {
   // Battle rig state
   // Slightly telephoto and closer than the exploration camera: more of the
   // model's surface detail survives while both combatants stay in frame.
-  private battleBase = new THREE.Vector3(-2.35, 2.5, 5.65);
-  private battleLook = new THREE.Vector3(0.28, 1.08, -0.58);
+  // Framed slightly higher with a lower pitch target so the player's Pokémon
+  // projects at Y≈520px — cleanly 75px above the Y=600 bottom dialogue panel.
+  private battleBase = new THREE.Vector3(-2.45, 2.75, 6.25);
+  private battleLook = new THREE.Vector3(0.22, 0.44, -0.55);
   private focus = new THREE.Vector3();
   private desired = new THREE.Vector3();
   private desiredLook = new THREE.Vector3();
@@ -98,8 +100,8 @@ export class CameraRig {
 
   private updateBattle(dt: number): void {
     // Idle drift: slow orbital sway like modern battle cameras.
-    const sway = Math.sin(this.t * 0.35) * 0.55;
-    const bob = Math.sin(this.t * 0.22) * 0.18;
+    const sway = Math.sin(this.t * 0.35) * 0.48;
+    const bob = Math.sin(this.t * 0.22) * 0.11;
     const base = this.battleFrame.set(
       this.battleBase.x + sway,
       this.battleBase.y + bob,

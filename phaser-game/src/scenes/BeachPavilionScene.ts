@@ -57,6 +57,9 @@ export class BeachPavilionScene extends Phaser.Scene {
   constructor() { super('BeachPavilionScene'); }
 
   create() {
+    this.cutsceneActive = false;
+    this.px = 10 * TILE + 16;
+    this.py = 12 * TILE + 16;
     this.map = buildMap();
     this.drawMap();
     this.createPlayer();

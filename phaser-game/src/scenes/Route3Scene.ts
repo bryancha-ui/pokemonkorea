@@ -177,9 +177,9 @@ export class Route3Scene extends Phaser.Scene {
     rival.g.setData('characterLookAt3D', { x: this.px, y: this.py });
     this.dialog.show([
       t('Rival: You did it. Ryeo is retreating toward Geumgang — but she was watching the cliffs, not us.',
-        '라이벌: 해냈구나. 려는 금강 쪽으로 물러나고 있어 — 그런데 그녀가 보고 있던 건 우리가 아니라 절벽이었어.'),
+        '라이벌: 해냈구나. 려는 금강 쪽으로 물러나고 있어 — 그런데 려가 보고 있던 건 우리가 아니라 절벽이었어.'),
       t("Rival: I'll follow her trail and warn the city. Catch your breath, then meet me beyond the gorge.",
-        '라이벌: 내가 그녀의 흔적을 쫓아가서 도시에 경고할게. 너는 숨을 고르고 협곡 너머에서 만나자.'),
+        '라이벌: 내가 뒤를 쫓아가서 도시에 먼저 알릴게. 한숨 돌리고 협곡 너머에서 만나자.'),
     ], () => {
       let frame = 0;
       const stepper = this.time.addEvent({ delay: 150, loop: true, callback: () => {

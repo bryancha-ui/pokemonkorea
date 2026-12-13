@@ -328,11 +328,12 @@ export function completedQuestMilestones(registry: Phaser.Data.DataManager): str
 export function mountQuestHint(scene: Phaser.Scene): Phaser.GameObjects.Container | undefined {
   const hint = currentQuestHint(scene.registry);
 
-  const padX = 11, padY = 9, badgeR = 12, gap = 10, wrap = 300;
+  const padX = 13, padY = 9, badgeR = 12, gap = 10, wrap = 312;
   const textX = padX + badgeR * 2 + gap;
 
   const label = scene.add.text(0, 0, hint, {
-    fontSize: '13px', color: '#16233b', fontStyle: 'bold',
+    fontSize: '13px', color: '#f4f9ff', fontStyle: 'bold',
+    stroke: '#040a16', strokeThickness: 2,
     wordWrap: { width: wrap }, lineSpacing: 3,
   }).setOrigin(0, 0);
 
@@ -340,18 +341,21 @@ export function mountQuestHint(scene: Phaser.Scene): Phaser.GameObjects.Containe
   const boxH = Math.max(badgeR * 2 + padY * 2, Math.ceil(label.height) + padY * 2);
   label.setPosition(textX, (boxH - label.height) / 2);
 
-  // Frosted white translucent panel.
+  // Pokémon Violet dark-indigo glass objective capsule with warm gold trim.
+  const radius = Math.min(14, Math.round(boxH / 2));
   const panel = scene.add.graphics();
-  panel.fillStyle(0xffffff, 0.72); panel.fillRoundedRect(0, 0, boxW, boxH, 9);
-  panel.lineStyle(1.5, 0xffffff, 0.9); panel.strokeRoundedRect(0, 0, boxW, boxH, 9);
+  panel.fillStyle(0x020612, 0.38); panel.fillRoundedRect(3, 5, boxW, boxH, radius);
+  panel.fillStyle(0x091328, 0.86); panel.fillRoundedRect(0, 0, boxW, boxH, radius);
+  panel.fillStyle(0xffffff, 0.05); panel.fillRoundedRect(2, 2, boxW - 4, Math.round(boxH * 0.44), Math.max(4, radius - 2));
+  panel.lineStyle(1.6, 0xf4c84b, 0.88); panel.strokeRoundedRect(0, 0, boxW, boxH, radius);
 
-  // Gold "!" quest badge.
+  // Golden Scarlet/Violet objective emblem.
   const cx = padX + badgeR, cy = boxH / 2;
   const badge = scene.add.graphics();
-  badge.fillStyle(0xffcf3a, 1); badge.fillCircle(cx, cy, badgeR);
-  badge.lineStyle(1.5, 0x9a6a00, 0.75); badge.strokeCircle(cx, cy, badgeR);
-  const bang = scene.add.text(cx, cy - 1, '!', {
-    fontSize: '16px', color: '#5a3a00', fontStyle: 'bold',
+  badge.fillStyle(0xf7c948, 1); badge.fillCircle(cx, cy, badgeR);
+  badge.lineStyle(1.5, 0xfff3c4, 0.9); badge.strokeCircle(cx, cy, badgeR);
+  const bang = scene.add.text(cx, cy, '✦', {
+    fontSize: '14px', color: '#1b1400', fontStyle: 'bold',
   }).setOrigin(0.5);
 
   const widget = scene.add.container(0, 0, [panel, badge, bang, label]);

@@ -177,7 +177,7 @@ export class HaeanGymScene extends Phaser.Scene {
       this.showDialogue([
         t(
           'The rescue crew returns you and the rental board to the last checkpoint.',
-          '안전 요원이 당신과 대여 서핑보드를 마지막 체크포인트로 데려왔다.',
+          '안전 요원의 도움으로 대여 서핑보드와 함께 마지막 체크포인트로 돌아왔다.',
           '救助スタッフがあなたとレンタルボードを最後のチェックポイントへ戻した。',
         ),
         t(
