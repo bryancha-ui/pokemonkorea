@@ -36,6 +36,10 @@ jobs:
         working-directory: phaser-game
         run: npm run build
 
+      - name: Verify packaged game assets
+        working-directory: phaser-game
+        run: npm run audit:assets -- dist
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 

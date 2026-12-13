@@ -23,6 +23,8 @@ expect(close(cornerTarget.x, 1) && close(cornerTarget.z, 0), 'corner path was cu
 const jitter: FollowPoint[] = [{ x: 0, z: 0 }];
 appendFollowerPoint(jitter, { x: 0.01, z: 0.01 });
 expect(jitter.length === 1, 'sub-pixel player jitter created breadcrumbs');
+const betweenSamples = followerPointBehind(straight, 1.5, { x: 0, z: 0 }, { x: 4.05, z: 0 });
+expect(close(betweenSamples.x, 2.55), 'the follower stops between breadcrumb samples');
 
 const bounded: FollowPoint[] = [];
 for (let x = 0; x < 140; x++) appendFollowerPoint(bounded, { x, z: 0 }, 0.01, 32);

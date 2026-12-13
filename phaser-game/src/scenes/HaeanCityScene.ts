@@ -11,6 +11,7 @@ import { PartySystem } from '../systems/PartySystem';
 import { markRivalPortrait } from '../data/BattlePortraits';
 import { Inventory } from '../systems/Items';
 import type { PropPlot } from '../engine3d/TerrainBuilder';
+import { MOBILE_ACTION_EVENT } from '../systems/TouchControls';
 
 // ── Tiles ───────────────────────────────────────────────────────────────────
 const T = { ROAD: 0, PATH: 1, BUILDING: 2, PALM: 3, LAMP: 4, SEA: 5, DOCK: 6, SAND: 7 } as const;
@@ -232,6 +233,11 @@ export class HaeanCityScene extends Phaser.Scene {
     this.wasd = { up: this.input.keyboard!.addKey('W'), down: this.input.keyboard!.addKey('S'), left: this.input.keyboard!.addKey('A'), right: this.input.keyboard!.addKey('D') };
     this.shiftKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
     this.spaceKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+    const onMobileAction = () => {
+      if (this.scene.isActive() && !this.cutsceneActive && !this.scene.isActive('MenuScene')) this.checkNPCs(true);
+    };
+    window.addEventListener(MOBILE_ACTION_EVENT, onMobileAction);
+    this.events.once('shutdown', () => window.removeEventListener(MOBILE_ACTION_EVENT, onMobileAction));
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.C).on('down', () => { if (!this.cutsceneActive && hasBike(this.registry)) { this.cycling = !this.cycling; this.drawChar(); } });
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.M).on('down', () => { if (!this.cutsceneActive) this.scene.launch('MenuScene'); });
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.B).on('down', () => { if (!this.cutsceneActive) this.scene.launch('MenuScene'); });
@@ -312,7 +318,7 @@ export class HaeanCityScene extends Phaser.Scene {
     });
   }
 
-  private checkNPCs() {
+  private checkNPCs(touch = false) {
     // Only consume the SPACE press when actually standing next to an NPC —
     // otherwise it would eat the keypress meant for entering a building.
     const rx = this.rivalCol * TILE + 16, ry = this.rivalRow * TILE + 16;
@@ -320,7 +326,7 @@ export class HaeanCityScene extends Phaser.Scene {
     const nearRival = Math.hypot(this.px - rx, this.py - ry) < TILE * 1.6;
     const nearDosik = Math.hypot(this.px - dx0, this.py - dy0) < TILE * 1.6;
     if (!nearRival && !nearDosik) return;
-    if (!Phaser.Input.Keyboard.JustDown(this.spaceKey)) return;
+    if (!touch && !Phaser.Input.Keyboard.JustDown(this.spaceKey)) return;
     if (nearRival) {
       this.cutsceneActive = true;
       // Post-league the 노스단 container hunt is long resolved, so drop the stale

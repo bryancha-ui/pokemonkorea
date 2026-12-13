@@ -218,6 +218,7 @@ export class SeoraeGymScene extends Phaser.Scene {
         t('Yeona: You joined control, speed and expression into one performance. The Frostbell Badge belongs with you.', '연아: 제어와 속도, 표현을 하나의 연기로 엮어냈군요. 서리종배지는 당신에게 어울려요.', 'ヨナ：制御と速さ、表現を一つの演技へ結んだ。霜鈴バッジはあなたにふさわしい。'),
         t('Yeona: Beyond Seorae, the road descends toward Sunrise City and Onnuri’s first light.', '연아: 서래 너머 길은 일출시티와 온누리의 첫 빛을 향해 내려가요.', 'ヨナ：ソレの先の道は、日の出シティとオンヌリ最初の光へ下っていく。'),
         t('Professor Song calls urgently: Team Nos is moving against Nabihalmang at the Jeju vents.', '송 박사에게서 긴급 연락이 왔다. 노스단이 제주 분화구의 나비할망을 노리고 있다.', 'ソン博士から緊急連絡だ。ノス団が済州火口のナビハルマンを狙っている。'),
+        t('Prof. Song: Talk to Dosik at Haean Harbor. His ferry can take you to Jeju.', '송 박사: 해안 시티 부두의 도식 어르신을 찾아가렴. 제주행 배에 태워 주실 거야.', 'ソン博士：ヘアンの港でトシクさんに声をかけて。済州行きの船に乗せてくれるよ。'),
       ]);
       return;
     }

@@ -19,6 +19,11 @@ const rivalBattle = readFileSync('src/scenes/RivalBattleScene.ts', 'utf8');
 const trainerBattle = readFileSync('src/scenes/TrainerBattleScene.ts', 'utf8');
 const wildBattle = readFileSync('src/scenes/WildBattleScene.ts', 'utf8');
 const battlePokemonSprite = readFileSync('src/systems/BattlePokemonSprite.ts', 'utf8');
+const battlePortraits = readFileSync('src/data/BattlePortraits.ts', 'utf8');
+const productionUi = readFileSync('src/systems/ProductionUi.ts', 'utf8');
+const engine3d = readFileSync('src/engine3d/index.ts', 'utf8');
+const seoraePass = readFileSync('src/scenes/SeoraePassScene.ts', 'utf8');
+const rangrimMountain = readFileSync('src/scenes/RangrimMountain.ts', 'utf8');
 const pokemonLeague = readFileSync('src/scenes/PokemonLeagueScene.ts', 'utf8');
 const postBattleRewards = readFileSync('src/systems/PostBattleRewards.ts', 'utf8');
 const postBattleRewardScene = readFileSync('src/scenes/PostBattleRewardScene.ts', 'utf8');
@@ -123,6 +128,24 @@ expect(spriteScale('enemy-95') === 2.10
   'Onix lost its requested 1.4× battle enlargement');
 expect(battleMirror.includes("'730': 35"),
   'Primarina lost its three-quarter battle presentation');
+const garamPortraitPath = `public/assets/npc/${'노스단 scout garam.png'.normalize('NFD')}`;
+expect(existsSync(garamPortraitPath)
+  && battlePortraits.includes("'rv-scout':    P('노스단 scout garam.png')")
+  && battlePortraits.includes("file.normalize('NFD')"),
+  'Scout Garam portrait is missing or requested with the wrong Korean filename normalization');
+expect(trainerBattle.includes('prepareTrainerPortrait()')
+  && trainerBattle.includes('const fallback = trainerClassPortrait(this, this.trainerName)')
+  && trainerBattle.includes('this.preparedTrainerPortrait'),
+  'a failed authored trainer portrait can still leave a battle with no trainer visible');
+expect(trainerBattle.includes(".setData('battleUi2D', true)")
+  && productionUi.includes(".setScrollFactor(0).setData('battleUi2D', true)")
+  && engine3d.includes("battle && obj.getData?.('pk3dBackdrop') !== true"),
+  'trainer portraits or Pokémon HP cards can still be hidden by the 3D loading guard');
+expect(seoraePass.includes('markProceduralCharacter3D(g, {')
+  && seoraePass.includes("tr.key === 'pass-yuna' ? 'girl' : 'boy'")
+  && rangrimMountain.includes("this.cfg.key === 'RangrimSnowfieldScene'")
+  && rangrimMountain.includes('markProceduralCharacter3D(g, {'),
+  'snow-field trainers do not have guaranteed visible 3D character replacements');
 expect(battleMirror.includes('chattyscream: 30'),
   'Chatty Scream lost its three-quarter battle presentation');
 expect(/cameraFacingYaw\(cb\.holder\) \+ battleYawOffset/.test(battleMirror),
@@ -133,20 +156,26 @@ expect(typeof balchataek !== 'string' && balchataek?.rotY === 270,
 const doribi = modelManifest.models?.find(entry => typeof entry !== 'string' && entry.key === 'doribi');
 expect(typeof doribi !== 'string' && doribi?.rotY === 180,
   'Doribi no longer faces the shared +Z/front axis');
-expect(glbModels.includes("const MANIFEST_VERSION = '2026-11-22a'"),
+expect(glbModels.includes("const MANIFEST_VERSION = '2026-11-23a'"),
   'the corrected creature orientations can be hidden by a stale browser manifest');
 for (const [key, rotY] of [
-  ['squirrel2', 270], ['trumpetcreeper', 90], ['moransae', 90],
+  ['squirrel2', 230], ['trumpetcreeper', 50],
   ['halubang', 90], ['mperodactyl', 90],
 ] as const) {
   const entry = modelManifest.models?.find(item => typeof item !== 'string' && item.key === key);
   expect(typeof entry !== 'string' && entry?.rotY === rotY,
     `${key} lost its requested presentation-axis correction`);
 }
-expect(glbModels.includes("key === 'gorcobat'")
-  && glbModels.includes('__gorcobatEyeRepair')
-  && glbModels.includes('side * 0.17, 0.29, 0.89'),
-  'Gorcobat is missing its symmetric paired-eye repair');
+expect(/gorcobat: \{ pos: \[-0\.149, 0\.361, 0\.752\]/.test(glbModels)
+  && /moranlovebird: \{ pos: \[-0\.372, 0\.280, 0\.700\]/.test(glbModels)
+  && glbModels.includes('MISSING_EYE_REPAIRS[key]'),
+  'Gorcobat/Moranlovebird lost the mirrored copy of their single painted eye');
+expect(/'148': \[\['Tail1', 25\]/.test(glbModels) && glbModels.includes('applySerpentRestPose(scene, key)'),
+  'Dragonair/Dratini are balanced on their tail tips again instead of resting their tails on the ground');
+expect(battleMirror.includes('moransae: -75'),
+  'Moransae lost its side-profile battle presentation');
+expect(/ELONGATED_DEPTH_RATIO = 1\.5/.test(battleMirror) && battleMirror.includes('noteBattleExtent(cb.glbKey, loaded.extent)'),
+  'long-bodied Pokémon are shown head-on again instead of in three-quarter view');
 
 // Production GLBs must not inherit obsolete enlargement values from old 2D
 // artwork. Disguijar is a small stone swift; other intentional giants retain

@@ -475,13 +475,13 @@ export class ThreeStage {
 export function disposeDeep(root: THREE.Object3D): void {
   const disposedTextures = new Set<THREE.Texture>();
   const disposedMaterials = new Set<THREE.Material>();
-  const disposeMaterial = (material: THREE.Material): void => {
+  const disposeMaterial = (material: THREE.Material, sharedTextures: boolean): void => {
     if (disposedMaterials.has(material)) return;
     disposedMaterials.add(material);
     // Textures are separate GPU resources; Material.dispose() does not release
     // them. gradientMap is the process-wide toon ramp and must remain shared.
     for (const [key, value] of Object.entries(material)) {
-      if (key === 'gradientMap' || !(value instanceof THREE.Texture) || value.userData.pkSharedDetailTexture || disposedTextures.has(value)) continue;
+      if (sharedTextures || key === 'gradientMap' || !(value instanceof THREE.Texture) || value.userData.pkSharedDetailTexture || disposedTextures.has(value)) continue;
       disposedTextures.add(value);
       value.dispose();
     }
@@ -492,8 +492,9 @@ export function disposeDeep(root: THREE.Object3D): void {
     if (mesh.geometry && !(mesh.userData.sharedGeo)) mesh.geometry.dispose?.();
     const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
     if (mat && !mesh.userData.sharedMat) {
-      if (Array.isArray(mat)) mat.forEach(disposeMaterial);
-      else disposeMaterial(mat);
+      const sharedTextures = mesh.userData.sharedTextures === true;
+      if (Array.isArray(mat)) mat.forEach(material => disposeMaterial(material, sharedTextures));
+      else disposeMaterial(mat, sharedTextures);
     }
   });
 }

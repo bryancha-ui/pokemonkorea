@@ -337,18 +337,26 @@ export function buildTerrain(
   group.add(skirt);
 
   // ── Sample average color per tile ──
-  const sctx = ground.getContext('2d', { willReadFrequently: true })!;
   const sx = ground.width / cols, sy = ground.height / rows;
+  // Classification only needs a handful of samples per tile. Keep the full
+  // resolution texture on the 3D ground, but read a small sampling canvas back.
+  const samples = document.createElement('canvas');
+  samples.width = Math.min(ground.width, cols * 8);
+  samples.height = Math.min(ground.height, rows * 8);
+  const sctx = samples.getContext('2d', { willReadFrequently: true })!;
+  sctx.imageSmoothingEnabled = false;
+  sctx.drawImage(ground, 0, 0, samples.width, samples.height);
   let img: Uint8ClampedArray;
-  try { img = sctx.getImageData(0, 0, ground.width, ground.height).data; }
+  try { img = sctx.getImageData(0, 0, samples.width, samples.height).data; }
   catch { img = new Uint8ClampedArray(4); }
-  const gw = ground.width;
+  const gw = samples.width;
+  const sampleX = gw / cols, sampleY = samples.height / rows;
 
   const avg = (c: number, r: number): [number, number, number, number] => {
     let rr = 0, gg = 0, bb = 0, n = 0;
     let sr = 0, sg = 0, sb = 0;
-    const x0 = Math.floor(c * sx), y0 = Math.floor(r * sy);
-    const x1 = Math.min(ground.width, Math.floor((c + 1) * sx)), y1 = Math.min(ground.height, Math.floor((r + 1) * sy));
+    const x0 = Math.floor(c * sampleX), y0 = Math.floor(r * sampleY);
+    const x1 = Math.min(gw, Math.floor((c + 1) * sampleX)), y1 = Math.min(samples.height, Math.floor((r + 1) * sampleY));
     const step = Math.max(1, Math.floor((x1 - x0) / 4));
     for (let y = y0; y < y1; y += step) {
       for (let x = x0; x < x1; x += step) {
@@ -442,15 +450,15 @@ export function buildTerrain(
   // Authoritative plots first: scenes that know their building rectangles
   // (e.g. a LOCATIONS table) publish them via `scene.buildingPlots`, so
   // landmark buildings like gyms never depend on color heuristics.
-  if (!interior) {
+  if (knownPlots.length) {
     for (const p of knownPlots) {
       if (p.w < 1 || p.h < 1 || p.x < 0 || p.y < 0 || p.x + p.w > cols || p.y + p.h > rows) continue;
       let mr = 0, mg = 0, mb = 0, n = 0;
-      for (let zz = p.y; zz < p.y + p.h; zz++) {
-        for (let xx = p.x; xx < p.x + p.w; xx++) {
+      for (let zz = Math.floor(p.y); zz < p.y + p.h; zz++) {
+        for (let xx = Math.floor(p.x); xx < p.x + p.w; xx++) {
           const cc = cellColors[zz * cols + xx];
           mr += cc[0]; mg += cc[1]; mb += cc[2]; n++;
-          cells[zz * cols + xx] = 'building';
+          if (!interior) cells[zz * cols + xx] = 'building';
         }
       }
       const tint = new THREE.Color(mr / n / 255, mg / n / 255, mb / n / 255)
@@ -685,7 +693,7 @@ export function buildTerrain(
   // around/through it, so we repaint each footprint with the ground tone
   // sampled just outside it (pavement/plaza), padded upward to also wipe the
   // roof art that overhangs the footprint in the 2D projection.
-  if (buildings.length && !preservePaintedGround3D) {
+  if (!interior && buildings.length && !preservePaintedGround3D) {
     const gctx = ground.getContext('2d');
     if (gctx) {
       const sampleGround = (b: { x: number; z: number; w: number; d: number }): string => {
@@ -694,7 +702,8 @@ export function buildTerrain(
           cands.push([b.x - k, b.z + b.d + k], [b.x + b.w + k, b.z + b.d + k],
                      [b.x + (b.w >> 1), b.z + b.d + k], [b.x - k, b.z + (b.d >> 1)]);
         }
-        for (const [cx, cz] of cands) {
+        for (const [x, z] of cands) {
+          const cx = Math.floor(x), cz = Math.floor(z);
           if (cx < 0 || cz < 0 || cx >= cols || cz >= rows) continue;
           if (cells[cz * cols + cx] === 'building') continue;
           const [r0, g0, b0] = cellColors[cz * cols + cx];
@@ -1029,7 +1038,7 @@ export function buildTerrain(
   // plots (deterministically chosen, fitted to the footprint); otherwise the
   // engine extrudes facade+roof volumes from the original painted art.
   const blockers: { node: THREE.Object3D; r: number; fade: number }[] = [];
-  const pendingProps: { group: THREE.Group; fallback: THREE.Group; def: import('./PropModels').PropDef; b: typeof buildings[number]; h: number; wait: number; rot?: number }[] = [];
+  const pendingProps: { group: THREE.Group; fallback: THREE.Group; def: import('./PropModels').PropDef; b: typeof buildings[number]; h: number; rot: number }[] = [];
 
   /** Facade+roof volume built from the original painted art (always available). */
   const extrudeBuilding = (b: typeof buildings[number], into: THREE.Object3D, local = false) => {
@@ -1307,6 +1316,7 @@ export function buildTerrain(
     const def = b.model ? propById(b.model) : null;
     if (def) {
       const holder = new THREE.Group();
+      holder.name = `building:${def.id}`;
       holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
       // Never expose an empty plot while a large GLB streams in. A category-
       // specific 3D building remains visible if decoding fails; no named model
@@ -1317,7 +1327,7 @@ export function buildTerrain(
       const h = plotHeight(b.w, b.d);
       // Named landmark buildings face the street (door side toward +z / camera)
       // rather than a random hash rotation.
-      pendingProps.push({ group: holder, fallback, def, b, h, wait: 0, rot: 0 });
+      pendingProps.push({ group: holder, fallback, def, b, h, rot: 0 });
       blockers.push({ node: holder, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
       continue;
     }
@@ -1371,6 +1381,7 @@ export function buildTerrain(
       const fdef = pickProp(cityfreeDefs, b.x * 31 + b.z * 17);
       if (fdef) {
         const holder = new THREE.Group();
+        holder.name = `building:${fdef.id}`;
         holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
         group.add(holder);
         // Face every free city building the same way — facade toward the camera (+z)
@@ -1378,7 +1389,7 @@ export function buildTerrain(
         const fallback = new THREE.Group();
         extrudeBuilding(b, fallback, true);
         holder.add(fallback);
-        pendingProps.push({ group: holder, fallback, def: fdef, b, h: plotHeight(b.w, b.d), wait: 0, rot: 0 });
+        pendingProps.push({ group: holder, fallback, def: fdef, b, h: plotHeight(b.w, b.d), rot: 0 });
         blockers.push({ node: holder, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
         continue;
       }
@@ -1578,18 +1589,8 @@ export function buildTerrain(
       for (let i = pendingProps.length - 1; i >= 0; i--) {
         const p = pendingProps[i];
         const model = getProp(p.def);
-        if (!model) {
-          // If the generated model can't be fetched (offline / bad URL), fall
-          // back to the painted-art extrusion so the city is never empty. Keep
-          // waiting as long as the GLB is still loading — big models take several
-          // seconds to decode on a phone the first time, and giving up early left
-          // the fallback until the scene was re-entered (GLB cached by then).
-          p.wait += dt;
-          if (propFailed(p.def) || (!propLoading(p.def) && p.wait > 2.5)) {
-            pendingProps.splice(i, 1);
-          }
-          continue;
-        }
+        // Keep the themed shell visible while the shared loader retries.
+        if (!model) continue;
         const box = new THREE.Box3().setFromObject(model);
         const size = new THREE.Vector3();
         box.getSize(size);
@@ -1601,7 +1602,7 @@ export function buildTerrain(
           p.h,
         );
         model.scale.multiplyScalar(fit);
-        model.rotation.y = p.rot ?? ((p.b.x * 7 + p.b.z * 13) % 4) * (Math.PI / 2);
+        model.rotation.y = p.rot;
         p.fallback.visible = false;
         p.group.add(model);
         pendingProps.splice(i, 1);

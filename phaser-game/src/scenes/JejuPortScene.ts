@@ -71,6 +71,8 @@ export class JejuPortScene extends Phaser.Scene {
 
   create() {
     this.cutsceneActive = false; this.walkFrame = 0; this.walkTimer = 0;
+    this.px = 12 * TILE + 16;
+    this.py = 17 * TILE + 16;
     this.input.keyboard?.resetKeys();
     const rx = this.registry.get('jejuPortReturnX') as number | undefined;
     const ry = this.registry.get('jejuPortReturnY') as number | undefined;
@@ -96,9 +98,6 @@ export class JejuPortScene extends Phaser.Scene {
     this.createUI();
     this.cameras.main.fadeIn(400);
     playBgm(this, 'vents');   // eerie volcanic shore — Approach to the Vents
-    // Reaching Jeju IS the sea crossing — from here the ferry runs onward (Route 6)
-    // and back to Haean. The 나비할망 vents event is separate, gated on the 7th badge.
-    if (!this.registry.get('chapter9Done')) this.registry.set('chapter9Done', true);
     SaveManager.save(this.registry, this.px, this.py, 'JejuPortScene');
 
     if (!this.registry.get('jejuPortVisited')) {
@@ -299,7 +298,7 @@ export class JejuPortScene extends Phaser.Scene {
     if (this.py < 1 * TILE) {
       this.cutsceneActive = true;
       this.cameras.main.fadeOut(400, 0, 0, 0, () => {
-        this.registry.set('jejuCityReturnX', 16 * 32 + 16); this.registry.set('jejuCityReturnY', 20 * 32 + 16);
+        this.registry.set('jejuCityReturnX', 20 * TILE + 16); this.registry.set('jejuCityReturnY', 23 * TILE + 16);
         this.scene.start('JejuCityScene');
       });
       return;
@@ -307,14 +306,6 @@ export class JejuPortScene extends Phaser.Scene {
     // South → the ferry.
     if (this.py > (ROWS - 1) * TILE) {
       this.cutsceneActive = true;
-      // Before Chapter 9 is done, the only run is the inbound ferry back to Forest City.
-      if (!this.registry.get('chapter9Done')) {
-        this.cameras.main.fadeOut(400, 0, 0, 0, () => {
-          this.registry.set('ferryReturnX', 9 * 32 + 16); this.registry.set('ferryReturnY', 4 * 32 + 16);
-          this.scene.start('FerryScene');
-        });
-        return;
-      }
       // Jeju is a detour reached from Haean — the only ferry run is back to Haean City.
       this.dialog.show(['The ferry idles at the pier. Sail back to Haean City on the mainland?'], () => {
         this.dialog.showChoice(

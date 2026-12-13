@@ -5,6 +5,7 @@ import { drawTrainerBody, playerDesign, drawNpcBody } from '../data/CharacterSpr
 import { DialogBox } from '../ui/DialogBox';
 import { Inventory } from '../systems/Items';
 import { PartySystem } from '../systems/PartySystem';
+import { PX } from '../engine3d/TerrainBuilder';
 
 // ── Forest Shrine sub-event ──────────────────────────────────────────────────
 // The monks of the Living Temple's inner shrine have lost their 목탁 (moktak) — a
@@ -30,7 +31,7 @@ export class ForestShrineScene extends Phaser.Scene {
   // that named plot rises — the room's own walls stay low.
   public interior3D = true;
   public onlyNamedBuildings = true;
-  public buildingPlots = [{ x: 5, y: 1, w: 6, h: 3, model: 'shrine' }];
+  public buildingPlots = [{ x: 5 * IT / PX, y: IT / PX, w: 6 * IT / PX, h: 2 * IT / PX, model: 'shrine' }];
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private spaceKey!: Phaser.Input.Keyboard.Key;

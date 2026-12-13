@@ -170,11 +170,8 @@ export class JejuCityScene extends Phaser.Scene {
     this.setupInput();
     this.createUI();
 
-    // Defer drawing operations to avoid freeze on init
-    this.time.delayedCall(100, () => {
-      this.drawMap();
-      this.drawLandmarks();
-    });
+    this.drawMap();
+    this.drawLandmarks();
 
     this.cameras.main.fadeIn(400);
     playBgm(this, 'jejudo');   // Beautiful Jeju island theme
@@ -544,13 +541,13 @@ export class JejuCityScene extends Phaser.Scene {
         this.scene.start('JejuVentsPortScene');
       });
     }
-    // South → Ferry back to Haean (through the beach)
+    // South → the harbour and the mainland ferry.
     if (this.py > (ROWS - 0.6) * TILE && nearCenter) {
       this.cutsceneActive = true;
       this.cameras.main.fadeOut(400, 0, 0, 0, () => {
-        this.registry.set('ferryReturnX', 9 * TILE + 16);
-        this.registry.set('ferryReturnY', 4 * TILE + 16);
-        this.scene.start('FerryScene');
+        this.registry.set('jejuPortReturnX', 13 * TILE + 16);
+        this.registry.set('jejuPortReturnY', 2 * TILE + 16);
+        this.scene.start('JejuPortScene');
       });
     }
   }

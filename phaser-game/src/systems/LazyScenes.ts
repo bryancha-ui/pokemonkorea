@@ -100,6 +100,19 @@ export const STORY_SCENE_KEYS = [
 
 const scenePromises = new Map<string, Promise<SceneConstructor>>();
 let gameplayPluginsPromise: Promise<void> | null = null;
+let engine3DModule: Promise<typeof import('../engine3d')> | null = null;
+
+export function preloadWorldRenderer(): Promise<typeof import('../engine3d')> {
+  return engine3DModule ??= import('../engine3d').catch(error => {
+    engine3DModule = null;
+    throw error;
+  });
+}
+
+async function ensureWorldRenderer(game: Phaser.Game): Promise<void> {
+  const { bootstrap3D } = await preloadWorldRenderer();
+  bootstrap3D(game);
+}
 
 // ── Stale-deployment recovery ────────────────────────────────────────────────
 // Every build hashes its chunk filenames. A player who keeps the game open across
@@ -202,7 +215,7 @@ interface DeferredSceneInstance extends Phaser.Scene {
 export async function materializeScene(game: Phaser.Game, key: string): Promise<Phaser.Scene> {
   const current = game.scene.getScene(key) as DeferredSceneInstance | null;
   if (current && !current.__deferredScene) return current;
-  const [, SceneType] = await Promise.all([ensureGameplayPlugins(game), loadSceneClass(key)]);
+  const [, SceneType] = await Promise.all([ensureGameplayPlugins(game), loadSceneClass(key), ensureWorldRenderer(game)]);
   if (current) game.scene.remove(key);
   return game.scene.add(key, SceneType, false) as Phaser.Scene;
 }
@@ -230,7 +243,8 @@ export function createLazySceneTypes(keys: readonly string[]): SceneConstructor[
         const data = this.launchData;
 
         const attempt = (triesLeft: number): void => {
-          void Promise.all([ensureGameplayPlugins(this.game), loadSceneClass(sceneKey)]).then(([, SceneType]) => {
+          const rendererReady = sceneKey === 'LeaderboardScene' ? Promise.resolve() : ensureWorldRenderer(this.game);
+          void Promise.all([ensureGameplayPlugins(this.game), loadSceneClass(sceneKey), rendererReady]).then(([, SceneType]) => {
             // This build's chunks are reachable, so re-arm the one-shot reload for
             // any redeploy that lands later in the same session.
             setSessionFlag(STALE_RELOAD_KEY, false);

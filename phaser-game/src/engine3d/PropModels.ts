@@ -102,6 +102,7 @@ let props: PropDef[] = [...SYNCHRONOUS_PROP_CATALOG];
 let loading = false;
 let catalogHydrated = false;
 const cache = new Map<string, THREE.Group | 'loading' | 'failed'>();
+const retryAt = new Map<string, number>();
 const propUse = new Map<string, number>();
 let propClock = 0;
 const loader = new GLTFLoader();
@@ -147,8 +148,9 @@ export function hasProps(role: PropDef['role']): boolean {
 export function getProp(def: PropDef): THREE.Group | null {
   if (!propAllowed(def)) return null;
   const hit = cache.get(def.id);
-  if (hit === 'loading' || hit === 'failed') return null;
-  if (hit) {
+  if (hit === 'loading') return null;
+  if (hit === 'failed' && Date.now() < (retryAt.get(def.id) ?? 0)) return null;
+  if (hit && hit !== 'failed') {
     propUse.set(def.id, ++propClock);
     const c = hit.clone(true);
     c.traverse(o => { o.userData.sharedGeo = true; o.userData.sharedMat = true; });
@@ -177,11 +179,14 @@ export function getProp(def: PropDef): THREE.Group | null {
       root.updateMatrixWorld(true);
       if (!isRenderableModel(root)) { fail(); return; }
       cache.set(def.id, root);
+      retryAt.delete(def.id);
       propUse.set(def.id, ++propClock);
-      trimPropCache(def.id);
     } catch { fail(); }
   };
-  const fail = () => { cache.set(def.id, 'failed'); };
+  const fail = () => {
+    cache.set(def.id, 'failed');
+    retryAt.set(def.id, Date.now() + 5_000);
+  };
 
   if (url.toLowerCase().endsWith('.obj')) {
     if (def.mtl) {
@@ -265,19 +270,19 @@ export function synchronousPropIds(): string[] {
   return SYNCHRONOUS_PROP_CATALOG.map(def => def.id);
 }
 
-/** Drop cached prop GPU allocations between maps. On constrained devices keep
- * only the two most recently used decoded props, limiting JS heap growth while
- * retaining a small hot cache for commonly repeated buildings. */
+/** Release props after the old world is detached. Active placements share
+ * their geometry and textures, so never evict a prop during a terrain pass.
+ * Keep a small decoded cache across map transitions. */
 export function releasePropGpuResources(): void {
   for (const entry of cache.values()) {
     if (entry === 'loading' || entry === 'failed') continue;
     disposePropGpu(entry);
   }
-  if (!performanceProfile().constrained) return;
+  const keep = performanceProfile().constrained ? 4 : 10;
   const loaded = [...cache.entries()]
     .filter((entry): entry is [string, THREE.Group] => entry[1] !== 'loading' && entry[1] !== 'failed')
     .sort(([left], [right]) => (propUse.get(right) ?? 0) - (propUse.get(left) ?? 0));
-  for (const [key] of loaded.slice(2)) {
+  for (const [key] of loaded.slice(keep)) {
     cache.delete(key);
     propUse.delete(key);
   }
@@ -288,27 +293,13 @@ function propAllowed(def: PropDef): boolean {
   if (!/^https?:/i.test(def.url ?? '')) return true;
   // Authored building / scenery props are only ~1–5 MB each (versus the 40–59 MB
   // creature GLBs the mobile heavy-asset gate really protects against), and
-  // getProp caches one normalized model per id, clones it for every placement
-  // (shared geometry/material) and LRU-caps distinct props at 10. Gating them off
+  // getProp caches one normalized model per id and clones it for every placement
+  // (shared geometry/material). Gating them off
   // on phones left cities showing only the grey procedural-extrusion fallback,
   // so keep the Higgsfield buildings/scenery on mobile too. Only heavier remote
   // roles (e.g. vehicles) stay behind the memory gate.
   if (def.role === 'building' || def.role === 'scenery') return true;
   return allowsHeavy3DAssets() || def.id === 'dolmen';
-}
-
-function trimPropCache(except: string): void {
-  const maxEntries = performanceProfile().constrained ? 4 : 10;
-  const loaded = [...cache.entries()].filter(([, v]) => v !== 'loading' && v !== 'failed') as [string, THREE.Group][];
-  while (loaded.length > maxEntries) {
-    loaded.sort(([a], [b]) => (propUse.get(a) ?? 0) - (propUse.get(b) ?? 0));
-    const index = loaded.findIndex(([key]) => key !== except);
-    if (index < 0) break;
-    const [key, group] = loaded.splice(index, 1)[0];
-    disposePropGpu(group);
-    cache.delete(key);
-    propUse.delete(key);
-  }
 }
 
 function disposePropGpu(root: THREE.Object3D): void {

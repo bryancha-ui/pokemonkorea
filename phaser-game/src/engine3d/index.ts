@@ -36,6 +36,8 @@ class Engine3D {
   private recoveringUntil = 0;
   private mirrorApplied = false;
   private camPatched = new WeakSet<Phaser.Cameras.Scene2D.Camera>();
+  /** Objects hidden only for the loading frame, released once a mirror owns the scene. */
+  private loadingSuppressed = new Set<Phaser.GameObjects.GameObject>();
   private watchedScenes = new WeakSet<Phaser.Scene>();
   private readonly performance: PerformanceProfile;
   private renderAccumulator = 1;
@@ -94,7 +96,8 @@ class Engine3D {
   /** Pick the scene that should drive 3D: battle first, else any scene with a
    *  detectable player (camera-follow overworld or static-camera interior). */
   private pickScene(): { scene: Phaser.Scene; kind: 'battle' | 'overworld' } | null {
-    const active = this.game.scene.getScenes(true);
+    const active = this.game.scene.getScenes(true).filter(scene =>
+      !(scene as Phaser.Scene & { __deferredScene?: boolean }).__deferredScene);
     // A scene can opt out of 3D entirely (e.g. the multi-floor department store,
     // whose flat interior + elevator UI must stay pure 2D) by setting disable3D.
     const opted = (sc: Phaser.Scene) => !!(sc as unknown as { disable3D?: boolean }).disable3D;
@@ -162,18 +165,42 @@ class Engine3D {
   /** Hide every world-space Phaser object immediately while retaining the
    *  scroll-factor-zero dialogue/HUD layer. This closes the old startup/error
    *  window where a flat map could appear before the 3D mirror was ready. */
+  //
+  // This is a LOADING-FRAME guard only. It used to run on every frame, after
+  // the mirror had already decided what stays 2D, and re-hid all of it: battle
+  // HUDs (name, level, HP bar), trainer portraits and overworld emote/
+  // container overlays all use scroll factor 1, so every battle could lose its
+  // whole UI layer (first reported on the snow pass after the Dolmoe mine).
   private suppressWorld2D(scene: Phaser.Scene): void {
-    const cam = scene.cameras?.main;
+    const cam = scene.cameras?.main as (Phaser.Cameras.Scene2D.Camera & { id: number }) | undefined;
     if (!cam) return;
-    // In battle the mirror owns the Pokémon, portraits and effects. The only
-    // flat world art this guard replaces is the explicitly marked arena.
     const battle = scene.scene.key.endsWith('BattleScene');
     for (const child of scene.children?.list ?? []) {
-      const obj = child as Phaser.GameObjects.GameObject & { scrollFactorX?: number; scrollFactorY?: number };
-      if (battle && !obj.getData('pk3dBackdrop')) continue;
+      const obj = child as Phaser.GameObjects.GameObject & {
+        scrollFactorX?: number; scrollFactorY?: number; cameraFilter?: number;
+        getData?: (key: string) => unknown;
+      };
+      // Battle presentation is screen-space by default. Only authored arena
+      // art is suppressed here. BattleMirror owns battlers and their 2D art.
+      if (battle && obj.getData?.('pk3dBackdrop') !== true) continue;
       if (obj.scrollFactorX === 0 && obj.scrollFactorY === 0) continue;
+      // Leave objects someone else already hid alone, so releasing this
+      // guard can never reveal them.
+      if (typeof obj.cameraFilter === 'number' && (obj.cameraFilter & cam.id)) continue;
       cam.ignore(obj);
+      this.loadingSuppressed.add(obj);
     }
+  }
+
+  /** Undo the loading-frame guard right before a mirror applies its own
+   *  per-object 2D/3D decisions (which re-hide everything it replaces). */
+  private releaseWorld2D(): void {
+    for (const obj of this.loadingSuppressed) {
+      const o = obj as Phaser.GameObjects.GameObject & { cameraFilter?: number };
+      const cam = obj.scene?.cameras?.main as (Phaser.Cameras.Scene2D.Camera & { id: number }) | undefined;
+      if (cam && typeof o.cameraFilter === 'number') o.cameraFilter &= ~cam.id;
+    }
+    this.loadingSuppressed.clear();
   }
 
   private step(dt: number): void {
@@ -190,7 +217,9 @@ class Engine3D {
       const heldPaused = !!this.mirrorScene?.scene.isPaused();
       const targetFps = heldPaused ? this.performance.paused3DFps : this.performance.target3DFps;
       const interval = 1 / targetFps;
-      if (this.renderAccumulator + 0.0005 < interval) return;
+      // Scene changes bypass the FPS limiter so even the first Phaser frame
+      // stays covered while the new 3D world is constructed.
+      if (this.renderAccumulator + 0.0005 < interval && (this.pickScene()?.scene ?? null) === this.mirrorScene) return;
       const renderDt = Math.min(this.renderAccumulator, 0.1);
       this.renderAccumulator = Math.max(0, this.renderAccumulator - interval);
       if (this.renderAccumulator > interval * 2) this.renderAccumulator = 0;
@@ -276,6 +305,7 @@ class Engine3D {
         if (!this.stage.render()) throw new Error('Three.js frame could not be rendered');
         this.noteRenderedFrame();
         if (!this.mirrorApplied) {
+          this.releaseWorld2D();
           this.mirror.apply3D();
           this.mirrorApplied = true;
         }
@@ -293,19 +323,26 @@ class Engine3D {
         this.mirrorApplied = false;
       }
       this.stage?.setVisible(false);
+      this.releaseWorld2D();
       return;
     }
+
+    // From this point onward the map is 3D-only, including its loading frame.
+    // Phaser keeps simulating collisions and UI, but its world/background can
+    // never become a visible substitute for the volumetric terrain.
+    // Only until this scene's mirror has applied: afterwards the mirror owns
+    // every object's 2D/3D visibility.
+    // Objects of a departing scene must not stay in the loading set.
+    // During recovery mirrorScene is null, but the guard still owns filters
+    // on the active scene. Release those filters before rebuilding the mirror.
+    if (this.mirrorScene !== pick.scene) this.releaseWorld2D();
+    if (this.mirrorScene !== pick.scene || !this.mirrorApplied) this.suppressWorld2D(pick.scene);
+    this.setCamTransparent(pick.scene, true);
 
     if (!this.ensureStage()) return;
     const stage = this.stage!;
     stage.attachDom();
     if (!stage.isHealthy()) throw new Error('Three.js WebGL context was lost');
-
-    // From this point onward the map is 3D-only, including its loading frame.
-    // Phaser keeps simulating collisions and UI, but its world/background can
-    // never become a visible substitute for the volumetric terrain.
-    this.suppressWorld2D(pick.scene);
-    this.setCamTransparent(pick.scene, true);
 
     if (this.mirrorScene !== pick.scene) {
       if (this.mirror && this.mirrorScene) {
@@ -337,6 +374,7 @@ class Engine3D {
     if (!stage.render()) throw new Error('Three.js frame could not be rendered');
     this.noteRenderedFrame();
     if (!this.mirrorApplied) {
+      this.releaseWorld2D();
       this.mirror!.apply3D();
       this.mirrorApplied = true;
     }
@@ -347,6 +385,7 @@ class Engine3D {
   private recover3DOnly(scene: Phaser.Scene | null, reason: unknown): void {
     console.warn('[engine3d] 3D frame failed; rebuilding the 3D renderer:', reason);
     const affected = scene ?? this.mirrorScene;
+    try { this.mirror?.restore2D(); } catch { /* context already lost */ }
     if (affected) {
       this.suppressWorld2D(affected);
       this.setCamTransparent(affected, true);
@@ -364,7 +403,10 @@ class Engine3D {
   }
 }
 
+const bootstrappedGames = new WeakSet<Phaser.Game>();
 export function bootstrap3D(game: Phaser.Game): void {
+  if (bootstrappedGames.has(game)) return;
+  bootstrappedGames.add(game);
   const start = () => {
     try {
       const eng = new Engine3D(game);

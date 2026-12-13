@@ -50,7 +50,7 @@ window.addEventListener('unhandledrejection', (e) =>
 
 import { TitleScene } from './scenes/TitleScene';
 import { configureRyeoBattleTest } from './scenes/RyeoBattleTestScene';
-import { createLazySceneTypes, materializeScene, STORY_SCENE_KEYS } from './systems/LazyScenes';
+import { createLazySceneTypes, materializeScene, preloadWorldRenderer, STORY_SCENE_KEYS } from './systems/LazyScenes';
 import { setupMobileShell } from './systems/TouchControls';
 import { installMobileMenuBridge } from './systems/MobileMenuBridge';
 import { installFontScaling } from './systems/UiScale';
@@ -699,38 +699,13 @@ if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game =
 // third-person + cinematic battle cameras) beneath the Phaser canvas, which
 // keeps drawing all UI. Three.js is a separate lazy chunk so the title can
 // become interactive without first parsing the full 3D engine on a phone.
-let threeStarted = false;
-const start3D = () => {
-  if (threeStarted) return;
-  threeStarted = true;
-  void import('./engine3d')
-    .then(({ bootstrap3D }) => bootstrap3D(game))
-    .catch((err) => {
-      console.error('[engine3d] required 3D bootstrap failed:', err);
-      throw err;
-    });
-};
-if (standaloneTestMode()) start3D();
-else if (shell.mobile) {
-  // Do not allocate a second WebGL renderer while the phone is only showing the
-  // title. Start it as soon as the first real gameplay scene has materialised;
-  // this preserves every 3D visual while cutting title-screen memory pressure.
-  const startAfterTitle = () => {
-    const readyForWorld = game.scene.getScenes(true).some(scene => {
-      const deferred = scene as Phaser.Scene & { __deferredScene?: true };
-      return scene.scene.key !== 'TitleScene'
-        && scene.scene.key !== 'LeaderboardScene'
-        && !deferred.__deferredScene;
-    });
-    if (!readyForWorld) return;
-    game.events.off(Phaser.Core.Events.POST_STEP, startAfterTitle);
-    start3D();
-  };
-  game.events.on(Phaser.Core.Events.POST_STEP, startAfterTitle);
+// Warm the module while the title is idle. The lazy scene loader awaits the
+// same import before entering gameplay, then allocates WebGL on demand.
+const warmWorldRenderer = () => { void preloadWorldRenderer().catch(() => { /* scene loader retries */ }); };
+if (typeof window.requestIdleCallback === 'function') {
+  window.requestIdleCallback(warmWorldRenderer, { timeout: 1200 });
 } else {
-  const idleWindow = window as Window & { requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number };
-  if (typeof idleWindow.requestIdleCallback === 'function') idleWindow.requestIdleCallback(start3D, { timeout: 1200 });
-  else globalThis.setTimeout(start3D, 0);
+  globalThis.setTimeout(warmWorldRenderer, 250);
 }
 
 // Open isolated scene-flow checks directly from their dedicated URLs.

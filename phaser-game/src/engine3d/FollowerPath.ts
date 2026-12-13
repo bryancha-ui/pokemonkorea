@@ -18,9 +18,22 @@ export function appendFollowerPoint(
  * Following the path rather than drawing a straight line to the player keeps
  * the companion on the same side of walls and tight street corners. */
 export function followerPointBehind(
-  trail: readonly FollowPoint[], distance: number, out: FollowPoint,
+  trail: readonly FollowPoint[], distance: number, out: FollowPoint, liveHead?: FollowPoint,
 ): FollowPoint {
   if (trail.length === 0) return out;
+  // The current player position bridges the gap between saved breadcrumbs.
+  // Otherwise the target holds still and jumps ahead each time a point is added.
+  if (liveHead) {
+    const last = trail[trail.length - 1];
+    const gap = Math.hypot(liveHead.x - last.x, liveHead.z - last.z);
+    if (gap > 0 && distance <= gap) {
+      const ratio = Math.max(0, distance) / gap;
+      out.x = liveHead.x + (last.x - liveHead.x) * ratio;
+      out.z = liveHead.z + (last.z - liveHead.z) * ratio;
+      return out;
+    }
+    distance -= gap;
+  }
   if (trail.length === 1 || distance <= 0) {
     out.x = trail[trail.length - 1].x;
     out.z = trail[trail.length - 1].z;
