@@ -50,7 +50,7 @@ export function snapBattleHp(
   const safeMaxHp = Math.max(1, Math.round(maxHp));
   const safeHp = Phaser.Math.Clamp(Math.round(hp), 0, safeMaxHp);
   const ratio = safeHp / safeMaxHp;
-  bar.width = maxWidth * ratio;
+  bar.setSize(maxWidth * ratio, bar.height);
   bar.fillColor = hpColor(ratio);
   label.setText(`${safeHp}/${safeMaxHp}`);
 }
@@ -93,12 +93,12 @@ export function animateBattleHp({
       onUpdate: () => {
         const shownHp = Phaser.Math.Clamp(Math.round(proxy.hp), 0, safeMaxHp);
         const shownRatio = maxWidth > 0 ? proxy.width / maxWidth : shownHp / safeMaxHp;
-        bar.width = Math.max(0, proxy.width);
+        bar.setSize(Math.max(0, proxy.width), bar.height);
         bar.fillColor = hpColor(shownRatio);
         label.setText(`${shownHp}/${safeMaxHp}`);
       },
       onComplete: () => {
-        bar.width = targetWidth;
+        bar.setSize(targetWidth, bar.height);
         bar.fillColor = hpColor(targetRatio);
         label.setText(`${safeTargetHp}/${safeMaxHp}`);
         scene.time.delayedCall(BATTLE_PACING.hpSettleMs, onDone);

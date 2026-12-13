@@ -29,6 +29,14 @@ const modelManifest = JSON.parse(readFileSync('public/assets/models3d/manifest.j
   models?: Array<string | { key: string; rotY?: number }>;
 };
 
+const engine = readFileSync('src/engine3d/index.ts', 'utf8');
+expect(engine.includes("if (battle && !obj.getData('pk3dBackdrop')) continue;"),
+  'battle command panels and trainer portraits can be suppressed along with arena art');
+for (const scene of [trainerBattle, gymBattle, rivalBattle, wildBattle]) {
+  expect(scene.includes(".setData('pk3dBackdrop', true)"), 'battle arena has no explicit backdrop tag');
+  expect(scene.includes('this.add.rectangle(0, this.H - 120'), 'battle dialogue background is part of the arena');
+}
+
 const types = [
   'normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground',
   'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy',

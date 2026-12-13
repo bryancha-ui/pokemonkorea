@@ -166,6 +166,7 @@ export class TrainerBattleScene extends Phaser.Scene {
   private enemySprite!: Phaser.GameObjects.Image;
   private playerSprite!: Phaser.GameObjects.Image;
   private trainerPortrait?: Phaser.GameObjects.Image;
+  private preparedTrainerPortrait?: { key: string; url: string };
   /** True when the Champion's hand-posed 2D frames are driving his entrance. */
   private hwangeum2D = false;
   private stopHwangeumIntro?: () => void;
@@ -205,6 +206,8 @@ export class TrainerBattleScene extends Phaser.Scene {
     this.cameras.main.fadeIn(350);
     this.trainerName = (this.registry.get('trainerName')     as string) ?? 'Trainer';
     this.trainerKey  = (this.registry.get('trainerKey')      as string) ?? 'trainer';
+    this.resetTrainerPresentation();
+    this.state = 'loading';
     this.totalExp    = (this.registry.get('trainerExpPool')  as number) ?? 30;
     // Which scene to return to after the battle (route or gym)
     this._returnScene = (this.registry.get('trainerReturnScene') as string) ?? 'RouteScene';
@@ -266,7 +269,7 @@ export class TrainerBattleScene extends Phaser.Scene {
 
     this.drawBackground();
     this.createDialogBox();
-    this.typeDialog('Loading…');
+    this.dialogText.setText(tr('Loading…'));
     this.spaceKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     // Open party/bag menu anytime
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.M).on('down', () => this.scene.launch('MenuScene'));
@@ -276,12 +279,10 @@ export class TrainerBattleScene extends Phaser.Scene {
     await this.loadEnemyPokemon(0);
     this.buffBoss();   // 우두머리 bosses get extra HP
 
-    // Load this trainer's battle portrait (shown only during the intro).
-    const portrait = this.resolvePortrait();
-    if (portrait && !this.textures.exists(portrait.key)) {
-      this.load.image(portrait.key, portrait.url);
-      await new Promise<void>(r => { this.load.once('complete', r); this.load.start(); });
-    }
+    // The HP cards only need battle data. Show them even if portrait or
+    // battler image loading takes longer than expected.
+    this.createHUDs();
+    this.preparedTrainerPortrait = await this.prepareTrainerPortrait();
 
     // Guarantee the lead's sprite texture is loaded before we build the battler.
     // A party entry can lose its spriteUrl after an evolution/restore, which made
@@ -292,7 +293,6 @@ export class TrainerBattleScene extends Phaser.Scene {
     if (lead) await ensurePartyTexture(this, lead);
 
     this.createSprites();
-    this.createHUDs();
     this.createActionPanel();
     this.createMovePanel();
     this.createBagPanel();
@@ -438,7 +438,7 @@ export class TrainerBattleScene extends Phaser.Scene {
   // ── Background ────────────────────────────────────────────────────────────
 
   private drawBackground() {
-    const g = this.add.graphics();
+    const g = this.add.graphics().setData('pk3dBackdrop', true);
     g.fillStyle(0x6688bb); g.fillRect(0, 0, this.W, 300);
     g.fillStyle(0x4a7a3a); g.fillRect(0, 200, this.W, this.H - 320);   // green field down to the dialog box (no black gap)
     g.fillStyle(0x8a9a6a);
@@ -446,8 +446,6 @@ export class TrainerBattleScene extends Phaser.Scene {
     g.fillTriangle(200, 200, 400, 60, 600, 200);
     g.fillStyle(0xb09060);
     g.fillEllipse(180, 280, 160, 28); g.fillEllipse(580, 155, 120, 22);
-    g.fillStyle(0x0d0d2e, 0.96); g.fillRect(0, this.H - 120, this.W, 120);
-    g.lineStyle(2, 0x5577aa); g.lineBetween(0, this.H - 120, this.W, this.H - 120);
     this.add.text(this.W / 2, this.H - 108, tr('▶ SPACE to advance'),
       { fontSize: '11px', color: '#5577aa' }).setOrigin(0.5).setDepth(2);
   }
@@ -521,7 +519,7 @@ export class TrainerBattleScene extends Phaser.Scene {
     // Every resolved trainer portrait is already authored/generated as a 2D
     // battle image. Keep it on Phaser's foreground above the 3D arena instead
     // of replacing it with a procedural 3D character.
-    const portrait = this.resolvePortrait();
+    const portrait = this.preparedTrainerPortrait;
     // The Champion's entrance frames all share one canvas and one foot mark, so
     // he starts ON the standing frame. fitPortrait() measures the OPAQUE bounding
     // box, which differs per pose — fitting each frame would rescale and recentre
@@ -532,6 +530,8 @@ export class TrainerBattleScene extends Phaser.Scene {
     if (startKey && this.textures.exists(startKey)) {
       this.trainerPortrait = this.add.image(ENEMY_STAGE_X, ENEMY_STAGE_Y, startKey)
         .setDepth(6)
+        .setScrollFactor(0)
+        .setData('battleUi2D', true)
         .setAlpha(0);
       if (useFrames) {
         // Hand-posed 2D frames of the champion himself — stand, four dance beats,
@@ -563,6 +563,14 @@ export class TrainerBattleScene extends Phaser.Scene {
 
   /** The portrait for this battle: the gender-based rival avatar for any rival fight,
    *  otherwise the NPC portrait mapped to the trainer key. */
+  private resetTrainerPresentation(): void {
+    this.stopHwangeumIntro?.();
+    this.trainerPortrait = undefined;
+    this.preparedTrainerPortrait = undefined;
+    this.hwangeum2D = false;
+    this.stopHwangeumIntro = undefined;
+  }
+
   private resolvePortrait(): { key: string; url: string } | undefined {
     if (this.trainerKey.startsWith('rival')) {
       const key = rivalAvatarKey(this.registry);
@@ -575,6 +583,35 @@ export class TrainerBattleScene extends Phaser.Scene {
     // No authored portrait: reuse a procedural per-CLASS trainer figure (Bug
     // Catcher, Ace Trainer, Fisher…) read from the trainer's name.
     return trainerClassPortrait(this, this.trainerName);
+  }
+
+  private async loadPortraitTexture(portrait: { key: string; url: string }): Promise<boolean> {
+    if (this.textures.exists(portrait.key)) return true;
+    // Procedural class portraits are generated directly into TextureManager and
+    // therefore have no URL. If that generation failed, there is nothing to queue.
+    if (!portrait.url) return false;
+    this.load.image(portrait.key, portrait.url);
+    await new Promise<void>(resolve => {
+      this.load.once(Phaser.Loader.Events.COMPLETE, resolve);
+      if (!this.load.isLoading()) this.load.start();
+    });
+    return this.textures.exists(portrait.key);
+  }
+
+  /** Load the authored trainer art, but never let one malformed/missing filename
+   *  erase the trainer entirely. A class-matched local portrait remains as the
+   *  final same-origin fallback for every ordinary human trainer. */
+  private async prepareTrainerPortrait(): Promise<{ key: string; url: string } | undefined> {
+    const authored = this.resolvePortrait();
+    if (!authored) return undefined;
+    if (await this.loadPortraitTexture(authored)) return authored;
+
+    console.warn(`[TrainerBattle] Portrait unavailable for ${this.trainerKey}: ${authored.url}`);
+    if (this.isBossThreat || this.trainerKey.startsWith('rival')) return undefined;
+    const fallback = trainerClassPortrait(this, this.trainerName);
+    if (fallback.key !== authored.key && await this.loadPortraitTexture(fallback)) return fallback;
+    const generated = trainerClassPortrait(this, this.trainerName, true);
+    return this.textures.exists(generated.key) ? generated : undefined;
   }
 
   /** A 우두머리 (boss) — the 어사대 mission threats (Rampaging Gyarados, Fog-Wraith
@@ -640,9 +677,11 @@ export class TrainerBattleScene extends Phaser.Scene {
   // ── Dialog ────────────────────────────────────────────────────────────────
 
   private createDialogBox() {
+    this.add.rectangle(0, this.H - 120, this.W, 120, 0x0d0d2e, 0.94)
+      .setOrigin(0).setDepth(8).setScrollFactor(0);
     this.dialogText = this.add.text(16, this.H - 108, '', {
       fontSize: '16px', color: '#fff', wordWrap: { width: this.W * 0.58 }, lineSpacing: 5,
-    }).setDepth(10);
+    }).setDepth(10).setScrollFactor(0);
   }
 
   private typeDialog(text: string, onDone?: () => void) {
@@ -1006,7 +1045,7 @@ export class TrainerBattleScene extends Phaser.Scene {
    *  line, and steps aside for his ace. Purely a cut-in: no battle state is read
    *  or changed here, and `onDone` continues the roster exactly as before. */
   private championCutIn(onDone: () => void): void {
-    const portrait = this.resolvePortrait();
+    const portrait = this.preparedTrainerPortrait;
     if (!portrait || !this.textures.exists(portrait.key)) { onDone(); return; }
     // Clear the Pokémon from the field so Hwangeum himself owns the moment: hide
     // the enemy battler (in 3D this also drops its mirrored model), and the next
@@ -1471,7 +1510,7 @@ export class TrainerBattleScene extends Phaser.Scene {
     this.playerLvText.setText(`Lv.${this.player.level}`);
     const switchRatio = Phaser.Math.Clamp(this.player.hp / this.player.maxHp, 0, 1);
     this.playerHpBar.fillColor = hpColor(switchRatio);
-    this.playerHpBar.width     = this.hpW * switchRatio;
+    this.playerHpBar.setSize(this.hpW * switchRatio, this.playerHpBar.height);
     this.playerHpText.setText(`${this.player.hp}/${this.player.maxHp}`);
 
     // Swap sprite

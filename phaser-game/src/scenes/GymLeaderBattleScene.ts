@@ -97,6 +97,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
   }
 
   async create() {
+    this.hudGroup = [];
     this.cameras.main.fadeIn(500);
     this.battleTurn = 1;
     this.lastEnemyMove = '';
@@ -218,9 +219,6 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     g.fillStyle(0x1a0033, 1); g.fillRect(0, this.H * 0.60, this.W, this.H * 0.10);
     g.fillStyle(0x6600aa, 0.15);
     for (let x = 0; x < this.W; x += 40) g.fillRect(x, this.H * 0.60, 20, this.H * 0.10);
-    // Dialog bar
-    g.fillStyle(0x0d0d2e, 0.96); g.fillRect(0, this.H - 120, this.W, 120);
-    g.lineStyle(2, 0x9933cc); g.lineBetween(0, this.H - 120, this.W, this.H - 120);
     // Purple energy effect
     g.fillStyle(0x9933cc, 0.08); g.fillRect(0, this.H * 0.60, this.W, 4);
   }
@@ -324,9 +322,11 @@ export class GymLeaderBattleScene extends Phaser.Scene {
   // ── Dialog ────────────────────────────────────────────────────────────────
 
   private createDialogBox() {
+    this.add.rectangle(0, this.H - 120, this.W, 120, 0x0d0d2e, 0.94)
+      .setOrigin(0).setDepth(8).setScrollFactor(0);
     this.dialogText = this.add.text(16, this.H - 108, '', {
       fontSize: '16px', color: '#fff', wordWrap: { width: this.W * 0.58 }, lineSpacing: 5,
-    }).setDepth(10);
+    }).setDepth(10).setScrollFactor(0);
   }
 
   private typeDialog(text: string, onDone?: () => void) {
@@ -655,7 +655,8 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     this.updateEnemySprite();
     this.enemyNameText.setText(this.enemyHudName());
     this.enemyLvText.setText(`Lv.${this.enemy.level}`);
-    this.enemyHpBar.width = this.hpW; this.enemyHpBar.fillColor = 0x44cc44;
+    this.enemyHpBar.setSize(this.hpW, this.enemyHpBar.height);
+    this.enemyHpBar.fillColor = hpColor(1);
     this.enemyHpText.setText(`${this.enemy.hp}/${this.enemy.maxHp}`);
 
     const names = ['', '', 'Corrpanda'];
@@ -870,7 +871,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     this.playerNameText.setText(this.playerHudName());
     this.playerLvText.setText(`Lv.${this.player.level}`);
     const r = this.player.hp / this.player.maxHp;
-    this.playerHpBar.width = Math.max(0, r * this.hpW);
+    this.playerHpBar.setSize(Math.max(0, r * this.hpW), this.playerHpBar.height);
     this.playerHpBar.fillColor = hpColor(r);
     this.playerHpText.setText(`${this.player.hp}/${this.player.maxHp}`);
   }

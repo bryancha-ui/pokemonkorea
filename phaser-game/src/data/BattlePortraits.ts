@@ -10,7 +10,14 @@ const NPC = 'assets/npc/';
 // encodeURI so filenames with spaces / Korean characters (e.g. "gym trainer Haedo.png",
 // "노스단 courier Cheol.png") load correctly from GitHub Pages. The texture key keeps the
 // human-readable raw name; only the fetched URL is percent-encoded.
-const P = (file: string): Portrait => ({ key: file.replace(/\.\w+$/, ''), url: encodeURI(NPC + file) });
+const P = (file: string): Portrait => ({
+  key: file.replace(/\.\w+$/, ''),
+  // Git preserves macOS Korean filenames in decomposed (NFD) form. Linux web
+  // servers compare URL bytes exactly, so requesting the composed NFC spelling
+  // 404ed even though the portrait was present in the deployment. Match the
+  // vendored filenames deterministically; ASCII filenames are unchanged.
+  url: encodeURI(NPC + file.normalize('NFD')),
+});
 
 export const PORTRAITS: Record<string, Portrait> = {
   // ── Onnuri League — Elite Four + Champion ──
@@ -302,7 +309,12 @@ function opaqueBBox(src: CanvasImageSource & { width: number; height: number }, 
 
 export function fitPortrait(img: Phaser.GameObjects.Image, maxW = 200, maxH = 290): void {
   const src = img.texture.getSourceImage() as CanvasImageSource & { width: number; height: number };
-  const box = opaqueBBox(src, img.texture.key);
+  let box = opaqueBBox(src, img.texture.key);
+  // A measured figure smaller than a fifth of its canvas means the pixels were
+  // not readable yet (generated or still-uploading texture). Fitting that
+  // sliver would blow the portrait up past the screen, so fit the canvas.
+  const srcW = src.width || 1, srcH = src.height || 1;
+  if (box.w < srcW * 0.2 && box.h < srcH * 0.2) box = { w: srcW, h: srcH };
   const s = (PORTRAIT_SCALE[img.texture.key] ?? 1) * GLOBAL_PORTRAIT_SCALE;
   img.setScale(Math.min(maxW / box.w, maxH / box.h) * s);
 }

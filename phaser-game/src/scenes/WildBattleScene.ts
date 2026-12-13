@@ -219,7 +219,7 @@ export class WildBattleScene extends Phaser.Scene {
   // ── Background ────────────────────────────────────────────────────────────
 
   private drawBackground() {
-    const g = this.add.graphics();
+    const g = this.add.graphics().setData('pk3dBackdrop', true);
     g.fillStyle(0x6688bb, 1); g.fillRect(0, 0, this.W, 300);
     g.fillStyle(0x4a7a3a, 1); g.fillRect(0, 200, this.W, this.H - 320);   // green field down to the dialog box (no black gap)
     g.fillStyle(0x8a9a6a, 1);
@@ -227,8 +227,6 @@ export class WildBattleScene extends Phaser.Scene {
     g.fillTriangle(200, 200, 400, 60, 600, 200);
     g.fillStyle(0xb09060, 1); g.fillEllipse(180, 280, 160, 28);
     g.fillEllipse(580, 155, 120, 22);
-    g.fillStyle(0x0d0d2e, 0.96); g.fillRect(0, this.H - 120, this.W, 120);
-    g.lineStyle(2, 0x5577aa, 1); g.lineBetween(0, this.H - 120, this.W, this.H - 120);
     this.add.text(this.W / 2, this.H - 108, tr('▶ SPACE to advance  |  A to throw Pokéball'), {
       fontSize: '11px', color: '#5577aa',
     }).setOrigin(0.5).setDepth(2);
@@ -317,10 +315,12 @@ export class WildBattleScene extends Phaser.Scene {
   // ── Dialog ────────────────────────────────────────────────────────────────
 
   private createDialogBox() {
+    this.add.rectangle(0, this.H - 120, this.W, 120, 0x0d0d2e, 0.94)
+      .setOrigin(0).setDepth(8).setScrollFactor(0);
     this.dialogText = this.add.text(16, this.H - 108, '', {
       fontSize: '16px', color: '#fff',
       wordWrap: { width: this.W * 0.58 }, lineSpacing: 5,
-    }).setDepth(10);
+    }).setDepth(10).setScrollFactor(0);
   }
 
   private typeDialog(text: string, onDone?: () => void) {
@@ -975,7 +975,7 @@ export class WildBattleScene extends Phaser.Scene {
     this.playerLvText.setText(`Lv.${this.player.level}`);
     const switchRatio = Phaser.Math.Clamp(this.player.hp / this.player.maxHp, 0, 1);
     this.playerHpBar.fillColor = hpColor(switchRatio);
-    this.playerHpBar.width     = this.hpW * switchRatio;
+    this.playerHpBar.setSize(this.hpW * switchRatio, this.playerHpBar.height);
     this.playerHpText.setText(`${this.player.hp}/${this.player.maxHp}`);
 
     setBattlePokemonSprite(this, this.playerSprite, entry.spriteKey);
@@ -1042,7 +1042,7 @@ export class WildBattleScene extends Phaser.Scene {
     this.playerLvText.setText(`Lv.${this.player.level}`);
     const switchRatio = Phaser.Math.Clamp(this.player.hp / this.player.maxHp, 0, 1);
     this.playerHpBar.fillColor = hpColor(switchRatio);
-    this.playerHpBar.width     = this.hpW * switchRatio;
+    this.playerHpBar.setSize(this.hpW * switchRatio, this.playerHpBar.height);
     this.playerHpText.setText(`${this.player.hp}/${this.player.maxHp}`);
 
     // Swap sprite

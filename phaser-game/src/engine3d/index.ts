@@ -101,7 +101,7 @@ class Engine3D {
     for (let i = active.length - 1; i >= 0; i--) {
       const sc = active[i];
       if (opted(sc)) continue;
-      if (/Battle/i.test(sc.scene.key)) return { scene: sc, kind: 'battle' };
+      if (sc.scene.key.endsWith('BattleScene')) return { scene: sc, kind: 'battle' };
     }
     // Authored 3D interiors opt in explicitly. Select them even during the
     // brief setup frame before their player object exists; OverworldMirror will
@@ -165,8 +165,12 @@ class Engine3D {
   private suppressWorld2D(scene: Phaser.Scene): void {
     const cam = scene.cameras?.main;
     if (!cam) return;
+    // In battle the mirror owns the Pokémon, portraits and effects. The only
+    // flat world art this guard replaces is the explicitly marked arena.
+    const battle = scene.scene.key.endsWith('BattleScene');
     for (const child of scene.children?.list ?? []) {
       const obj = child as Phaser.GameObjects.GameObject & { scrollFactorX?: number; scrollFactorY?: number };
+      if (battle && !obj.getData('pk3dBackdrop')) continue;
       if (obj.scrollFactorX === 0 && obj.scrollFactorY === 0) continue;
       cam.ignore(obj);
     }

@@ -89,6 +89,7 @@ export class RivalBattleScene extends Phaser.Scene {
   }
 
   create() {
+    this.hudGroup = [];
     this.cameras.main.fadeIn(400);
     this.battleTurn = 1;
     this.lastRivalMoveName = '';
@@ -167,7 +168,7 @@ export class RivalBattleScene extends Phaser.Scene {
   // ── Background ────────────────────────────────────────────────────────────
 
   private drawBackground() {
-    const g = this.add.graphics();
+    const g = this.add.graphics().setData('pk3dBackdrop', true);
     // Sky gradient simulation
     g.fillStyle(0x87ceeb, 1); g.fillRect(0, 0, this.W, this.H * 0.55);
     // Distant hills
@@ -183,9 +184,6 @@ export class RivalBattleScene extends Phaser.Scene {
     g.fillEllipse(580, 155, 130, 22);
     // Road between them
     g.fillStyle(0x888866, 0.4); g.fillRect(0, 295, this.W, 8);
-    // Dialog box bg
-    g.fillStyle(0x0d0d2e, 0.95); g.fillRect(0, this.H - 120, this.W, 120);
-    g.lineStyle(2, 0x5577aa, 1); g.lineBetween(0, this.H - 120, this.W, this.H - 120);
   }
 
   // ── HUDs ──────────────────────────────────────────────────────────────────
@@ -284,9 +282,11 @@ export class RivalBattleScene extends Phaser.Scene {
   // ── Dialog ────────────────────────────────────────────────────────────────
 
   private createDialogBox() {
+    this.add.rectangle(0, this.H - 120, this.W, 120, 0x0d0d2e, 0.94)
+      .setOrigin(0).setDepth(8).setScrollFactor(0);
     this.dialogText = this.add.text(16, this.H - 112, '', {
       fontSize: '16px', color: '#ffffff', wordWrap: { width: this.W * 0.6 - 32 }, lineSpacing: 5,
-    }).setDepth(10);
+    }).setDepth(10).setScrollFactor(0);
   }
 
   private typeDialog(text: string, onDone?: () => void) {
