@@ -189,14 +189,15 @@ export class NampoBeachScene extends Phaser.Scene {
   }
 
   private spawnThreat() {
-    if (!this.missionTaken || this.gyaradosDone) return;
+    if (this.gyaradosDone) return;
     this.ensureThreatTexture();
     const baseX = THREAT.col * TILE + 16, baseY = THREAT.row * TILE + 16;
     const src = this.textures.get(THREAT_TEXTURE).getSourceImage() as { height?: number };
     const img = this.add.image(baseX, baseY - THREAT_DISPLAY_H / 2, THREAT_TEXTURE)
       .setDepth(9).setScale(THREAT_DISPLAY_H / Math.max(1, src.height ?? THREAT_DISPLAY_H))
       .setData('creatureModel3DKey', 'api-130')
-      .setData('creatureHeight3D', 2.7)
+      .setData('creatureHeight3D', 3.4)
+      .setData('facePlayer3D', true)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', this.onMobileAction);
     this.threatG = img;
@@ -342,16 +343,17 @@ export class NampoBeachScene extends Phaser.Scene {
   }
 
   private checkThreat(actionPressed: boolean): boolean {
-    if (!this.missionTaken || this.gyaradosDone) return false;
+    if (this.gyaradosDone) return false;
     const tx = THREAT.col * TILE + 16, ty = THREAT.row * TILE + 16;
     const distance = Math.hypot(this.px - tx, this.py - ty);
     if (distance > THREAT_RADIUS) return false;
     this.enterPrompt.setText(tr(isTouchDevice()
       ? 'A / TAP — Confront the Gyarados'
       : 'SPACE — Confront the Gyarados')).setVisible(true);
-    const contact = distance <= THREAT_CONTACT_RADIUS;
+    const contact = !this.spawnGuard && distance <= THREAT_CONTACT_RADIUS;
     if (!actionPressed && !contact) return true;
     this.cutsceneActive = true; this.enterPrompt.setVisible(false);
+    this.registry.set('NampoCitySceneMissionTaken', true);
     this.dialog.show([
       'The Gyarados rears from the swell, sluice-water sheeting off its coils, and fixes its glare on you.',
       'It lunges, jaws wide. No turning back now!',

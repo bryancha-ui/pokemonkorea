@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
+import { dexKeyFor } from '../data/Pokedex';
 import { TYPE_COLORS } from '../data/StarterData';
 import {
   BreedingSystem, type BreedingCandidate, type BreedingGender, type NurseryParent,
 } from '../systems/BreedingSystem';
-import { t } from '../systems/i18n';
-import { PartySystem } from '../systems/PartySystem';
+import { pokeName, pokeNameEn, t, typeName } from '../systems/i18n';
+import { PartySystem, type PartyEntry } from '../systems/PartySystem';
 
 const PAGE_SIZE = 8;
 
@@ -101,11 +102,19 @@ export class NurseryManageScene extends Phaser.Scene {
     const typeColor = TYPE_COLORS[mon.type1] ?? 0x888888;
     this.content.add(this.add.circle(x + 34, y + 40, 22, typeColor, 0.85));
     this.content.add(this.add.text(x + 34, y + 40, mon.type1[0].toUpperCase(), { fontSize: '16px', color: '#fff', fontStyle: 'bold' }).setOrigin(0.5));
-    this.content.add(this.add.text(x + 66, y + 18, `${mon.name}  ${this.genderIcon(gender)}`, { fontSize: '16px', color: '#fff', fontStyle: 'bold' }));
-    this.content.add(this.add.text(x + 66, y + 44, `Lv.${mon.level}  ${mon.type1}${mon.type2 ? ` / ${mon.type2}` : ''}`, { fontSize: '12px', color: '#a9c7b0' }));
+    this.content.add(this.add.text(x + 66, y + 18, `${this.monName(mon)}  ${this.genderIcon(gender)}`, { fontSize: '16px', color: '#fff', fontStyle: 'bold' }));
+    this.content.add(this.add.text(x + 66, y + 44, `Lv.${mon.level}  ${typeName(mon.type1)}${mon.type2 ? ` / ${typeName(mon.type2)}` : ''}`, { fontSize: '12px', color: '#a9c7b0' }));
     this.smallButton(t('TAKE BACK', '데려오기'), x + 198, y + 86, () => {
       const r = BreedingSystem.withdraw(this.registry, index); this.message = r.message; this.render();
     });
+  }
+
+  private monName(entry: PartyEntry): string {
+    const key = dexKeyFor(entry.spriteKey);
+    const ko = entry.nameKo ?? pokeName(key, pokeNameEn(entry.name));
+    const ja = entry.nameJa ?? pokeName(key, pokeNameEn(entry.name));
+    const en = entry.name.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    return t(en, ko, ja);
   }
 
   private eggPanel(ready: ReturnType<typeof BreedingSystem.getState>['eggReady'], carried: ReturnType<typeof BreedingSystem.getState>['carriedEgg']) {
@@ -147,8 +156,8 @@ export class NurseryManageScene extends Phaser.Scene {
     this.content.add(bg);
     const typeColor = TYPE_COLORS[mon.type1] ?? 0x888888;
     this.content.add(this.add.circle(x + 25, y + 28, 17, typeColor, enabled ? 0.85 : 0.35));
-    this.content.add(this.add.text(x + 50, y + 9, `${mon.name}  ${this.genderIcon(candidate.gender)}`, { fontSize: '14px', color: enabled ? '#fff' : '#59616b', fontStyle: 'bold' }));
-    this.content.add(this.add.text(x + 50, y + 31, `${candidate.source === 'party' ? t('PARTY', '동료') : t('BOX', '보관함')} · Lv.${mon.level} · ${mon.type1}${mon.type2 ? `/${mon.type2}` : ''}`, { fontSize: '11px', color: enabled ? '#93aabd' : '#49515a' }));
+    this.content.add(this.add.text(x + 50, y + 9, `${this.monName(mon)}  ${this.genderIcon(candidate.gender)}`, { fontSize: '14px', color: enabled ? '#fff' : '#59616b', fontStyle: 'bold' }));
+    this.content.add(this.add.text(x + 50, y + 31, `${candidate.source === 'party' ? t('PARTY', '동료') : t('BOX', '보관함')} · Lv.${mon.level} · ${typeName(mon.type1)}${mon.type2 ? `/${typeName(mon.type2)}` : ''}`, { fontSize: '11px', color: enabled ? '#93aabd' : '#49515a' }));
     this.smallButton(t('LEAVE', '맡기기'), x + 490, y + 28, () => {
       const r = BreedingSystem.deposit(this.registry, candidate.source, candidate.index); this.message = r.message; this.render();
     }, enabled);

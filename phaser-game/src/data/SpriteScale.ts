@@ -54,26 +54,52 @@ export const SPRITE_SCALE: Record<string, number> = {
  * wild, owned, or trainer-controlled. Keep physical size consistent across all
  * of those forms instead of maintaining three aliases for every large species. */
 const NUMERIC_SPECIES_SCALE: Record<number, number> = {
+  62: 1.38,   // Poliwrath (강챙이)
+  67: 1.40,   // Machoke (근육몬)
+  68: 1.58,   // Machamp (괴력몬)
+  76: 1.45,   // Golem (딱구리)
   95: 2.10,   // Onix — 1.4× larger than the former 1.50 battle presentation
-  130: 1.50,  // Gyarados
-  143: 1.35,  // Snorlax
-  149: 1.30,  // Dragonite
-  208: 1.60,  // Steelix
-  248: 1.45,  // Tyranitar
+  112: 1.52,  // Rhydon (코뿌리)
+  130: 1.65,  // Gyarados (갸라도스)
+  131: 1.52,  // Lapras (라프라스)
+  143: 1.58,  // Snorlax (잠만보)
+  149: 1.52,  // Dragonite (망나뇽)
+  208: 1.92,  // Steelix (강철톤 — massive 9.2 m iron snake)
+  212: 1.42,  // Scizor (핫삼)
+  217: 1.62,  // Ursaring (링곰)
+  226: 1.46,  // Mantine (만타인)
+  248: 1.58,  // Tyranitar (마기라스)
+  297: 1.60,  // Hariyama (하리뭉)
   306: 1.40,  // Aggron
   321: 1.75,  // Wailord
-  373: 1.40,  // Salamence
-  376: 1.40,  // Metagross
-  384: 1.80,  // Rayquaza
+  350: 1.56,  // Milotic (밀로틱)
+  373: 1.54,  // Salamence (보만다)
+  376: 1.54,  // Metagross (메타그로스)
+  384: 1.85,  // Rayquaza (레쿠쟈)
   395: 1.48,  // Empoleon (엠페르트 — 1.7 m final-stage starter)
+  398: 1.40,  // Staraptor (찌르호크)
   437: 1.55,  // Bronzong (동탁군 — giant bronze bell)
   445: 1.45,  // Garchomp
+  460: 1.58,  // Abomasnow (눈설왕)
+  462: 1.44,  // Magnezone (자포코일)
   464: 1.85,  // Rhyperior (거대코뿌리 — 2.4 m armoured juggernaut)
+  473: 1.72,  // Mamoswine (맘모꾸리)
   483: 1.60,  // Dialga
   484: 1.55,  // Palkia
   486: 1.60,  // Regigigas
+  526: 1.52,  // Gigalith (기가이어스)
+  530: 1.45,  // Excadrill (몰드류)
+  534: 1.58,  // Conkeldurr (노보청)
+  553: 1.46,  // Krookodile (악비아르)
+  612: 1.52,  // Haxorus (액스라이즈)
+  614: 1.68,  // Beartic (툰베어)
+  625: 1.40,  // Bisharp (절각참)
+  628: 1.42,  // Braviary (워글)
   646: 1.55,  // Kyurem
   699: 1.95,  // Aurorus (아마루르가 — 2.7 m tundra sauropod)
+  901: 1.68,  // Ursaluna (다투곰)
+  911: 1.48,  // Skeledirge (라우드본)
+  914: 1.44,  // Quaquaval (웨이니발)
 };
 
 /** Battle-only enlargement requested for Garchomp. Companion sizing continues
@@ -138,10 +164,17 @@ const BATTLE_2D_OVERRIDES: Readonly<Record<string, number>> = {
   '445': NUMERIC_SPECIES_SCALE[445] * GARCHOMP_BATTLE_MULTIPLIER,
   // These official-model species were also reported as undersized. Keep the
   // emergency 2D path in step with their authored 3D stage presence.
+  '67': 1.40,  // 근육몬
+  '68': 1.58,  // 괴력몬
+  '208': 1.92, // 강철톤
+  '217': 1.62, // 링곰
   '306': 1.87, // 보스로라 — reduce the reported 2.80 presentation by 1.5×
+  '350': 1.56, // 밀로틱
   '395': 1.50, // 엠페르트 — 1.7 m final-evolution starter
   '437': 1.55, // 동탁군 — heavy bronze bell final evolution
   '464': 1.85, // 거대코뿌리 — restore imposing 2.4 m final-evolution scale
+  '530': 1.45, // 몰드류
+  '534': 1.58, // 노보청
   '635': 1.80, // 삼삼드래
   '699': 1.95, // 아마루르가
   '730': 1.65, // 누리레느
@@ -189,14 +222,48 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   kingfisher: 0.68,
   // Borrowed official models normally receive a global 0.6 reduction in the
   // battle mirror. Exact final heights here deliberately bypass that reduction
-  // for the reported large final evolutions.
+  // for evolved powerhouses and titans.
+  '62': 1.08,  // 강챙이
+  '67': 1.12,  // 근육몬 — counter 0.6 borrowed-model shrink
+  '68': 1.26,  // 괴력몬 — imposing 4-armed champion brawler
+  '76': 1.16,  // 딱구리
+  '112': 1.22, // 코뿌리
+  '130': 1.38, // 갸라도스
+  '131': 1.26, // 라프라스
+  '143': 1.30, // 잠만보
+  '149': 1.24, // 망나뇽
+  '208': 1.48, // 강철톤 — towering reared iron serpent
+  '212': 1.12, // 핫삼
+  '217': 1.30, // 링곰 — towering grizzly bear
+  '226': 1.18, // 만타인
+  '248': 1.28, // 마기라스
+  '297': 1.30, // 하리뭉
   '306': 1.00, // 보스로라 — reduce the reported 1.50 presentation by 1.5×
+  '350': 1.24, // 밀로틱 — graceful coiled sea serpent
+  '373': 1.24, // 보만다
+  '376': 1.24, // 메타그로스
+  '384': 1.42, // 레쿠쟈
   '395': 1.12, // 엠페르트 — counter 0.6 borrowed-model shrink so final starter stands at natural height
+  '398': 1.14, // 찌르호크 — counteract wingspan MAX_SPAN shrink while flying high
   '437': 1.38, // 동탁군 — bypass 0.6 borrowed-model & raised-arm bind-pose shrink so bronze bell looms properly
+  '460': 1.28, // 눈설왕
+  '462': 1.16, // 자포코일
   '464': 1.32, // 거대코뿌리 — 2.4 m Rock/Ground final evolution (0.73 was smaller than first-form starters)
+  '473': 1.34, // 맘모꾸리
+  '526': 1.22, // 기가이어스
+  '530': 1.12, // 몰드류 — counter 0.7 m Pokédex + 0.6 borrowed shrink (was 0.60)
+  '534': 1.26, // 노보청 — heavy twin-concrete-pillar brawler
+  '553': 1.16, // 악비아르
+  '612': 1.22, // 액스라이즈
+  '614': 1.34, // 툰베어
+  '625': 1.12, // 절각참
+  '628': 1.14, // 워글
   '635': 1.25, // 삼삼드래
   '699': 1.52, // 아마루르가 — bypass 0.6 borrowed-model shrink so 2.7m sauropod towers properly
   '730': 1.18, // 누리레느
+  '901': 1.34, // 다투곰
+  '911': 1.18, // 라우드본
+  '914': 1.14, // 웨이니발
   dracopaia: 1.30,
   waterdeer: 0.68, // 고라니 — compact deer (tall ears previously inflated stage-4 height)
 };
@@ -219,11 +286,18 @@ const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
   scorpent: 0.58,
   onnurian: 0.44,
   onnujang: 0.58,
-  // Exceptional custom silhouettes. These remain imposing while respecting
-  // the street/camera-safe companion ceiling.
+  // Exceptional silhouettes. These remain imposing while respecting
+  // MAX_COMPANION_3D_HEIGHT (1.08).
+  '67': 0.80,
+  '68': 0.88,
+  '208': 1.05,
+  '217': 0.90,
+  '350': 0.92,
   '395': 0.86,
   '437': 0.96,
   '464': 1.00,
+  '530': 0.78,
+  '534': 0.86,
   '699': 1.04,
   waterdeer: 0.52,
   arctorodon: 1.02,
@@ -369,6 +443,56 @@ export function companion3DShapeScale(key: string | undefined, extent: ModelExte
 export function companion3DYawOffset(key: string | undefined): number {
   const canonical = canonicalSpriteKey(key ?? '');
   return (COMPANION_3D_YAW_OVERRIDES_DEG[canonical] ?? 0) * Math.PI / 180;
+}
+
+/** Battle hover altitude (world units) for Pokémon sculpted mid-flight with
+ *  wings spread (e.g. Staraptor 398) so they soar above the arena floor while
+ *  standing/perched birds keep their feet planted on the ground. */
+const BATTLE_3D_HOVER_ALTITUDE: Readonly<Record<string, number>> = {
+  '41': 0.62,  // 주뱃
+  '42': 0.64,  // 골뱃
+  '226': 0.52, // 만타인
+  '277': 0.68, // 스왈로
+  '278': 0.66, // 갈모매
+  '279': 0.60, // 패리퍼
+  '333': 0.56, // 파비코
+  '334': 0.66, // 파비코리
+  '373': 0.62, // 보만다
+  '381': 0.68, // 라티오스
+  '384': 0.64, // 레쿠쟈
+  '398': 0.85, // 찌르호크 (Staraptor — soaring predator altitude)
+  '425': 0.62, // 흔들풍손
+  '426': 0.64, // 둥실라이드
+  '430': 0.68, // 돈크로우
+  '462': 0.52, // 자포코일
+  '469': 0.66, // 메가자리
+  '472': 0.60, // 글라이온
+  '479': 0.52, // 로토무
+  '527': 0.62, // 또르박쥐
+  '615': 0.50, // 프리지오
+  '628': 0.78, // 워글
+  '630': 0.72, // 버랜지나
+  gawlhawk: 0.54,
+  prowlrock: 0.60,
+  prowlnox: 0.66,
+  samdumae: 0.68,
+  mperodactyl: 0.68,
+  thunderon: 0.58,
+  jakdangsae: 0.52,
+  poongbaek: 0.56,
+  woosa: 0.56,
+  woonsa: 0.56,
+};
+
+export function battle3DHoverAltitude(key: string | undefined): number {
+  const canonical = canonicalSpriteKey(key ?? '');
+  return BATTLE_3D_HOVER_ALTITUDE[canonical] ?? 0;
+}
+
+export function companion3DHoverAltitude(key: string | undefined): number {
+  const canonical = canonicalSpriteKey(key ?? '');
+  const battleAlt = BATTLE_3D_HOVER_ALTITUDE[canonical];
+  return battleAlt ? Math.min(0.64, battleAlt * 0.74) : 0;
 }
 
 export function battle2DSpriteScale(key: string | undefined): number {

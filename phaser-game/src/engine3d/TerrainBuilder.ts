@@ -1309,17 +1309,20 @@ export function buildTerrain(
       group.add(holder);
       continue;
     }
-    // Scene-authored safe aliases opt out of generated GLBs whose meshes or
-    // textures contain stray exterior fragments. These procedural exteriors are
-    // bounded exactly by the road-trimmed plot and never project into a street.
-    if (b.model === 'pokecenter-procedural' || b.model === 'mart-procedural') {
+    // Use clean procedural exteriors for all Pokémon Centers and Poké Marts:
+    // the legacy generated pokecenter.glb / mart.glb assets contain stray white
+    // and dark exterior mesh fragments that spill outside the building plot.
+    if (
+      b.model === 'pokecenter' || b.model === 'pokecenter-procedural' ||
+      b.model === 'mart' || b.model === 'mart-procedural'
+    ) {
       const holder = new THREE.Group();
       holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
       // Both procedural roofs have a 0.7-unit overhang. Inset the body by the
       // same amount so even the eaves remain inside the road-cleared plot.
       const safeW = Math.max(1, b.w - 0.7);
       const safeD = Math.max(1, b.d - 0.7);
-      holder.add(b.model === 'pokecenter-procedural'
+      holder.add(b.model.startsWith('pokecenter')
         ? makePokemonCenter(safeW, safeD)
         : makePokeMart(safeW, safeD));
       group.add(holder);

@@ -424,7 +424,7 @@ const JA_SPEAKER_ROLE_PREFIXES: Array<[RegExp, string]> = [
   [/^Prospector\b/i, '探鉱家'], [/^Herder\b/i, '牧童'], [/^Deckhand\b/i, '甲板員'],
   [/^Medium\b/i, 'きとうし'], [/^Scholar\b/i, '学者'], [/^Ranger\b/i, 'レンジャー'],
   [/^Disciple\b/i, '弟子'], [/^Dock ?worker\b/i, '港湾作業員'], [/^Reporter\b/i, '記者'],
-  [/^Leader\b/i, 'ジムリーダー'], [/^Champion\b/i, 'チャンピオン'],
+  [/^Leader\b/i, 'ジムリーダー'], [/^Northern Champion\b/i, '北方チャンピオン'], [/^Champion\b/i, 'チャンピオン'],
 ];
 
 const KO_SPEAKER_ROLE_PREFIXES: Array<[RegExp, string]> = [
@@ -455,7 +455,7 @@ const KO_SPEAKER_ROLE_PREFIXES: Array<[RegExp, string]> = [
   [/^Boatswain\b/i, '갑판장'], [/^Engineer\b/i, '기관사'], [/^Medium\b/i, '영매'],
   [/^Scholar\b/i, '학자'], [/^Ranger\b/i, '레인저'], [/^Disciple\b/i, '제자'],
   [/^Dock ?worker\b/i, '부두 인부'], [/^Reporter\b/i, '기자'],
-  [/^Leader\b/i, '관장'], [/^Champion\b/i, '챔피언'],
+  [/^Leader\b/i, '관장'], [/^Northern Champion\b/i, '북방 챔피언'], [/^Champion\b/i, '챔피언'],
 ];
 
 function koreanSpeakerName(name: string): string {
@@ -546,7 +546,8 @@ const BATTLE_PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/^(.+)'s PP was restored!$/, m => `${P(m[1])}의 PP가 회복되었다!`],
   [/^It won't have any effect on (.+)\.$/, m => `${P(m[1])}에게는 효과가 없을 것 같다.`],
   [/^(.+) was cured!$/, m => `${P(m[1])}의 상태 이상이 나았다!`],
-  [/^Teaches (.+)\. Reusable — any Pokémon can learn it\.$/, m => `${KMOVE(m[1])}(을)를 가르친다. 여러 번 쓸 수 있고, 어떤 포켓몬이든 배울 수 있다.`],
+  [/^(.+) recovered (\d+) HP!$/, m => `${P(m[1])}(은)는 HP를 ${m[2]} 회복했다!`],
+  [/^Teaches (.+)\. Reusable — (?:any|compatible) Pokémon can learn it\.$/, m => `${KMOVE(m[1])}(을)를 가르친다. 재사용 가능 — 호환되는 포켓몬이 배울 수 있다.`],
   [/^✈ You received HM01 FLY!  (.+) learned Fly!$/, m => `✈ 비전머신01 공중날기를 받았다!  ${P(m[1])}(은)는 공중날기를 배웠다!`],
   [/^(\d+) other party Pokémon$/, m => `다른 파티 포켓몬 ${m[1]}마리`],
   [/^(.+)  \((\d+) to next level\)$/, m => `${m[1]}  (다음 레벨까지 ${m[2]})`],
@@ -567,7 +568,7 @@ const BATTLE_PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/^Go (.+)!$/,            m => `가랏, ${P(m[1])}!`],
   [/^A wild (.+) appeared!$/, m => `앗! 야생 ${P(m[1])}(이)가 나타났다!`],
   [/^Wild (.+) used (.+)!$/, m => `야생 ${P(m[1])}의 ${KMOVE(m[2])}!`],
-  [/^(.+) used (Potion|Super Potion|Hyper Potion|Max Potion) on (.+)!$/,
+  [/^(.+) used (Potion|Super Potion|Hyper Potion|Max Potion|Full Restore) on (.+)!$/,
     m => `${S(m[1])}(은)는 ${P(m[3])}에게 ${KMOVE(m[2])}을(를) 사용했다!`],
   [/^You caught (.+)!$/,    m => `${P(m[1])}(을)를 잡았다!`],
   [/^(.+) threw a Pokéball!$/, m => `${S(m[1])}(이)가 몬스터볼을 던졌다!`],
@@ -794,8 +795,19 @@ const BATTLE_PATTERNS_JA: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/^(.+) sent out (.+)!$/, m => `${S(m[1])}は ${P(m[2])}を くりだした！`],
   [/^(.+) sent out (.+)\.\nWill you switch your Pokémon\?$/, m =>
     `${S(m[1])}は ${P(m[2])}を くりだした。\nポケモンを 入れ替えますか？`],
-  [/^(.+) used (Potion|Super Potion|Hyper Potion|Max Potion) on (.+)!$/, m =>
+  [/^(.+) used (Potion|Super Potion|Hyper Potion|Max Potion|Full Restore) on (.+)!$/, m =>
     `${S(m[1])}は ${P(m[3])}に ${JMOVE(m[2])}を 使った！`],
+  [/^(.+) recovered (\d+) HP!$/, m => `${P(m[1])}は HPを ${m[2]} 回復した！`],
+  [/^(.+) has fainted — use a Revive first\.$/, m => `${P(m[1])}は ひんし状態だ――先に げんきのかけらを 使おう。`],
+  [/^(.+)'s HP is already full\.$/, m => `${P(m[1])}の HPは すでに 満タンだ。`],
+  [/^(.+) isn't fainted\.$/, m => `${P(m[1])}は ひんしではない。`],
+  [/^(.+) was revived!$/, m => `${P(m[1])}は 元気を とりもどした！`],
+  [/^(.+)'s PP is already full\.$/, m => `${P(m[1])}の PPは すでに 満タンだ。`],
+  [/^(.+)'s PP was fully restored!$/, m => `${P(m[1])}の PPが すべて 回復した！`],
+  [/^(.+)'s PP was restored!$/, m => `${P(m[1])}の PPが 回復した！`],
+  [/^It won't have any effect on (.+)\.$/, m => `${P(m[1])}には 効果が ないようだ。`],
+  [/^(.+) was cured!$/, m => `${P(m[1])}の 状態異常が 治った！`],
+  [/^Teaches (.+)\. Reusable — (?:any|compatible) Pokémon can learn it\.$/, m => `${JMOVE(m[1])}を おぼえさせる。 何度でも使え、相性の合うポケモンが おぼえられる。`],
   [/^Wild (.+) used (.+)!$/, m => `野生の ${P(m[1])}の ${JMOVE(m[2])}！`],
   [/^(.+) used (.+)!$/, m => `${P(m[1])}の ${JMOVE(m[2])}！`],
   [/^(.+) fainted!$/, m => `${P(m[1])}は たおれた！`],

@@ -7,6 +7,7 @@ import { DialogBox } from '../ui/DialogBox';
 import { SaveManager } from '../utils/SaveManager';
 import { maybeLaunchEvolution } from '../systems/EvolutionSystem';
 import { EncounterEntry, pickEncounter, randomLevel } from '../data/CustomPokemon';
+import { isTouchDevice, MOBILE_ACTION_EVENT } from '../systems/TouchControls';
 
 // ── Fogbound Manor (안개저택) ─────────────────────────────────────────────────────
 // The abandoned manor on the fog road at the edge of Muyeonhang, reached from town.
@@ -22,12 +23,17 @@ const SOLID = new Set<Tile>([T.WALL, T.FURN]);   // GATE handled separately (loc
 const ENCOUNTER = new Set<Tile>([T.FLOOR, T.RUG]);
 
 const THREAT_KEY = 'eosa-chongjin-threat';
+const THREAT_TEXTURE = 'chongjin-threat-gengar';
+const THREAT_TEXTURE_URL = 'assets/pokemon-official/94.png';
+const THREAT_DISPLAY_H = 104;
 const THREAT = { col: 10, row: 16 };
+const THREAT_RADIUS = 2.1 * TILE;
+const THREAT_CONTACT_RADIUS = 1.35 * TILE;
 const KEY_HOLDER = 'manor-yeong';                // the trainer who carries the 보석함 (vault) key
 const GATE_ROW = 13, GATE_C1 = 9, GATE_C2 = 13;  // the séance-vault door across the corridor
 
-// Wild ghosts of the manor.
-const FM_ENCOUNTERS: EncounterEntry[] = [
+// Wild ghosts of the manor (wild Gengar excluded until the Fog-Wraith boss is defeated).
+const FM_BASE_ENCOUNTERS: EncounterEntry[] = [
   { id: 93,  weight: 16, minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 90  }, // Haunter
   { id: 200, weight: 14, minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 120 }, // Misdreavus
   { id: 353, weight: 12, minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 120 }, // Shuppet
@@ -35,7 +41,10 @@ const FM_ENCOUNTERS: EncounterEntry[] = [
   { id: 425, weight: 10, minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 90  }, // Drifloon
   { id: 354, weight: 8,  minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 90  }, // Banette
   { id: 356, weight: 8,  minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 60  }, // Dusclops
-  { id: 94,  weight: 4,  minLevel: 69, maxLevel: 71, isCustom: false, catchRate: 45  }, // Gengar (rare)
+];
+const FM_CLEARED_ENCOUNTERS: EncounterEntry[] = [
+  ...FM_BASE_ENCOUNTERS,
+  { id: 94, weight: 4, minLevel: 69, maxLevel: 71, isCustom: false, catchRate: 45 }, // Gengar (post-boss)
 ];
 
 function buildMap(): Tile[][] {
@@ -82,8 +91,10 @@ export class FogboundManorScene extends Phaser.Scene {
   private spawnGuard = false; private spawnPx = 0; private spawnPy = 0;
   private steps = 0; private nextEnc = 8;
   private readonly SPEED = 120; private readonly RUN = 250;
-  private threatG?: Phaser.GameObjects.Container;
+  private threatG?: Phaser.GameObjects.Image;
   private fogWisps: Phaser.GameObjects.Graphics[] = [];
+  private mobileActionAt = -Infinity;
+  private readonly onMobileAction = () => { this.mobileActionAt = performance.now(); };
 
   private readonly TRAINERS: Trainer[] = [
     { key: 'manor-boryeong', name: 'Hex Maniac Boryeong', col: 5, row: 10, color: 0x5a2a6a, label: 'Hex\nManiac',
@@ -95,6 +106,10 @@ export class FogboundManorScene extends Phaser.Scene {
   ];
 
   constructor() { super('FogboundManorScene'); }
+
+  preload() {
+    if (!this.textures.exists(THREAT_TEXTURE)) this.load.image(THREAT_TEXTURE, THREAT_TEXTURE_URL);
+  }
 
   private get missionTaken() { return !!this.registry.get('ChongjinCitySceneMissionTaken'); }
   private get gengarDone() { return !!this.registry.get('trainerDefeated_' + THREAT_KEY); }
@@ -161,23 +176,33 @@ export class FogboundManorScene extends Phaser.Scene {
   }
 
   private spawnThreat() {
-    // The Fog-Wraith always looms in the séance hall until beaten — reaching it no
-    // longer depends on the mission flag, so a player who wandered in early (or got
-    // stuck on the key puzzle) can still face it.
     if (this.gengarDone) return;
-    const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.3); g.fillEllipse(0, 15, 34, 9);
-    g.fillStyle(0x5a3a7a, 1); g.fillCircle(0, 0, 15);                    // ghostly purple body
-    g.fillStyle(0x452c60, 1); g.fillCircle(0, 5, 13);
-    for (let i = -1; i <= 1; i++) g.fillTriangle(i * 9 - 3, -12, i * 9 + 3, -12, i * 9, -22);   // spikes
-    g.fillStyle(0xff3a3a, 1); g.fillCircle(-5, -3, 3.6); g.fillCircle(5, -3, 3.6);              // burning eyes
-    g.fillStyle(0x000000, 1); g.fillCircle(-5, -2, 1.6); g.fillCircle(5, -2, 1.6);
-    g.fillStyle(0xffffff, 0.9); for (let i = -2; i <= 2; i++) g.fillRect(i * 4 - 1, 3, 3, 4);   // toothy grin
-    const label = this.add.text(0, -32, tr('⚠ Fog-Wraith Gengar (안개 팬텀)'), { fontSize: '9px', color: '#d89aff', fontStyle: 'bold', backgroundColor: '#00000099', padding: { x: 3, y: 1 } }).setOrigin(0.5);
-    const cont = this.add.container(THREAT.col * TILE + 16, THREAT.row * TILE + 16, [g, label]).setDepth(18);
-    this.tweens.add({ targets: cont, y: cont.y - 6, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    this.tweens.add({ targets: cont, alpha: { from: 1, to: 0.55 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });  // flickers in and out
-    this.threatG = cont;
+    if (!this.textures.exists(THREAT_TEXTURE)) {
+      const g = this.make.graphics({ x: 0, y: 0 });
+      g.fillStyle(0x5a3a7a, 1); g.fillCircle(52, 56, 38);
+      g.fillStyle(0xff3a3a, 1); g.fillCircle(39, 48, 6); g.fillCircle(65, 48, 6);
+      g.generateTexture(THREAT_TEXTURE, 104, 104);
+      g.destroy();
+    }
+    const baseX = THREAT.col * TILE + 16;
+    const baseY = THREAT.row * TILE + 16;
+    const aura = this.add.graphics().setDepth(16).setData('no3d', true);
+    aura.setPosition(baseX, baseY);
+    aura.fillStyle(0x9a42ff, 0.24);
+    aura.fillEllipse(0, 6, 98, 36);
+    this.tweens.add({ targets: aura, scaleX: 1.12, scaleY: 1.12, alpha: 0.5, duration: 760, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    const src = this.textures.get(THREAT_TEXTURE).getSourceImage() as { height?: number };
+    this.threatG = this.add.image(baseX, baseY - THREAT_DISPLAY_H / 2, THREAT_TEXTURE)
+      .setDepth(18)
+      .setScale(THREAT_DISPLAY_H / Math.max(1, src.height ?? THREAT_DISPLAY_H))
+      .setData('creatureModel3DKey', 'api-94')
+      .setData('creatureHeight3D', 2.65)
+      .setData('facePlayer3D', true)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', this.onMobileAction);
+    this.add.text(baseX, baseY - THREAT_DISPLAY_H - 6, tr('⚠ Fog-Wraith Gengar (안개 팬텀)'), {
+      fontSize: '9px', color: '#d89aff', fontStyle: 'bold', backgroundColor: '#00000099', padding: { x: 3, y: 1 },
+    }).setOrigin(0.5).setDepth(19).setData('no3d', true);
   }
 
   private drawTrainers() {
@@ -224,6 +249,16 @@ export class FogboundManorScene extends Phaser.Scene {
     this.shiftKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
     this.spaceKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.M).on('down', () => { if (!this.cutsceneActive) this.scene.launch('MenuScene'); });
+    window.addEventListener(MOBILE_ACTION_EVENT, this.onMobileAction);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener(MOBILE_ACTION_EVENT, this.onMobileAction);
+    });
+  }
+  private consumeActionPressed(): boolean {
+    const keyboard = Phaser.Input.Keyboard.JustDown(this.spaceKey);
+    const mobile = performance.now() - this.mobileActionAt <= 500;
+    if (mobile) this.mobileActionAt = -Infinity;
+    return keyboard || mobile;
   }
   private createUI() {
     this.dialog = new DialogBox(this, this.scale.width, this.scale.height);
@@ -234,12 +269,13 @@ export class FogboundManorScene extends Phaser.Scene {
   }
 
   update(_: number, delta: number) {
+    const actionPressed = this.consumeActionPressed();
     if (this.cutsceneActive) {
       if (this.dialog.isInChoice()) {
         if (Phaser.Input.Keyboard.JustDown(this.cursors.up)) this.dialog.navigateChoice(-1);
         if (Phaser.Input.Keyboard.JustDown(this.cursors.down)) this.dialog.navigateChoice(1);
-        if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) this.dialog.confirmChoice();
-      } else if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) this.dialog.advance();
+        if (actionPressed) this.dialog.confirmChoice();
+      } else if (actionPressed) this.dialog.advance();
       return;
     }
     const dt = delta / 1000; let dx = 0, dy = 0;
@@ -260,8 +296,9 @@ export class FogboundManorScene extends Phaser.Scene {
       this.walkTimer += delta; if (this.walkTimer > (running ? 100 : 180)) { this.walkFrame ^= 1; this.walkTimer = 0; this.steps++; this.checkEncounter(); }
     } else this.walkFrame = 0;
     this.drawChar();
-    if (this.checkVaultDoor()) return;
-    if (this.checkThreat()) return;
+    if (this.checkVaultDoor(actionPressed)) return;
+    if (this.checkThreat(actionPressed)) return;
+    this.enterPrompt.setVisible(false);
     if (this.checkTrainers()) return;
     this.checkExit();
   }
@@ -280,17 +317,14 @@ export class FogboundManorScene extends Phaser.Scene {
     this.gateLock = cont;
   }
 
-  private checkVaultDoor(): boolean {
+  private checkVaultDoor(actionPressed: boolean): boolean {
     if (this.vaultOpen) return false;
     const cx = (GATE_C1 + GATE_C2) / 2 * TILE, cy = GATE_ROW * TILE + 16;
     if (Math.hypot(this.px - cx, this.py - cy) > TILE * 1.6) return false;
-    // The door opens with SPACE. Winning the 보석함 key from Medium Yeong is the
-    // intended route (and gives the key line), but it is no longer required — so a
-    // player who can't find/beat her isn't hard-blocked from the Fog-Wraith.
     this.enterPrompt.setText(this.hasVaultKey
       ? tr('SPACE — Unlock the door with the 보석함 key')
       : tr('SPACE — Force the séance-hall door')).setVisible(true);
-    if (!Phaser.Input.Keyboard.JustDown(this.spaceKey)) return true;
+    if (!actionPressed) return true;
     this.enterPrompt.setVisible(false); this.cutsceneActive = true;
     this.registry.set('manorVaultOpen', true);
     this.gateLock?.destroy();
@@ -324,13 +358,18 @@ export class FogboundManorScene extends Phaser.Scene {
   }
 
   private checkEncounter() {
+    if (!this.gengarDone) {
+      const tx = THREAT.col * TILE + 16, ty = THREAT.row * TILE + 16;
+      if (Math.hypot(this.px - tx, this.py - ty) < 3.5 * TILE) { this.steps = 0; return; }
+    }
     const col = Math.floor(this.px / TILE), row = Math.floor(this.py / TILE);
     const t = this.map[row]?.[col];
     if (t === undefined || !ENCOUNTER.has(t)) { this.steps = 0; return; }
     if (this.steps < this.nextEnc) return;
     if (Math.random() > 0.20) return;
     this.steps = 0; this.nextEnc = 7 + Math.floor(Math.random() * 8);
-    const e = pickEncounter(FM_ENCOUNTERS);
+    const pool = this.gengarDone ? FM_CLEARED_ENCOUNTERS : FM_BASE_ENCOUNTERS;
+    const e = pickEncounter(pool);
     this.registry.set('wildId', e.id);
     this.registry.set('wildLevel', randomLevel(e));
     this.registry.set('wildCustom', e.isCustom);
@@ -340,13 +379,18 @@ export class FogboundManorScene extends Phaser.Scene {
     this.cameras.main.fadeOut(400, 0, 0, 0, () => this.scene.start('WildBattleScene'));
   }
 
-  private checkThreat(): boolean {
+  private checkThreat(actionPressed: boolean): boolean {
     if (this.gengarDone) return false;
     const tx = THREAT.col * TILE + 16, ty = THREAT.row * TILE + 16;
-    if (Math.hypot(this.px - tx, this.py - ty) > TILE * 1.5) return false;
-    this.enterPrompt.setText(tr('SPACE — Face the Fog-Wraith')).setVisible(true);
-    if (!Phaser.Input.Keyboard.JustDown(this.spaceKey)) return true;
+    const distance = Math.hypot(this.px - tx, this.py - ty);
+    if (distance > THREAT_RADIUS) return false;
+    this.enterPrompt.setText(tr(isTouchDevice()
+      ? 'A / TAP — Face the Fog-Wraith'
+      : 'SPACE — Face the Fog-Wraith')).setVisible(true);
+    const contact = !this.spawnGuard && distance <= THREAT_CONTACT_RADIUS;
+    if (!actionPressed && !contact) return true;
     this.cutsceneActive = true; this.enterPrompt.setVisible(false);
+    this.registry.set('ChongjinCitySceneMissionTaken', true);
     this.dialog.show([
       'The manor holds its breath. Then, from the dark, a grin floats up — and the rest of it pours out of the walls.',
       'The Fog-Wraith Gengar\'s laugh echoes from everywhere at once. Steady yourself!',

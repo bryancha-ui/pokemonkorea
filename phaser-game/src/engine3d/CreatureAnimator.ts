@@ -299,7 +299,9 @@ export class CreatureAnimator {
     // and any pitch/roll tilt lifts the pivot by the downward reach of the footprint
     // so paws, tails and toppled bodies rest on top of the battlefield instead of
     // clipping underneath y = 0.
-    const positiveBob = this.action ? 0 : (Math.sin(this.t * 2.2 + this.phase) + 1) * 0.011;
+    const bobAmp = this.baseY > 0.05 ? 0.042 : 0.011;
+    const bobSpeed = this.baseY > 0.05 ? 2.5 : 2.2;
+    const positiveBob = this.action ? 0 : (Math.sin(this.t * bobSpeed + this.phase) + 1) * bobAmp;
     const tiltClearance = scale * (
       Math.abs(Math.sin(roll)) * this.footprintHalfW * sx
       + Math.abs(Math.sin(pitch)) * this.footprintHalfD * sz

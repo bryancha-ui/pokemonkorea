@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import * as THREE from 'three';
-import { battle2DSpriteScale, companion3DShapeScale, companion3DTargetHeight, companion3DYawOffset } from '../data/SpriteScale';
+import { battle2DSpriteScale, companion3DHoverAltitude, companion3DShapeScale, companion3DTargetHeight, companion3DYawOffset } from '../data/SpriteScale';
 import { PartySystem, type PartyEntry } from '../systems/PartySystem';
 import { buildFlatCard, reliefMaterials } from './Extruder';
 import { appendFollowerPoint, followerPointBehind, type FollowPoint } from './FollowerPath';
@@ -382,9 +382,10 @@ export class OverworldCompanion {
     // Keep the model on the follower anchor and blend in a small vertical step.
     this.visualRoot.scale.setScalar(reveal);
 
-    const hover = types.includes('flying')
+    const defaultHover = types.includes('flying')
       ? THREE.MathUtils.clamp(0.16 + this.companionHeight * 0.13, 0.22, 0.34)
       : types.includes('ghost') ? THREE.MathUtils.clamp(this.companionHeight * 0.14, 0.09, 0.18) : 0;
+    const hover = Math.max(companion3DHoverAltitude(this.lead?.spriteKey), defaultHover);
     const stepBob = Math.abs(Math.sin(this.walkPhase)) * this.gait * Math.min(0.025, 0.022 * this.companionHeight);
     this.visualRoot.position.y = hover + stepBob;
     this.visualRoot.rotation.z = 0;

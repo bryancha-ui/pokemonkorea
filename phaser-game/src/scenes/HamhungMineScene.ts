@@ -7,11 +7,12 @@ import { DialogBox } from '../ui/DialogBox';
 import { SaveManager } from '../utils/SaveManager';
 import { maybeLaunchEvolution } from '../systems/EvolutionSystem';
 import { EncounterEntry, pickEncounter, randomLevel } from '../data/CustomPokemon';
+import { isTouchDevice, MOBILE_ACTION_EVENT } from '../systems/TouchControls';
 
-// ── Gangcheoldo Ore Mine (강철도 광산) ─────────────────────────────────────────────────
+// ── Gangcheoldo Ore Mine (강철도 광산) ─────────────────────────────────────────
 // The pit that feeds Gangcheoldo's furnaces, reached by the paved pit road at the south
 // edge of town. Rock galleries, ore veins, molten runoff and minecart rails — and
-// deep in the tunnels, the berserk Steelix that Chief Cheolju sends you to subdue.
+// deep in the tunnels, the giant Berserk Steelix that blocks the deep gallery.
 
 const T = { FLOOR: 0, WALL: 1, ORE: 2, TRACK: 3, LAVA: 4 } as const;
 type Tile = typeof T[keyof typeof T];
@@ -21,10 +22,18 @@ const SOLID = new Set<Tile>([T.WALL, T.ORE, T.LAVA]);
 const ENCOUNTER = new Set<Tile>([T.FLOOR, T.TRACK]);
 
 const THREAT_KEY = 'eosa-hamhung-threat';
+const THREAT_TEXTURE = 'hamhung-threat-steelix';
+const THREAT_TEXTURE_URL = 'assets/pokemon-official/208.png';
+const THREAT_DISPLAY_H = 124;
 const THREAT = { col: 11, row: 15 };
+const THREAT_RADIUS = 2.3 * TILE;
+const THREAT_CONTACT_RADIUS = 1.45 * TILE;
 
 // Wild rock / steel / ground Pokémon of the deep galleries.
-const HM_ENCOUNTERS: EncounterEntry[] = [
+// While the giant Berserk Steelix still rules the pit, normal wild Steelix stay
+// hidden in the deep rock so a small fleeable wild encounter is never confused
+// with the inescapable boss battle.
+const HM_BASE_ENCOUNTERS: EncounterEntry[] = [
   { id: 75,  weight: 16, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Graveler
   { id: 95,  weight: 14, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Onix
   { id: 305, weight: 12, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 90  }, // Lairon
@@ -32,7 +41,10 @@ const HM_ENCOUNTERS: EncounterEntry[] = [
   { id: 82,  weight: 10, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 90  }, // Magneton
   { id: 28,  weight: 10, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Sandslash
   { id: 529, weight: 10, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Drilbur
-  { id: 208, weight: 4,  minLevel: 67, maxLevel: 69, isCustom: false, catchRate: 45  }, // Steelix (rare)
+];
+const HM_CLEARED_ENCOUNTERS: EncounterEntry[] = [
+  ...HM_BASE_ENCOUNTERS,
+  { id: 208, weight: 4, minLevel: 67, maxLevel: 69, isCustom: false, catchRate: 45 },  // Steelix (rare, post-boss)
 ];
 
 function buildMap(): Tile[][] {
@@ -76,7 +88,11 @@ export class HamhungMineScene extends Phaser.Scene {
   private spawnGuard = false; private spawnPx = 0; private spawnPy = 0;
   private steps = 0; private nextEnc = 8;
   private readonly SPEED = 120; private readonly RUN = 250;
-  private threatG?: Phaser.GameObjects.Container;
+  private threatG?: Phaser.GameObjects.Image;
+  private threatLabel?: Phaser.GameObjects.Text;
+  private threatAura?: Phaser.GameObjects.Graphics;
+  private mobileActionAt = -Infinity;
+  private readonly onMobileAction = () => { this.mobileActionAt = performance.now(); };
 
   private readonly TRAINERS: Trainer[] = [
     { key: 'mine-gwang', name: 'Miner Gwang', col: 5, row: 9, color: 0x8a6a3a, label: 'Miner',
@@ -89,11 +105,15 @@ export class HamhungMineScene extends Phaser.Scene {
 
   constructor() { super('HamhungMineScene'); }
 
-  private get missionTaken() { return !!this.registry.get('HamhungCitySceneMissionTaken'); }
+  preload() {
+    if (!this.textures.exists(THREAT_TEXTURE)) this.load.image(THREAT_TEXTURE, THREAT_TEXTURE_URL);
+  }
+
   private get steelixDone() { return !!this.registry.get('trainerDefeated_' + THREAT_KEY); }
 
   create() {
     this.cutsceneActive = false; this.walkFrame = 0; this.walkTimer = 0; this.steps = 0;
+    this.mobileActionAt = -Infinity;
     playBgm(this, 'dolmoemine');
     this.input.keyboard?.resetKeys();
     const rx = this.registry.get('HamhungMineSceneReturnX') as number | undefined;
@@ -136,20 +156,54 @@ export class HamhungMineScene extends Phaser.Scene {
     this.add.text(11 * TILE, 0.6 * TILE, tr('↑ Gangcheoldo'), { fontSize: '9px', color: '#fff', backgroundColor: '#3a5a8a99', padding: { x: 4, y: 2 } }).setOrigin(0.5).setDepth(5);
   }
 
+  private ensureThreatTexture() {
+    if (this.textures.exists(THREAT_TEXTURE)) return;
+    const g = this.make.graphics({ x: 0, y: 0 });
+    g.fillStyle(0x7d8490, 1); g.fillEllipse(62, 72, 92, 68);
+    g.fillStyle(0x9ca4b2, 1); g.fillCircle(62, 42, 34);
+    g.fillStyle(0xff4a1c, 1); g.fillCircle(50, 38, 6); g.fillCircle(74, 38, 6);
+    g.generateTexture(THREAT_TEXTURE, 124, 124);
+    g.destroy();
+  }
+
   private spawnThreat() {
-    if (!this.missionTaken || this.steelixDone) return;
-    const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.25); g.fillEllipse(0, 15, 34, 9);
-    g.fillStyle(0x8a8f98, 1); g.fillCircle(0, 0, 15);            // steel body
-    g.fillStyle(0x666b74, 1); g.fillCircle(0, 5, 13);
-    for (let i = -1; i <= 1; i++) { g.fillStyle(0xb0b6c0, 1); g.fillRect(i * 9 - 4, -13, 8, 8); }   // segments
-    g.fillStyle(0xff5a2a, 1); g.fillCircle(-5, -3, 3.4); g.fillCircle(5, -3, 3.4);                  // glowing eyes
-    g.fillStyle(0x000000, 1); g.fillCircle(-5, -2, 1.5); g.fillCircle(5, -2, 1.5);
-    g.lineStyle(2, 0x2a2a2a, 1); g.beginPath(); g.moveTo(-10, -8); g.lineTo(-2, -5); g.moveTo(10, -8); g.lineTo(2, -5); g.strokePath();
-    const label = this.add.text(0, -32, tr('⚠ Berserk Steelix (폭주 강철톤)'), { fontSize: '9px', color: '#ff9a6a', fontStyle: 'bold', backgroundColor: '#00000099', padding: { x: 3, y: 1 } }).setOrigin(0.5);
-    const cont = this.add.container(THREAT.col * TILE + 16, THREAT.row * TILE + 16, [g, label]).setDepth(9);
-    this.tweens.add({ targets: cont, y: cont.y - 5, duration: 540, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    this.threatG = cont;
+    // Always spawn the giant Berserk Steelix until defeated — even if the player
+    // entered the pit road before speaking with Chief Cheolju in town.
+    if (this.steelixDone) return;
+    this.ensureThreatTexture();
+    const baseX = THREAT.col * TILE + 16;
+    const baseY = THREAT.row * TILE + 16;
+
+    // Molten boss ground-shock aura (2D fallback; marked no3d so OverworldMirror
+    // showcases the towering 3.8-unit 3D Steelix cleanly).
+    const aura = this.add.graphics().setDepth(8).setData('no3d', true);
+    aura.setPosition(baseX, baseY);
+    aura.fillStyle(0xff4518, 0.24);
+    aura.fillEllipse(0, 6, 118, 42);
+    aura.lineStyle(2.5, 0xff8c3a, 0.75);
+    aura.strokeEllipse(0, 6, 118, 42);
+    this.tweens.add({
+      targets: aura, scaleX: 1.12, scaleY: 1.12, alpha: 0.55,
+      duration: 720, yoyo: true, repeat: -1, ease: 'Sine.inOut',
+    });
+    this.threatAura = aura;
+
+    const src = this.textures.get(THREAT_TEXTURE).getSourceImage() as { height?: number };
+    const img = this.add.image(baseX, baseY - THREAT_DISPLAY_H / 2, THREAT_TEXTURE)
+      .setDepth(12)
+      .setScale(THREAT_DISPLAY_H / Math.max(1, src.height ?? THREAT_DISPLAY_H))
+      .setData('creatureModel3DKey', 'api-208')
+      .setData('creatureHeight3D', 3.85)
+      .setData('facePlayer3D', true)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', this.onMobileAction);
+    this.threatG = img;
+
+    this.threatLabel = this.add.text(baseX, baseY - THREAT_DISPLAY_H - 6,
+      tr('⚠ Berserk Steelix (폭주 강철톤)'), {
+        fontSize: '10px', color: '#ff9a6a', fontStyle: 'bold',
+        backgroundColor: '#1a0804dd', padding: { x: 5, y: 2 },
+      }).setOrigin(0.5).setDepth(14).setData('no3d', true);
   }
 
   private drawTrainers() {
@@ -172,7 +226,19 @@ export class HamhungMineScene extends Phaser.Scene {
     this.shiftKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
     this.spaceKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.M).on('down', () => { if (!this.cutsceneActive) this.scene.launch('MenuScene'); });
+    window.addEventListener(MOBILE_ACTION_EVENT, this.onMobileAction);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener(MOBILE_ACTION_EVENT, this.onMobileAction);
+    });
   }
+
+  private consumeActionPressed(): boolean {
+    const keyboard = Phaser.Input.Keyboard.JustDown(this.spaceKey);
+    const mobile = performance.now() - this.mobileActionAt <= 500;
+    if (mobile) this.mobileActionAt = -Infinity;
+    return keyboard || mobile;
+  }
+
   private createUI() {
     this.dialog = new DialogBox(this, this.scale.width, this.scale.height);
     this.enterPrompt = this.add.text(this.scale.width / 2, this.scale.height - 34, '', { fontSize: '13px', color: '#ffe44e', backgroundColor: '#00000099', padding: { x: 8, y: 4 } }).setOrigin(0.5).setScrollFactor(0).setDepth(51).setVisible(false);
@@ -182,12 +248,13 @@ export class HamhungMineScene extends Phaser.Scene {
   }
 
   update(_: number, delta: number) {
+    const actionPressed = this.consumeActionPressed();
     if (this.cutsceneActive) {
       if (this.dialog.isInChoice()) {
         if (Phaser.Input.Keyboard.JustDown(this.cursors.up)) this.dialog.navigateChoice(-1);
         if (Phaser.Input.Keyboard.JustDown(this.cursors.down)) this.dialog.navigateChoice(1);
-        if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) this.dialog.confirmChoice();
-      } else if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) this.dialog.advance();
+        if (actionPressed) this.dialog.confirmChoice();
+      } else if (actionPressed) this.dialog.advance();
       return;
     }
     const dt = delta / 1000; let dx = 0, dy = 0;
@@ -206,7 +273,8 @@ export class HamhungMineScene extends Phaser.Scene {
       this.walkTimer += delta; if (this.walkTimer > (running ? 100 : 180)) { this.walkFrame ^= 1; this.walkTimer = 0; this.steps++; this.checkEncounter(); }
     } else this.walkFrame = 0;
     this.drawChar();
-    if (this.checkThreat()) return;
+    if (this.checkThreat(actionPressed)) return;
+    this.enterPrompt.setVisible(false);
     if (this.checkTrainers()) return;
     this.checkExit();
   }
@@ -220,13 +288,19 @@ export class HamhungMineScene extends Phaser.Scene {
   }
 
   private checkEncounter() {
+    // Never interrupt the approach to the giant Berserk Steelix with a random wild battle.
+    if (!this.steelixDone) {
+      const tx = THREAT.col * TILE + 16, ty = THREAT.row * TILE + 16;
+      if (Math.hypot(this.px - tx, this.py - ty) < 4 * TILE) { this.steps = 0; return; }
+    }
     const col = Math.floor(this.px / TILE), row = Math.floor(this.py / TILE);
     const t = this.map[row]?.[col];
     if (t === undefined || !ENCOUNTER.has(t)) { this.steps = 0; return; }
     if (this.steps < this.nextEnc) return;
     if (Math.random() > 0.18) return;
     this.steps = 0; this.nextEnc = 7 + Math.floor(Math.random() * 8);
-    const e = pickEncounter(HM_ENCOUNTERS);
+    const pool = this.steelixDone ? HM_CLEARED_ENCOUNTERS : HM_BASE_ENCOUNTERS;
+    const e = pickEncounter(pool);
     this.registry.set('wildId', e.id);
     this.registry.set('wildLevel', randomLevel(e));
     this.registry.set('wildCustom', e.isCustom);
@@ -236,24 +310,31 @@ export class HamhungMineScene extends Phaser.Scene {
     this.cameras.main.fadeOut(400, 0, 0, 0, () => this.scene.start('WildBattleScene'));
   }
 
-  private checkThreat(): boolean {
-    if (!this.missionTaken || this.steelixDone) return false;
+  private checkThreat(actionPressed: boolean): boolean {
+    if (this.steelixDone) return false;
     const tx = THREAT.col * TILE + 16, ty = THREAT.row * TILE + 16;
-    if (Math.hypot(this.px - tx, this.py - ty) > TILE * 1.5) return false;
-    this.enterPrompt.setText(tr('SPACE — Subdue the Steelix')).setVisible(true);
-    if (!Phaser.Input.Keyboard.JustDown(this.spaceKey)) return true;
+    const distance = Math.hypot(this.px - tx, this.py - ty);
+    if (distance > THREAT_RADIUS) return false;
+    this.enterPrompt.setText(tr(isTouchDevice()
+      ? 'A / TAP — Subdue the Steelix'
+      : 'SPACE — Subdue the Steelix')).setVisible(true);
+    const contact = !this.spawnGuard && distance <= THREAT_CONTACT_RADIUS;
+    if (!actionPressed && !contact) return true;
     this.cutsceneActive = true; this.enterPrompt.setVisible(false);
+    // Ensure Chief Cheolju's mission state is active even if the player explored the mine first.
+    this.registry.set('HamhungCitySceneMissionTaken', true);
+    this.cameras.main.shake(380, 0.009);
     this.dialog.show([
-      'Heat and ore-dust roll through the gallery. The Steelix rears from the rock, plates glowing dull red.',
-      'It lunges, shaking the whole tunnel. Hold your ground!',
+      'Heat and ore-dust roll through the gallery. The giant Steelix rears towering from the rock, iron plates glowing dull red!',
+      'It lunges with an earth-shattering roar, sealing off the tunnel behind you. Hold your ground!',
     ], () => {
       this.registry.set('trainerName', 'Berserk Steelix (폭주 강철톤)');
       this.registry.set('trainerKey', THREAT_KEY);
       this.registry.set('trainerPokemon', JSON.stringify([{ id: 208, level: 72 }]));
-      this.registry.set('trainerExpPool', 1900);
+      this.registry.set('trainerExpPool', 2400);
       this.registry.set('trainerReturnScene', 'HamhungMineScene');
       this.registry.set('HamhungMineSceneReturnX', tx);
-      this.registry.set('HamhungMineSceneReturnY', ty + TILE);
+      this.registry.set('HamhungMineSceneReturnY', ty - 2 * TILE);
       this.cameras.main.fadeOut(500, 0, 0, 0, () => this.scene.start('TrainerBattleScene'));
     });
     return true;

@@ -154,6 +154,8 @@ let bgmPausedDepth = 0;
 let pushedAmbientKey = '';
 let pushedTempKey = '';
 let unlockArmed = false;
+let lifecycleArmed = false;
+let lastGameRef: Phaser.Game | null = null;
 let pendingUnlockRetry: (() => void) | null = null;
 
 function resolveAudioUrl(rel: string): string {
@@ -228,20 +230,90 @@ function stopPhaserManagedBgmSounds(scene?: Phaser.Scene): void {
   }
 }
 
-function armGestureUnlock(scene: Phaser.Scene): void {
-  if (unlockArmed || typeof window === 'undefined') return;
-  unlockArmed = true;
-  const retry = () => {
-    const fn = pendingUnlockRetry;
-    if (fn) {
-      pendingUnlockRetry = null;
-      fn();
-    }
-  };
-  for (const evt of ['pointerdown', 'keydown', 'touchstart'] as const) {
-    window.addEventListener(evt, retry, { passive: true });
+/** Resume WebAudio + streaming `<audio>` BGM after the user switches apps/tabs
+ *  (especially during battles on mobile browsers / WebViews). */
+function tryRecoverBackgroundAudio(): void {
+  if (typeof document !== 'undefined' && document.hidden) return;
+  const game = lastGameRef;
+  const reg = game?.registry;
+  if (reg?.get('bgmMuted')) return;
+
+  // 1. Resume Phaser's WebAudio AudioContext if OS suspended/interrupted it.
+  const soundMgr = game?.sound as (Phaser.Sound.BaseSoundManager & {
+    context?: AudioContext & { state?: string };
+  }) | undefined;
+  const ctx = soundMgr?.context;
+  if (ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) {
+    try { void ctx.resume().catch(() => { /* await next gesture */ }); } catch { /* ignore */ }
   }
-  scene.sound?.on?.(Phaser.Sound.Events.UNLOCKED, retry);
+
+  // 2. Run any pending initial gesture-unlock callback first.
+  const fn = pendingUnlockRetry;
+  if (fn) {
+    pendingUnlockRetry = null;
+    fn();
+  }
+
+  if (bgmPausedDepth > 0) return;
+
+  // 3. If the active BGM `<audio>` was paused by the OS while backgrounded,
+  //    resume it from its current playback position without restarting from 0.
+  const wanted = (reg?.get('bgmWanted') as string | undefined) || activeBgmKey;
+  if (activeBgmEl && activeBgmKey && (!wanted || activeBgmKey === wanted)) {
+    if (activeBgmEl.paused) {
+      silenceAllOtherBgmElements(activeBgmEl);
+      activeBgmEl.muted = false;
+      activeBgmEl.volume = effectiveBgmVolume();
+      const mySeq = bgmSeq;
+      const myEl = activeBgmEl;
+      const p = myEl.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          if (bgmSeq === mySeq && activeBgmEl === myEl) {
+            pendingUnlockRetry = () => {
+              if (bgmSeq === mySeq && activeBgmEl === myEl && !reg?.get('bgmMuted') && bgmPausedDepth === 0) {
+                myEl.muted = false;
+                myEl.volume = effectiveBgmVolume();
+                void myEl.play().catch(() => { /* ignore */ });
+              }
+            };
+          }
+        });
+      }
+    }
+    return;
+  }
+
+  // 4. Fallback: if no element is active but a track is wanted, re-trigger it.
+  if (wanted && TRACKS[wanted] && game) {
+    const activeScene = game.scene.getScenes(true)[0];
+    if (activeScene) playBgm(activeScene, wanted);
+  }
+}
+
+function armGestureUnlock(scene: Phaser.Scene): void {
+  lastGameRef = scene.game;
+  if (typeof window === 'undefined') return;
+  if (!unlockArmed) {
+    unlockArmed = true;
+    for (const evt of ['pointerdown', 'keydown', 'touchstart'] as const) {
+      window.addEventListener(evt, tryRecoverBackgroundAudio, { passive: true });
+    }
+    scene.sound?.on?.(Phaser.Sound.Events.UNLOCKED, tryRecoverBackgroundAudio);
+  }
+  if (!lifecycleArmed) {
+    lifecycleArmed = true;
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          tryRecoverBackgroundAudio();
+          setTimeout(tryRecoverBackgroundAudio, 120);
+        }
+      });
+    }
+    window.addEventListener('pageshow', tryRecoverBackgroundAudio);
+    window.addEventListener('focus', tryRecoverBackgroundAudio);
+  }
 }
 
 function makeHandle(key: string, el: HTMLAudioElement, onStop?: () => void): BgmHandle {

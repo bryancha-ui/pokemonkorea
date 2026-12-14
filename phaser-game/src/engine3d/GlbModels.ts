@@ -274,11 +274,174 @@ function buildRepairEye(spec: RepairEyeSpec): THREE.Group {
 const SERPENT_REST_POSES: Readonly<Record<string, ReadonlyArray<readonly [string, number]>>> = {
   '147': [['Tail1', 28], ['Tail2', 28], ['Tail3', 25], ['Tail5', -15], ['Tail6', -15], ['Spine1', 10], ['Spine3', -8]],
   '148': [['Tail1', 25], ['Tail2', 25], ['Tail3', 25], ['Tail4', 20], ['Tail6', -15], ['Tail8', -20], ['Spine1', 10], ['Spine4', -8]],
+  '384': [['Tail1', 22], ['Tail2', 22], ['Tail3', 20], ['Tail4', 16], ['Tail6', -14], ['Tail7', -18], ['Tail9', -16], ['Tail11', 14], ['Tail12', 16], ['Spine1', 10], ['Spine2', -8]],
   // Aurorus (아마루르가) ships in a horizontal T-tail bind pose (Tail01..08 stretched
   // straight back at y≈2.66), inflating its Z-span and shrinking its normalized height.
   // Drape the tail downward in a natural sauropod S-curve above the ground plane.
   '699': [['Tail01', -16], ['Tail02', -14], ['Tail03', -12], ['Tail04', -8], ['Tail05', 8], ['Tail06', 12], ['Tail07', 12]],
 };
+
+function smoothStep01(a: number, b: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
+/** Milotic (350.glb) ships as a skinless vertical stick along Y (-4.28..2.53).
+ *  Map its spine onto a smooth C1 coiled S-curve while keeping the head, eyes
+ *  and mouth (s >= 0.83) completely rigid and facing +Z. */
+function deformMiloticSerpentPose(scene: THREE.Object3D): void {
+  if (scene.userData.__miloticCoiled) return;
+  scene.userData.__miloticCoiled = true;
+  const y0 = -4.28;
+  const y1 = 2.53;
+  const L = y1 - y0;
+  const STEPS = 320;
+  const cx = new Float64Array(STEPS + 1);
+  const cy = new Float64Array(STEPS + 1);
+  const cz = new Float64Array(STEPS + 1);
+  const alphaAt = (s: number): number => {
+    if (s >= 0.83) return 0;
+    const base = 1.32 * (1 - smoothStep01(0.34, 0.72, s));
+    const arch = -0.24 * smoothStep01(0.54, 0.70, s) * (1 - smoothStep01(0.72, 0.83, s));
+    return base + arch;
+  };
+  const betaAt = (s: number): number => {
+    if (s >= 0.83) return 0;
+    return -2.1 * (1 - smoothStep01(0.0, 0.36, s))
+      + 1.25 * smoothStep01(0.10, 0.42, s) * (1 - smoothStep01(0.48, 0.76, s))
+      - 0.28 * smoothStep01(0.55, 0.70, s) * (1 - smoothStep01(0.72, 0.83, s));
+  };
+  const ds = L / STEPS;
+  for (let i = 1; i <= STEPS; i++) {
+    const sMid = (i - 0.5) / STEPS;
+    const a = alphaAt(sMid);
+    const b = betaAt(sMid);
+    cx[i] = cx[i - 1] + Math.sin(a) * Math.sin(b) * ds;
+    cy[i] = cy[i - 1] + Math.cos(a) * ds;
+    cz[i] = cz[i - 1] + Math.sin(a) * Math.cos(b) * ds;
+  }
+  scene.traverse(obj => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
+    if (!pos) return;
+    const norm = mesh.geometry.getAttribute('normal') as THREE.BufferAttribute | undefined;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const s = Math.max(0, Math.min(1, (y - y0) / L));
+      const f = s * STEPS;
+      const i0 = Math.min(STEPS - 1, Math.floor(f));
+      const t = f - i0;
+      const a = alphaAt(s);
+      const b = betaAt(s);
+      const extra = y > y1 ? (y - y1) : y < y0 ? (y - y0) : 0;
+      const tx = Math.sin(a) * Math.sin(b);
+      const ty = Math.cos(a);
+      const tz = Math.sin(a) * Math.cos(b);
+      const px = cx[i0] + (cx[i0 + 1] - cx[i0]) * t + extra * tx;
+      const py = cy[i0] + (cy[i0 + 1] - cy[i0]) * t + extra * ty;
+      const pz = cz[i0] + (cz[i0 + 1] - cz[i0]) * t + extra * tz;
+      const rx = Math.cos(b), ry = 0, rz = -Math.sin(b);
+      const fx = Math.cos(a) * Math.sin(b), fy = -Math.sin(a), fz = Math.cos(a) * Math.cos(b);
+      pos.setXYZ(i, px + x * rx + z * fx, py + x * ry + z * fy, pz + x * rz + z * fz);
+      if (norm) {
+        const ox = norm.getX(i), oy = norm.getY(i), oz = norm.getZ(i);
+        norm.setXYZ(
+          i,
+          ox * rx + oy * tx + oz * fx,
+          ox * ry + oy * ty + oz * fy,
+          ox * rz + oy * tz + oz * fz,
+        );
+      }
+    }
+    pos.needsUpdate = true;
+    if (norm) norm.needsUpdate = true;
+    mesh.geometry.computeBoundingBox();
+    mesh.geometry.computeBoundingSphere();
+  });
+}
+
+/** Steelix (208.glb) ships laid out flat along Z (-4.50..4.68, height 1.66),
+ *  which caused span-limiting to pancake it against the floor. Coil its tail on
+ *  the ground and rear its armored torso steeply upward with its iron head & eyes
+ *  (s >= 0.82) rigid and glaring forward at lofty height. */
+function deformSteelixRearedPose(scene: THREE.Object3D): void {
+  if (scene.userData.__steelixReared) return;
+  scene.userData.__steelixReared = true;
+  const z0 = -4.50;
+  const z1 = 4.68;
+  const L = z1 - z0;
+  const yMid = 0.82;
+  const STEPS = 320;
+  const cx = new Float64Array(STEPS + 1);
+  const cy = new Float64Array(STEPS + 1);
+  const cz = new Float64Array(STEPS + 1);
+  const thetaAt = (s: number): number => {
+    if (s >= 0.82) return -0.06;
+    const lowRise = 0.14 * (1 - smoothStep01(0.36, 0.50, s));
+    const rearUp = 1.24 * smoothStep01(0.34, 0.54, s) * (1 - smoothStep01(0.70, 0.81, s));
+    const headTilt = -0.06 * smoothStep01(0.76, 0.82, s);
+    return lowRise + rearUp + headTilt;
+  };
+  const betaAt = (s: number): number => {
+    if (s >= 0.82) return 0;
+    return -1.95 * (1 - smoothStep01(0.0, 0.34, s))
+      + 1.15 * smoothStep01(0.12, 0.40, s) * (1 - smoothStep01(0.48, 0.76, s));
+  };
+  const ds = L / STEPS;
+  for (let i = 1; i <= STEPS; i++) {
+    const sMid = (i - 0.5) / STEPS;
+    const th = thetaAt(sMid);
+    const b = betaAt(sMid);
+    cx[i] = cx[i - 1] + Math.cos(th) * Math.sin(b) * ds;
+    cy[i] = cy[i - 1] + Math.sin(th) * ds;
+    cz[i] = cz[i - 1] + Math.cos(th) * Math.cos(b) * ds;
+  }
+  scene.traverse(obj => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
+    if (!pos) return;
+    const norm = mesh.geometry.getAttribute('normal') as THREE.BufferAttribute | undefined;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const s = Math.max(0, Math.min(1, (z - z0) / L));
+      const f = s * STEPS;
+      const i0 = Math.min(STEPS - 1, Math.floor(f));
+      const t = f - i0;
+      const th = thetaAt(s);
+      const b = betaAt(s);
+      const extra = z > z1 ? (z - z1) : z < z0 ? (z - z0) : 0;
+      const tx = Math.cos(th) * Math.sin(b);
+      const ty = Math.sin(th);
+      const tz = Math.cos(th) * Math.cos(b);
+      const px = cx[i0] + (cx[i0 + 1] - cx[i0]) * t + extra * tx;
+      const py = cy[i0] + (cy[i0 + 1] - cy[i0]) * t + extra * ty;
+      const pz = cz[i0] + (cz[i0 + 1] - cz[i0]) * t + extra * tz;
+      const dyLocal = y - yMid;
+      const rx = Math.cos(b), ry = 0, rz = -Math.sin(b);
+      const ux = -Math.sin(th) * Math.sin(b), uy = Math.cos(th), uz = -Math.sin(th) * Math.cos(b);
+      pos.setXYZ(i, px + x * rx + dyLocal * ux, py + x * ry + dyLocal * uy, pz + x * rz + dyLocal * uz);
+      if (norm) {
+        const ox = norm.getX(i), oy = norm.getY(i), oz = norm.getZ(i);
+        norm.setXYZ(
+          i,
+          ox * rx + oy * ux + oz * tx,
+          ox * ry + oy * uy + oz * ty,
+          ox * rz + oy * uz + oz * tz,
+        );
+      }
+    }
+    pos.needsUpdate = true;
+    if (norm) norm.needsUpdate = true;
+    mesh.geometry.computeBoundingBox();
+    mesh.geometry.computeBoundingSphere();
+  });
+}
 
 function applySerpentRestPose(scene: THREE.Object3D, key: string): void {
   const plan = SERPENT_REST_POSES[key];
@@ -387,6 +550,75 @@ function repairSpeciesModel(scene: THREE.Object3D, key: string): void {
       root.add(socket);
     }
     scene.add(root);
+    return;
+  }
+
+  if (key === '350') {
+    deformMiloticSerpentPose(scene);
+    return;
+  }
+
+  if (key === '208') {
+    deformSteelixRearedPose(scene);
+    return;
+  }
+
+  if (key === '226') {
+    // Mantine's N64-derived UVs are negative (u in [-2.48..-0.52]) and rely on
+    // GL_MIRRORED_REPEAT, whereas 226.glb exported ClampToEdgeWrapping (33071),
+    // clamping both eyes and facial markings to solid blue (0, 0). Restore
+    // MirroredRepeatWrapping and overlay crisp symmetric 3D eyes on both sockets.
+    scene.traverse(obj => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.material) return;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const mat of mats) {
+        for (const val of Object.values(mat)) {
+          if (val instanceof THREE.Texture) {
+            val.wrapS = THREE.MirroredRepeatWrapping;
+            val.wrapT = THREE.MirroredRepeatWrapping;
+            val.needsUpdate = true;
+          }
+        }
+      }
+    });
+    if (!scene.getObjectByName('__mantineEyeRepair')) {
+      const root = new THREE.Group();
+      root.name = '__mantineEyeRepair';
+      const scleraGeo = new THREE.SphereGeometry(2.05, 16, 12);
+      const irisGeo = new THREE.SphereGeometry(1.38, 14, 10);
+      const pupilGeo = new THREE.SphereGeometry(0.95, 12, 8);
+      const shineGeo = new THREE.SphereGeometry(0.42, 8, 6);
+      const scleraMat = new THREE.MeshStandardMaterial({ color: 0xf6f9fc, roughness: 0.4 });
+      const irisMat = new THREE.MeshStandardMaterial({ color: 0x7a1f28, roughness: 0.38 });
+      const pupilMat = new THREE.MeshStandardMaterial({ color: 0x11151c, roughness: 0.32 });
+      const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const sockets = [
+        { position: [-10.67, 2.72, 21.38], normal: [-0.57, 0.66, 0.49] },
+        { position: [10.67, 2.72, 21.38], normal: [0.57, 0.66, 0.49] },
+      ] as const;
+      for (const spec of sockets) {
+        const normal = new THREE.Vector3(...spec.normal).normalize();
+        const socket = new THREE.Group();
+        socket.position.fromArray(spec.position);
+        socket.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+        const sclera = new THREE.Mesh(scleraGeo, scleraMat);
+        sclera.scale.set(0.92, 1.08, 0.24);
+        sclera.position.z = 0.08;
+        const iris = new THREE.Mesh(irisGeo, irisMat);
+        iris.scale.set(0.9, 1.04, 0.24);
+        iris.position.set(0, 0.06, 0.30);
+        const pupil = new THREE.Mesh(pupilGeo, pupilMat);
+        pupil.scale.set(0.9, 1.02, 0.24);
+        pupil.position.set(0, 0.02, 0.46);
+        const shine = new THREE.Mesh(shineGeo, shineMat);
+        shine.scale.set(1, 1, 0.3);
+        shine.position.set(-0.34, 0.42, 0.66);
+        socket.add(sclera, iris, pupil, shine);
+        root.add(socket);
+      }
+      scene.add(root);
+    }
     return;
   }
 

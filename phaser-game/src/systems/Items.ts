@@ -4,7 +4,8 @@
  * Money is a plain registry number 'money'.
  */
 import Phaser from 'phaser';
-import { TMS } from '../data/TMs';
+import { TMS, TM_MOVE_DATA, canSpeciesLearnTm } from '../data/TMs';
+import { mergeLearnset } from '../data/Learnsets';
 import { t, tr } from './i18n';
 
 export type ItemCategory = 'heal' | 'status' | 'revive' | 'ball' | 'hm' | 'ppheal' | 'held' | 'souvenir' | 'key' | 'evolution';
@@ -84,10 +85,10 @@ export const ITEMS: ItemDef[] = [
   { key: 'sv_corrpanda',name: 'Corrpanda Doll',  icon: '🐼', price: 1200, category: 'souvenir', desc: 'A doll of Leader Jin\'s shadow-panda ace.' },
   { key: 'sv_nabi',     name: '나비할망 Charm',    icon: '🦋', price: 2500, category: 'souvenir', desc: 'A dancheong-painted charm of the moth grandmother. Said to bring luck.' },
   { key: 'sv_jangseung',name: '대장승 Figurine',   icon: '🗿', price: 1500, category: 'souvenir', desc: 'A carved granite figurine of the guardian totem.' },
-  // Gym-leader TMs — reusable, learnable by any Pokémon (see data/TMs.ts).
+  // Gym-leader & shop TMs — reusable, learnable by compatible Pokémon (see data/TMs.ts).
   ...TMS.map((tm): ItemDef => ({
     key: tm.key, name: `TM · ${tm.move}`, icon: '📀', price: tm.price ?? 0, category: 'hm',
-    desc: `Teaches ${tm.move}. Reusable — any Pokémon can learn it.`, move: tm.move, learnTypes: [],
+    desc: `Teaches ${tm.move}. Reusable — compatible Pokémon can learn it.`, move: tm.move, learnTypes: [],
   })),
 ];
 
@@ -121,8 +122,9 @@ export function itemDescription(def: ItemDef): string {
   );
   if (def.key.startsWith('tm_') && def.move)
     return t(
-      `Teaches ${def.move}. Reusable — any Pokémon can learn it.`,
-      `${tr(def.move)} 기술을 가르친다. 재사용 가능 — 모든 포켓몬이 배울 수 있다.`,
+      `Teaches ${def.move}. Reusable — compatible Pokémon can learn it.`,
+      `${tr(def.move)} 기술을 가르친다. 재사용 가능 — 호환되는 포켓몬이 배울 수 있다.`,
+      `${tr(def.move)}を おぼえさせる。 何度でも使え、相性の合うポケモンが おぼえられる。`,
     );
   if (def.key === 'hm_fly' && def.move)
     return t(
@@ -230,11 +232,19 @@ export interface UseResult {
   evolutionQueued?: boolean;
 }
 
-/** Whether a Pokémon is allowed to learn an HM/TM move (by type restriction). */
+/** Whether a Pokémon is allowed to learn an HM/TM move (by species/type compatibility). */
 export function canLearnMove(entry: PartyEntry, def: ItemDef): boolean {
-  if (!def.learnTypes || def.learnTypes.length === 0) return true;
-  const types = [entry.type1, entry.type2].filter(Boolean).map(t => (t as string).toLowerCase());
-  return def.learnTypes.some(lt => types.includes(lt.toLowerCase()));
+  if (def.learnTypes && def.learnTypes.length > 0) {
+    const types = [entry.type1, entry.type2].filter(Boolean).map(tp => (tp as string).toLowerCase());
+    return def.learnTypes.some(lt => types.includes(lt.toLowerCase()));
+  }
+  if (def.move && (def.key.startsWith('tm_') || TM_MOVE_DATA[def.move.toLowerCase()])) {
+    const moveLower = def.move.toLowerCase();
+    const natural = mergeLearnset([], entry.spriteKey, entry.type1 as import('../battle/TypeChart').PokemonType, entry.type2 as import('../battle/TypeChart').PokemonType | undefined, 100);
+    if (natural.some(m => m.name.toLowerCase() === moveLower)) return true;
+    return canSpeciesLearnTm(entry.spriteKey, entry.type1, entry.type2, def.move);
+  }
+  return true;
 }
 
 /**

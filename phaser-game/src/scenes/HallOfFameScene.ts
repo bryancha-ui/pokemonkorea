@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import { t, tr } from '../systems/i18n';
+import { pokeName, pokeNameEn, t, tr } from '../systems/i18n';
+import { dexKeyFor } from '../data/Pokedex';
 import { playBgm } from '../systems/Music';
 import { DialogBox } from '../ui/DialogBox';
 import { SaveManager } from '../utils/SaveManager';
-import { PartySystem } from '../systems/PartySystem';
+import { PartySystem, type PartyEntry } from '../systems/PartySystem';
 import { drawNpcBody, drawTrainerBody, playerDesign } from '../data/CharacterSprite';
 import { sfxBallOpen, sfxConfirm } from '../systems/UiSfx';
 
@@ -295,6 +296,14 @@ export class HallOfFameScene extends Phaser.Scene {
     return label;
   }
 
+  private localizedPartyName(entry: PartyEntry): string {
+    const key = dexKeyFor(entry.spriteKey);
+    const ko = entry.nameKo ?? pokeName(key, pokeNameEn(entry.name));
+    const ja = entry.nameJa ?? pokeName(key, pokeNameEn(entry.name));
+    const en = entry.name.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    return t(en, ko, ja);
+  }
+
   // ── The room itself ───────────────────────────────────────────────────────
   private buildRoom() {
     const W = this.scale.width, H = this.scale.height;
@@ -477,7 +486,7 @@ export class HallOfFameScene extends Phaser.Scene {
 
       const nameLeft = px + 14;
       const nameRight = chipX - chipW / 2 - 8;
-      const name = this.fitText(this.add.text((nameLeft + nameRight) / 2, plateMid, e.name, {
+      const name = this.fitText(this.add.text((nameLeft + nameRight) / 2, plateMid, this.localizedPartyName(e), {
         fontSize: '16px', color: '#ffffff', fontStyle: 'bold',
       }).setOrigin(0.5).setDepth(12), Math.max(40, nameRight - nameLeft));
 

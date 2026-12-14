@@ -78,6 +78,7 @@ export class AhobiryongPassScene extends Phaser.Scene {
   // (only named-model plots, of which there are none, would rise in 3D).
   public onlyNamedBuildings = true;
   public grassTileIds3D = [T.TALLGRASS];
+  public flatTileIds3D = [T.GRASS, T.PATH, T.BRIDGE];
 
   private map!: Tile[][];
   private playerG!: Phaser.GameObjects.Graphics;

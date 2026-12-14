@@ -527,42 +527,65 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
     }
   }
 
-  const cardW = 344;
-  const headerText = scene.add.text(40, 9, '', {
-    fontSize: '12.5px', color: '#ffe57f', fontStyle: 'bold',
+  const fullCardW = 336;
+  const miniCardW = 212;
+  const COLLAPSE_KEY = 'pk_nav_hud_collapsed';
+  let collapsed = false;
+  try { collapsed = localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { /* ignore */ }
+  const persistCollapsed = (val: boolean) => {
+    collapsed = val;
+    try { localStorage.setItem(COLLAPSE_KEY, val ? '1' : '0'); } catch { /* ignore */ }
+  };
+
+  const tagUi = <T extends Phaser.GameObjects.GameObject>(obj: T): T => {
+    const anyObj = obj as unknown as { setScrollFactor?: (x: number, y?: number) => void; setData?: (k: string, v: unknown) => void };
+    anyObj.setScrollFactor?.(0, 0);
+    anyObj.setData?.('no3d', true);
+    return obj;
+  };
+
+  const headerText = tagUi(scene.add.text(38, 9, '', {
+    fontSize: '12px', color: '#ffe57f', fontStyle: 'bold',
     stroke: '#040a16', strokeThickness: 2,
-    wordWrap: { width: cardW - 108 },
-  });
-  const stepText = scene.add.text(14, 31, '', {
+    wordWrap: { width: fullCardW - 134 },
+  }));
+  const stepText = tagUi(scene.add.text(14, 31, '', {
     fontSize: '11.5px', color: '#eef6ff',
     stroke: '#040a16', strokeThickness: 2,
-    wordWrap: { width: cardW - 26 }, lineSpacing: 2,
-  });
-  const compassText = scene.add.text(14, 62, '', {
+    wordWrap: { width: fullCardW - 26 }, lineSpacing: 2,
+  }));
+  const compassText = tagUi(scene.add.text(14, 62, '', {
     fontSize: '11px', color: '#7ee6ff', fontStyle: 'bold',
     stroke: '#040a16', strokeThickness: 2,
-    wordWrap: { width: cardW - 26 },
-  });
+    wordWrap: { width: fullCardW - 26 },
+  }));
 
-  const helpPillBg = scene.add.graphics();
-  const helpPillTxt = scene.add.text(cardW - 12, 16, t('? Guide [N]', '? 가이드 [N]', '? ガイド [N]'), {
+  const helpPillBg = tagUi(scene.add.graphics());
+  const helpPillTxt = tagUi(scene.add.text(fullCardW - 36, 16, t('? [N]', '? 가이드', '? [N]'), {
     fontSize: '10.5px', color: '#0d1626', fontStyle: 'bold',
-  }).setOrigin(1, 0.5);
+  }).setOrigin(1, 0.5));
 
-  const panel = scene.add.graphics();
-  const emblem = scene.add.graphics();
-  const emblemIcon = scene.add.text(22, 17, '🧭', { fontSize: '13px' }).setOrigin(0.5);
+  const collapseBtnBg = tagUi(scene.add.graphics());
+  const collapseBtnTxt = tagUi(scene.add.text(fullCardW - 16, 16, collapsed ? '+' : '−', {
+    fontSize: '13px', color: '#ffe57f', fontStyle: 'bold',
+  }).setOrigin(0.5));
 
-  const hitZone = scene.add.rectangle(cardW / 2, 42, cardW, 84, 0xffffff, 0.001)
-    .setInteractive({ useHandCursor: true });
+  const panel = tagUi(scene.add.graphics());
+  const emblem = tagUi(scene.add.graphics());
+  const emblemIcon = tagUi(scene.add.text(20, 17, '🧭', { fontSize: '12.5px' }).setOrigin(0.5));
+
+  const hitZone = tagUi(scene.add.rectangle(fullCardW / 2, 42, fullCardW, 84, 0xffffff, 0.001)
+    .setInteractive({ useHandCursor: true }));
+  const collapseHit = tagUi(scene.add.rectangle(fullCardW - 16, 16, 24, 24, 0xffffff, 0.001)
+    .setInteractive({ useHandCursor: true }));
 
   const hud = scene.add.container(12, 12, [
-    panel, emblem, emblemIcon, headerText, helpPillBg, helpPillTxt, stepText, compassText, hitZone,
+    panel, emblem, emblemIcon, headerText, helpPillBg, helpPillTxt,
+    collapseBtnBg, collapseBtnTxt, stepText, compassText, hitZone, collapseHit,
   ]).setScrollFactor(0).setDepth(420);
   hud.setData('no3d', true);
 
   let modal: Phaser.GameObjects.Container | null = null;
-  let collapsed = false;
   let lastSig = '';
 
   const redrawCard = () => {
@@ -571,7 +594,9 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
     const route = findShortestRoute(scene.scene.key, resolved.targetScene);
     const pos = readScenePlayerPos(scene);
 
-    const titleLine = quest.progress ? `${quest.title} (${quest.progress})` : quest.title;
+    const activeW = collapsed ? miniCardW : fullCardW;
+    const rawTitle = quest.progress ? `${quest.title} (${quest.progress})` : quest.title;
+    const titleLine = collapsed && rawTitle.length > 12 ? `${rawTitle.slice(0, 11)}…` : rawTitle;
     let navLine = '';
     if (collapsed) {
       navLine = '';
@@ -599,9 +624,15 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
     if (sig === lastSig) return;
     lastSig = sig;
 
+    helpPillTxt.setText(collapsed ? '?' : t('? [N]', '? 가이드', '? [N]'));
+    const pillW = Math.ceil(helpPillTxt.width) + 12;
+    const rightControlsW = pillW + 34;
+
+    headerText.setWordWrapWidth(Math.max(72, activeW - 38 - rightControlsW));
     headerText.setText(titleLine);
     stepText.setVisible(!collapsed).setText(navLine);
     compassText.setVisible(!collapsed).setText(compassLine);
+    collapseBtnTxt.setText(collapsed ? '+' : '−');
 
     const headerBottom = Math.max(26, 9 + Math.ceil(headerText.height));
     let totalH = headerBottom + 8;
@@ -614,26 +645,41 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
 
     panel.clear();
     panel.fillStyle(0x020612, 0.42);
-    panel.fillRoundedRect(2, 4, cardW, totalH, 13);
+    panel.fillRoundedRect(2, 4, activeW, totalH, 13);
     panel.fillStyle(0x091428, 0.86);
-    panel.fillRoundedRect(0, 0, cardW, totalH, 13);
+    panel.fillRoundedRect(0, 0, activeW, totalH, 13);
     panel.fillStyle(0xffffff, 0.05);
-    panel.fillRoundedRect(2, 2, cardW - 4, Math.min(24, Math.round(totalH * 0.42)), 11);
+    panel.fillRoundedRect(2, 2, activeW - 4, Math.min(24, Math.round(totalH * 0.42)), 11);
     panel.lineStyle(1.5, 0xf4c84b, 0.88);
-    panel.strokeRoundedRect(0, 0, cardW, totalH, 13);
+    panel.strokeRoundedRect(0, 0, activeW, totalH, 13);
 
     emblem.clear();
     emblem.fillStyle(0xf7c948, 0.95);
-    emblem.fillCircle(22, 17, 10);
+    emblem.fillCircle(20, 17, 10);
 
-    const pillW = Math.ceil(helpPillTxt.width) + 12;
+    const collapseX = activeW - 16;
+    collapseBtnBg.clear();
+    collapseBtnBg.fillStyle(0x182d52, 0.95);
+    collapseBtnBg.fillRoundedRect(collapseX - 10, 7, 20, 18, 6);
+    collapseBtnBg.lineStyle(1, 0xf4c84b, 0.7);
+    collapseBtnBg.strokeRoundedRect(collapseX - 10, 7, 20, 18, 6);
+    collapseBtnTxt.setPosition(collapseX, 16);
+    collapseHit.setPosition(collapseX, 16);
+
+    const pillRight = collapseX - 14;
     helpPillBg.clear();
     helpPillBg.fillStyle(0xf7c948, 0.95);
-    helpPillBg.fillRoundedRect(cardW - 6 - pillW, 7, pillW, 18, 9);
-    helpPillTxt.setPosition(cardW - 12, 16);
+    helpPillBg.fillRoundedRect(pillRight - pillW, 7, pillW, 18, 9);
+    helpPillTxt.setPosition(pillRight - 6, 16);
 
-    hitZone.setPosition(cardW / 2, totalH / 2).setSize(cardW, totalH);
+    hitZone.setPosition((activeW - 28) / 2, totalH / 2).setSize(activeW - 28, totalH);
   };
+
+  collapseHit.on('pointerdown', () => {
+    persistCollapsed(!collapsed);
+    lastSig = '';
+    redrawCard();
+  });
 
   const closeModal = () => {
     if (!modal) return;
@@ -659,11 +705,11 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
 
     const fullChain = route.chain.map(sceneLabel).join('  →  ');
 
-    const backdrop = scene.add.rectangle(W / 2, H / 2, W, H, 0x020611, 0.72)
+    const backdrop = tagUi(scene.add.rectangle(W / 2, H / 2, W, H, 0x020611, 0.72)
       .setInteractive({ useHandCursor: true })
-      .on('pointerdown', closeModal);
+      .on('pointerdown', closeModal));
 
-    const card = scene.add.graphics();
+    const card = tagUi(scene.add.graphics());
     card.fillStyle(0x0b162c, 0.97);
     card.fillRoundedRect(mx, my, mw, mh, 18);
     card.lineStyle(2, 0xf4c84b, 0.95);
@@ -676,33 +722,33 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
     card.fillRoundedRect(mx + 14, my + 336, mw - 28, mh - 392, 12);
 
     // Prevent clicks inside card body from closing immediately unless on Close button
-    const cardBlocker = scene.add.rectangle(W / 2, H / 2, mw, mh, 0xffffff, 0.001).setInteractive();
+    const cardBlocker = tagUi(scene.add.rectangle(W / 2, H / 2, mw, mh, 0xffffff, 0.001).setInteractive());
 
-    const title = scene.add.text(mx + 22, my + 16, t(
+    const title = tagUi(scene.add.text(mx + 22, my + 16, t(
       '🧭 Adventure & Beginner Navigation Guide',
       '🧭 모험 길찾기 & 초보 트레이너 가이드',
       '🧭 冒険ナビ＆初心者トレーナーガイド',
     ), {
       fontSize: '18px', color: '#ffe57f', fontStyle: 'bold',
-    });
+    }));
 
-    const progressTag = scene.add.text(mx + mw - 22, my + 19, t(
+    const progressTag = tagUi(scene.add.text(mx + mw - 22, my + 19, t(
       `Badges ${earnedBadges}/8` + (earnedMapae > 0 || scene.registry.get('championDefeated') ? ` · Mapae ${earnedMapae}/8` : ''),
       `체육관 배지 ${earnedBadges}/8` + (earnedMapae > 0 || scene.registry.get('championDefeated') ? ` · 마패 ${earnedMapae}/8` : ''),
       `バッジ ${earnedBadges}/8` + (earnedMapae > 0 || scene.registry.get('championDefeated') ? ` · マペ ${earnedMapae}/8` : ''),
     ), {
       fontSize: '13px', color: '#7ee6ff', fontStyle: 'bold',
-    }).setOrigin(1, 0);
+    }).setOrigin(1, 0));
 
-    const sec1 = scene.add.text(mx + 26, my + 62, [
+    const sec1 = tagUi(scene.add.text(mx + 26, my + 62, [
       `★ ${t('Current Objective', '현재 목표', '現在の目標')}: ${quest.title}  (${quest.destination})`,
       `• ${resolved.localAction}`,
       `• ${t('Recommended Route', '추천 이동 경로', 'おすすめルート')}: ${fullChain}`,
     ].join('\n'), {
       fontSize: '13px', color: '#f4f9ff', wordWrap: { width: mw - 52 }, lineSpacing: 5,
-    });
+    }));
 
-    const sec2 = scene.add.text(mx + 26, my + 200, [
+    const sec2 = tagUi(scene.add.text(mx + 26, my + 200, [
       t('🎮 Controls & Convenience', '🎮 기본 조작 & 편의 기능', '🎮 基本操作＆便利機能'),
       t(
         '• Move: WASD / Arrow Keys (or touch joystick)   • Run: Hold SHIFT   • Talk / Enter / Surf: SPACE (or A)',
@@ -721,13 +767,13 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
       ),
     ].join('\n'), {
       fontSize: '12.5px', color: '#dcebff', wordWrap: { width: mw - 52 }, lineSpacing: 5,
-    });
+    }));
 
     const milestoneSummary = milestones.length
       ? milestones.slice(-2).join(' · ')
       : t('Just getting started — enjoy your journey across Onnuri!', '이제 막 모험 시작 — 온누리 지방 여정을 즐겨보세요!', '冒険の始まり — オンヌリ地方を旅しよう！');
 
-    const sec3 = scene.add.text(mx + 26, my + 344, [
+    const sec3 = tagUi(scene.add.text(mx + 26, my + 344, [
       t('💡 First-Time Trainer Tips', '💡 처음 플레이하는 분을 위한 핵심 팁', '💡 初心者トレーナーへのコツ'),
       t(
         '• Free Healing: Visit any red-roofed Pokémon Center (or Rest Pavilion) and press SPACE at the counter.',
@@ -742,22 +788,22 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
       `• ${t('Recent Milestones', '최근 달성 기록', '最近の達成記録')}: ${milestoneSummary}`,
     ].join('\n'), {
       fontSize: '12px', color: '#cfe8ff', wordWrap: { width: mw - 52 }, lineSpacing: 4,
-    });
+    }));
 
-    const toggleHudBtn = scene.add.text(mx + 24, my + mh - 24, collapsed
+    const toggleHudBtn = tagUi(scene.add.text(mx + 24, my + mh - 24, collapsed
       ? t('Show Full HUD Widget', '좌상단 길찾기 카드 펼치기', 'ナビカードを広げる')
       : t('Minimize HUD Widget', '좌상단 길찾기 카드 접기', 'ナビカードを折りたたむ'), {
       fontSize: '12.5px', color: '#ffe57f', backgroundColor: '#1b3158', padding: { x: 10, y: 6 }, fontStyle: 'bold',
     }).setOrigin(0, 0.5).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
-      collapsed = !collapsed;
+      persistCollapsed(!collapsed);
       lastSig = '';
       redrawCard();
       closeModal();
-    });
+    }));
 
-    const closeBtn = scene.add.text(mx + mw - 24, my + mh - 24, t('Close [N / ESC]', '닫기 [N / ESC]', '閉じる [N / ESC]'), {
+    const closeBtn = tagUi(scene.add.text(mx + mw - 24, my + mh - 24, t('Close [N / ESC]', '닫기 [N / ESC]', '閉じる [N / ESC]'), {
       fontSize: '13px', color: '#0b1424', backgroundColor: '#f4c84b', padding: { x: 14, y: 6 }, fontStyle: 'bold',
-    }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true }).on('pointerdown', closeModal);
+    }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true }).on('pointerdown', closeModal));
 
     modal = scene.add.container(0, 0, [
       backdrop, cardBlocker, card, title, progressTag, sec1, sec2, sec3, toggleHudBtn, closeBtn,
@@ -769,20 +815,31 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
 
   const place = () => {
     const safe = mobileSafeInsets(scene.scale.width, scene.scale.height);
-    hud.setPosition(safe.left + 12, safe.top + 12);
+    const topOffset = scene.scale.width < 920 ? 44 : 12;
+    hud.setPosition(safe.left + 12, safe.top + topOffset);
   };
   place();
   redrawCard();
 
   const timer = scene.time.addEvent({
-    delay: 450,
+    delay: 350,
     loop: true,
     callback: () => {
       if (!scene.sys.isActive()) return;
-      // Hide automatically while a top-level menu overlay is open.
-      const menuOpen = scene.scene.isActive('MenuScene') || scene.scene.isActive('ShopScene') || scene.scene.isActive('MartScene');
-      hud.setVisible(!menuOpen);
-      if (!menuOpen) redrawCard();
+      const sAny = scene as unknown as {
+        cutsceneActive?: boolean;
+        cutscene?: boolean;
+        dialog?: { isOpen?: () => boolean };
+      };
+      const busyOverlay = scene.scene.isActive('MenuScene')
+        || scene.scene.isActive('ShopScene')
+        || scene.scene.isActive('MartScene')
+        || scene.scene.isActive('NurseryManageScene')
+        || !!sAny.cutsceneActive
+        || !!sAny.cutscene
+        || !!sAny.dialog?.isOpen?.();
+      hud.setVisible(!busyOverlay);
+      if (!busyOverlay) redrawCard();
     },
   });
 

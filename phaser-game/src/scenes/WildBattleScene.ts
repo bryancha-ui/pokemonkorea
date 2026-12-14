@@ -533,7 +533,7 @@ export class WildBattleScene extends Phaser.Scene {
     // Run success check (simplified: 50% + speed advantage)
     const runChance = 0.5 + (this.player.spd - this.wild.spd) / 200;
     if (!guaranteedEscape(this.player) && preventsEscape(this.wild)) {
-      this.typeDialog(`${this.wild.name}'s Shadow Tag prevents escape!`, () => this.enemyTurn(null));
+      this.typeDialog(`${pokeNameEn(this.wild.name).toUpperCase()}'s Shadow Tag prevents escape!`, () => this.enemyTurn(null));
     } else if (guaranteedEscape(this.player) || Math.random() < runChance) {
       this.registry.set('wildOutcome', 'fled');
       this.typeDialog('Got away safely!', () => this.returnToRoute());
@@ -771,7 +771,7 @@ export class WildBattleScene extends Phaser.Scene {
           if (idx === 0) PartySystem.syncStarterFromLead(this.registry);
           PartySystem.boxAdd(this.registry, out);
           this.saveAfterCatch();
-          this.typeDialog(`${pokeNameEn(entry.name).toUpperCase()} joined the party!\n${out.name.toUpperCase()} was sent to the PC.`, () => this.returnToRoute());
+          this.typeDialog(`${pokeNameEn(entry.name).toUpperCase()} joined the party!\n${pokeNameEn(out.name).toUpperCase()} was sent to the PC.`, () => this.returnToRoute());
         });
       },
       true,          // allow cancel

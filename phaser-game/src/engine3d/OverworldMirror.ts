@@ -595,15 +595,45 @@ export class OverworldMirror {
     if (this.groundTex) this.groundTex.needsUpdate = true;
   }
 
+  /** Determine whether a display object belongs to a 2D UI layer / container
+   *  or is explicitly opted out of 3D mirroring (`no3d`). Phaser Containers do
+   *  not propagate `scrollFactor` or `data` to children, and `addedtoscene`
+   *  fires on each child before it is inserted into its parent Container. */
+  private classifyNon3DObject(obj: GO): 'ui' | 'no3d' | null {
+    if ((obj.scrollFactorX === 0 && obj.scrollFactorY === 0)) return 'ui';
+    const parent = (obj as unknown as { parentContainer?: GO & { parentContainer?: unknown } }).parentContainer;
+    if (parent) {
+      let cur: (GO & { parentContainer?: unknown; getData?: (k: string) => unknown }) | undefined = parent;
+      let rootContainer = parent;
+      while (cur) {
+        rootContainer = cur;
+        if ((cur.scrollFactorX === 0 && cur.scrollFactorY === 0) || (cur.depth ?? 0) >= 50) return 'ui';
+        cur = cur.parentContainer as typeof cur;
+      }
+      // World-space container children use container-local coordinates, so
+      // adopting them directly would strand them near world (0, 0). Hide the
+      // world container from the 2D camera instead.
+      this.hideFrom2D(rootContainer);
+      return 'no3d';
+    }
+    if (obj instanceof Phaser.GameObjects.Container) {
+      if ((obj.depth ?? 0) >= 50) return 'ui';
+      if ((obj as unknown as { getData?: (k: string) => unknown }).getData?.('no3d')) return 'no3d';
+      return null;
+    }
+    if ((obj as unknown as { getData?: (k: string) => unknown }).getData?.('no3d')) {
+      return (obj.depth ?? 0) >= 50 ? 'ui' : 'no3d';
+    }
+    return null;
+  }
+
   // ── Object adoption ──
   private adopt(obj: GO): void {
     if (this.tracked.has(obj)) return;
-    if ((obj.scrollFactorX === 0 && obj.scrollFactorY === 0)) return;      // UI stays 2D
+    const skipKind = this.classifyNon3DObject(obj);
+    if (skipKind === 'ui') return;                                         // UI stays 2D
+    if (skipKind === 'no3d') { this.hideFrom2D(obj); return; }             // Decorative 2D-only layer
     if (!('x' in obj) || obj.x === undefined) return;
-    // Scenes can tag a decorative overlay (e.g. atmospheric mist) no3d so the 3D
-    // mirror never lifts it into a stray standing structure — it's simply hidden
-    // in 3D (and still drawn in pure-2D mode).
-    if ((obj as unknown as { getData?: (k: string) => unknown }).getData?.('no3d')) { this.hideFrom2D(obj); return; }
 
     if (obj instanceof Phaser.GameObjects.Graphics) {
       const fieldItem = obj.getData?.('fieldItem3D') as { color?: number; rare?: number } | undefined;
@@ -1279,6 +1309,10 @@ export class OverworldMirror {
     const w = (rc.width ?? 32) * (rc.scaleX ?? 1), h = (rc.height ?? 32) * (rc.scaleY ?? 1);
     // Fullscreen tints / overlays stay 2D (they're mood layers, not world objects).
     if (w >= this.worldW * 0.9 || h >= this.worldH * 0.9) return;
+    // Invisible interactive hit-zones (e.g. fillAlpha 0.001) and UI banners must
+    // never materialize as opaque 3D blocks in the world.
+    const fillAlpha = rc.isFilled === false ? 0 : (rc.fillAlpha ?? 1) * (rc.alpha ?? 1);
+    if (fillAlpha <= 0.05 || (rc.depth ?? 0) >= 50) return;
     const color = (rc.fillColor ?? 0x888888);
     const mat = new THREE.MeshBasicMaterial({ color });
     const box = new THREE.Mesh(new THREE.BoxGeometry(w / PX, Math.min(w, h) / PX * 0.5, h / PX / 2), mat);

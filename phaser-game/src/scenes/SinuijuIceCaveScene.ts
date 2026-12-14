@@ -88,6 +88,12 @@ export class SinuijuIceCaveScene extends Phaser.Scene {
 
   constructor() { super('SinuijuIceCaveScene'); }
 
+  preload() {
+    if (!this.textures.exists('sinuiju-threat-beartic')) {
+      this.load.image('sinuiju-threat-beartic', 'assets/pokemon-official/614.png');
+    }
+  }
+
   create() {
     this.stepping = false; this.cutscene = false;
     playBgm(this, 'icecave');
@@ -146,22 +152,29 @@ export class SinuijuIceCaveScene extends Phaser.Scene {
   }
 
   private drawBeartic() {
-    const g = this.add.graphics().setDepth(7);
-    // Draw the Beartic LOCALLY around (0,0) and POSITION the graphics object at the
-    // heart. The 3D mirror derives a billboard's world position from the object's
-    // x/y — drawing at absolute coords on an unpositioned (0,0) object snapped the
-    // 3D shape to the map corner. Positioning it puts the boss centred in the heart.
-    g.setPosition(BEAR_COL * TILE + 16, BEAR_ROW * TILE - 6);
-    g.setScale(1.9);   // a looming 우두머리 boss — the raw drawing reads too small in 3D
-    const cx = 0, cy = 0;
-    g.fillStyle(0x000000, 0.2); g.fillEllipse(cx, cy + 20, 46, 12);
-    g.fillStyle(0xeaf6ff, 1); g.fillEllipse(cx, cy, 34, 40);
-    g.fillStyle(0xf6fcff, 1); g.fillCircle(cx, cy - 20, 16);
-    g.fillStyle(0x2a3550, 1); g.fillCircle(cx - 6, cy - 22, 2.5); g.fillCircle(cx + 6, cy - 22, 2.5);
-    g.fillStyle(0xbfe0f0, 1); g.fillTriangle(cx - 4, cy - 8, cx + 4, cy - 8, cx, cy + 6);
-    g.fillStyle(0xffffff, 1); g.fillTriangle(cx - 14, cy - 30, cx - 10, cy - 30, cx - 12, cy - 40); g.fillTriangle(cx + 10, cy - 30, cx + 14, cy - 30, cx + 12, cy - 40);
-    g.fillStyle(0xaad8f0, 0.28); g.fillRoundedRect(cx - 26, cy - 44, 52, 78, 8);
-    this.tweens.add({ targets: g, alpha: { from: 1, to: 0.82 }, duration: 900, yoyo: true, repeat: -1 });
+    const texKey = 'sinuiju-threat-beartic';
+    if (!this.textures.exists(texKey)) {
+      const g = this.make.graphics({ x: 0, y: 0 });
+      g.fillStyle(0xeaf6ff, 1); g.fillEllipse(54, 62, 56, 66);
+      g.fillStyle(0xf6fcff, 1); g.fillCircle(54, 30, 24);
+      g.generateTexture(texKey, 108, 108);
+      g.destroy();
+    }
+    const baseX = BEAR_COL * TILE + 16;
+    const baseY = BEAR_ROW * TILE + 16;
+    const aura = this.add.graphics().setDepth(6).setData('no3d', true);
+    aura.setPosition(baseX, baseY);
+    aura.fillStyle(0x7fd8ff, 0.25);
+    aura.fillEllipse(0, 6, 106, 38);
+    this.tweens.add({ targets: aura, scaleX: 1.12, scaleY: 1.12, alpha: 0.55, duration: 820, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    const displayH = 112;
+    const src = this.textures.get(texKey).getSourceImage() as { height?: number };
+    this.add.image(baseX, baseY - displayH / 2, texKey)
+      .setDepth(7)
+      .setScale(displayH / Math.max(1, src.height ?? displayH))
+      .setData('creatureModel3DKey', 'api-614')
+      .setData('creatureHeight3D', 3.1)
+      .setData('facePlayer3D', true);
   }
 
   private createPlayer() {
@@ -245,6 +258,7 @@ export class SinuijuIceCaveScene extends Phaser.Scene {
     if (this.beaten) return;
     if (Math.abs(this.tc - BEAR_COL) + Math.abs(this.tr - BEAR_ROW) > 1) return;
     this.cutscene = true;
+    this.registry.set('SinuijuCitySceneMissionTaken', true);
     this.dialog.show([
       'At the heart of the cave, a great bear-shape sleeps frozen into the ice wall.',
       'As you draw near, a deep CRACK splinters the ice — and two cold eyes snap open.',

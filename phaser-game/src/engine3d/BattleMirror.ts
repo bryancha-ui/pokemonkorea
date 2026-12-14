@@ -11,7 +11,7 @@ import { RainFX, SandstormFX, SnowFX, SunFX, type WeatherFX3D } from './WeatherF
 import { makeBlobShadow, makePokeBallProp } from './Props';
 import { ROUTINE_LENGTH, sampleChampionIntro } from './ChampionChoreo';
 import {
-  battle3DShapeScale, battle3DSizeScale, customStage3DScale,
+  battle3DHoverAltitude, battle3DShapeScale, battle3DSizeScale, customStage3DScale,
   GARCHOMP_BATTLE_MULTIPLIER, spriteScale, type ModelExtent,
 } from '../data/SpriteScale';
 import { PartySystem } from '../systems/PartySystem';
@@ -520,8 +520,9 @@ export class BattleMirror {
     if (!cb) return;                  // unmirrored objects keep their own fallback
 
     const p = this.projectionPoint.copy(cb.holder.position);
+    const hoverY = cb.glbKey ? battle3DHoverAltitude(cb.glbKey) : 0;
     const heightRatio = Math.min(1, Math.max(0, d.heightRatio ?? 0.52));
-    p.y += cb.targetH * heightRatio;  // aim at the torso, not above the head
+    p.y += hoverY + cb.targetH * heightRatio;  // aim at the airborne/grounded torso
 
     const camera = this.stage.camera;
     camera.updateMatrixWorld();
@@ -541,8 +542,10 @@ export class BattleMirror {
     const atk = this.combatants.get(d.attacker);
     const tgt = this.combatants.get(d.target);
     if (!atk || !tgt) return;
-    const from = atk.holder.position.clone(); from.y += 1.0;
-    const to = tgt.holder.position.clone(); to.y += 0.9;
+    const atkHover = atk.glbKey ? battle3DHoverAltitude(atk.glbKey) : 0;
+    const tgtHover = tgt.glbKey ? battle3DHoverAltitude(tgt.glbKey) : 0;
+    const from = atk.holder.position.clone(); from.y += 1.0 + atkHover;
+    const to = tgt.holder.position.clone(); to.y += 0.9 + tgtHover;
     const dir = tgt.holder.position.clone().sub(atk.holder.position);
     const category = (d.category === 'special' || d.category === 'status' ? d.category : 'physical') as MoveCategory;
     // Stronger moves swing harder; PokeAPI power tops out around 120.
@@ -1592,8 +1595,11 @@ export class BattleMirror {
           this.stage.requestMeshPreparation();
           // Any clips inside the GLB drive the model; otherwise the animator
           // moves the whole mesh procedurally.
+          const hoverAltitude = battle3DHoverAltitude(cb.glbKey);
           cb.anim = new CreatureAnimator(model, loaded.animations);
+          cb.anim.setBase(hoverAltitude);
           cb.anim.setFacing(model.rotation.y);
+          cb.shadow.scale.setScalar(hoverAltitude > 0 ? Math.max(0.62, 1 - hoverAltitude * 0.26) : 1);
           cb.fallback2D = false;
           this.destroyFallbackSprite(cb);
           cb.holder.visible = true;
