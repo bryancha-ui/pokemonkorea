@@ -470,8 +470,9 @@ export class WildBattleScene extends Phaser.Scene {
         this.player.hp = e.hp;
         this.player.status = (e.status ?? 'none') as Pokemon['status'];
         if (e.movePP) {
-          this.player.moves.forEach((m, mi) => {
-            if (typeof e.movePP?.[mi] === 'number') m.pp = e.movePP[mi];
+          this.player.moves.forEach(m => {
+            const restored = e.movePP?.[m.data.name.toLowerCase()];
+            if (typeof restored === 'number') m.pp = Math.max(0, Math.min(m.data.pp, restored));
           });
           this.refreshMovePanel();
         }

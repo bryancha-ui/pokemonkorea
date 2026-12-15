@@ -196,7 +196,7 @@ export class NampoBeachScene extends Phaser.Scene {
     const img = this.add.image(baseX, baseY - THREAT_DISPLAY_H / 2, THREAT_TEXTURE)
       .setDepth(9).setScale(THREAT_DISPLAY_H / Math.max(1, src.height ?? THREAT_DISPLAY_H))
       .setData('creatureModel3DKey', 'api-130')
-      .setData('creatureHeight3D', 3.4)
+      .setData('creatureHeight3D', 2.55)
       .setData('facePlayer3D', true)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', this.onMobileAction);

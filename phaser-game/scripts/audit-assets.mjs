@@ -4,7 +4,9 @@ import path from 'node:path';
 const failures = [];
 const assetRoot = process.argv[2] ?? 'public';
 const portraitSource = await fs.readFile('src/data/BattlePortraits.ts', 'utf8');
-const portraitFiles = new Set(await fs.readdir(path.join(assetRoot, 'assets/npc')));
+const portraitFiles = new Set(
+  (await fs.readdir(path.join(assetRoot, 'assets/npc'))).map(f => f.normalize('NFC')),
+);
 const portraitMappings = [...portraitSource.matchAll(/:\s*P\('([^']+)'\)/g)];
 for (const [, filename] of portraitMappings) {
   if (!portraitFiles.has(filename.normalize('NFC'))) failures.push(`missing trainer portrait: ${filename}`);

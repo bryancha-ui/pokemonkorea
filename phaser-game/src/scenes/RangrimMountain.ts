@@ -562,10 +562,11 @@ const SUMMIT: RgConfig = {
 };
 
 export class RangrimFoothillsScene extends RangrimBaseScene {
-  // Rocks rise as real 3D — but caveFloorHint caps their height so they read as
-  // low boulders/walls that never bury the player. Building shapes erased.
+  // Rocks rise as real 3D mountains/boulders and wipe their 2D painted tiles.
   public caveFloorHint = true;
   public onlyNamedBuildings = true;
+  public mountainTileIds3D = [T.ROCK, T.BOULDER];
+  public flatTileIds3D = [T.GROUND, T.PATH, T.SNOW];
   constructor() { super(FOOTHILLS); }
 }
 export class RangrimCavernScene extends RangrimBaseScene {
@@ -589,10 +590,18 @@ export class RangrimAltarScene extends RangrimBaseScene {
   constructor() { super(ALTAR); }
 }
 export class RangrimSnowfieldScene extends RangrimBaseScene {
-  // Snow-ridge terrain rises in 3D, height-capped so rocks/drifts never bury the
-  // player's view.
+  // Wipe flat 2D dark-brown rock tiles from the snow ridge floor and replace
+  // edge rock walls + scattered rocks with real 3D mountain ranges and boulders.
   public caveFloorHint = true;
   public onlyNamedBuildings = true;
+  public mountainTileIds3D = [T.ROCK, T.BOULDER];
+  public flatTileIds3D = [T.GROUND, T.PATH, T.SNOW];
   constructor() { super(SNOWFIELD); }
 }
-export class RangrimSummitScene extends RangrimBaseScene { constructor() { super(SUMMIT); } }
+export class RangrimSummitScene extends RangrimBaseScene {
+  public caveFloorHint = true;
+  public onlyNamedBuildings = true;
+  public mountainTileIds3D = [T.ROCK, T.BOULDER];
+  public flatTileIds3D = [T.GROUND, T.PATH, T.SNOW];
+  constructor() { super(SUMMIT); }
+}

@@ -76,6 +76,9 @@ export class ChilboHighlandsScene extends Phaser.Scene {
   // Solid rock/cliff tiles become real 3D rock (masses → mountain range, lone
   // tiles → a boulder) and their flat painted icons are wiped from the ground.
   public mountainTileIds3D = [T.CLIFF, T.ROCK];
+  // Autumn maple tiles grow 3D trees and wipe flat 2D red circles off the floor.
+  public treeTileIds3D = [T.MAPLE];
+  public flatTileIds3D = [T.GRASS, T.PATH];
   // Open highlands — no buildings. Erase every auto-detected building shape.
   public onlyNamedBuildings = true;
   public grassTileIds3D = [T.TALLGRASS];

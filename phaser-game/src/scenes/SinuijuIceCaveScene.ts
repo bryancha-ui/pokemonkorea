@@ -167,13 +167,13 @@ export class SinuijuIceCaveScene extends Phaser.Scene {
     aura.fillStyle(0x7fd8ff, 0.25);
     aura.fillEllipse(0, 6, 106, 38);
     this.tweens.add({ targets: aura, scaleX: 1.12, scaleY: 1.12, alpha: 0.55, duration: 820, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    const displayH = 112;
+    const displayH = 88;
     const src = this.textures.get(texKey).getSourceImage() as { height?: number };
     this.add.image(baseX, baseY - displayH / 2, texKey)
       .setDepth(7)
       .setScale(displayH / Math.max(1, src.height ?? displayH))
       .setData('creatureModel3DKey', 'api-614')
-      .setData('creatureHeight3D', 3.1)
+      .setData('creatureHeight3D', 2.2)
       .setData('facePlayer3D', true);
   }
 

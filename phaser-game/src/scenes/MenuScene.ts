@@ -138,6 +138,10 @@ export class MenuScene extends Phaser.Scene {
       padding: { x: 8, y: 4 },
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
     saveBtn.on('pointerdown', () => {
+      if (this.isBattleActive()) {
+        this.showToast(t('Cannot save in the middle of a battle!', '배틀 중에는 리포트를 저장할 수 없습니다!'));
+        return;
+      }
       // Save into the scene the player is ACTUALLY in right now, read live from the
       // running gameplay scene (it has px/py). lastScene/lastX/lastY go stale for any
       // scene that doesn't autosave, which warped resumes back to Waterfall City.
@@ -587,8 +591,18 @@ export class MenuScene extends Phaser.Scene {
     return t(english, korean, japanese);
   }
 
+  private isBattleActive(): boolean {
+    return this.game.scene.getScenes(false).some(s =>
+      (s.scene.isActive() || s.scene.isPaused()) && s.scene.key.endsWith('BattleScene'),
+    );
+  }
+
   /** Shared by the on-canvas button and the large mobile lower-screen picker. */
   private setPartyLead(index: number): void {
+    if (this.isBattleActive()) {
+      this.showToast(t('Use POKÉMON in the battle menu to switch!', '배틀 중에는 배틀 메뉴의 [포켓몬]으로 교체해 주세요!'));
+      return;
+    }
     const party = PartySystem.get(this.registry);
     const entry = party[index];
     if (!entry || index === 0) return;
@@ -1318,6 +1332,10 @@ export class MenuScene extends Phaser.Scene {
 
   /** Pick which party Pokémon to use a consumable on. */
   private beginUseItem(itemKey: string) {
+    if (this.isBattleActive()) {
+      this.showToast(t('Use BAG in the battle menu during battle!', '배틀 중에는 배틀 화면의 [가방] 메뉴를 이용해 주세요!'));
+      return;
+    }
     const party = PartySystem.get(this.registry);
     const cx = this.W / 2, cy = this.H / 2;
     const overlay = this.add.container(0, 0).setDepth(60);
@@ -1360,6 +1378,10 @@ export class MenuScene extends Phaser.Scene {
 
   /** Pick which party Pokémon learns an HM's move (reusable — the HM is not consumed). */
   private beginTeachHM(itemKey: string) {
+    if (this.isBattleActive()) {
+      this.showToast(t('Cannot teach moves during battle!', '배틀 중에는 기술머신을 사용할 수 없습니다!'));
+      return;
+    }
     const def = itemDef(itemKey);
     const move = def?.move ?? '';
     const party = PartySystem.get(this.registry);

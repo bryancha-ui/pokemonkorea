@@ -799,7 +799,7 @@ export function buildTerrain(
         cc >= 0 && rr >= 0 && cc < cols && rr < rows && wiped(cc, rr);
       const floorFallback = snowy ? '#dfe7ec' : '#40632f';
       const sampleFloor = (c: number, r: number): string => {
-        for (let k = 1; k <= 2; k++) {
+        for (let k = 1; k <= 4; k++) {
           for (const [cc, rr] of [[c - k, r], [c + k, r], [c, r + k], [c, r - k], [c + k, r + k], [c - k, r + k]] as [number, number][]) {
             if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) continue;
             const cell = cells[rr * cols + cc];

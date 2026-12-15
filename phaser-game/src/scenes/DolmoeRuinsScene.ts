@@ -42,6 +42,7 @@ export class DolmoeRuinsScene extends Phaser.Scene {
   public clearSight3D = true;
   public flatTerrain3D = true;
   public noRocks3D = true;
+  public treeTileIds3D = [T.TREE];
   public noVehicles = true;
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;

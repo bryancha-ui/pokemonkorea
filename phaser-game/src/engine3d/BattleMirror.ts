@@ -190,6 +190,26 @@ function battleBaseHeight(side: 'player' | 'enemy', displayHeight: number, textu
     * battleSizeOverride(textureKey);
 }
 
+// Camera-frustum ceiling (world Y at each anchor) so towering bosses and
+// hovering dragons always keep full head/crest clearance inside the 16:9 / mobile
+// battle frame — including during idle bobbing and attack camera punch-ins.
+const MAX_ENEMY_TOP_WORLD_Y = 2.68;
+const MAX_PLAYER_TOP_WORLD_Y = 2.18;
+
+function clampBattleHeadroom(
+  side: 'player' | 'enemy',
+  targetH: number,
+  glbKey: string | null,
+  extent: ModelExtent | undefined,
+): number {
+  const hover = glbKey ? battle3DHoverAltitude(glbKey) : 0;
+  const extentY = extent && Number.isFinite(extent.y) && extent.y > 0.05 ? extent.y : 1;
+  const maxTop = side === 'enemy' ? MAX_ENEMY_TOP_WORLD_Y : MAX_PLAYER_TOP_WORLD_Y;
+  const bobMargin = hover > 0.05 ? 0.09 : 0.03;
+  const maxAllowedH = Math.max(0.5, (maxTop - hover - bobMargin) / (extentY * 1.02));
+  return Math.min(targetH, maxAllowedH);
+}
+
 // Every GLB's +Z front is turned straight at the battle camera. That is right
 // for upright, face-forward designs, but a long quadruped, serpent or dragon
 // seen exactly head-on collapses into a thin sliver (Tauros, Houndoom,
@@ -1588,7 +1608,12 @@ export class BattleMirror {
           // so re-derive the base size: a combatant adopted before it arrived
           // could not yet know its borrowed/authored-height status.
           cb.baseTargetH = battleBaseHeight(cb.side, cb.obj.displayHeight ?? 0, cb.glbKey);
-          cb.targetH = cb.baseTargetH * battleShapeScale(cb.glbKey, loaded.extent);
+          cb.targetH = clampBattleHeadroom(
+            cb.side,
+            cb.baseTargetH * battleShapeScale(cb.glbKey, loaded.extent),
+            cb.glbKey,
+            loaded.extent,
+          );
           cb.holder.add(model);
           pinModel(cb.glbKey);
           cb.pinnedGlbKey = cb.glbKey;

@@ -24,7 +24,7 @@ const ENCOUNTER = new Set<Tile>([T.FLOOR, T.TRACK]);
 const THREAT_KEY = 'eosa-hamhung-threat';
 const THREAT_TEXTURE = 'hamhung-threat-steelix';
 const THREAT_TEXTURE_URL = 'assets/pokemon-official/208.png';
-const THREAT_DISPLAY_H = 124;
+const THREAT_DISPLAY_H = 92;
 const THREAT = { col: 11, row: 15 };
 const THREAT_RADIUS = 2.3 * TILE;
 const THREAT_CONTACT_RADIUS = 1.45 * TILE;
@@ -193,7 +193,7 @@ export class HamhungMineScene extends Phaser.Scene {
       .setDepth(12)
       .setScale(THREAT_DISPLAY_H / Math.max(1, src.height ?? THREAT_DISPLAY_H))
       .setData('creatureModel3DKey', 'api-208')
-      .setData('creatureHeight3D', 3.85)
+      .setData('creatureHeight3D', 2.35)
       .setData('facePlayer3D', true)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', this.onMobileAction);

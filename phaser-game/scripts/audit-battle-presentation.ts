@@ -114,9 +114,9 @@ expect(battle3DSizeScale('enemy-306', 0.73) === 1.00
 expect(battle3DSizeScale('enemy-464', 0.73) === 1.32
   && Math.abs(battle2DSpriteScale('enemy-464') - 1.85 * 1.1) < 0.0001,
   'Rhyperior lost its requested enlarged battle presentation');
-expect(battle3DSizeScale('enemy-437', 0.6) === 1.38
-  && Math.abs(battle2DSpriteScale('enemy-437') - 1.55 * 1.1) < 0.0001,
-  'Bronzong lost its requested enlarged battle presentation');
+expect(battle3DSizeScale('enemy-437', 0.6) === 0.92
+  && Math.abs(battle2DSpriteScale('enemy-437') - 1.16 * 1.1) < 0.0001,
+  'Bronzong lost its requested trimmed battle presentation');
 expect(battle3DSizeScale('enemy-395', 0.6) === 1.12
   && Math.abs(battle2DSpriteScale('enemy-395') - 1.50 * 1.1) < 0.0001
   && companion3DTargetHeight('owned-395', 0.6) === 0.86,

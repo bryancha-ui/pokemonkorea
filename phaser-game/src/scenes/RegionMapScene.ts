@@ -84,7 +84,10 @@ export class RegionMapScene extends Phaser.Scene {
     // is reached (Onnuri Champion beaten / the northern invite seen).
     this.northUnlocked = !!(this.registry.get('championDefeated') || this.registry.get('northInviteSeen') || this.registry.get('northLeagueDone'));
 
-    this.canFly = !!this.registry.get('hasFlyHM') && PartySystem.anyKnows(this.registry, FLY_MOVE);
+    const inBattle = this.game.scene.getScenes(false).some(s =>
+      (s.scene.isActive() || s.scene.isPaused()) && s.scene.key.endsWith('BattleScene'),
+    );
+    this.canFly = !inBattle && !!this.registry.get('hasFlyHM') && PartySystem.anyKnows(this.registry, FLY_MOVE);
     this.flyable = this.canFly
       ? REGION_NODES.filter(n => n.fly
         && this.visited.has(n.id)

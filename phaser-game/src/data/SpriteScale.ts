@@ -54,36 +54,46 @@ export const SPRITE_SCALE: Record<string, number> = {
  * wild, owned, or trainer-controlled. Keep physical size consistent across all
  * of those forms instead of maintaining three aliases for every large species. */
 const NUMERIC_SPECIES_SCALE: Record<number, number> = {
+  42: 1.38,   // Golbat (골뱃)
   62: 1.38,   // Poliwrath (강챙이)
   67: 1.40,   // Machoke (근육몬)
   68: 1.58,   // Machamp (괴력몬)
-  76: 1.45,   // Golem (딱구리)
+  76: 1.12,   // Golem (딱구리 — trimmed from oversized boulder)
   95: 2.10,   // Onix — 1.4× larger than the former 1.50 battle presentation
   112: 1.52,  // Rhydon (코뿌리)
-  130: 1.65,  // Gyarados (갸라도스)
-  131: 1.52,  // Lapras (라프라스)
+  128: 1.38,  // Tauros (켄타로스 — restored full bull stature)
+  130: 1.50,  // Gyarados (갸라도스)
+  131: 1.18,  // Lapras (라프라스 — trimmed from oversized presentation)
   143: 1.58,  // Snorlax (잠만보)
   149: 1.52,  // Dragonite (망나뇽)
-  208: 1.92,  // Steelix (강철톤 — massive 9.2 m iron snake)
+  208: 1.55,  // Steelix (강철톤 — imposing without clipping top of mobile frame)
   212: 1.42,  // Scizor (핫삼)
-  217: 1.62,  // Ursaring (링곰)
+  217: 1.22,  // Ursaring (링곰 — reduced ~25%)
   226: 1.46,  // Mantine (만타인)
+  230: 1.44,  // Kingdra (킹드라 — enlarged from undersized borrowed shrink)
   248: 1.58,  // Tyranitar (마기라스)
   297: 1.60,  // Hariyama (하리뭉)
   306: 1.40,  // Aggron
+  308: 1.32,  // Medicham (요가램)
   321: 1.75,  // Wailord
   350: 1.56,  // Milotic (밀로틱)
-  373: 1.54,  // Salamence (보만다)
+  373: 1.16,  // Salamence (보만다 — trimmed from oversized airborne span)
   376: 1.54,  // Metagross (메타그로스)
-  384: 1.85,  // Rayquaza (레쿠쟈)
+  384: 1.50,  // Rayquaza (레쿠쟈 — fits mobile battle headroom)
   395: 1.48,  // Empoleon (엠페르트 — 1.7 m final-stage starter)
   398: 1.40,  // Staraptor (찌르호크)
-  437: 1.55,  // Bronzong (동탁군 — giant bronze bell)
+  430: 1.32,  // Honchkrow (돈크로우)
+  437: 1.16,  // Bronzong (동탁군 — trimmed wide bronze bell)
   445: 1.45,  // Garchomp
-  460: 1.58,  // Abomasnow (눈설왕)
-  462: 1.44,  // Magnezone (자포코일)
-  464: 1.85,  // Rhyperior (거대코뿌리 — 2.4 m armoured juggernaut)
-  473: 1.72,  // Mamoswine (맘모꾸리)
+  448: 1.32,  // Lucario (루카리오)
+  452: 1.46,  // Drapion (드래피온 — counter wide-pincer span shrink)
+  460: 1.26,  // Abomasnow (눈설왕 — reduced ~20%)
+  462: 1.01,  // Magnezone (자포코일 — 70% of prior size)
+  464: 1.85,  // Rhyperior (거대코뿌리)
+  465: 1.40,  // Tangrowth (덩쿠림보)
+  472: 1.36,  // Gliscor (글라이온)
+  473: 1.38,  // Mamoswine (맘모꾸리 — reduced ~20%)
+  475: 1.34,  // Gallade (엘레이드)
   483: 1.60,  // Dialga
   484: 1.55,  // Palkia
   486: 1.60,  // Regigigas
@@ -92,12 +102,12 @@ const NUMERIC_SPECIES_SCALE: Record<number, number> = {
   534: 1.58,  // Conkeldurr (노보청)
   553: 1.46,  // Krookodile (악비아르)
   612: 1.52,  // Haxorus (액스라이즈)
-  614: 1.68,  // Beartic (툰베어)
+  614: 1.34,  // Beartic (툰베어 — reduced ~20%)
   625: 1.40,  // Bisharp (절각참)
-  628: 1.42,  // Braviary (워글)
+  628: 1.00,  // Braviary (워글 — 70% of prior size)
   646: 1.55,  // Kyurem
-  699: 1.95,  // Aurorus (아마루르가 — 2.7 m tundra sauropod)
-  901: 1.68,  // Ursaluna (다투곰)
+  699: 1.58,  // Aurorus (아마루르가 — tall without top-clipping)
+  901: 1.44,  // Ursaluna (다투곰)
   911: 1.48,  // Skeledirge (라우드본)
   914: 1.44,  // Quaquaval (웨이니발)
 };
@@ -162,21 +172,32 @@ const CUSTOM_STAGE_2D_SCALE: Readonly<Record<number, number>> = {
 const BATTLE_2D_OVERRIDES: Readonly<Record<string, number>> = {
   // Preserve the requested 1.5× enlargement in the non-3D battle fallback.
   '445': NUMERIC_SPECIES_SCALE[445] * GARCHOMP_BATTLE_MULTIPLIER,
-  // These official-model species were also reported as undersized. Keep the
-  // emergency 2D path in step with their authored 3D stage presence.
+  // These official-model species were also reported as undersized/oversized. Keep
+  // the emergency 2D path in step with their authored 3D stage presence.
   '67': 1.40,  // 근육몬
   '68': 1.58,  // 괴력몬
-  '208': 1.92, // 강철톤
-  '217': 1.62, // 링곰
+  '76': 1.12,  // 딱구리
+  '128': 1.38, // 켄타로스
+  '131': 1.18, // 라프라스
+  '208': 1.55, // 강철톤
+  '217': 1.22, // 링곰
+  '230': 1.44, // 킹드라
   '306': 1.87, // 보스로라 — reduce the reported 2.80 presentation by 1.5×
   '350': 1.56, // 밀로틱
+  '373': 1.16, // 보만다
   '395': 1.50, // 엠페르트 — 1.7 m final-evolution starter
-  '437': 1.55, // 동탁군 — heavy bronze bell final evolution
-  '464': 1.85, // 거대코뿌리 — restore imposing 2.4 m final-evolution scale
+  '437': 1.16, // 동탁군
+  '452': 1.46, // 드래피온
+  '460': 1.26, // 눈설왕
+  '462': 1.01, // 자포코일
+  '464': 1.85, // 거대코뿌리
+  '473': 1.38, // 맘모꾸리
   '530': 1.45, // 몰드류
   '534': 1.58, // 노보청
+  '614': 1.34, // 툰베어
+  '628': 1.00, // 워글
   '635': 1.80, // 삼삼드래
-  '699': 1.95, // 아마루르가
+  '699': 1.58, // 아마루르가
   '730': 1.65, // 누리레느
   waterdeer: 0.82, // 고라니 — compact water deer despite stage-4 legendary flag
   // The high-resolution fallback has a tall, narrow silhouette and read too
@@ -221,47 +242,57 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   // model's normalized height suggests. Keep this small first form compact.
   kingfisher: 0.68,
   // Borrowed official models normally receive a global 0.6 reduction in the
-  // battle mirror. Exact final heights here deliberately bypass that reduction
-  // for evolved powerhouses and titans.
+  // battle mirror. Exact final heights here deliberately calibrate evolved
+  // species, wide-wingspan flyers, and towering bosses.
+  '42': 1.10,  // 골뱃 — counter 3.2× wide-wingspan MAX_SPAN shrink (normY=0.31)
   '62': 1.08,  // 강챙이
   '67': 1.12,  // 근육몬 — counter 0.6 borrowed-model shrink
   '68': 1.26,  // 괴력몬 — imposing 4-armed champion brawler
-  '76': 1.16,  // 딱구리
+  '76': 0.86,  // 딱구리 — compact heavy boulder (was oversized at 1.16)
   '112': 1.22, // 코뿌리
-  '130': 1.38, // 갸라도스
-  '131': 1.26, // 라프라스
+  '128': 1.06, // 켄타로스 — full charging bull stature (was tiny at 0.69)
+  '130': 1.16, // 갸라도스 — imposing without clipping top of mobile frame
+  '131': 0.94, // 라프라스 — balanced plesiosaur bulk (was oversized at 1.26)
   '143': 1.30, // 잠만보
   '149': 1.24, // 망나뇽
-  '208': 1.48, // 강철톤 — towering reared iron serpent
+  '208': 1.16, // 강철톤 — imposing reared serpent with full head clearance on mobile
   '212': 1.12, // 핫삼
-  '217': 1.30, // 링곰 — towering grizzly bear
+  '217': 0.98, // 링곰 — reduced 25% from 1.30
   '226': 1.18, // 만타인
+  '230': 1.12, // 킹드라 — majestic sea dragon (was undersized at 0.76)
   '248': 1.28, // 마기라스
   '297': 1.30, // 하리뭉
   '306': 1.00, // 보스로라 — reduce the reported 1.50 presentation by 1.5×
+  '308': 0.96, // 요가램 — counter wide-stance MAX_SPAN shrink
   '350': 1.24, // 밀로틱 — graceful coiled sea serpent
-  '373': 1.24, // 보만다
+  '373': 0.90, // 보만다 — balanced airborne dragon (was oversized at 1.24)
   '376': 1.24, // 메타그로스
-  '384': 1.42, // 레쿠쟈
+  '384': 1.10, // 레쿠쟈 — fits mobile camera frustum while hovering
   '395': 1.12, // 엠페르트 — counter 0.6 borrowed-model shrink so final starter stands at natural height
   '398': 1.14, // 찌르호크 — counteract wingspan MAX_SPAN shrink while flying high
-  '437': 1.38, // 동탁군 — bypass 0.6 borrowed-model & raised-arm bind-pose shrink so bronze bell looms properly
-  '460': 1.28, // 눈설왕
-  '462': 1.16, // 자포코일
-  '464': 1.32, // 거대코뿌리 — 2.4 m Rock/Ground final evolution (0.73 was smaller than first-form starters)
-  '473': 1.34, // 맘모꾸리
+  '430': 1.00, // 돈크로우 — counter wide-wingspan MAX_SPAN shrink
+  '437': 0.92, // 동탁군 — balanced bronze bell (2.34× width was oversized at 1.38)
+  '448': 0.96, // 루카리오 — counter 0.6 borrowed shrink
+  '452': 1.28, // 드래피온 — counter wide-pincer MAX_SPAN shrink (normY=0.63; was tiny at 0.67)
+  '460': 1.02, // 눈설왕 — reduced 20% from 1.28
+  '462': 0.81, // 자포코일 — 70% of former 1.16 size
+  '464': 1.32, // 거대코뿌리 — imposing stature (mobile top headroom clamped in BattleMirror)
+  '465': 1.06, // 덩쿠림보 — counter 0.6 borrowed shrink
+  '472': 1.04, // 글라이온 — counter wide-wingspan MAX_SPAN shrink
+  '473': 1.07, // 맘모꾸리 — reduced 20% from 1.34
+  '475': 0.96, // 엘레이드 — counter arm-blade MAX_SPAN shrink
   '526': 1.22, // 기가이어스
   '530': 1.12, // 몰드류 — counter 0.7 m Pokédex + 0.6 borrowed shrink (was 0.60)
   '534': 1.26, // 노보청 — heavy twin-concrete-pillar brawler
   '553': 1.16, // 악비아르
   '612': 1.22, // 액스라이즈
-  '614': 1.34, // 툰베어
+  '614': 1.07, // 툰베어 — reduced 20% from 1.34
   '625': 1.12, // 절각참
-  '628': 1.14, // 워글
+  '628': 0.80, // 워글 — 70% of former 1.14 size
   '635': 1.25, // 삼삼드래
-  '699': 1.52, // 아마루르가 — bypass 0.6 borrowed-model shrink so 2.7m sauropod towers properly
+  '699': 1.18, // 아마루르가 — tall tundra sauropod with mobile top clearance
   '730': 1.18, // 누리레느
-  '901': 1.34, // 다투곰
+  '901': 1.08, // 다투곰
   '911': 1.18, // 라우드본
   '914': 1.14, // 웨이니발
   dracopaia: 1.30,
@@ -290,15 +321,26 @@ const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
   // MAX_COMPANION_3D_HEIGHT (1.08).
   '67': 0.80,
   '68': 0.88,
-  '208': 1.05,
-  '217': 0.90,
+  '76': 0.66,
+  '128': 0.82,
+  '131': 0.74,
+  '208': 0.96,
+  '217': 0.68,
+  '230': 0.84,
   '350': 0.92,
+  '373': 0.72,
   '395': 0.86,
-  '437': 0.96,
+  '437': 0.70,
+  '452': 0.86,
+  '460': 0.76,
+  '462': 0.56,
   '464': 1.00,
+  '473': 0.78,
   '530': 0.78,
   '534': 0.86,
-  '699': 1.04,
+  '614': 0.78,
+  '628': 0.58,
+  '699': 0.96,
   waterdeer: 0.52,
   arctorodon: 1.02,
   daejangseung: 0.98,
@@ -450,28 +492,28 @@ export function companion3DYawOffset(key: string | undefined): number {
  *  standing/perched birds keep their feet planted on the ground. */
 const BATTLE_3D_HOVER_ALTITUDE: Readonly<Record<string, number>> = {
   '41': 0.62,  // 주뱃
-  '42': 0.64,  // 골뱃
+  '42': 0.54,  // 골뱃
   '226': 0.52, // 만타인
   '277': 0.68, // 스왈로
   '278': 0.66, // 갈모매
   '279': 0.60, // 패리퍼
   '333': 0.56, // 파비코
   '334': 0.66, // 파비코리
-  '373': 0.62, // 보만다
+  '373': 0.46, // 보만다
   '381': 0.68, // 라티오스
-  '384': 0.64, // 레쿠쟈
+  '384': 0.44, // 레쿠쟈
   '398': 0.85, // 찌르호크 (Staraptor — soaring predator altitude)
   '425': 0.62, // 흔들풍손
   '426': 0.64, // 둥실라이드
-  '430': 0.68, // 돈크로우
-  '462': 0.52, // 자포코일
+  '430': 0.56, // 돈크로우
+  '462': 0.40, // 자포코일
   '469': 0.66, // 메가자리
-  '472': 0.60, // 글라이온
+  '472': 0.52, // 글라이온
   '479': 0.52, // 로토무
   '527': 0.62, // 또르박쥐
   '615': 0.50, // 프리지오
-  '628': 0.78, // 워글
-  '630': 0.72, // 버랜지나
+  '628': 0.60, // 워글
+  '630': 0.64, // 버랜지나
   gawlhawk: 0.54,
   prowlrock: 0.60,
   prowlnox: 0.66,

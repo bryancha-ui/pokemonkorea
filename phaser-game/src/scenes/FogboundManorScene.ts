@@ -25,7 +25,7 @@ const ENCOUNTER = new Set<Tile>([T.FLOOR, T.RUG]);
 const THREAT_KEY = 'eosa-chongjin-threat';
 const THREAT_TEXTURE = 'chongjin-threat-gengar';
 const THREAT_TEXTURE_URL = 'assets/pokemon-official/94.png';
-const THREAT_DISPLAY_H = 104;
+const THREAT_DISPLAY_H = 72;
 const THREAT = { col: 10, row: 16 };
 const THREAT_RADIUS = 2.1 * TILE;
 const THREAT_CONTACT_RADIUS = 1.35 * TILE;
@@ -196,7 +196,7 @@ export class FogboundManorScene extends Phaser.Scene {
       .setDepth(18)
       .setScale(THREAT_DISPLAY_H / Math.max(1, src.height ?? THREAT_DISPLAY_H))
       .setData('creatureModel3DKey', 'api-94')
-      .setData('creatureHeight3D', 2.65)
+      .setData('creatureHeight3D', 1.5)
       .setData('facePlayer3D', true)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', this.onMobileAction);
