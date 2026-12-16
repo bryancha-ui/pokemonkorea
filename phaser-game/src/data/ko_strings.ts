@@ -2882,14 +2882,14 @@ export const KO_STRINGS: Record<string, string> = {
   "어사대장 Jinnok: The 어사대 stand with the south's Champion — for the first time in four hundred years.": "어사대장 진녹: 어사대가 남부의 챔피언과 함께 선다 — 사백 년 만에 처음으로.",
   "어사대장 Jinnok: The wards on the three shrines are lifted. 풍백 the Wind, 우사 the Rain, 운사 the Clouds — gather them before 노스단 does, and Hwanung himself will answer.": "어사대장 진녹: 세 사당의 봉인이 풀렸다. 바람의 풍백, 비의 우사, 구름의 운사 — 노스단보다 먼저 그들을 모으면, 환웅께서 친히 응답하실 것이다.",
   "어사대장 Jinnok: I ride with you from here. The woods are behind you. Climb, Champion.": "어사대장 진녹: 여기서부턴 나도 함께 간다. 숲은 이제 네 뒤에 있다. 올라라, 챔피언.",
-  // Unified Baekdu route (어사대 trial → Altar Hall → Cheonji / Sacred Peak).
-  "You lay your hand on the 고대 제단 (Ancient Altar). It hums faintly — but an 어사대 seal binds the stone shut.": "고대 제단에 손을 얹자 희미하게 울린다. 하지만 어사대의 봉인이 돌을 굳게 묶고 있다.",
-  "A carved inscription reads: \"The stair opens only for one the 어사대 have judged worthy.\" The inspectors keep their trial in the Northern Reaches, north of Capitol City.": "새겨진 글귀: \"어사대가 인정한 자에게만 계단이 열린다.\" 어사대의 시련은 수도시티 북쪽, 북방 변경에서 치러진다.",
+  // Ancient Altar (Altar Hall) → Cheonji / Sacred Peak lines.
+  // Cheonji region access: 어사대 trial → Sacred Peak directly; elsewhere only via the Ancient Altar.
+  "You lay your hand on the 고대 제단 (Ancient Altar). It hums faintly, but the hidden stairs stay closed.": "고대 제단에 손을 얹자 희미하게 울리지만, 숨겨진 계단은 열리지 않는다.",
+  "Professor Song and your friends are waiting in Capitol City for the Northern League victory gathering. Return there first.": "송 박사와 친구들이 북방 리그 우승 축하연을 위해 수도시티에서 기다리고 있다. 먼저 그곳으로 돌아가자.",
+  "어사대장 Jinnok: The north pass now runs straight up to the Sacred Peak. From anywhere else, only the Ancient Altar in the Onseong Mountains opens the stair to Cheonji.": "어사대장 진녹: 이제 북쪽 고개는 성스러운 봉우리로 곧장 이어진다. 다른 곳에서 천지로 가는 계단을 여는 건 온성산맥의 고대 제단뿐이다.",
   "Climb the upper stair to the Sacred Peak, where 환웅 (Hwanung) awaits?": "환웅이 기다리는 성스러운 봉우리로 위쪽 계단을 오를까?",
-  "You lay your hand on the 고대 제단 (Ancient Altar). The 어사대 seal is lifted, and the stone hums with divine energy.": "고대 제단에 손을 얹는다. 어사대의 봉인이 풀려, 돌이 신성한 기운으로 울린다.",
   "Two hidden stairs open — one climbing to the Sacred Peak, one winding down to 천지 (Cheonji), the sacred crater lake.": "숨겨진 계단 두 개가 열린다. 하나는 성스러운 봉우리로 오르고, 하나는 신성한 화구호 천지로 내려간다.",
   "Descend to Cheonji?": "천지로 내려갈까?",
-  "어사대장 Jinnok: The north pass runs straight to the Onseong Altar Hall. Only the Ancient Altar opens the stair — to the Sacred Peak above, and to Cheonji below. Its seal now answers to you.": "어사대장 진녹: 북쪽 고개는 곧장 온성 제단의 방으로 이어진다. 계단을 여는 건 고대 제단뿐이다. 위로는 성스러운 봉우리, 아래로는 천지. 이제 그 봉인은 너에게 응답할 것이다.",
   "The Ancient Altar's lower stair winds up onto blinding white. You climb out onto the rim of 천지 (Cheonji), the sacred crater lake, frozen mirror-still under a gentle sky.": "고대 제단의 아래쪽 계단을 따라가자 눈부신 하얀 빛이 펼쳐진다. 신성한 화구호 천지의 가장자리로 올라서니, 잔잔한 하늘 아래 호수가 거울처럼 얼어붙어 있다.",
   "The lake falls still. Where the Spirit of Cheonji rose, only a ring of calm blue water remains.": "호수가 고요해진다. 천지신이 솟아올랐던 자리에는 잔잔한 푸른 물결만 둥글게 남았다.",
   "The guardian of the crater lake has chosen to travel with you.": "화구호의 수호신이 당신과 함께하기로 했다.",

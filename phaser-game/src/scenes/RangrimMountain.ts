@@ -247,8 +247,8 @@ export class RangrimBaseScene extends Phaser.Scene {
     this.checkExits();
   }
 
-  /** Interact with the Ancient Altar (SPACE): once the 어사대 seal is lifted it is the only
-   *  stair to both the Sacred Peak (Hwanwoong) and Cheonji (crater lake). */
+  /** Interact with the Ancient Altar (SPACE): after the victory gathering it is the mountains'
+   *  only stair to both the Sacred Peak (Hwanwoong) and Cheonji (crater lake). */
   private checkAltar() {
     const s = this.cfg.secret;
     if (!s || !this.secretPrompt) return;
@@ -268,17 +268,18 @@ export class RangrimBaseScene extends Phaser.Scene {
       return;
     }
     
-    // Single story route: the Ancient Altar opens only once the 어사대 trial in the
-    // Northern Reaches is passed. Saves that already reached the Sacred Peak by
-    // the former mountain shortcut keep access.
-    const sealLifted = !!this.registry.get('northReachesDone')
+    // After the Northern League victory gathering, the Ancient Altar is the only
+    // way into the Cheonji region from the mountains (the 어사대 trial's north pass
+    // is the other, direct route). Later story flags keep older saves unblocked.
+    const afterParty = !!this.registry.get('partyDayDone')
+      || !!this.registry.get('partIIStarted')
       || !!this.registry.get('sacredPeakSeen')
       || !!this.registry.get('trueEndDone');
-    if (!sealLifted) {
+    if (!afterParty) {
       this.cutsceneActive = true;
       this.dialog.show([
-        'You lay your hand on the 고대 제단 (Ancient Altar). It hums faintly — but an 어사대 seal binds the stone shut.',
-        'A carved inscription reads: "The stair opens only for one the 어사대 have judged worthy." The inspectors keep their trial in the Northern Reaches, north of Capitol City.',
+        "You lay your hand on the 고대 제단 (Ancient Altar). It hums faintly, but the hidden stairs stay closed.",
+        "Professor Song and your friends are waiting in Capitol City for the Northern League victory gathering. Return there first.",
       ], () => { this.cutsceneActive = false; });
       return;
     }
@@ -302,7 +303,7 @@ export class RangrimBaseScene extends Phaser.Scene {
     };
     this.cutsceneActive = true;
     this.dialog.show([
-      'You lay your hand on the 고대 제단 (Ancient Altar). The 어사대 seal is lifted, and the stone hums with divine energy.',
+      'You lay your hand on the 고대 제단 (Ancient Altar). The stone hums with divine energy, and it responds to your presence.',
       'Two hidden stairs open — one climbing to the Sacred Peak, one winding down to 천지 (Cheonji), the sacred crater lake.',
       'Descend to Cheonji?',
     ], () => this.dialog.showChoice(

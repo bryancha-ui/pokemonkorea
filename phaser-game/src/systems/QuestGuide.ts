@@ -304,8 +304,8 @@ export function currentQuest(registry: Phaser.Data.DataManager, currentScene?: s
     };
     return {
       title: t('Race to the Sacred Peak', '성스러운 봉우리로'),
-      detail: t('The 어사대 lifted the altar seal. Take the Northern Reaches’ north pass to Onseong Altar Hall, then touch the Ancient Altar — the only stair to Sacred Peak and to Cheonji — and protect Hwanung.',
-        '어사대가 제단의 봉인을 풀었습니다. 북방 변경 북쪽 고개로 온성 제단의 방에 가서, 성스러운 봉우리와 천지로 가는 유일한 길인 고대 제단을 조사해 환웅을 지키세요.'),
+      detail: t('The 어사대 trust you. Take the Northern Reaches’ north pass straight up to the Sacred Peak and protect Hwanung. (From the Onseong Mountains, only the Ancient Altar leads to Cheonji.)',
+        '어사대의 신뢰를 얻었습니다. 북방 변경 북쪽 고개를 넘어 성스러운 봉우리로 바로 올라가 환웅을 지키세요. (온성산맥 쪽에서는 고대 제단을 통해서만 천지로 갈 수 있습니다.)'),
       destination: t('Sacred Peak', '성스러운 봉우리'),
     };
   }
@@ -313,8 +313,8 @@ export function currentQuest(registry: Phaser.Data.DataManager, currentScene?: s
   if (registry.get('northLeagueDone')) return {
     title: t('Return for the Victory Gathering', '승리의 축하연으로 돌아가자'),
     detail: registry.get('partyDayDone')
-      ? t('Answer Professor Song’s urgent briefing in Capitol City to depart for the Northern Reaches. The 어사대 trial there unseals the Ancient Altar.',
-        '수도시티에서 송 박사의 긴급 브리핑에 응답해 북방 변경으로 출발하세요. 그곳 어사대의 시련을 통과해야 고대 제단의 봉인이 풀립니다.')
+      ? t('Answer Professor Song’s urgent briefing in Capitol City to depart for the Northern Reaches — the 어사대 trial there leads straight to the Sacred Peak. From the Onseong Mountains, only the Ancient Altar leads to Cheonji.',
+        '수도시티에서 송 박사의 긴급 브리핑에 응답해 북방 변경으로 출발하세요. 그곳 어사대의 시련을 마치면 성스러운 봉우리로 바로 갑니다. 온성산맥 쪽에서는 고대 제단을 통해서만 천지로 갈 수 있습니다.')
       : t('Fly or travel back to Capitol City! Your friends and Champion Hwangeum are waiting to celebrate your Northern League triumph.',
         '타운맵 공중날기 등으로 수도시티로 돌아가세요! 북방 리그 제패를 축하하기 위해 모두가 광장에서 기다립니다.'),
     destination: t('Capitol City', '수도시티'),

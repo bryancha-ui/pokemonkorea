@@ -385,15 +385,9 @@ export class NorthernReachesScene extends Phaser.Scene {
   private checkExit() {
     if (this.cutsceneActive || this.spawnGuard) return;
     if (this.trialDone && this.py < 3 * TILE) {
-      // Single story route: the 어사대 trial's north pass leads into the Onseong
-      // Altar Hall, where the Ancient Altar is the only stair to the Sacred Peak
-      // and to Cheonji.
+      // The 어사대 trial's north pass leads straight up to the Sacred Peak.
       this.cutsceneActive = true;
-      this.cameras.main.fadeOut(500, 0, 0, 0, () => {
-        this.registry.set('rgAltarReturnX', 11 * 32 + 16);
-        this.registry.set('rgAltarReturnY', 16 * 32 + 16);
-        this.scene.start('RangrimAltarScene');
-      });
+      this.cameras.main.fadeOut(500, 0, 0, 0, () => this.scene.start('SacredPeakScene'));
       return;
     }
     if (this.py > (ROWS - 1) * TILE) {
@@ -425,7 +419,7 @@ export class NorthernReachesScene extends Phaser.Scene {
       '어사대장 Jinnok bows — the deep, formal bow of the order. The gathered inspectors follow.',
       '어사대장 Jinnok: The 어사대 stand with the south\'s Champion — for the first time in four hundred years.',
       '어사대장 Jinnok: The wards on the three shrines are lifted. 풍백 the Wind, 우사 the Rain, 운사 the Clouds — gather them before 노스단 does, and Hwanung himself will answer.',
-      '어사대장 Jinnok: The north pass runs straight to the Onseong Altar Hall. Only the Ancient Altar opens the stair — to the Sacred Peak above, and to Cheonji below. Its seal now answers to you.',
+      '어사대장 Jinnok: The north pass now runs straight up to the Sacred Peak. From anywhere else, only the Ancient Altar in the Onseong Mountains opens the stair to Cheonji.',
       '어사대장 Jinnok: I ride with you from here. The woods are behind you. Climb, Champion.',
     ], () => {
       jinnokActor.walkAway(10 * TILE + 16, 2 * TILE + 16, () => {

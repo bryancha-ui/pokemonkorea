@@ -441,7 +441,7 @@ const WORLD_GRAPH: Record<string, NavEdge[]> = {
   ],
   NorthernReachesScene: [
     edge('CapitolCityScene', '↓', 'Return south to Capitol City', '남쪽 길 (수도시티 복귀)', '南の道（スドシティへ戻る）'),
-    edge('RangrimAltarScene', '↑', 'North pass to Onseong Altar Hall (after the 어사대 trial)', '북쪽 고개 (어사대 시련 후 · 온성 제단의 방)', '北の峠（御史台の試練後・祭壇の間）'),
+    edge('SacredPeakScene', '↑', 'North pass straight to the Sacred Peak (after the 어사대 trial)', '북쪽 고개 (어사대 시련 후 · 성스러운 봉우리 직행)', '北の峠（御史台の試練後・聖なる峰へ直行）'),
   ],
   SacredPeakScene: [
     edge('RangrimAltarScene', '↓', 'Descend to Onseong Altar Hall', '남쪽 하산길 (온성 제단의 방)', '南の下山道（祭壇の間）'),
