@@ -442,7 +442,7 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '635': 1.25, // 삼삼드래
   '699': 1.18, // 아마루르가 — tall tundra sauropod with mobile top clearance
   '701': 0.54, // 루차불 (0.8m)
-  '706': 1.10, // 미끄래곤 (2.0m)
+  '706': 1.55, // 미끄래곤 (2.0m) — 1.10 read too small in battle (user report)
   '730': 1.18, // 누리레느
   '901': 1.08, // 다투곰
   '902': 0.66, // 대쓰여너 (1.2m)
@@ -529,7 +529,7 @@ const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
   arctorodon: 1.02,
   daejangseung: 0.98,
   hwanwoong: 1.08,
-  nabihalmang: 1.00,
+  nabihalmang: 1.08, // follower: raised to the companion max (user: too small)
   cheonjisin: 1.00,
   poongbaek: 0.92,
   woosa: 0.92,

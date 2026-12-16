@@ -466,12 +466,12 @@
     "woosa": {
       "sourceFile": "woosa/woosa.glb",
       "beforeBytes": 22552468,
-      "afterBytes": 250072,
+      "afterBytes": 178424,
       "reductionPercent": 98.89,
       "beforeVertices": 275369,
       "afterVertices": 110417,
       "beforeSha256": "ea593582d530d551966df1f95765a34a95922d4d75f1187cdbc07ee9a0c11c6a",
-      "afterSha256": "10636574f7d06aea9c2de969c7ba8285f2266fbb4474ba0a2ed43f2d1914021a",
+      "afterSha256": "6996fa402c97fa238f0162c37c5f63774ca01f3f8b27cee7949f82e39461a2e4",
       "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)"
     },
     "zoltile": {

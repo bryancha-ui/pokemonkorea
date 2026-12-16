@@ -83,7 +83,7 @@ export const REGION_NODES: RegionNode[] = [
 
   // ── Onnuri (South Korea — shown in Phase 1 South map & Phase 2 Full map) ──
   { id: 'waterfall', scene: 'WorldMapScene', name: 'Waterfall City', kr: '폭포시티', ja: '滝シティ',
-    nx: 0.4080, ny: 0.6050, southNx: 0.3939, southNy: 0.2286, labelDir: 'left',
+    nx: 0.4085, ny: 0.6163, southNx: 0.3939, southNy: 0.2286, labelDir: 'left',
     kind: 'city', fly: true, region: 'south', returnKey: 'return',
     scenes: ['WorldMapScene', 'PlayerHomeScene', 'RivalHomeScene', 'TownHallScene', 'PokemonCenterScene', 'StarterSelectScene'] },
 

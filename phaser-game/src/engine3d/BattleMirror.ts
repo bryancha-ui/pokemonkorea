@@ -111,7 +111,8 @@ const BATTLE_SIZE_OVERRIDES: Record<string, number> = {
   // player's mark — which sits 5.2 units from the camera against the enemy's
   // 9.5 — 1.05 still measured 860px wide on a 1280px canvas, roughly double a
   // normal battler, so the moth filled the left half of the screen.
-  nabihalmang: 0.82,
+  // Raised from 0.82 after playtest feedback that the moth read too small.
+  nabihalmang: 1.0,
   palmcockatoo: 1.45,
   bosongnun: 0.72,
   yeomtaeja: 0.78,
@@ -149,6 +150,11 @@ const BATTLE_YAW_OVERRIDES_DEG: Readonly<Record<string, number>> = {
   // +Z (so the overworld follower walks head-first instead of crab-walking);
   // battle turns it into a side profile with the head toward the opponent.
   moransae: -75,
+  // 미끄래곤 (Goodra) read flat head-on; show it in a three-quarter view.
+  '706': 35,
+  // 풍백's 2D art is a side-profile swallow; a three-quarter turn keeps the
+  // regenerated model's wings and forked tail reading like that artwork.
+  poongbaek: -45,
 };
 
 // Borrowed Pokémon-3D-API models are authored large and read oversized in the
