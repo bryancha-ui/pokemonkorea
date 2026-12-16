@@ -1,4 +1,4 @@
-import type { Move, Pokemon } from '../battle/Pokemon';
+import { isToxicroakSpecies, type Move, type Pokemon } from '../battle/Pokemon';
 import { getEffectiveness } from '../battle/TypeChart';
 import { battleWeather } from './AbilitySystem';
 
@@ -18,7 +18,10 @@ function moveScore(user: Pokemon, target: Pokemon, move: Move, turn: number): nu
   const name = key(move);
   if (move.pp <= 0 || user.isMoveDisabled(move.data.name)) return 0;
   if (move.data.power > 0) {
-    const effectiveness = getEffectiveness(move.data.type, target.data.type1, target.data.type2);
+    const ghostImmuneToxicroak = move.data.type === 'ghost' && isToxicroakSpecies(target.data);
+    const effectiveness = ghostImmuneToxicroak
+      ? 0
+      : getEffectiveness(move.data.type, target.data.type1, target.data.type2);
     if (effectiveness === 0) return 0.5;
     const stab = move.data.type === user.data.type1 || move.data.type === user.data.type2 ? 1.35 : 1;
     const accuracy = Math.max(0.35, Math.min(1, move.data.accuracy / 100));

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { battle2DSpriteScale } from '../data/SpriteScale';
 
 /** Authoritative species/model identity carried by every battle sprite.
  *
@@ -6,6 +7,12 @@ import Phaser from 'phaser';
  * finishes loading. The 3D mirror must still know which Pokémon owns that slot
  * instead of mistaking an arbitrary fallback texture for the combatant. */
 export const BATTLE_POKEMON_MODEL_KEY = 'battlePokemonModelKey';
+
+/** Authoritative settled 2D scale for a battle sprite before any send-out or
+ *  hit tween modifies `scaleX`/`scaleY`. Prevents `BattleMirror` and
+ *  `playBallSendOut` from compounding or adopting transient `0.16×` send-out
+ *  scales or `2×2` transparent placeholder dimensions. */
+export const BATTLE_POKEMON_FITTED_SCALE = 'battlePokemonFittedScale';
 
 const TRANSPARENT_BATTLE_TEXTURE = '__pk-battle-transparent';
 
@@ -45,4 +52,34 @@ export function setBattlePokemonSprite(
 export function battlePokemonModelKey(sprite: Phaser.GameObjects.Image): string {
   const tagged = sprite.getData(BATTLE_POKEMON_MODEL_KEY);
   return typeof tagged === 'string' && tagged ? tagged : sprite.texture.key;
+}
+
+/** Deterministically scale a battle sprite from its logical species key while
+ *  ignoring the 2×2 neutral placeholder texture, and record the settled scale
+ *  so 3D/2D send-out tweens always share one authoritative baseline. */
+export function fitBattlePokemonSprite(
+  scene: Phaser.Scene,
+  sprite: Phaser.GameObjects.Image,
+  baseSize: number,
+  maxDisplaySize?: number,
+): number {
+  const modelKey = battlePokemonModelKey(sprite);
+  const scaleMult = battle2DSpriteScale(modelKey);
+  const desiredExtent = maxDisplaySize !== undefined
+    ? Math.min(maxDisplaySize, baseSize * scaleMult)
+    : baseSize * scaleMult;
+  let sourceExtent = baseSize;
+  if (sprite.texture.key !== TRANSPARENT_BATTLE_TEXTURE && scene.textures.exists(sprite.texture.key)) {
+    const src = scene.textures.get(sprite.texture.key).getSourceImage() as { width?: number; height?: number } | undefined;
+    const dim = Math.max(Number(src?.width) || 0, Number(src?.height) || 0);
+    if (dim > 4) sourceExtent = dim;
+  } else if (modelKey && scene.textures.exists(modelKey)) {
+    const src = scene.textures.get(modelKey).getSourceImage() as { width?: number; height?: number } | undefined;
+    const dim = Math.max(Number(src?.width) || 0, Number(src?.height) || 0);
+    if (dim > 4) sourceExtent = dim;
+  }
+  const fittedScale = desiredExtent / Math.max(1, sourceExtent);
+  sprite.setScale(fittedScale);
+  sprite.setData(BATTLE_POKEMON_FITTED_SCALE, fittedScale);
+  return fittedScale;
 }

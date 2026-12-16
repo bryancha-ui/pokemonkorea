@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { tr, speakerName } from '../systems/i18n';
+import { t, tr, speakerName } from '../systems/i18n';
 import { playBgm } from '../systems/Music';
 import { drawTrainerBody, playerDesign, rivalDesign } from '../data/CharacterSprite';
 import { markRivalPortrait } from '../data/BattlePortraits';
@@ -130,13 +130,40 @@ export class NorthernPlazaScene extends Phaser.Scene {
     this.cameras.main.fadeIn(400);
     SaveManager.save(this.registry, this.px, this.py, 'NorthernPlazaScene');
 
+    const hasAllEight = mapaeCount(this.registry) >= 8;
     if (!this.registry.get('northPlazaSeen')) {
       this.registry.set('northPlazaSeen', true);
+      if (hasAllEight) this.registry.set('northPlaza8MapaeSeen', true);
       this.time.delayedCall(500, () => {
         this.cutsceneActive = true;
-        this.dialog.show([
+        const introLines = [
           'The Northern League rises before you — a colossal grey-granite palace, severe and symmetrical, banked with red banners under a single gold star. Trainers from a dozen regions cross the forecourt.',
           'Heal at the Center, stock up at the Mart, then approach the great doors when you are ready.',
+        ];
+        if (hasAllEight) {
+          introLines.push(t(
+            'All eight 마패 gleam in your pouch — approach the great coliseum doors ahead to take on the Northern League!',
+            '여덟 개의 마패가 파우치에서 빛나고 있습니다 — 준비를 마친 뒤 정면의 북방 리그 콜로세움 대문으로 나아가세요!',
+            '8つすべてのマペがポーチで輝いている — 準備を整え、正面の北方リーグ・コロシアム大門へ進もう！',
+          ));
+        }
+        this.dialog.show(introLines, () => { this.cutsceneActive = false; });
+      });
+    } else if (hasAllEight && !this.registry.get('northPlaza8MapaeSeen') && !this.defeated('rival-5')) {
+      this.registry.set('northPlaza8MapaeSeen', true);
+      this.time.delayedCall(450, () => {
+        this.cutsceneActive = true;
+        this.dialog.show([
+          t(
+            'With Supreme Commander Gwang’s final 마패 in hand, all eight seals of the 어사대 are complete.',
+            '어사대 총수 광의 마지막 마패까지 손에 넣어, 마침내 어사대 여덟 마패가 모두 모였습니다!',
+            '御史台総帥クァンの最後のマペを手にし、ついに8つのマペがすべて揃った！',
+          ),
+          t(
+            'Heal at the Pokémon Center, stock up at the Mart, and approach the great coliseum doors ahead to challenge the Northern League!',
+            '포켓몬센터와 프렌들리숍에서 정비를 마친 뒤, 정면의 북방 리그 대문 앞으로 나아가 최후의 도전을 시작하세요!',
+            'ポケモンセンターとショップで準備を整え、正面の北方リーグ大門へ進もう！',
+          ),
         ], () => { this.cutsceneActive = false; });
       });
     }
@@ -436,26 +463,6 @@ export class NorthernPlazaScene extends Phaser.Scene {
 
   private enterHall() {
     this.cutsceneActive = true;
-    // All eight 마패 (+ eight southern badges) → the League opens.
-    if (northernLeagueEligible(this.registry)) {
-      // Re-seal the northern gauntlet each entry → one-run challenge, and free
-      // rematches after winning (northLeagueDone stays set — a rematch, not a reset).
-      for (const k of ['north-seorak', 'north-hanseol', 'north-cheolgang', 'north-baekho', 'north-taewang']) {
-        this.registry.remove(`trainerDefeated_${k}`);
-      }
-      this.registry.set('northLeagueFloor', 1);
-      this.registry.remove('northColiseumReturnX');
-      this.registry.remove('northColiseumReturnY');
-      this.cameras.main.fadeOut(500, 0, 0, 0, () => {
-        this.scene.start('NorthernColiseumScene');
-      });
-      return;
-    }
-    if (!this.registry.get('sunriseGymDefeated')) {
-      this.dialog.show(['League Warden: Eight southern badges first, southerner. Come back a Champion.'], () => { this.cutsceneActive = false; });
-      return;
-    }
-    // Check for all 8 마패s including Gwanmunseong
     const currentMapaeCount = mapaeCount(this.registry);
     if (currentMapaeCount < 8) {
       this.dialog.show([
@@ -464,11 +471,11 @@ export class NorthernPlazaScene extends Phaser.Scene {
       ], () => { this.cutsceneActive = false; });
       return;
     }
-    this.dialog.show([
-      'League Warden: Excellent. All eight 마패 are in your possession, including the final tablet from Supreme Gwang himself.',
-      'League Warden: The Northern League awaits you, Champion. Prove yourself worthy of the title.',
-    ], () => {
-      // Re-seal the northern gauntlet each entry → one-run challenge
+    if (!northernLeagueEligible(this.registry)) {
+      this.dialog.show(['League Warden: Eight southern badges first, southerner. Come back a Champion.'], () => { this.cutsceneActive = false; });
+      return;
+    }
+    const startColiseum = () => {
       for (const k of ['north-seorak', 'north-hanseol', 'north-cheolgang', 'north-baekho', 'north-taewang']) {
         this.registry.remove(`trainerDefeated_${k}`);
       }
@@ -478,7 +485,16 @@ export class NorthernPlazaScene extends Phaser.Scene {
       this.cameras.main.fadeOut(500, 0, 0, 0, () => {
         this.scene.start('NorthernColiseumScene');
       });
-    });
+    };
+    if (!this.registry.get('northWardenClearedOnce')) {
+      this.registry.set('northWardenClearedOnce', true);
+      this.dialog.show([
+        'League Warden: Excellent. All eight 마패 are in your possession, including the final tablet from Supreme Gwang himself.',
+        'League Warden: The Northern League awaits you, Champion. Prove yourself worthy of the title.',
+      ], startColiseum);
+      return;
+    }
+    startColiseum();
   }
   /** Step back outside the doorway on the way home from either interior. */
   private rememberDoorReturn(door: { col: number; row: number }) {

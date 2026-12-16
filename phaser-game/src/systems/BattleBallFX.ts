@@ -119,8 +119,12 @@ export function playBallSendOut(
   const ballKey = options.ballKey ?? 'pokeball';
   const startX = options.side === 'player' ? W * 0.1 : W * 0.9;
   const startY = options.side === 'player' ? H * 0.66 : H * 0.2;
-  const baseSX = Math.abs(pokemon.scaleX) || 1;
-  const baseSY = Math.abs(pokemon.scaleY) || baseSX;
+  const taggedFitted = Number(pokemon.getData?.('battlePokemonFittedScale'));
+  const baseSX = (Number.isFinite(taggedFitted) && taggedFitted > 1e-4)
+    ? taggedFitted
+    : (Math.abs(pokemon.scaleX) || 1);
+  const baseSY = baseSX;
+  pokemon.setData?.('battlePokemonFittedScale', baseSX);
 
   pokemon.setPosition(options.targetX, options.targetY).setVisible(true).setAlpha(0);
   pokemon.setScale(baseSX * 0.16, baseSY * 0.16);

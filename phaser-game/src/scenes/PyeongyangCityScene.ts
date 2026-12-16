@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
-import { tr, speakerName } from '../systems/i18n';
+import { t, tr, speakerName } from '../systems/i18n';
 import { playBgm } from '../systems/Music';
 import { drawTrainerBody, playerDesign } from '../data/CharacterSprite';
 import { DialogBox } from '../ui/DialogBox';
 import { SaveManager } from '../utils/SaveManager';
 import { PartySystem } from '../systems/PartySystem';
-import { awardMapae, canEnterPyeongseong, regionalMapaeCount } from '../data/Mapae';
+import { awardMapae, canEnterPyeongseong, hasMapae, regionalMapaeCount } from '../data/Mapae';
 import { markTrainerPortrait } from '../data/BattlePortraits';
 import { showRewardCeremony } from '../systems/RewardCeremony';
 
@@ -164,17 +164,23 @@ export class PyeongyangCityScene extends Phaser.Scene {
     this.createUI();
     this.cameras.main.fadeIn(400);
     this.shiftKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
+    const needChiefVictory = this.chiefDefeated
+      && (!this.registry.get('pyeongseongChiefRewardGiven') || !!this.registry.get('mapaePendingCeremony_pyeongseong'));
+    if (this.chiefDefeated) {
+      this.registry.remove('mapaePendingCeremony_pyeongseong');
+      awardMapae(this.registry, 'pyeongseong');
+    }
+    if (needChiefVictory) {
+      this.registry.set('pyeongseongChiefRewardGiven', true);
+    }
     SaveManager.save(this.registry, this.px, this.py, 'PyeongyangCityScene');
 
-    if (!this.registry.get('pyeongyangSeen')) {
+    if (needChiefVictory) {
+      this.registry.set('pyeongyangSeen', true);
+      this.time.delayedCall(420, () => this.playChiefVictory());
+    } else if (!this.registry.get('pyeongyangSeen')) {
       this.registry.set('pyeongyangSeen', true);
       this.time.delayedCall(600, () => this.playArrival());
-    }
-    
-    // Check if player just defeated the Supreme Commander
-    if (this.chiefDefeated && !this.registry.get('pyeongseongChiefRewardGiven')) {
-      this.registry.set('pyeongseongChiefRewardGiven', true);
-      this.time.delayedCall(500, () => this.playChiefVictory());
     }
   }
 
@@ -192,12 +198,18 @@ export class PyeongyangCityScene extends Phaser.Scene {
   private playChiefVictory() {
     this.cutsceneActive = true;
     this.chiefG?.destroy(); // Remove the chief from the map
-    // Persist the final tablet before any presentation begins, so a reload in
-    // the victory sequence can never lose the eighth 마패.
     awardMapae(this.registry, 'pyeongseong');
+    SaveManager.save(this.registry, this.px, this.py, 'PyeongyangCityScene');
     showRewardCeremony(this, {
       kind: 'mapae', key: 'pyeongseong',
-      onComplete: () => this.dialog.show(PYEONGSEONG_CHIEF.defeat, () => {
+      onComplete: () => this.dialog.show([
+        ...PYEONGSEONG_CHIEF.defeat,
+        t(
+          '📣 All 8 마패 are now complete! The north Grand Avenue gate has opened — walk straight north up the Grand Avenue to enter the Northern League Forecourt!',
+          '📣 마패 8개를 모두 획득했습니다! 관문성 북쪽 대로 성문이 개방되었으니, 북쪽 끝 대로를 따라 북방 리그 광장으로 나아가세요!',
+          '📣 8つのマペがすべて揃った！クァンムンソン北の大通り門が開かれたぞ。北端の大通りを進んで北方リーグ広場へ向かおう！',
+        ),
+      ], () => {
         this.cutsceneActive = false;
       }),
     });
@@ -420,11 +432,31 @@ export class PyeongyangCityScene extends Phaser.Scene {
 
   private checkGate() {
     const gx = (GATE.col + 0.5) * TILE, gy = GATE.row * TILE + 16;
-    if (Math.hypot(this.px - gx, this.py - gy) > TILE * 1.8) return;
+    if (Math.hypot(this.px - gx, this.py - gy) > TILE * 2.1) return;
+    const holdsFinalMapae = hasMapae(this.registry, 'pyeongseong');
     this.enterPrompt.setText(tr('SPACE — Grand Avenue → Northern League')).setVisible(true);
-    if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
+    const walkedIntoNorthGate = !this.spawnGuard && holdsFinalMapae && this.py < 1.35 * TILE && this.px > 14 * TILE && this.px < 17 * TILE;
+    if (Phaser.Input.Keyboard.JustDown(this.spaceKey) || walkedIntoNorthGate) {
       this.enterPrompt.setVisible(false);
       this.cutsceneActive = true;
+      if (!holdsFinalMapae) {
+        this.dialog.show([
+          t(
+            'Gate Warden: Halt, southern Champion. Beyond this gate lies the Northern League Forecourt — reserved for bearers of all eight 마패.',
+            '성문 파수꾼: 멈추시오, 남쪽의 챔피언. 이 성문 너머는 여덟 개의 마패를 모두 지닌 자만 오를 수 있는 북방 리그 광장이오.',
+            '門番: 待て、南のチャンピオン。この門の先は8つすべてのマペを持つ者だけが進める北方リーグ広場だ。',
+          ),
+          t(
+            'Gate Warden: Defeat Supreme Commander Gwang before the south Palace first to claim the eighth and final 마패!',
+            '성문 파수꾼: 먼저 남쪽 궁궐 앞의 어사대 총수 광에게 승리해 마지막 8번째 마패를 받아 오시오!',
+            '門番: まずは南の宮殿前にいる御史台総帥クァンに勝利し、最後の8つ目のマペを受け取ってこい！',
+          ),
+        ], () => {
+          this.py = Math.max(this.py, 2.4 * TILE);
+          this.cutsceneActive = false;
+        });
+        return;
+      }
       this.dialog.show([
         'Gate Warden: ...Southern Champion. You are cleared to the League grounds. The Grand Avenue is yours.',
         'Gate Warden: Win or lose up there, you return by this same road. Carry yourself well — the capital is watching, and it remembers.',

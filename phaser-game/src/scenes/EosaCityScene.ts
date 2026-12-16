@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { canUseSurf } from '../systems/SurfSystem';
-import { tr, speakerName } from '../systems/i18n';
+import { t, tr, speakerName } from '../systems/i18n';
 import { playBgm } from '../systems/Music';
 import { drawTrainerBody, drawRiderBody, drawNpcBody, playerDesign } from '../data/CharacterSprite';
 import { hasBike, BIKE_SPEED, isBikeRiding, setBikeRiding } from '../data/Bike';
@@ -8,7 +8,7 @@ import { DialogBox } from '../ui/DialogBox';
 import { SaveManager } from '../utils/SaveManager';
 import { maybeLaunchEvolution } from '../systems/EvolutionSystem';
 import { PartySystem } from '../systems/PartySystem';
-import { hasMapae, awardMapae } from '../data/Mapae';
+import { hasMapae, awardMapae, canEnterPyeongseong, mapaeCount } from '../data/Mapae';
 import { vanishesAfterDefeat } from '../data/Villains';
 import { markTrainerPortrait } from '../data/BattlePortraits';
 import { showRewardCeremony } from '../systems/RewardCeremony';
@@ -241,15 +241,69 @@ export abstract class EosaCityScene extends Phaser.Scene {
     this.setupInput();
     this.createUI();
     this.cameras.main.fadeIn(400);
+    const passKey = cfg.examBattle?.key ?? cfg.chiefKey;   // who you must beat to earn this 마패
+    const hadMapaeRaw = !!this.registry.get(`mapae_${cfg.mapaeKey}`);
+    const pendingCeremony = !!this.registry.get(`mapaePendingCeremony_${cfg.mapaeKey}`);
+    const justEarned = !!this.registry.get('trainerDefeated_' + passKey) && (!hadMapaeRaw || pendingCeremony);
+    if (justEarned) {
+      this.registry.remove(`mapaePendingCeremony_${cfg.mapaeKey}`);
+      awardMapae(this.registry, cfg.mapaeKey);
+    }
     SaveManager.save(this.registry, this.px, this.py, cfg.key);
 
-    const passKey = cfg.examBattle?.key ?? cfg.chiefKey;   // who you must beat to earn this 마패
-    if (this.registry.get('trainerDefeated_' + passKey) && !hasMapae(this.registry, cfg.mapaeKey)) {
-      awardMapae(this.registry, cfg.mapaeKey);
+    if (justEarned) {
       this.cutsceneActive = true;
+      const totalHeld = mapaeCount(this.registry);
+      const awardLines = cfg.mapaeKey === 'samjiyon' && totalHeld < 8
+        ? [
+          t(
+            'Inspector Chief Seolwon: You stood firm against the highland storm. The Samho 마패 is yours.',
+            '어사대장 설원: 백두 고원의 눈보라 속에서도 흔들리지 않았구나. 삼호 마패는 네 것이다.',
+            '御史台長ソルウォン: 高原の吹雪の中でも揺らがなかったな。サムホのマペは君のものだ。',
+          ),
+          t(
+            `🐎 You received the Samho 마패! (${totalHeld} of 8 Northern Mapae collected.)`,
+            `🐎 삼호 마패를 받았다! (북부 마패 ${totalHeld} / 8개 획득)`,
+            `🐎 サムホのマペを手に入れた！（北部マペ ${totalHeld} / 8個）`,
+          ),
+          canEnterPyeongseong(this.registry)
+            ? t(
+              'Seolwon: All seven regional 마패 are now yours! Gwanmunseong Checkpoint (north-east of Haesol, or Fly on your Town Map) is open — defeat Supreme Commander Gwang for the eighth and final 마패!',
+              '어사대장 설원: 이제 일곱 지방의 마패를 모두 모았구나! 해솔시티 북동쪽 관문성 관문(또는 타운맵 공중날기 → 관문성)이 열렸으니, 어사대 총수 광에게 승리해 마지막 8번째 마패를 받아 북방 리그로 향하거라!',
+              'ソルウォン: これで七つの地方マペがすべて揃った！ヘソル北東のクァンムンソン検問所（またはタウンマップのそらをとぶ）が開かれたぞ。総帥クァンに勝利し、最後の8つ目のマペを手に入れろ！',
+            )
+            : t(
+              `Seolwon: Gather all seven regional 마패 (${totalHeld}/7 so far) to pass Gwanmunseong Checkpoint north-east of Haesol.`,
+              `어사대장 설원: 일곱 지방의 마패(현재 ${totalHeld}/7)를 모두 모으면 해솔시티 북동쪽 관문성 관문을 통과할 수 있다.`,
+              `ソルウォン: 七つの地方マペ（現在 ${totalHeld}/7）を揃えれば、ヘソル北東の検問所を通過できるぞ。`,
+            ),
+        ]
+        : totalHeld >= 8
+          ? [
+            ...cfg.award,
+            t(
+              'All 8 마패 are assembled! Pass through Gwanmunseong’s north Grand Avenue to challenge the Northern League!',
+              '마패 8개를 모두 모았습니다! 이제 관문성 북쪽 대로를 통해 북방 리그 광장으로 진격하세요!',
+              '8つのマペがすべて揃った！クァンムンソン北の大通りから北方リーグ広場へ進もう！',
+            ),
+          ]
+          : [
+            ...cfg.award,
+            canEnterPyeongseong(this.registry)
+              ? t(
+                'All 7 regional 마패 are assembled! Head to Gwanmunseong Checkpoint (north-east of Haesol) to enter Gwanmunseong Capital!',
+                '지방 마패 7개를 모두 모았습니다! 이제 해솔시티 북동쪽 관문성 관문(또는 타운맵 공중날기)을 통해 관문성으로 입장할 수 있습니다!',
+                '地方マペ7つが揃った！ヘソル北東の検問所からクァンムンソンへ入ろう！',
+              )
+              : t(
+                `(${totalHeld} / 8 Northern Mapae collected.)`,
+                `(현재 북부 마패 ${totalHeld} / 8개 획득)`,
+                `（現在 北部マペ ${totalHeld} / 8個）`,
+              ),
+          ];
       showRewardCeremony(this, {
         kind: 'mapae', key: cfg.mapaeKey,
-        onComplete: () => this.dialog.show(cfg.award, () => { this.cutsceneActive = false; }),
+        onComplete: () => this.dialog.show(awardLines, () => { this.cutsceneActive = false; }),
       });
     } else if (!this.registry.get(cfg.key + 'Visited')) {
       this.registry.set(cfg.key + 'Visited', true);
@@ -600,12 +654,17 @@ export abstract class EosaCityScene extends Phaser.Scene {
   private drawGate() {
     const ge = this.cfg.gateExit; if (!ge) return;
     const x = ge.col * TILE, w = 2 * TILE, h = 3 * TILE;
+    const gateOpen = ge.scene !== 'PyeongseongCheckpointScene' || canEnterPyeongseong(this.registry);
     const g = this.add.graphics().setDepth(6);
     g.fillStyle(0x3a3640); g.fillRect(x - 14, 0, w + 28, h);            // gatehouse mass
     g.fillStyle(0x4a4a52); g.fillRect(x - 14, 0, 14, h); g.fillRect(x + w, 0, 14, h);   // posts
     g.fillStyle(0x5a5a64); g.fillRect(x - 16, 0, w + 32, 12);           // lintel
-    g.fillStyle(0x1a1a1f); g.fillRect(x + 1, 10, w - 2, h - 10);        // dark passage
-    g.fillStyle(0x8a7a3a); for (let i = 0; i < 3; i++) g.fillRect(x + 6 + i * ((w - 12) / 3), 14, 3, h - 18);  // portcullis bars
+    if (gateOpen) {
+      g.fillStyle(0xd8c89e, 0.9); g.fillRect(x + 1, 10, w - 2, h - 10);
+    } else {
+      g.fillStyle(0x1a1a1f); g.fillRect(x + 1, 10, w - 2, h - 10);      // dark passage
+      g.fillStyle(0x8a7a3a); for (let i = 0; i < 3; i++) g.fillRect(x + 6 + i * ((w - 12) / 3), 14, 3, h - 18);  // portcullis bars
+    }
     for (const bx of [x - 11, x + w + 1]) { g.fillStyle(0x2a2440); g.fillRect(bx, 14, 8, 26); g.fillStyle(0xffd24a); g.fillRect(bx, 14, 8, 4); }  // banners
     this.add.text(x + w / 2, h + 6, tr(ge.label), {
       fontSize: '9px', color: '#ffe9c0', backgroundColor: '#182238dd', padding: { x: 5, y: 2 },
@@ -790,8 +849,14 @@ export abstract class EosaCityScene extends Phaser.Scene {
     });
   }
 
+  private nearGateExit(): boolean {
+    const ge = this.cfg.gateExit;
+    if (!ge) return false;
+    return this.py < 4.2 * TILE && this.px > (ge.col - 0.5) * TILE && this.px < (ge.col + 2.5) * TILE;
+  }
   private nearBuilding(): boolean {
-    return BUILDINGS.some(b => Math.hypot(this.px - (b.doorCol * TILE + TILE / 2), this.py - ((b.y + b.h) * TILE + TILE / 2)) < TILE * 1.3);
+    return this.nearGateExit()
+      || BUILDINGS.some(b => Math.hypot(this.px - (b.doorCol * TILE + TILE / 2), this.py - ((b.y + b.h) * TILE + TILE / 2)) < TILE * 1.3);
   }
   private checkBuildings() {
     const cfg = this.cfg;
@@ -810,16 +875,21 @@ export abstract class EosaCityScene extends Phaser.Scene {
   }
 
   private checkExits() {
-    if (this.cutsceneActive || this.spawnGuard) return;
+    if (this.cutsceneActive) return;
     const cfg = this.cfg;
-    const nearCentre = this.px > 12 * TILE && this.px < 16 * TILE;
-    // Walk north through the top-wall gateway → its scene (e.g. Gwanmunseong checkpoint).
     const ge = cfg.gateExit;
-    if (ge && this.py < 1.2 * TILE && this.px > ge.col * TILE && this.px < (ge.col + 2) * TILE) {
-      this.cutsceneActive = true;
-      this.cameras.main.fadeOut(400, 0, 0, 0, () => this.scene.start(ge.scene));
-      return;
+    if (ge && this.nearGateExit()) {
+      this.enterPrompt.setText(`SPACE — ${tr(ge.label)}`).setVisible(true);
+      if (Phaser.Input.Keyboard.JustDown(this.spaceKey)
+        || (!this.spawnGuard && this.py < 2.4 * TILE && this.px > (ge.col - 0.2) * TILE && this.px < (ge.col + 2.2) * TILE)) {
+        this.cutsceneActive = true;
+        this.enterPrompt.setVisible(false);
+        this.cameras.main.fadeOut(400, 0, 0, 0, () => this.scene.start(ge.scene));
+        return;
+      }
     }
+    if (this.spawnGuard) return;
+    const nearCentre = this.px > 12 * TILE && this.px < 16 * TILE;
     const be = cfg.sideExit;
     // A single side entrance: walk down the marked side path and off the south edge.
     if (be && this.py > (this.rows - 1) * TILE && this.px > (be.col - 1.5) * TILE && this.px < (be.col + 1.5) * TILE) {

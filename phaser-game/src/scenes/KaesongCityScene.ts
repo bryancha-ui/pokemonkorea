@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { installSurfing } from '../systems/SurfSystem';
-import { tr, speakerName } from '../systems/i18n';
+import { t, tr, speakerName } from '../systems/i18n';
 import { playBgm } from '../systems/Music';
 import { drawTrainerBody, drawRiderBody, drawNpcBody, playerDesign } from '../data/CharacterSprite';
 import { hasBike, BIKE_SPEED, isBikeRiding, setBikeRiding } from '../data/Bike';
@@ -8,7 +8,7 @@ import { DialogBox } from '../ui/DialogBox';
 import { SaveManager } from '../utils/SaveManager';
 import { maybeLaunchEvolution } from '../systems/EvolutionSystem';
 import { PartySystem } from '../systems/PartySystem';
-import { hasMapae, awardMapae } from '../data/Mapae';
+import { hasMapae, awardMapae, canEnterPyeongseong } from '../data/Mapae';
 import { markTrainerPortrait } from '../data/BattlePortraits';
 import { showRewardCeremony } from '../systems/RewardCeremony';
 import type { PropPlot } from '../engine3d/TerrainBuilder';
@@ -213,11 +213,17 @@ export class KaesongCityScene extends Phaser.Scene {
     this.setupInput();
     this.createUI();
     this.cameras.main.fadeIn(400);
+    const hadKaesongRaw = !!this.registry.get('mapae_kaesong');
+    const pendingKaesongCeremony = !!this.registry.get('mapaePendingCeremony_kaesong');
+    const justEarnedKaesong = !!this.registry.get('trainerDefeated_eosa-kaesong') && (!hadKaesongRaw || pendingKaesongCeremony);
+    if (justEarnedKaesong) {
+      this.registry.remove('mapaePendingCeremony_kaesong');
+      awardMapae(this.registry, 'kaesong');
+    }
     SaveManager.save(this.registry, this.px, this.py, 'KaesongCityScene');
 
     // Returned from the exam victorious → award the Songhyeon 마패 (once).
-    if (this.registry.get('trainerDefeated_eosa-kaesong') && !hasMapae(this.registry, 'kaesong')) {
-      awardMapae(this.registry, 'kaesong');
+    if (justEarnedKaesong) {
       this.cutsceneActive = true;
       showRewardCeremony(this, { kind: 'mapae', key: 'kaesong', onComplete: () => {
         this.cutsceneActive = true;
@@ -513,7 +519,14 @@ export class KaesongCityScene extends Phaser.Scene {
       if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
         this.cutsceneActive = true;
         this.enterPrompt.setVisible(false);
-        this.dialog.show([
+        this.dialog.show(canEnterPyeongseong(this.registry) ? [
+          'The old direct road to Pyeongseong is closed.',
+          t(
+            'You hold all 7 regional 마패! Enter Gwanmunseong through the north-east Gwanmunseong Checkpoint in Haesol City (or Fly to Gwanmunseong on your Town Map)!',
+            '지방 마패 7개를 모두 모았습니다! 해솔시티 북동쪽 관문성 관문을 통과하거나 타운맵 공중날기로 관문성에 바로 입장할 수 있습니다!',
+            '地方マペ7つが揃っています！ヘソルシティ北東の検問所、またはタウンマップのそらをとぶでクァンムンソンへ入れます！',
+          ),
+        ] : [
           'The old direct road to Pyeongseong is closed.',
           'Entry to the capital is permitted only through the Gwanmunseong checkpoint after earning all seven regional 마패.',
         ], () => { this.cutsceneActive = false; });

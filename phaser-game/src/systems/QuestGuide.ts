@@ -2,7 +2,15 @@ import Phaser from 'phaser';
 import { t } from './i18n';
 import { mobileSafeInsets } from './TouchControls';
 import { BADGES } from '../data/Badges';
-import { MAPAE, canEnterPyeongseong, PYEONGSEONG_REQUIRED_MAPAE, regionalMapaeCount } from '../data/Mapae';
+import {
+  MAPAE,
+  canEnterPyeongseong,
+  hasMapae,
+  isNorthStoryUnlocked,
+  mapaeCount,
+  PYEONGSEONG_REQUIRED_MAPAE,
+  regionalMapaeCount,
+} from '../data/Mapae';
 import { SUMMIT_COUNTERWEIGHTS, summitWeightTrainerDefeated } from './SummitDojoPuzzle';
 import {
   LANTERN_DANCE_SEQUENCE,
@@ -226,7 +234,7 @@ export function selectActiveNorthernProvince(
   registry: Phaser.Data.DataManager,
   currentScene?: string,
 ): NorthernProvinceState | undefined {
-  const remaining = MAPAE.filter(m => !registry.get(`mapae_${m.key}`));
+  const remaining = MAPAE.filter(m => !hasMapae(registry, m.key));
   if (remaining.length === 0) return undefined;
 
   const states = remaining.map(m => inspectNorthernProvince(registry, m.key));
@@ -308,7 +316,7 @@ export function currentQuest(registry: Phaser.Data.DataManager, currentScene?: s
     destination: t('Capitol City', '수도시티'),
   };
 
-  if (registry.get('championDefeated')) {
+  if (isNorthStoryUnlocked(registry, currentScene)) {
     if (!registry.get('flyHmGiven') && currentScene === 'CapitolCityScene') {
       return {
         title: t('Champion’s Homecoming', '챔피언의 귀환'),
@@ -318,9 +326,9 @@ export function currentQuest(registry: Phaser.Data.DataManager, currentScene?: s
       };
     }
 
+    const held = mapaeCount(registry);
     const activeProvince = selectActiveNorthernProvince(registry, currentScene);
     if (activeProvince) {
-      const held = MAPAE.filter(mapae => !!registry.get(`mapae_${mapae.key}`)).length;
       const baseProgress = t(`${held} / ${MAPAE.length} Mapae`, `마패 ${held} / ${MAPAE.length}`, `マペ ${held} / ${MAPAE.length}`);
       return {
         title: t('The Northern Inspectorate Circuit', '북부 어사대 순례', '北部御史台巡礼'),
@@ -331,12 +339,18 @@ export function currentQuest(registry: Phaser.Data.DataManager, currentScene?: s
     }
 
     if (!registry.get('trainerDefeated_rival-5')) {
+      const inPlaza = currentScene === 'NorthernPlazaScene';
       return {
-        title: t('Gates of the Northern League', '북방 리그의 문턱'),
-        detail: t('All 8 Mapae are assembled! Go north from Gwanmunseong to Northern League Forecourt and face your Rival at the coliseum doors.',
-          '마패 8개를 모두 모았습니다! 관문성 북쪽 북방 리그 광장으로 올라가 콜로세움 문 앞의 라이벌과 승부하세요.'),
-        destination: t('Northern League Forecourt', '북방 리그 광장'),
-        progress: t('8 / 8 Mapae', '마패 8 / 8'),
+        title: t('Gates of the Northern League', '북방 리그의 문턱', '北方リーグの門前'),
+        detail: inPlaza
+          ? t('All 8 Mapae are assembled! Approach the coliseum doors ahead and defeat your Rival to enter the Northern League!',
+              '마패 8개를 모두 모았습니다! 정면의 북방 리그 콜로세움 문 앞으로 다가가 라이벌에게 승리하세요!',
+              '8つのマペが揃った！正面の北方リーグ・コロシアム扉へ進み、ライバルに勝利しよう！')
+          : t('All 8 Mapae are assembled! Take the north Grand Avenue out of Gwanmunseong to Northern League Forecourt and face your Rival.',
+              '마패 8개를 모두 모았습니다! 관문성 북쪽 대로를 통해 북방 리그 광장으로 올라가 콜로세움 문 앞의 라이벌과 승부하세요.',
+              '8つのマペが揃った！クァンムンソン北の大通りから北方リーグ広場へ向かい、ライバルと勝負しよう。'),
+        destination: t('Northern League Forecourt', '북방 리그 광장', '北方リーグ広場'),
+        progress: t('8 / 8 Mapae', '마패 8 / 8', 'マペ 8 / 8'),
       };
     }
 
@@ -634,7 +648,7 @@ export function completedQuestMilestones(registry: Phaser.Data.DataManager): str
   if (badges) result.push(t(`Earned ${badges} of 8 Gym Badges`, `체육관 배지 ${badges}/8 획득`, `ジムバッジ ${badges}/8 獲得`));
   if (registry.get('chapter9Done')) result.push(t('Protected Nabihalmang at Jeju', '제주에서 나비할망을 지킴'));
   if (registry.get('championDefeated')) result.push(t('Became the Onnuri Champion', '온누리 챔피언 등극'));
-  const mapae = MAPAE.filter(entry => !!registry.get(`mapae_${entry.key}`)).length;
+  const mapae = mapaeCount(registry);
   if (mapae) result.push(t(`Earned ${mapae} of 8 Northern Mapae`, `북부 마패 ${mapae}/8 획득`, `北部マペ ${mapae}/8 獲得`));
   if (registry.get('northLeagueDone')) result.push(t('Conquered the Northern League', '북방 리그 제패'));
   if (registry.get('trueEndDone')) result.push(t('Protected Hwanung and completed the journey', '환웅을 지키고 여정을 완수함'));

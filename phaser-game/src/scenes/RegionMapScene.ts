@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { t, tr, getLang } from '../systems/i18n';
 import { REGION_NODES, RegionNode, nodeForScene, visitedNodeIds, FLY_MOVE } from '../data/RegionMap';
 import { PartySystem } from '../systems/PartySystem';
-import { canEnterPyeongseong } from '../data/Mapae';
+import { canEnterPyeongseong, isNorthStoryUnlocked } from '../data/Mapae';
 import { stopBgm } from '../systems/Music';
 
 // ── Region map (Town Map) ──────────────────────────────────────────────────────
@@ -82,7 +82,11 @@ export class RegionMapScene extends Phaser.Scene {
     // and only to cities you have already visited.
     // The NORTHERN part of the map stays hidden until Phase 1 is cleared and the north
     // is reached (Onnuri Champion beaten / the northern invite seen).
-    this.northUnlocked = !!(this.registry.get('championDefeated') || this.registry.get('northInviteSeen') || this.registry.get('northLeagueDone'));
+    this.northUnlocked = isNorthStoryUnlocked(this.registry, currentScene);
+    const pyeongseongOpen = canEnterPyeongseong(this.registry);
+    if (pyeongseongOpen) {
+      this.visited.add('pyeongyang');
+    }
 
     const inBattle = this.game.scene.getScenes(false).some(s =>
       (s.scene.isActive() || s.scene.isPaused()) && s.scene.key.endsWith('BattleScene'),
@@ -93,7 +97,7 @@ export class RegionMapScene extends Phaser.Scene {
         && this.visited.has(n.id)
         && n.id !== currentNode?.id
         && (n.region !== 'north' || this.northUnlocked)
-        && (n.id !== 'pyeongyang' || canEnterPyeongseong(this.registry)))
+        && (n.id !== 'pyeongyang' || pyeongseongOpen))
       : [];
 
     // ── Backdrop + panel ──────────────────────────────────────────────────────

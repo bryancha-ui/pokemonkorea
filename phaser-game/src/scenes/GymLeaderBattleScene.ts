@@ -32,7 +32,7 @@ import { animateBattleHp, BATTLE_PACING } from '../systems/BattlePacing';
 import { BossPotionAI, type BossPotionUse } from '../systems/BossTrainerItems';
 import { playBattleEndTurn } from '../systems/BattleEndTurn';
 import { chooseBattleMove } from '../systems/BattleAI';
-import { battlePokemonTextureKey, setBattlePokemonSprite } from '../systems/BattlePokemonSprite';
+import { battlePokemonTextureKey, fitBattlePokemonSprite, setBattlePokemonSprite } from '../systems/BattlePokemonSprite';
 
 type State = 'intro' | 'playerAction' | 'playerMove' | 'bag' | 'busy' | 'over';
 const HP_W = 200;
@@ -308,16 +308,13 @@ export class GymLeaderBattleScene extends Phaser.Scene {
   }
 
   private fitSprite(img: Phaser.GameObjects.Image, size: number) {
-    const tex = this.textures.get(img.texture.key).getSourceImage();
-    const dim = Math.max((tex.width as number) || 1, (tex.height as number) || 1);
-    img.setScale((size * battle2DSpriteScale(img.texture.key)) / dim);
+    fitBattlePokemonSprite(this, img, size, img === this.enemySprite ? 250 : 230);
   }
 
   private updateEnemySprite() {
     const key = this.currentEnemyTextureKey();
-    if (setBattlePokemonSprite(this, this.enemySprite, key)) {
-      this.fitSprite(this.enemySprite, 150);
-    }
+    setBattlePokemonSprite(this, this.enemySprite, key);
+    this.fitSprite(this.enemySprite, 150);
   }
 
   private currentEnemyTextureKey(): string {
@@ -771,9 +768,8 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     syncBattleHudTypes(this.playerBattleHud, [this.player.data.type1, this.player.data.type2]);
     this.refreshMovePanel();
     this.refreshPlayerHud();
-    if (setBattlePokemonSprite(this, this.playerSprite, entry.spriteKey)) {
-      this.fitSprite(this.playerSprite, 160);
-    }
+    setBattlePokemonSprite(this, this.playerSprite, entry.spriteKey);
+    this.fitSprite(this.playerSprite, 160);
     this.playerSprite.setAlpha(0);
     this.tweens.add({
       targets: this.playerSprite, alpha: 1, x: 220, y: 248, duration: 400,

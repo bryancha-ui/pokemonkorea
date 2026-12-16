@@ -33,7 +33,7 @@ import { configureBattleDialogText, createBattleHud, hpColor, modernButton, mode
 import { animateBattleHp, BATTLE_PACING } from '../systems/BattlePacing';
 import { playBattleEndTurn } from '../systems/BattleEndTurn';
 import { chooseBattleMove } from '../systems/BattleAI';
-import { battlePokemonTextureKey, setBattlePokemonSprite } from '../systems/BattlePokemonSprite';
+import { battlePokemonTextureKey, fitBattlePokemonSprite, setBattlePokemonSprite } from '../systems/BattlePokemonSprite';
 
 type WildState = 'loading' | 'intro' | 'playerAction' | 'playerMove' | 'bag' | 'busy' | 'catching' | 'over';
 
@@ -306,13 +306,8 @@ export class WildBattleScene extends Phaser.Scene {
     setBattlePokemonSprite(this, this.wildSprite, wKey);
     setBattlePokemonSprite(this, this.playerSprite, pKey);
 
-    const fitImg = (img: Phaser.GameObjects.Image, size: number) => {
-      const tex = this.textures.get(img.texture.key).getSourceImage();
-      const dim = Math.max((tex.width as number) || 1, (tex.height as number) || 1);
-      img.setScale((size * battle2DSpriteScale(img.texture.key)) / dim);
-    };
-    fitImg(this.wildSprite, 130);
-    fitImg(this.playerSprite, 140);
+    fitBattlePokemonSprite(this, this.wildSprite, 130, 250);
+    fitBattlePokemonSprite(this, this.playerSprite, 140, 230);
   }
 
   // ── Dialog ────────────────────────────────────────────────────────────────
@@ -1018,17 +1013,11 @@ export class WildBattleScene extends Phaser.Scene {
     this.playerHpText.setText(`${this.player.hp}/${this.player.maxHp}`);
 
     setBattlePokemonSprite(this, this.playerSprite, entry.spriteKey);
-    if (this.textures.exists(entry.spriteKey)) {
-      const tex = this.textures.get(entry.spriteKey).getSourceImage();
-      const dim = Math.max((tex.width as number) || 1, (tex.height as number) || 1);
-      this.playerSprite.setScale((140 * battle2DSpriteScale(entry.spriteKey)) / dim);
-    }
+    fitBattlePokemonSprite(this, this.playerSprite, 140, 230);
     if (!this.textures.exists(entry.spriteKey)) await ensurePartyTexture(this, entry);
-    if (this.textures.exists(entry.spriteKey) && this.playerSprite.texture.key !== entry.spriteKey) {
+    if (this.textures.exists(entry.spriteKey)) {
       setBattlePokemonSprite(this, this.playerSprite, entry.spriteKey);
-      const tex = this.textures.get(entry.spriteKey).getSourceImage();
-      const dim = Math.max((tex.width as number) || 1, (tex.height as number) || 1);
-      this.playerSprite.setScale((140 * battle2DSpriteScale(entry.spriteKey)) / dim);
+      fitBattlePokemonSprite(this, this.playerSprite, 140, 230);
     }
     playBallSendOut(this, this.playerSprite, {
       side: 'player', targetX: 180, targetY: 244,
@@ -1087,12 +1076,11 @@ export class WildBattleScene extends Phaser.Scene {
     // Swap sprite
     const key = nextEntry.spriteKey;
     setBattlePokemonSprite(this, this.playerSprite, key);
+    fitBattlePokemonSprite(this, this.playerSprite, 140, 230);
     await ensurePartyTexture(this, nextEntry);
     if (this.textures.exists(key)) {
       setBattlePokemonSprite(this, this.playerSprite, key);
-      const tex2 = this.textures.get(key).getSourceImage();
-      const dim2 = Math.max((tex2.width as number) || 1, (tex2.height as number) || 1);
-      this.playerSprite.setScale((140 * battle2DSpriteScale(key)) / dim2);
+      fitBattlePokemonSprite(this, this.playerSprite, 140, 230);
     }
     playBallSendOut(this, this.playerSprite, {
       side: 'player', targetX: 180, targetY: 244,

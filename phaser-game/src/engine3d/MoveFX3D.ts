@@ -26,6 +26,58 @@ interface PersistentStatusFX {
 
 let glowTex: THREE.Texture | null = null;
 let rockTombSealTex: THREE.Texture | null = null;
+let kissHeartTex: THREE.Texture | null = null;
+
+function getKissHeartTex(): THREE.Texture {
+  if (kissHeartTex) return kissHeartTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.save();
+  ctx.translate(64, 66);
+  ctx.beginPath();
+  ctx.moveTo(0, 34);
+  ctx.bezierCurveTo(-46, 8, -50, -34, -22, -40);
+  ctx.bezierCurveTo(-8, -43, 0, -28, 0, -20);
+  ctx.bezierCurveTo(0, -28, 8, -43, 22, -40);
+  ctx.bezierCurveTo(50, -34, 46, 8, 0, 34);
+  ctx.closePath();
+  const grad = ctx.createRadialGradient(0, -10, 4, 0, -4, 46);
+  grad.addColorStop(0, '#fff2fa');
+  grad.addColorStop(0.45, '#ff6cb8');
+  grad.addColorStop(1, '#d81b68');
+  ctx.shadowColor = 'rgba(255, 86, 168, 0.9)';
+  ctx.shadowBlur = 16;
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#ffe3f3';
+  ctx.stroke();
+  ctx.restore();
+  kissHeartTex = new THREE.CanvasTexture(c);
+  kissHeartTex.colorSpace = THREE.SRGBColorSpace;
+  return kissHeartTex;
+}
+
+function create3DHeartGeometry(size = 0.24): THREE.BufferGeometry {
+  const s = size;
+  const shape = new THREE.Shape();
+  shape.moveTo(0, -0.78 * s);
+  shape.bezierCurveTo(1.05 * s, -0.18 * s, 1.12 * s, 0.72 * s, 0.48 * s, 0.86 * s);
+  shape.bezierCurveTo(0.16 * s, 0.92 * s, 0, 0.62 * s, 0, 0.42 * s);
+  shape.bezierCurveTo(0, 0.62 * s, -0.16 * s, 0.92 * s, -0.48 * s, 0.86 * s);
+  shape.bezierCurveTo(-1.12 * s, 0.72 * s, -1.05 * s, -0.18 * s, 0, -0.78 * s);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.26 * s,
+    bevelEnabled: true,
+    bevelSegments: 3,
+    steps: 1,
+    bevelSize: 0.08 * s,
+    bevelThickness: 0.08 * s,
+  });
+  geo.center();
+  return geo;
+}
 function getGlowTex(): THREE.Texture {
   if (glowTex) return glowTex;
   const c = document.createElement('canvas');
@@ -322,7 +374,9 @@ export class MoveFX3D {
       this.natureOrb(from, to, color, strong, eff, onImpact);
     } else if (/^(sludge bomb|venoshock)$/.test(name)) {
       this.toxicBomb(from, to, color, strong, eff, onImpact);
-    } else if (/^(moonblast|dazzling gleam|fairy wind|draining kiss)$/.test(name)) {
+    } else if (name === 'draining kiss') {
+      this.drainingKiss(from, to, color, strong, eff, onImpact);
+    } else if (/^(moonblast|dazzling gleam|fairy wind)$/.test(name)) {
       this.fairyLight(from, to, color, strong, eff, onImpact);
     } else if (name === 'draco meteor') {
       this.dracoMeteor(to, color, strong, eff, onImpact);
@@ -1978,6 +2032,156 @@ export class MoveFX3D {
       opacity(bomb, 1 - Math.max(0, k - 0.86) * 7);
       opacity(skin, 0.32 * (1 - Math.max(0, k - 0.82) * 5.5));
     }, 0.62, () => { this.burst(to, color || 0xaf43c5, eff, scale * 1.28); onImpact?.(); });
+  }
+
+  /** Draining Kiss / 드레인키스: a sculpted 3D rose-pink kiss-heart flutters
+   *  along a charming serpentine arc to stamp a heart-kiss mark on the target,
+   *  then siphons twin helical streams of glowing pink vitality hearts back into
+   *  the user — completely distinct from Moonblast's overhead moonbeam. */
+  private drainingKiss(
+    from: THREE.Vector3, to: THREE.Vector3, color: number,
+    scale: number, eff: number, onImpact?: () => void,
+  ): void {
+    const group = new THREE.Group();
+    const dir = to.clone().sub(from);
+    const side = new THREE.Vector3(-dir.z, 0, dir.x);
+    if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
+    side.normalize();
+
+    const heartGeo = create3DHeartGeometry(0.32 * scale);
+    const kissCore = new THREE.Mesh(heartGeo, glowMaterial(0xff5ca8, 0));
+    const kissAura = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: getKissHeartTex(), color: 0xffb3df, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    kissAura.scale.setScalar(0.95 * scale);
+    group.add(kissCore, kissAura);
+
+    const charmTrail: { sprite: THREE.Sprite; lag: number; sway: number }[] = [];
+    for (let i = 0; i < 8; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: getKissHeartTex(), color: i % 2 ? 0xff7ec4 : 0xffe0f2,
+        transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      sp.scale.setScalar((0.36 - i * 0.025) * scale);
+      group.add(sp);
+      charmTrail.push({ sprite: sp, lag: (i + 1) * 0.055, sway: (i % 2 ? 1 : -1) * 0.14 });
+    }
+
+    const kissStamp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: getKissHeartTex(), color: 0xff4fa0, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
+    }));
+    kissStamp.position.copy(to).add(new THREE.Vector3(0, 0.12 * scale, 0));
+    kissStamp.renderOrder = 40;
+    const kissRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.32 * scale, 0.032 * scale, 8, 36),
+      glowMaterial(0xff8fd0, 0),
+    );
+    kissRing.position.copy(to);
+    group.add(kissStamp, kissRing);
+
+    const siphonMotes: { mesh: THREE.Object3D; phase: number; sign: number }[] = [];
+    for (let i = 0; i < 16; i++) {
+      const isHeart = i % 2 === 0;
+      const mote: THREE.Object3D = isHeart
+        ? new THREE.Sprite(new THREE.SpriteMaterial({
+            map: getKissHeartTex(), color: 0xff70bc, transparent: true, opacity: 0,
+            blending: THREE.AdditiveBlending, depthWrite: false,
+          }))
+        : new THREE.Mesh(
+            new THREE.SphereGeometry((0.055 + (i % 3) * 0.015) * scale, 10, 8),
+            glowMaterial(i % 3 ? 0xff9ad5 : 0xfff0f8, 0),
+          );
+      if (isHeart) mote.scale.setScalar(0.34 * scale);
+      group.add(mote);
+      siphonMotes.push({ mesh: mote, phase: (i / 16) * 0.42, sign: i % 2 ? 1 : -1 });
+    }
+
+    const healHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.46 * scale, 0.035 * scale, 8, 36),
+      glowMaterial(0xffb8e4, 0),
+    );
+    healHalo.rotation.x = Math.PI / 2;
+    healHalo.position.copy(from).setY(Math.max(0.08, from.y - 0.72));
+    group.add(healHalo);
+
+    const arcPos = (u: number): THREE.Vector3 => {
+      const p = from.clone().lerp(to, u);
+      p.addScaledVector(side, Math.sin(u * Math.PI * 2.2) * 0.28 * scale);
+      p.y += Math.sin(u * Math.PI) * 0.34 * scale;
+      return p;
+    };
+
+    this.addTask(group, 0.88, (k) => {
+      // Phase 1 (0..0.44): Charming kiss-heart flies to target & stamps on contact
+      const fly = Math.min(1, k / 0.44);
+      const beforeHit = k <= 0.46 ? 1 : Math.max(0, 1 - (k - 0.46) / 0.1);
+      const headPos = arcPos(easeInOut(fly));
+      kissCore.position.copy(headPos);
+      kissCore.rotation.y += 0.14;
+      kissCore.rotation.z = Math.sin(fly * Math.PI * 4) * 0.24;
+      const beat = 0.85 + Math.sin(k * Math.PI * 14) * 0.16;
+      kissCore.scale.setScalar(beat);
+      opacity(kissCore, Math.sin(Math.min(1, fly * 1.4) * Math.PI * 0.5) * beforeHit * 0.96);
+
+      kissAura.position.copy(headPos);
+      kissAura.scale.setScalar((0.88 + beat * 0.22) * scale);
+      (kissAura.material as THREE.SpriteMaterial).opacity = beforeHit * 0.85;
+
+      charmTrail.forEach((trItem) => {
+        const u = Math.max(0, fly - trItem.lag);
+        const tp = arcPos(easeInOut(u));
+        tp.y += trItem.sway * Math.sin(u * Math.PI * 3);
+        trItem.sprite.position.copy(tp);
+        (trItem.sprite.material as THREE.SpriteMaterial).opacity =
+          u > 0.01 ? Math.sin(u * Math.PI) * beforeHit * 0.78 : 0;
+      });
+
+      // Contact kiss stamp (0.42..0.68)
+      if (k >= 0.42 && k <= 0.72) {
+        const sk = (k - 0.42) / 0.3;
+        kissStamp.scale.setScalar((0.45 + Math.sin(sk * Math.PI) * 1.15) * scale);
+        (kissStamp.material as THREE.SpriteMaterial).opacity = (1 - sk) * 0.95;
+        kissRing.scale.setScalar(0.5 + sk * 2.1);
+        kissRing.lookAt(from);
+        opacity(kissRing, (1 - sk) * 0.85);
+      } else {
+        (kissStamp.material as THREE.SpriteMaterial).opacity = 0;
+        opacity(kissRing, 0);
+      }
+
+      // Phase 2 (0.44..1.0): Reverse vitality siphon from target back to attacker
+      const drainWindow = Math.max(0, (k - 0.44) / 0.56);
+      siphonMotes.forEach((m, idx) => {
+        const local = (drainWindow * 1.38 - m.phase);
+        if (local <= 0 || local >= 1) {
+          if (m.mesh instanceof THREE.Sprite) (m.mesh.material as THREE.SpriteMaterial).opacity = 0;
+          else opacity(m.mesh, 0);
+          return;
+        }
+        const rev = easeInOut(local);
+        const spiral = local * Math.PI * 3.2 + idx * 0.4;
+        const radius = Math.sin(local * Math.PI) * 0.36 * scale;
+        const p = to.clone().lerp(from, rev)
+          .addScaledVector(side, Math.cos(spiral) * radius * m.sign)
+          .add(new THREE.Vector3(0, Math.sin(spiral) * radius * 0.7 + Math.sin(local * Math.PI) * 0.24, 0));
+        m.mesh.position.copy(p);
+        const alpha = Math.sin(local * Math.PI) * 0.92;
+        if (m.mesh instanceof THREE.Sprite) (m.mesh.material as THREE.SpriteMaterial).opacity = alpha;
+        else opacity(m.mesh, alpha);
+      });
+
+      if (drainWindow > 0.35) {
+        const hk = (drainWindow - 0.35) / 0.65;
+        healHalo.position.y = Math.max(0.08, from.y - 0.75) + hk * 0.95;
+        healHalo.scale.setScalar(0.7 + Math.sin(hk * Math.PI) * 0.55);
+        opacity(healHalo, Math.sin(hk * Math.PI) * 0.85);
+      }
+    }, 0.44, () => {
+      this.burst(to, color || 0xff6cb8, eff, scale * 0.95);
+      onImpact?.();
+    });
   }
 
   /** Fairy attacks form a moonlit source and send starry ribbons forward. */

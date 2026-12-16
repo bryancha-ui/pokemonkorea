@@ -25,7 +25,7 @@ import { configureBattleDialogText, createBattleHud, fitImmediateBattleDialog, m
 import { animateBattleHp, BATTLE_PACING, snapBattleHp } from '../systems/BattlePacing';
 import { playBattleEndTurn } from '../systems/BattleEndTurn';
 import { chooseBattleMove } from '../systems/BattleAI';
-import { battlePokemonTextureKey, setBattlePokemonSprite } from '../systems/BattlePokemonSprite';
+import { battlePokemonTextureKey, fitBattlePokemonSprite, setBattlePokemonSprite } from '../systems/BattlePokemonSprite';
 
 type BattleState = 'intro' | 'playerAction' | 'playerMove' | 'busy' | 'levelUp' | 'over';
 const RIVAL_STAGE_X = 580;
@@ -276,9 +276,7 @@ export class RivalBattleScene extends Phaser.Scene {
   }
 
   private fitSprite(img: Phaser.GameObjects.Image, targetSize: number) {
-    const tex = this.textures.get(img.texture.key).getSourceImage();
-    const dim = Math.max((tex.width as number) || 1, (tex.height as number) || 1);
-    img.setScale((targetSize * battle2DSpriteScale(img.texture.key)) / dim);
+    fitBattlePokemonSprite(this, img, targetSize, img === this.rivalSprite ? 250 : 230);
   }
 
   // ── Dialog ────────────────────────────────────────────────────────────────
@@ -617,9 +615,8 @@ export class RivalBattleScene extends Phaser.Scene {
     this.playerLvText.setText(`Lv.${this.player.level}`);
     snapBattleHp(this.playerHpBar, this.playerHpText, this.HP_BAR_W, this.player.hp, this.player.maxHp);
 
-    if (setBattlePokemonSprite(this, this.playerSprite, entry.spriteKey)) {
-      this.fitSprite(this.playerSprite, 150);
-    }
+    setBattlePokemonSprite(this, this.playerSprite, entry.spriteKey);
+    this.fitSprite(this.playerSprite, 150);
     this.playerSprite.setAlpha(0);
     this.tweens.add({
       targets: this.playerSprite, alpha: 1, x: 200, y: 244, duration: 400,
@@ -664,9 +661,8 @@ export class RivalBattleScene extends Phaser.Scene {
     snapBattleHp(this.playerHpBar, this.playerHpText, this.HP_BAR_W, this.player.hp, this.player.maxHp);
 
     const key = entry.spriteKey;
-    if (setBattlePokemonSprite(this, this.playerSprite, key)) {
-      this.fitSprite(this.playerSprite, 150);
-    }
+    setBattlePokemonSprite(this, this.playerSprite, key);
+    this.fitSprite(this.playerSprite, 150);
     this.playerSprite.setAlpha(0);
     this.tweens.add({
       targets: this.playerSprite, alpha: 1, x: 200, y: 244, duration: 400,

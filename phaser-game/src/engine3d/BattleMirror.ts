@@ -183,10 +183,16 @@ function battleShapeScale(textureKey: string, extent: ModelExtent | undefined): 
   return battle3DShapeScale(textureKey, extent);
 }
 
-/** Stage height before the per-model proportion correction. */
-function battleBaseHeight(side: 'player' | 'enemy', displayHeight: number, textureKey: string): number {
-  return (side === 'enemy' ? 1.92 : 1.58)
-    * Math.min(1.25, Math.max(0.95, displayHeight / 220))
+/** Stage height before the per-model proportion correction.
+ *  Derived deterministically from species + boss flag so a Pokémon (#430 Honchkrow
+ *  etc.) renders at the exact same physical stature regardless of which trainer,
+ *  roster slot, battle scene, or 2D placeholder state sent it out. The player
+ *  mark sits closer to the camera (~6.4 m vs ~10.0 m), so 1.38 vs 1.92 balances
+ *  foreground perspective so player and opponent creatures read at equal size. */
+function battleBaseHeight(side: 'player' | 'enemy', obj: GO | undefined, textureKey: string): number {
+  const bossMult = obj?.getData?.('battleBossThreat') ? 1.22 : 1.0;
+  return (side === 'enemy' ? 1.92 : 1.38)
+    * bossMult
     * battleSizeOverride(textureKey);
 }
 
@@ -628,6 +634,23 @@ export class BattleMirror {
       return;
     }
 
+    if (moveKey === 'draining kiss') {
+      // Draining Kiss is a charming forward kiss-lunge + vitality siphon,
+      // distinct from Moonblast's stationary overhead moonbeam.
+      atk.anim?.attack('physical', dir, powerScale * 0.88);
+      this.rig.focusOn(atk.holder.position, 0.72);
+      this.fx.playSpecial(from, to, d.moveType ?? 'fairy', d.moveName ?? 'Draining Kiss', d.color,
+        d.power ?? 50, d.effectiveness, () => {
+          tgt.anim?.hit(d.effectiveness > 1 ? 1.25 : 0.95);
+          this.rig.focusOn(tgt.holder.position, 0.84);
+          this.rig.addShake(d.effectiveness > 1 ? 0.62 : 0.44);
+          this.scene.time.delayedCall(260, () => {
+            if (atk.holder.parent) this.rig.focusOn(atk.holder.position, 0.68);
+          });
+        });
+      return;
+    }
+
     if (category === 'special' && TIMED_SPECIAL_MOVES.has(moveKey)) {
       atk.anim?.attack('special', dir, powerScale);
       this.rig.focusOn(atk.holder.position, 0.72);
@@ -857,7 +880,7 @@ export class BattleMirror {
       : [...this.combatants.values()].filter(cb => cb.side === side).length % 2;
 
     const modelKey = battlePokemonModelKey(im);
-    const baseTargetH = battleBaseHeight(side, dh, modelKey);
+    const baseTargetH = battleBaseHeight(side, im, modelKey);
     const holder = new THREE.Group();
     const shadow = makeBlobShadow(Math.min(1.5, Math.max(0.42, dw / 190)));
     shadow.visible = false;
@@ -871,11 +894,13 @@ export class BattleMirror {
     holder.visible = false;
 
     this.root.add(holder);
+    const taggedFitted = Number(im.getData?.('battlePokemonFittedScale'));
+    const initBaseScale = Number.isFinite(taggedFitted) && taggedFitted > 1e-4 ? taggedFitted : null;
     const combatant: Combatant = {
       obj: im, holder, shadow, side, slot,
       base: null, settleTimer: 0,
       lastPos: { x: im.x ?? 0, y: im.y ?? 0 }, speed: 0,
-      baseSX: null, baseSY: null,
+      baseSX: initBaseScale, baseSY: initBaseScale,
       lastSX: Math.abs(im.scaleX ?? 1), scaleStill: 0,
       glbKey: !trainerAtEnemy && hasModel(modelKey) && !isCompanionOnlyModel(modelKey) ? modelKey : null,
       glb: null,
@@ -911,15 +936,16 @@ export class BattleMirror {
   /** Rebind a battler when the battle scene swaps its species/texture. */
   private refreshCombatant(cb: Combatant): boolean {
     const im = cb.obj;
-    const dh = im.displayHeight ?? 0;
     const modelKey = battlePokemonModelKey(im);
+    const taggedFitted = Number(im.getData?.('battlePokemonFittedScale'));
+    const nextBaseScale = Number.isFinite(taggedFitted) && taggedFitted > 1e-4 ? taggedFitted : null;
     cb.base = null;
     cb.settleTimer = 0;
-    cb.baseSX = null; cb.baseSY = null; cb.scaleStill = 0;   // re-settle on the new art
+    cb.baseSX = nextBaseScale; cb.baseSY = nextBaseScale; cb.scaleStill = 0;   // re-settle on the new art
     // Keep the attached model's proportion correction when only the 2D art
     // behind the same species changed (async sprite arrival, form refresh).
     const shape = cb.baseTargetH > 0 ? cb.targetH / cb.baseTargetH : 1;
-    cb.baseTargetH = battleBaseHeight(cb.side, dh, modelKey);
+    cb.baseTargetH = battleBaseHeight(cb.side, im, modelKey);
     cb.targetH = cb.baseTargetH * shape;
     // A different creature key means a different production GLB (or no GLB).
     const nk = hasModel(modelKey) && !isCompanionOnlyModel(modelKey) ? modelKey : null;
@@ -1607,7 +1633,7 @@ export class BattleMirror {
           // The manifest is authoritative by now (getModel resolved through it),
           // so re-derive the base size: a combatant adopted before it arrived
           // could not yet know its borrowed/authored-height status.
-          cb.baseTargetH = battleBaseHeight(cb.side, cb.obj.displayHeight ?? 0, cb.glbKey);
+          cb.baseTargetH = battleBaseHeight(cb.side, cb.obj, cb.glbKey);
           cb.targetH = clampBattleHeadroom(
             cb.side,
             cb.baseTargetH * battleShapeScale(cb.glbKey, loaded.extent),
@@ -1670,9 +1696,14 @@ export class BattleMirror {
         cb.settleTimer = 0;
       }
 
-      // Scale baseline is captured only when the sprite is SETTLED (still +
-      // fully visible), so send-out/switch scale tweens read as relative
-      // animation instead of poisoning the battler's size (giant/invisible).
+      // Prefer the authoritative fitted scale stored by fitBattlePokemonSprite
+      // before any send-out tween (0.16x -> 1.0x) ran; fall back to settled
+      // scale capture only for untagged sprites.
+      const taggedSX = Number(o.getData?.('battlePokemonFittedScale'));
+      if (Number.isFinite(taggedSX) && taggedSX > 1e-4) {
+        cb.baseSX = taggedSX;
+        cb.baseSY = taggedSX;
+      }
       const curSX = Math.abs(o.scaleX ?? 1);
       if (Math.abs(curSX - cb.lastSX) < 1e-4 && (o.alpha ?? 1) > 0.85 && o.visible !== false) {
         cb.scaleStill += dt;

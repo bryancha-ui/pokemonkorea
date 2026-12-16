@@ -4,7 +4,7 @@ import { currentQuest, completedQuestMilestones, selectActiveNorthernProvince } 
 import { mobileSafeInsets } from './TouchControls';
 import { fontScaleForScene } from './UiScale';
 import { BADGES } from '../data/Badges';
-import { MAPAE } from '../data/Mapae';
+import { isNorthStoryUnlocked, mapaeCount } from '../data/Mapae';
 import { HWANGEUM_STORY } from './HwangeumStory';
 
 // ── Beginner-Friendly Global Navigation & Route Guide ────────────────────────
@@ -527,7 +527,7 @@ function resolveStoryTarget(registry: Phaser.Data.DataManager, currentScene: str
     };
   }
 
-  if (registry.get('championDefeated')) {
+  if (isNorthStoryUnlocked(registry, currentScene)) {
     if (!registry.get('flyHmGiven') && currentScene === 'CapitolCityScene') {
       return {
         targetScene: 'CapitolCityScene',
@@ -536,22 +536,40 @@ function resolveStoryTarget(registry: Phaser.Data.DataManager, currentScene: str
     }
     const activeProvince = selectActiveNorthernProvince(registry, currentScene);
     if (activeProvince) {
+      let localPoint: { x: number; y: number } | undefined;
+      if (currentScene === 'WorldMapScene') {
+        localPoint = { x: 26 * 32 + 30, y: 24 * 32 + 12 };
+      } else if (activeProvince.key === 'pyeongseong' && currentScene === 'WonsanCityScene') {
+        localPoint = { x: 38 * 32, y: 1.5 * 32 };
+      } else if (activeProvince.key === 'pyeongseong' && currentScene === 'PyeongseongCheckpointScene') {
+        localPoint = { x: 8 * 32, y: 2 * 32 };
+      } else if (activeProvince.key === 'pyeongseong' && currentScene === 'PyeongyangCityScene') {
+        localPoint = { x: 15.5 * 32 + 16, y: 27 * 32 + 16 };
+      }
       return {
         targetScene: activeProvince.targetScene,
-        localPoint: currentScene === 'WorldMapScene'
-          ? { x: 26 * 32 + 30, y: 24 * 32 + 12 }
-          : undefined,
+        localPoint,
         localAction: activeProvince.detail,
       };
     }
     if (!registry.get('trainerDefeated_rival-5')) {
       return {
         targetScene: 'NorthernPlazaScene',
+        localPoint: currentScene === 'PyeongyangCityScene'
+          ? { x: 15.5 * 32, y: 1.5 * 32 }
+          : currentScene === 'NorthernPlazaScene'
+            ? { x: 13 * 32, y: 9 * 32 }
+            : undefined,
         localAction: quest.detail,
       };
     }
     return {
       targetScene: 'NorthernColiseumScene',
+      localPoint: currentScene === 'PyeongyangCityScene'
+        ? { x: 15.5 * 32, y: 1.5 * 32 }
+        : currentScene === 'NorthernPlazaScene'
+          ? { x: 13 * 32, y: 8.5 * 32 }
+          : undefined,
       localAction: quest.detail,
     };
   }
@@ -890,7 +908,12 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
 
     const activeW = collapsed ? miniCardW : fullCardW;
     const rawTitle = quest.progress ? `${quest.title} (${quest.progress})` : quest.title;
-    const titleLine = collapsed && rawTitle.length > 13 ? `${rawTitle.slice(0, 12)}…` : rawTitle;
+    const compactProgress = quest.progress ? quest.progress.split(' · ')[0] : '';
+    const titleLine = collapsed
+      ? (compactProgress
+        ? `${quest.title.length > 7 ? `${quest.title.slice(0, 6)}…` : quest.title} (${compactProgress})`
+        : (rawTitle.length > 13 ? `${rawTitle.slice(0, 12)}…` : rawTitle))
+      : rawTitle;
     let navLine = '';
     if (collapsed) {
       navLine = '';
@@ -1004,7 +1027,8 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
     const resolved = resolveStoryTarget(scene.registry, scene.scene.key);
     const route = findShortestRoute(scene.scene.key, resolved.targetScene);
     const earnedBadges = BADGES.filter(b => !!scene.registry.get(b.flag)).length;
-    const earnedMapae = MAPAE.filter(m => !!scene.registry.get(`mapae_${m.key}`)).length;
+    const earnedMapae = mapaeCount(scene.registry);
+    const showMapaeTag = earnedMapae > 0 || isNorthStoryUnlocked(scene.registry, scene.scene.key);
     const milestones = completedQuestMilestones(scene.registry);
     const fullChain = route.chain.map(sceneLabel).join('  →  ');
 
@@ -1026,9 +1050,9 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
     }));
 
     const progressTag = tagUi(scene.add.text(0, 0, t(
-      `Badges ${earnedBadges}/8` + (earnedMapae > 0 || scene.registry.get('championDefeated') ? ` · Mapae ${earnedMapae}/8` : ''),
-      `배지 ${earnedBadges}/8` + (earnedMapae > 0 || scene.registry.get('championDefeated') ? ` · 마패 ${earnedMapae}/8` : ''),
-      `バッジ ${earnedBadges}/8` + (earnedMapae > 0 || scene.registry.get('championDefeated') ? ` · マペ ${earnedMapae}/8` : ''),
+      `Badges ${earnedBadges}/8` + (showMapaeTag ? ` · Mapae ${earnedMapae}/8` : ''),
+      `배지 ${earnedBadges}/8` + (showMapaeTag ? ` · 마패 ${earnedMapae}/8` : ''),
+      `バッジ ${earnedBadges}/8` + (showMapaeTag ? ` · マペ ${earnedMapae}/8` : ''),
     ), {
       fontSize: tagSz, color: '#7ee6ff', fontStyle: 'bold',
     }).setOrigin(1, 0.5));
@@ -1190,6 +1214,7 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
   };
   scene.registry.events.on('changedata', onRegistryChange);
   scene.registry.events.on('setdata', onRegistryChange);
+  scene.registry.events.on('removedata', onRegistryChange);
 
   const timer = scene.time.addEvent({
     delay: 280,
@@ -1216,6 +1241,7 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
     closeModal();
     scene.registry.events.off('changedata', onRegistryChange);
     scene.registry.events.off('setdata', onRegistryChange);
+    scene.registry.events.off('removedata', onRegistryChange);
     window.removeEventListener('keydown', onKeyDown);
     scene.scale.off('resize', place);
     window.removeEventListener('pokemonkorea:mobile-layout', place);

@@ -41,7 +41,7 @@ import { animateBattleHp, BATTLE_PACING, snapBattleHp } from '../systems/BattleP
 import { BossPotionAI, type BossTrainerRank, type BossPotionUse } from '../systems/BossTrainerItems';
 import { playBattleEndTurn } from '../systems/BattleEndTurn';
 import { chooseBattleMove } from '../systems/BattleAI';
-import { battlePokemonTextureKey, setBattlePokemonSprite } from '../systems/BattlePokemonSprite';
+import { battlePokemonTextureKey, fitBattlePokemonSprite, setBattlePokemonSprite } from '../systems/BattlePokemonSprite';
 
 // ── Enemy movesets ──────────────────────────────────────────────────────────
 // Strong authored move data is reserved for Elite Four / Champion teams below.
@@ -508,7 +508,8 @@ export class TrainerBattleScene extends Phaser.Scene {
     const teKey = this.enemyTextureKey;
 
     this.enemySprite  = this.add.image(900, 60, battlePokemonTextureKey(this, teKey))
-      .setDepth(5).setAlpha(0).setData('battlePokemonSide', 'enemy');
+      .setDepth(5).setAlpha(0).setData('battlePokemonSide', 'enemy')
+      .setData('battleBossThreat', this.isBossThreat);
     this.playerSprite = this.add.image(-80, 320, battlePokemonTextureKey(this, pKey))
       .setDepth(5).setFlipX(true).setAlpha(0).setData('battlePokemonSide', 'player');
     setBattlePokemonSprite(this, this.enemySprite, teKey);
@@ -671,12 +672,10 @@ export class TrainerBattleScene extends Phaser.Scene {
 
   /** Scale an image so its largest dimension fits `size` px (works for any sprite). */
   private fitSprite(img: Phaser.GameObjects.Image, size: number) {
-    const t = this.textures.get(img.texture.key).getSourceImage();
     // Cap 2D boss/enemy display extent so oversized sprites centered at Y=130
     // never clip above the top edge of the 720p battle canvas on mobile.
     const maxS = img === this.enemySprite ? 250 : 230;
-    const s = Math.min(maxS, size * battle2DSpriteScale(img.texture.key));
-    img.setScale(s / Math.max((t.width as number) || size, (t.height as number) || size));
+    fitBattlePokemonSprite(this, img, size, maxS);
   }
 
   // ── Dialog ────────────────────────────────────────────────────────────────
@@ -1127,9 +1126,9 @@ export class TrainerBattleScene extends Phaser.Scene {
       this.enemyIdx = nextIdx;
       this.buffBoss();   // extra HP for a 우두머리 boss
       const teKey = this.enemyTextureKey;
-      if (setBattlePokemonSprite(this, this.enemySprite, teKey)) {
-        this.fitSprite(this.enemySprite, this.enemySpriteSize());
-      }
+      this.enemySprite.setData('battleBossThreat', this.isBossThreat);
+      setBattlePokemonSprite(this, this.enemySprite, teKey);
+      this.fitSprite(this.enemySprite, this.enemySpriteSize());
       this.enemyNameText?.setText(this.enemyHudName());
       this.enemyLvText.setText(`Lv.${this.enemy.level}`);
       snapBattleHp(this.enemyHpBar, this.enemyHpText, this.hpW, this.enemy.hp, this.enemy.maxHp);
@@ -1439,17 +1438,11 @@ export class TrainerBattleScene extends Phaser.Scene {
     snapBattleHp(this.playerHpBar, this.playerHpText, this.hpW, this.player.hp, this.player.maxHp);
 
     setBattlePokemonSprite(this, this.playerSprite, entry.spriteKey);
-    if (this.textures.exists(entry.spriteKey)) {
-      const tex = this.textures.get(entry.spriteKey).getSourceImage();
-      const dim = Math.max((tex.width as number) || 1, (tex.height as number) || 1);
-      this.playerSprite.setScale((140 * battle2DSpriteScale(entry.spriteKey)) / dim);
-    }
+    this.fitSprite(this.playerSprite, 140);
     if (!this.textures.exists(entry.spriteKey)) await ensurePartyTexture(this, entry);
-    if (this.textures.exists(entry.spriteKey) && this.playerSprite.texture.key !== entry.spriteKey) {
+    if (this.textures.exists(entry.spriteKey)) {
       setBattlePokemonSprite(this, this.playerSprite, entry.spriteKey);
-      const tex = this.textures.get(entry.spriteKey).getSourceImage();
-      const dim = Math.max((tex.width as number) || 1, (tex.height as number) || 1);
-      this.playerSprite.setScale((140 * battle2DSpriteScale(entry.spriteKey)) / dim);
+      this.fitSprite(this.playerSprite, 140);
     }
     playBallSendOut(this, this.playerSprite, {
       side: 'player', targetX: 180, targetY: 244,
@@ -1473,17 +1466,11 @@ export class TrainerBattleScene extends Phaser.Scene {
     snapBattleHp(this.playerHpBar, this.playerHpText, this.hpW, this.player.hp, this.player.maxHp);
 
     setBattlePokemonSprite(this, this.playerSprite, entry.spriteKey);
-    if (this.textures.exists(entry.spriteKey)) {
-      const tex = this.textures.get(entry.spriteKey).getSourceImage();
-      const dim = Math.max((tex.width as number) || 1, (tex.height as number) || 1);
-      this.playerSprite.setScale((140 * battle2DSpriteScale(entry.spriteKey)) / dim);
-    }
+    this.fitSprite(this.playerSprite, 140);
     if (!this.textures.exists(entry.spriteKey)) await ensurePartyTexture(this, entry);
-    if (this.textures.exists(entry.spriteKey) && this.playerSprite.texture.key !== entry.spriteKey) {
+    if (this.textures.exists(entry.spriteKey)) {
       setBattlePokemonSprite(this, this.playerSprite, entry.spriteKey);
-      const tex = this.textures.get(entry.spriteKey).getSourceImage();
-      const dim = Math.max((tex.width as number) || 1, (tex.height as number) || 1);
-      this.playerSprite.setScale((140 * battle2DSpriteScale(entry.spriteKey)) / dim);
+      this.fitSprite(this.playerSprite, 140);
     }
     playBallSendOut(this, this.playerSprite, {
       side: 'player', targetX: 180, targetY: 244,
@@ -1557,12 +1544,11 @@ export class TrainerBattleScene extends Phaser.Scene {
     // Swap sprite
     const key = entry.spriteKey;
     setBattlePokemonSprite(this, this.playerSprite, key);
+    this.fitSprite(this.playerSprite, 140);
     await ensurePartyTexture(this, entry);
     if (this.textures.exists(key)) {
       setBattlePokemonSprite(this, this.playerSprite, key);
-      const tex = this.textures.get(key).getSourceImage();
-      const dim = Math.max((tex.width as number) || 1, (tex.height as number) || 1);
-      this.playerSprite.setScale((140 * battle2DSpriteScale(key)) / dim);
+      this.fitSprite(this.playerSprite, 140);
     }
     playBallSendOut(this, this.playerSprite, {
       side: 'player', targetX: 180, targetY: 244,

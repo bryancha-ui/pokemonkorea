@@ -14,7 +14,7 @@ const CINEMATIC_3D_IMPACT_DELAY: Readonly<Record<string, number>> = {
   'bug buzz': 290, 'hyper voice': 290, supersonic: 290,
   'energy ball': 310, 'mega drain': 310, 'giga drain': 310, absorb: 310, 'grave bloom': 310,
   'sludge bomb': 320, venoshock: 320,
-  moonblast: 330, 'dazzling gleam': 330, 'fairy wind': 330, 'draining kiss': 330,
+  moonblast: 330, 'dazzling gleam': 330, 'fairy wind': 330, 'draining kiss': 385,
   'draco meteor': 545, 'dragon pulse': 290, 'dragon breath': 290,
   blizzard: 335, 'powder snow': 335, 'aurora beam': 335,
 };
@@ -122,6 +122,10 @@ export function playMoveFX(
       playFireBlast2D(scene, attacker, target, impact);
       return;
     }
+    if (moveKey === 'draining kiss') {
+      playDrainingKiss2D(scene, attacker, target, impact);
+      return;
+    }
     const orb  = scene.add.circle(ax, ay, 11, color, 0.95).setDepth(9);
     const glow = scene.add.circle(ax, ay, 20, color, 0.30).setDepth(9);
     scene.tweens.add({
@@ -158,6 +162,69 @@ function playFireBlast2D(
       impact();
       scene.tweens.add({ targets: glyph, alpha: 0, scaleX: 1.55, scaleY: 1.55,
         duration: 190, onComplete: () => glyph.destroy() });
+    },
+  });
+}
+
+/** 2D fallback for Draining Kiss: attacker leans in to blow a rose-pink heart
+ *  kiss along a wave arc, stamping a heart burst and siphoning vitality back. */
+function playDrainingKiss2D(
+  scene: Phaser.Scene,
+  attacker: Phaser.GameObjects.Image,
+  target: Phaser.GameObjects.Image,
+  impact: () => void,
+): void {
+  const ax = attacker.x, ay = attacker.y;
+  const tx = target.x, ty = target.y;
+  scene.tweens.add({
+    targets: attacker,
+    x: ax + (tx - ax) * 0.16,
+    y: ay + (ty - ay) * 0.12,
+    duration: 150,
+    yoyo: true,
+    ease: 'Sine.easeInOut',
+    onComplete: () => attacker.setPosition(ax, ay),
+  });
+  const kiss = scene.add.text(ax, ay - 10, '♥', {
+    fontSize: '36px', color: '#ff5ca8', fontStyle: 'bold',
+    stroke: '#ffe6f4', strokeThickness: 4,
+  }).setOrigin(0.5).setDepth(16).setScale(0.55);
+  const prog = { t: 0 };
+  scene.tweens.add({
+    targets: prog,
+    t: 1,
+    duration: 340,
+    ease: 'Sine.easeInOut',
+    onUpdate: () => {
+      const k = prog.t;
+      kiss.setPosition(
+        Phaser.Math.Linear(ax, tx, k),
+        Phaser.Math.Linear(ay - 10, ty - 8, k) - Math.sin(k * Math.PI * 2) * 22,
+      );
+      kiss.setScale(0.55 + Math.sin(k * Math.PI) * 0.55);
+    },
+    onComplete: () => {
+      impact();
+      scene.tweens.add({
+        targets: kiss,
+        scaleX: 1.65, scaleY: 1.65, alpha: 0,
+        duration: 210,
+        onComplete: () => kiss.destroy(),
+      });
+      for (let i = 0; i < 6; i++) {
+        const drainHeart = scene.add.text(tx + (i % 3 - 1) * 14, ty + (i % 2 ? -10 : 8), '♥', {
+          fontSize: '20px', color: i % 2 ? '#ff7ec4' : '#ffc2e6', fontStyle: 'bold',
+        }).setOrigin(0.5).setDepth(17);
+        scene.tweens.add({
+          targets: drainHeart,
+          x: ax, y: ay - 6,
+          scale: 0.45, alpha: 0.2,
+          delay: i * 40,
+          duration: 300,
+          ease: 'Cubic.easeIn',
+          onComplete: () => drainHeart.destroy(),
+        });
+      }
     },
   });
 }

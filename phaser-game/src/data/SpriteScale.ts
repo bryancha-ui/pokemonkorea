@@ -86,7 +86,7 @@ const NUMERIC_SPECIES_SCALE: Record<number, number> = {
   437: 1.16,  // Bronzong (동탁군 — trimmed wide bronze bell)
   445: 1.45,  // Garchomp
   448: 1.32,  // Lucario (루카리오)
-  452: 1.46,  // Drapion (드래피온 — counter wide-pincer span shrink)
+  452: 1.24,  // Drapion (드래피온 — reduced 15% from 1.46)
   460: 1.26,  // Abomasnow (눈설왕 — reduced ~20%)
   462: 1.01,  // Magnezone (자포코일 — 70% of prior size)
   464: 1.85,  // Rhyperior (거대코뿌리)
@@ -186,8 +186,9 @@ const BATTLE_2D_OVERRIDES: Readonly<Record<string, number>> = {
   '350': 1.56, // 밀로틱
   '373': 1.16, // 보만다
   '395': 1.50, // 엠페르트 — 1.7 m final-evolution starter
+  '430': 1.32, // 돈크로우 — uniform 2D battle scale across all trainers/slots
   '437': 1.16, // 동탁군
-  '452': 1.46, // 드래피온
+  '452': 1.24, // 드래피온 — reduced 15% from 1.46
   '460': 1.26, // 눈설왕
   '462': 1.01, // 자포코일
   '464': 1.85, // 거대코뿌리
@@ -222,7 +223,7 @@ const BATTLE_2D_OVERRIDES: Readonly<Record<string, number>> = {
 };
 
 function canonicalSpriteKey(key: string): string {
-  return key.toLowerCase().replace(/^(wild|enemy|foe|ally|player|te|api|gym|owned)-/, '');
+  return key.toLowerCase().replace(/^(?:(?:dex|wild|enemy|foe|ally|player|te|api|gym|owned)-)+/, '');
 }
 
 /**
@@ -273,7 +274,7 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '430': 1.00, // 돈크로우 — counter wide-wingspan MAX_SPAN shrink
   '437': 0.92, // 동탁군 — balanced bronze bell (2.34× width was oversized at 1.38)
   '448': 0.96, // 루카리오 — counter 0.6 borrowed shrink
-  '452': 1.28, // 드래피온 — counter wide-pincer MAX_SPAN shrink (normY=0.63; was tiny at 0.67)
+  '452': 1.09, // 드래피온 — reduced 15% from 1.28
   '460': 1.02, // 눈설왕 — reduced 20% from 1.28
   '462': 0.81, // 자포코일 — 70% of former 1.16 size
   '464': 1.32, // 거대코뿌리 — imposing stature (mobile top headroom clamped in BattleMirror)
@@ -330,8 +331,9 @@ const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
   '350': 0.92,
   '373': 0.72,
   '395': 0.86,
+  '430': 0.72,
   '437': 0.70,
-  '452': 0.86,
+  '452': 0.73,
   '460': 0.76,
   '462': 0.56,
   '464': 1.00,

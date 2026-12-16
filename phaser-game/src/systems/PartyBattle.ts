@@ -160,8 +160,9 @@ export function buildFromEntry(entry: PartyEntry): Pokemon {
     hp: Math.max(10, Math.round((entry.maxHp - entry.level - 10) * 25 / Math.max(1, entry.level))),
     atk: 55, def: 55, spAtk: 55, spDef: 55, spd: 55,
   };
+  const apiNumericId = Number(entry.spriteKey?.match(/^(?:dex-)?(?:api-)?(\d+)$/)?.[1]) || 0;
   const data: PokemonData = {
-    id:          0,
+    id:          apiNumericId,
     name:        entry.name,
     ability:     entry.ability,
     gender:      entry.gender,

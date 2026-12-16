@@ -387,6 +387,10 @@ export class Pokemon {
       && (this.data.type1 === 'ghost' || this.data.type2 === 'ghost')) {
       return { dmg: 0, critical: false, effectiveness: 0, abilityMessages: messages };
     }
+    // Toxicroak (#454 독개굴) nullifies incoming Ghost-type attacks (wild, trainer, or localized player party).
+    if (moveType === 'ghost' && isToxicroakSpecies(this.data)) {
+      return { dmg: 0, critical: false, effectiveness: 0, abilityMessages: messages };
+    }
     if (moveType === 'ground' && this.hasAbility('Levitate')) {
       messages.push(`${this.name} is immune through Levitate!`);
       return { dmg: 0, critical: false, effectiveness: 0, abilityMessages: messages };
@@ -537,6 +541,13 @@ export class Pokemon {
   heal(amount: number) {
     this.hp = Math.min(this.maxHp, this.hp + amount);
   }
+}
+
+export function isToxicroakSpecies(data: Pick<PokemonData, 'id' | 'name' | 'spriteUrl'>): boolean {
+  if (data.id === 454) return true;
+  const normalizedName = (data.name ?? '').trim().toLowerCase();
+  if (normalizedName === 'toxicroak' || normalizedName === '독개굴' || normalizedName === 'ドクロッグ') return true;
+  return /(?:^|\/|-)454(?:\.[a-z0-9]+)?$/i.test(data.spriteUrl ?? '');
 }
 
 function isPunchMove(name: string): boolean {
