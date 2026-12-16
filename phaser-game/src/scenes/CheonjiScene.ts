@@ -43,6 +43,8 @@ function buildMap(): Tile[][] {
   fill(3, 16, 3, 4, T.ICE); fill(3, 16, 16, 17, T.ICE);
   // Snow shore / entrance at the bottom.
   fill(16, ROWS - 1, 2, COLS - 2, T.SNOW);
+  // The hidden stair back down to the Altar Hall: an opening in the south rim.
+  fill(ROWS - 1, ROWS, 9, 12, T.SNOW);
   return m;
 }
 
@@ -140,7 +142,7 @@ export class CheonjiScene extends Phaser.Scene {
     this.add.image(0, 0, key).setOrigin(0, 0).setDepth(0);
 
     this.add.text(10 * TILE, 0.6 * TILE, tr('천지 (Cheonji) — the crater lake'), { fontSize: '10px', color: '#eaf6ff', backgroundColor: '#00000088', padding: { x: 4, y: 2 } }).setOrigin(0.5).setDepth(5);
-    this.add.text(10 * TILE, (ROWS - 0.6) * TILE, tr('↓ 제단의 방 (Altar Hall)'), { fontSize: '10px', color: '#fff', backgroundColor: '#3a5a8a99', padding: { x: 4, y: 2 } }).setOrigin(0.5).setDepth(5);
+    this.add.text(10.5 * TILE, (ROWS - 0.6) * TILE, tr('↓ 제단의 방 (Altar Hall)'), { fontSize: '10px', color: '#fff', backgroundColor: '#3a5a8a99', padding: { x: 4, y: 2 } }).setOrigin(0.5).setDepth(5);
   }
 
   private createPlayer() { this.playerG = this.add.graphics().setDepth(20); this.drawChar(); }
@@ -250,7 +252,7 @@ export class CheonjiScene extends Phaser.Scene {
     if (this.cutsceneActive || this.spawnGuard) return;
     if (Math.hypot(this.px - this.spawnPx, this.py - this.spawnPy) < 1.4 * TILE) return;
     // South off the shore → back down the hidden stair to the Altar Hall.
-    if (this.py > (ROWS - 1) * TILE && this.px > 3 * TILE && this.px < 17 * TILE) {
+    if (this.py > (ROWS - 1) * TILE + 8 && this.px > 9 * TILE && this.px < 12 * TILE) {
       this.cutsceneActive = true;
       this.cameras.main.fadeOut(400, 0, 0, 0, () => {
         this.registry.set('rgAltarReturnX', 11 * TILE + 16);
