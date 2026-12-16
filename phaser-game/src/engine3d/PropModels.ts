@@ -88,6 +88,22 @@ const SYNCHRONOUS_PROP_CATALOG: PropDef[] = [
   ...'ABCDEFGH'.split('').map(letter => localBuilding(
     `cityfree_${letter.toLowerCase()}`, ['cityfree'], `assets/map3d/kaykit-city/building_${letter}.gltf`,
   )),
+  // Higgsfield (Meshy v7) replacements for the former primitive-built landmarks.
+  localBuilding('nosdan-hq', ['landmark']),
+  localBuilding('onnuri-league', ['landmark']),
+  localBuilding('grand-palace', ['landmark']),
+  localBuilding('townhall', ['civic']),
+  // Regional pool of generic Higgsfield buildings that replace the old
+  // facade-texture box extrusion on model-less footprints (see TerrainBuilder
+  // genericRegion / placeGenericBuilding). Tags: gen-town / gen-city / gen-coast / gen-snow / gen-north.
+  localBuilding('gen_hanok', ['generic', 'gen-town', 'gen-coast']),
+  localBuilding('gen_house', ['generic', 'gen-town', 'gen-city', 'gen-coast']),
+  localBuilding('gen_shop', ['generic', 'gen-town', 'gen-city', 'gen-coast', 'gen-snow']),
+  localBuilding('gen_apartment', ['generic', 'gen-city', 'gen-north']),
+  localBuilding('gen_office', ['generic', 'gen-city', 'gen-north']),
+  localBuilding('gen_jejuhouse', ['generic', 'gen-coast']),
+  localBuilding('gen_snowhouse', ['generic', 'gen-snow']),
+  localBuilding('gen_northblock', ['generic', 'gen-north']),
   localBuilding('pokemonvillage', ['village'], 'assets/map3d/original_pokemon_village.glb'),
   localBuilding('jongmyo', ['shrine'], 'assets/map3d/jongmyo.glb'),
   localBuilding('soolstation', ['station'], 'assets/map3d/soolstation.glb'),

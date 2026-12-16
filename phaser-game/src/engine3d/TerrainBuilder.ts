@@ -1281,11 +1281,34 @@ export function buildTerrain(
   // facade+roof extruded straight from that scene's own painted art, so each
   // city keeps looking like itself.
   const cityfreeDefs = freeBuildings ? propsFor('building').filter(d => d.tags?.includes('cityfree')) : [];
+  // Regional pool of generic Higgsfield buildings for model-less footprints,
+  // replacing the old facade-texture box extrusion. Picked deterministically per
+  // footprint so each city stays stable between loads.
+  const genericRegion = env === 'snow' ? 'gen-snow'
+    : /Pyeongyang|Kaesong|Sinuiju|Hamhung|Northern|Nosdan/i.test(sceneKey) ? 'gen-north'
+    : /Jeju|Sunrise|Haean|Wonsan|Coast|Beach|Harbor|Ferry|Port|Island/i.test(sceneKey) ? 'gen-coast'
+    : /Capitol|Sudo|Seoul|Metro|DeptStore/i.test(sceneKey) ? 'gen-city'
+    : 'gen-town';
+  const genericDefs = propsFor('building').filter(d => d.tags?.includes(genericRegion));
+  const placeGenericBuilding = (b: typeof buildings[number]): boolean => {
+    const gdef = pickProp(genericDefs, b.x * 31 + b.z * 17 + Math.round(b.w * 7 + b.d * 13));
+    if (!gdef) return false;
+    const holder = new THREE.Group();
+    holder.name = `building:${gdef.id}`;
+    holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
+    group.add(holder);
+    const fallback = new THREE.Group();
+    extrudeBuilding(b, fallback, true);
+    holder.add(fallback);
+    pendingProps.push({ group: holder, fallback, def: gdef, b, h: plotHeight(b.w, b.d), rot: 0 });
+    blockers.push({ node: holder, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
+    return true;
+  };
   for (const b of buildings) {
     // The 노스단 approach names its original painted four-storey facade. Build
     // that exact single structure procedurally instead of composing several
     // unrelated generic landmark GLBs.
-    if (b.model === 'nosdan-hq') {
+    if (b.model === 'nosdan-hq' && !propById('nosdan-hq')) {
       const holder = new THREE.Group();
       holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
       holder.add(makeNosdanHQ(b.w, b.d));
@@ -1298,7 +1321,7 @@ export function buildTerrain(
     // The Onnuri League hall — a bespoke reconstruction of the courtyard's own 2D
     // palace art, built symmetrically about its centre so the facade stays one
     // flat mass with no end standing proud of the wall.
-    if (b.model === 'onnuri-league') {
+    if (b.model === 'onnuri-league' && !propById('onnuri-league')) {
       const holder = new THREE.Group();
       holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
       holder.add(makeOnnuriLeague(b.w, b.d));
@@ -1317,7 +1340,7 @@ export function buildTerrain(
     // The northern capital's grand granite palace (Gwanmunseong) — a bespoke
     // procedural landmark so it renders as a majestic hall on every device,
     // never the flat grey box a disabled 'palace' GLB would fall back to.
-    if (b.model === 'grand-palace') {
+    if (b.model === 'grand-palace' && !propById('grand-palace')) {
       const holder = new THREE.Group();
       holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
       holder.add(makeGrandPalace(b.w, b.d));
@@ -1348,7 +1371,7 @@ export function buildTerrain(
     // Use clean procedural exteriors for all Pokémon Centers and Poké Marts:
     // the legacy generated pokecenter.glb / mart.glb assets contain stray white
     // and dark exterior mesh fragments that spill outside the building plot.
-    if (b.model === 'townhall') {
+    if (b.model === 'townhall' && !propById('townhall')) {
       const holder = new THREE.Group();
       holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
       const safeW = Math.max(1, b.w - 0.55);
@@ -1447,6 +1470,7 @@ export function buildTerrain(
     // these for procedural apartments/civic blocks; previously their painted
     // footprint was erased and then skipped, leaving a permanent skyline hole.
     if (b.authored) {
+      if (placeGenericBuilding(b)) continue;
       const bg = new THREE.Group();
       bg.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
       group.add(bg);
@@ -1476,6 +1500,7 @@ export function buildTerrain(
         continue;
       }
     }
+    if (placeGenericBuilding(b)) continue;
     const bg = new THREE.Group();
     bg.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
     group.add(bg);
@@ -1498,11 +1523,9 @@ export function buildTerrain(
         case 'lab':         return 'lab';
         case 'gym':         return 'capitol-gym';
         case 'tidalgym':    return 'tidal-gym';
-        // palace / deptstore GLBs now ship a native front door (Higgsfield regen) — no procedural overlay.
+        // palace / deptstore / home / rival GLBs now ship a native front door (Higgsfield regen) — no procedural overlay.
         case 'shrine':      return 'forest-shrine';
         case 'alpinelodge': return 'alpine-lodge';
-        case 'home':        return 'home';
-        case 'rival':       return 'rival';
         default:            return null;
       }
     };
