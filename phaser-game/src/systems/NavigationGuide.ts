@@ -402,8 +402,8 @@ const WORLD_GRAPH: Record<string, NavEdge[]> = {
   RangrimAltarScene: [
     edge('RangrimCavernScene', '↓', 'South passage to Lower Cavern', '남쪽 통로 (온성 하부 동굴)', '南の通路（下部洞窟）'),
     edge('RangrimSnowfieldScene', '↑', 'North climb to Snow Ridge', '북쪽 출구 (온성 설원 능선)', '北出口（雪原稜線）'),
-    edge('SacredPeakScene', '★', 'Touch the Ancient Altar (SPACE) to ascend to Sacred Peak', '고대 제단(SPACE)을 조사해 성스러운 봉우리로 이동', '古代祭壇（SPACE）から聖なる峰へ'),
-    edge('CheonjiScene', '★', 'Touch the Ancient Statue (SPACE) to descend to Cheonji', '고대 조각상(SPACE)을 조사해 천지로 이동', '古代像（SPACE）から天池へ'),
+    edge('SacredPeakScene', '★', 'Touch the Ancient Altar (SPACE) and choose the upper stair to Sacred Peak', '고대 제단(SPACE)을 조사해 성스러운 봉우리로 오르기', '古代祭壇（SPACE）で上の階段を選び聖なる峰へ'),
+    edge('CheonjiScene', '★', 'Touch the Ancient Altar (SPACE) and choose the lower stair to Cheonji', '고대 제단(SPACE)을 조사해 천지로 내려가기', '古代祭壇（SPACE）で下の階段を選び天池へ'),
   ],
   CheonjiScene: [edge('RangrimAltarScene', '↑', 'Return to Altar Hall', '제단의 방으로 복귀', '祭壇の間へ戻る')],
   RangrimSnowfieldScene: [
@@ -443,7 +443,7 @@ const WORLD_GRAPH: Record<string, NavEdge[]> = {
   ],
   NorthernReachesScene: [
     edge('CapitolCityScene', '↓', 'Return south to Capitol City', '남쪽 길 (수도시티 복귀)', '南の道（スドシティへ戻る）'),
-    edge('SacredPeakScene', '↑', 'North pass to the Sacred Peak', '북쪽 성산 등반로 (성스러운 봉우리)', '北の登山道（聖なる峰）'),
+    edge('RangrimAltarScene', '↑', 'North pass to Onseong Altar Hall (after the 어사대 trial)', '북쪽 고개 (어사대 시련 후 · 온성 제단의 방)', '北の峠（御史台の試練後・祭壇の間）'),
   ],
   SacredPeakScene: [
     edge('RangrimAltarScene', '↓', 'Descend to Onseong Altar Hall', '남쪽 하산길 (온성 제단의 방)', '南の下山道（祭壇の間）'),

@@ -41,9 +41,9 @@ export interface RegionNode {
 
 export const REGION_NODES: RegionNode[] = [
   // ── Northern region (revealed after 1st Champion Hwangeum clear) ──────────
-  { id: 'summit', scene: 'BaekduSummitScene', name: 'Cheonji · Baekdu', kr: '천지 · 백두산', ja: '天池・白頭山',
-    nx: 0.5350, ny: 0.0950, labelDir: 'top', kind: 'city', fly: true, region: 'north', returnKey: 'baekduSummit',
-    scenes: ['BaekduSummitScene', 'CheonjiScene', 'SacredPeakScene'] },
+  { id: 'summit', scene: 'RangrimAltarScene', name: 'Cheonji · Baekdu', kr: '천지 · 백두산', ja: '天池・白頭山',
+    nx: 0.5350, ny: 0.0950, labelDir: 'top', kind: 'city', fly: true, region: 'north', returnKey: 'rgAltar',
+    scenes: ['RangrimAltarScene', 'BaekduSummitScene', 'CheonjiScene', 'SacredPeakScene'] },
 
   { id: 'samjiyon', scene: 'SamjiyonCityScene', name: 'Samho', kr: '삼호', ja: 'サムホ',
     nx: 0.5900, ny: 0.1850, labelDir: 'right', kind: 'city', fly: true, region: 'north', returnKey: 'SamjiyonCityScene',

@@ -247,7 +247,8 @@ export class RangrimBaseScene extends Phaser.Scene {
     this.checkExits();
   }
 
-  /** Interact with the Ancient Altar (SPACE) to open the hidden stair to Sacred Peak (Hwanwoong). */
+  /** Interact with the Ancient Altar (SPACE): once the 어사대 seal is lifted it is the only
+   *  stair to both the Sacred Peak (Hwanwoong) and Cheonji (crater lake). */
   private checkAltar() {
     const s = this.cfg.secret;
     if (!s || !this.secretPrompt) return;
@@ -267,22 +268,47 @@ export class RangrimBaseScene extends Phaser.Scene {
       return;
     }
     
-    // The Sudo City victory celebration plays automatically on returning to the Capitol
-    // after the Northern League, so the altar no longer hard-gates on it — clearing the
-    // Northern League is enough to ascend to the Sacred Peak.
-    // After the league, the altar leads to Sacred Peak (Hwanwoong)
+    // Single story route: the Ancient Altar opens only once the 어사대 trial in the
+    // Northern Reaches is passed. Saves that already reached the Sacred Peak by
+    // the former mountain shortcut keep access.
+    const sealLifted = !!this.registry.get('northReachesDone')
+      || !!this.registry.get('sacredPeakSeen')
+      || !!this.registry.get('trueEndDone');
+    if (!sealLifted) {
+      this.cutsceneActive = true;
+      this.dialog.show([
+        'You lay your hand on the 고대 제단 (Ancient Altar). It hums faintly — but an 어사대 seal binds the stone shut.',
+        'A carved inscription reads: "The stair opens only for one the 어사대 have judged worthy." The inspectors keep their trial in the Northern Reaches, north of Capitol City.',
+      ], () => { this.cutsceneActive = false; });
+      return;
+    }
+
+    // The Ancient Altar is the one and only stair to both the Sacred Peak above
+    // and Cheonji, the crater lake below.
+    const travel = (scene: string, key: string, x: number, y: number) => {
+      this.cameras.main.fadeOut(500, 0, 0, 0, () => {
+        this.registry.set(key + 'ReturnX', x);
+        this.registry.set(key + 'ReturnY', y);
+        this.scene.start(scene);
+      });
+    };
+    const askPeak = () => {
+      this.dialog.show([
+        'Climb the upper stair to the Sacred Peak, where 환웅 (Hwanung) awaits?',
+      ], () => this.dialog.showChoice(
+        () => travel('SacredPeakScene', 'sacredPeak', 9 * 32 + 16, 37 * 32 + 16),
+        () => { this.cutsceneActive = false; },
+      ));
+    };
     this.cutsceneActive = true;
     this.dialog.show([
-      '노스단 has sealed every pass up the Onseong Mountains — but they never knew about this.',
-      'You lay your hand on the 고대 제단 (Ancient Altar). The stone hums with divine energy, and it responds to your presence.',
-      'The hidden stair opens — a shortcut straight past the blockade to the Sacred Peak, where 환웅 (Hwanung) awaits...',
-    ], () => {
-      this.cameras.main.fadeOut(500, 0, 0, 0, () => {
-        this.registry.set('sacredPeakReturnX', 9 * 32 + 16);
-        this.registry.set('sacredPeakReturnY', 37 * 32 + 16);
-        this.scene.start('SacredPeakScene');
-      });
-    });
+      'You lay your hand on the 고대 제단 (Ancient Altar). The 어사대 seal is lifted, and the stone hums with divine energy.',
+      'Two hidden stairs open — one climbing to the Sacred Peak, one winding down to 천지 (Cheonji), the sacred crater lake.',
+      'Descend to Cheonji?',
+    ], () => this.dialog.showChoice(
+      () => travel('CheonjiScene', 'cheonji', 10 * 32 + 16, 19 * 32 + 16),
+      askPeak,
+    ));
   }
 
   /** Interact with the Statue (SPACE) to open the hidden stair to Cheonji (crater lake). */
@@ -411,9 +437,6 @@ function altar(): Tile[][] {
   fill(11, 16, 8, 16, T.ROCK); fill(12, 15, 9, 15, T.CAVE);   // the raised altar dais (rock rim, hollow centre)
   fill(13, 18, 11, 13, T.PATH);                              // aisle south from the hall, opening the rim onto the altar
   for (const [r, c] of [[6, 7], [7, 16], [20, 7], [21, 16], [9, 5], [22, 18]] as [number, number][]) m[r][c] = T.BOULDER;
-  // Add statue platform at row 9
-  fill(8, 10, 10, 14, T.ROCK);
-  fill(9, 10, 11, 13, T.CAVE); // statue location
   return m;
 }
 function snowfield(): Tile[][] {
@@ -504,21 +527,11 @@ const ALTAR: RgConfig = {
       'The path to the Sacred Peak opens before you, where 환웅 (Hwanung) awaits...',
     ],
   },
-  // Interacting with the statue (aisle at row 9) opens a hidden stair to Cheonji (crater lake).
-  statue: {
-    scene: 'CheonjiScene', returnKey: 'cheonji', x: 10 * 32 + 16, y: 19 * 32 + 16,
-    col: 11, row: 9, prompt: 'SPACE — Touch the Statue',
-    lines: [
-      'You lay your hand on the ancient statue. The stone is ice-cold, and it hums — a deep, charged note that answers from somewhere far below.',
-      'With a grinding of rock, the base splits, revealing a hidden stair winding down toward 천지 (Cheonji), the sacred crater lake...',
-    ],
-  },
+
   build: altar,
   decorate: (s) => { 
     s.glow(11, 13, 0x9a8ce0); 
     s.label('고대 제단 (Ancient Altar)', 11, 11, '#cabaff');
-    s.glow(11, 9, 0x8ac8e0); 
-    s.label('고대 조각상 (Ancient Statue)', 11, 7, '#a8d0f0');
   },
 };
 const SNOWFIELD: RgConfig = {
