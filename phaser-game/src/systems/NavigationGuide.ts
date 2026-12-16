@@ -109,8 +109,6 @@ const SCENE_NAMES: Record<string, [string, string, string]> = {
   ScholarsRoadScene: ["Scholars' Road", '선비로 (학자의 길)', '学者の道'],
   LeaguePlazaScene: ['Pokémon League Plaza', '포켓몬리그 광장', 'ポケモンリーグ広場'],
   PokemonLeagueScene: ['Onnuri Pokémon League', '온누리 포켓몬리그', 'オンヌリ・ポケモンリーグ'],
-  BaekduCheckpointScene: ['Baekdu Checkpoint', '백두 검문소', '白頭検問所'],
-  BaekduSummitScene: ['Baekdu Summit (Cheonji)', '백두산 천지 정상', '白頭山・天池頂上'],
   KaesongCityScene: ['Songhyeon City', '송현시티', 'ソンヒョンシティ'],
   RyesongValleyScene: ['Yeoul Valley', '예성강 들녘', '礼成江平野'],
   NampoCityScene: ['Parangpo City', '파랑포시티', 'パランポシティ'],

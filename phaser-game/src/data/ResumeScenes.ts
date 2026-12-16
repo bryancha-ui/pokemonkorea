@@ -11,7 +11,7 @@ export const SAFE_RESUME_SCENES = [
   'RouteScene', 'Route2Scene', 'Route3Scene', 'Route4Scene', 'Route5Scene', 'Route6Scene',
   'CapitolCityScene', 'PineNeedleTownScene', 'HanRiverParkScene',
   'CapitolGymScene', 'CapitolGymMirrorRoomScene', 'CapitolGymVeilRoomScene', 'CapitolGymSanctumScene',
-  'BaekduPassScene', 'BaekduCityScene', 'BaekduCheckpointScene', 'BaekduSummitScene',
+  'BaekduPassScene', 'BaekduCityScene',
   'GeumgangCityScene', 'GeumgangGymScene',
   'HaeanCityScene', 'HaeanGymScene',
   'ForestCityScene', 'ForestGymScene',

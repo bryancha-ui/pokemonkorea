@@ -196,8 +196,6 @@ const continuityChecks: Array<[string, string[], string]> = [
   ['FerryDepartScene', ['spawnStoryActor(', 'this.rivalActor.walkTo('], 'departure Rival speaks over an empty ferry shot'],
   ['JejuPortScene', ['Your Rival follows you down the gangway', 'rival.walkTo('], 'Jeju arrival omits the Rival from the gangway'],
   ['BaekduPassScene', ['Rival runs up beside you', 'rival.walkTo('], 'Baekdu pass Rival still pops into the blockade scene'],
-  ['BaekduCheckpointScene', ['drawDefeatedCaptain()', 'Garrison Loudspeaker', 'rival.walkTo('], 'checkpoint speakers are not spatially accounted for'],
-  ['BaekduSummitScene', ['Director Suri stumbles down the path into view', 'suri.walkTo(', 'Prof. Song (comms): You have to SURVIVE', 'nabi.setData(\'creatureModel3DKey\', \'nabihalmang\')'], 'Baekdu summit still has disembodied or teleporting finale speakers'],
   ['SacredPeakScene', ['sacredPeakRivalArrived', 'rival.walkTo(', 'Jinnok (over comms)'], 'Sacred Peak speakers no longer match their on-screen arrival or location'],
   ['ScholarsRoadScene', ["!this.registry.get('leagueDoorsOpened')", 'this.rivalActor.walkTo('], 'final Rival disappears before the League send-off'],
   ['CapitolCityScene', ['playNewsRivalReaction()', 'Professor Song walks across the plaza to meet you'], 'capital story speakers still talk before entering the plaza'],

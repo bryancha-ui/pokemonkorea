@@ -17,7 +17,7 @@ const NORTHERN_SCENES = new Set<string>([
   'SamjiyonAjitRoadScene', 'NosdanHideoutScene', 'SinuijuIceCaveScene',
   // Northern League + post-game II
   'NorthernPlazaScene', 'NorthernColiseumScene', 'NorthernReachesScene',
-  'SacredPeakScene', 'BaekduSummitScene',
+  'SacredPeakScene',
 ]);
 
 /** How much extra EXP northern battles award (1.6 = +60%). */

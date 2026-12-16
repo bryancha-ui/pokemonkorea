@@ -10,6 +10,7 @@ const LOCATION_BY_SCENE: Record<string, string> = {
   Route5Scene: 'Route 5',
   Route6Scene: 'Route 6',
   AhobiryongPassScene: 'Ahobiryong Pass',
+  // Retired scenes: kept only so Pokémon caught there in older saves still show their origin.
   BaekduCheckpointScene: 'Baekdu Checkpoint',
   BaekduPassScene: 'Baekdu Plateau Pass',
   BaekduSummitScene: 'Baekdu Summit',

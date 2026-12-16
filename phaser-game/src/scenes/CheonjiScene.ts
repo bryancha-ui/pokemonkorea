@@ -5,11 +5,18 @@ import { playBgm } from '../systems/Music';
 import { drawTrainerBody, playerDesign } from '../data/CharacterSprite';
 import { DialogBox } from '../ui/DialogBox';
 import { SaveManager } from '../utils/SaveManager';
+import { DexTracker } from '../systems/DexTracker';
+import { PartySystem } from '../systems/PartySystem';
+import { Inventory } from '../systems/Items';
+import { migrateLegacyCheonjiCapture } from '../systems/StoryMigrations';
 
 // ── 천지 (Cheonji) — the hidden crater lake ─────────────────────────────────────────
 // A secret reached only through the Ancient Altar in the Onseong 제단의 방. A vast
 // frozen caldera lake ringed in snow, peaceful under a gentle sky. A place of deep
 // contemplation where the sacred waters gather in eternal stillness. It returns to RangrimAltarScene.
+// The Spirit of Cheonji (천지신) rests beneath the lake and can be challenged from the
+// ice shore below its centre — this is now its only encounter (the old Baekdu Summit
+// finale scene was retired when the route was unified through the altar).
 
 const T = { SNOW: 0, ROCK: 1, LAKE: 2, ICE: 3 } as const;
 type Tile = typeof T[keyof typeof T];
@@ -18,6 +25,8 @@ const COLORS: Record<Tile, number> = {
   [T.SNOW]: 0xe6ecf4, [T.ROCK]: 0x54505c, [T.LAKE]: 0x2f6aa8, [T.ICE]: 0x9fd0ec,
 };
 const SOLID = new Set<Tile>([T.ROCK, T.LAKE]);
+/** Ice-shore tile (col, row) just below the lake centre where the Spirit can be summoned. */
+const SPIRIT_SPOT = { col: 10, row: 15 } as const;
 
 function buildMap(): Tile[][] {
   const m: Tile[][] = Array.from({ length: ROWS }, () => Array(COLS).fill(T.SNOW) as Tile[]);
@@ -55,6 +64,8 @@ export class CheonjiScene extends Phaser.Scene {
   private cutsceneActive = false;
   private spawnGuard = false; private spawnPx = 0; private spawnPy = 0;
   private readonly SPEED = 120; private readonly RUN = 250;
+  private spiritPrompt?: Phaser.GameObjects.Text;
+  private spiritGlow?: Phaser.GameObjects.Arc;
 
   constructor() { super('CheonjiScene'); }
 
@@ -84,14 +95,29 @@ export class CheonjiScene extends Phaser.Scene {
     this.setupInput();
     this.createUI();
     this.cameras.main.fadeIn(400);
+    migrateLegacyCheonjiCapture(this.registry);
+    this.drawSpirit();
     SaveManager.save(this.registry, this.px, this.py, 'CheonjiScene');
+
+    // Returned from the encounter having caught the Spirit of Cheonji.
+    if (this.spiritCaught && !this.registry.get('cheonjiSpiritCaughtShown')) {
+      this.registry.set('cheonjiSpiritCaughtShown', true);
+      this.registry.set('phase2Legendary', 'cheonjisin');
+      this.time.delayedCall(500, () => {
+        this.cutsceneActive = true;
+        this.dialog.show([
+          'The lake falls still. Where the Spirit of Cheonji rose, only a ring of calm blue water remains.',
+          'The guardian of the crater lake has chosen to travel with you.',
+        ], () => { this.cutsceneActive = false; });
+      });
+    }
 
     if (!this.registry.get('cheonjiSeen')) {
       this.registry.set('cheonjiSeen', true);
       this.time.delayedCall(600, () => {
         this.cutsceneActive = true;
         this.dialog.show([
-          'The statue\'s base grinds aside — and a hidden stair opens onto blinding white. You climb out onto the rim of 천지 (Cheonji), the sacred crater lake, frozen mirror-still under a gentle sky.',
+          'The Ancient Altar\'s lower stair winds up onto blinding white. You climb out onto the rim of 천지 (Cheonji), the sacred crater lake, frozen mirror-still under a gentle sky.',
           'A profound peace settles over you as you gaze across the ancient waters. This is a place of deep contemplation, where the sacred waters gather in eternal stillness.',
         ], () => { this.cutsceneActive = false; });
       });
@@ -165,7 +191,51 @@ export class CheonjiScene extends Phaser.Scene {
       if (this.walkTimer > (running ? 100 : 180)) { this.walkFrame ^= 1; this.walkTimer = 0; }
     } else this.walkFrame = 0;
     this.drawChar();
+    this.checkSpirit();
     this.checkExit();
+  }
+
+  private get spiritCaught(): boolean {
+    return DexTracker.isCaught(this.registry, 'cheonjisin')
+      || PartySystem.get(this.registry).some(e => e.spriteKey === 'cheonjisin')
+      || (this.registry.get('box') as string ?? '').includes('cheonjisin');
+  }
+
+  /** A soft pulse over the lake marks where the Spirit of Cheonji sleeps. */
+  private drawSpirit() {
+    if (this.spiritCaught) return;
+    const x = SPIRIT_SPOT.col * TILE + 16, y = (SPIRIT_SPOT.row - 3) * TILE + 16;
+    this.spiritGlow = this.add.circle(x, y, 26, 0x9fe8ff, 0.28).setDepth(4);
+    this.tweens.add({ targets: this.spiritGlow, scale: 1.35, alpha: 0.08, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.spiritPrompt = this.add.text(this.scale.width / 2, this.scale.height - 34, '', {
+      fontSize: '13px', color: '#bfeaff', backgroundColor: '#00000099', padding: { x: 8, y: 4 },
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(51).setVisible(false);
+  }
+
+  /** Stand on the ice shore below the lake centre and press SPACE to summon the Spirit. */
+  private checkSpirit() {
+    if (!this.spiritPrompt || this.spiritCaught) return;
+    const wx = SPIRIT_SPOT.col * TILE + 16, wy = SPIRIT_SPOT.row * TILE + 16;
+    if (Math.hypot(this.px - wx, this.py - wy) > TILE * 1.6) { this.spiritPrompt.setVisible(false); return; }
+    this.spiritPrompt.setText(tr('SPACE — Call to the lake')).setVisible(true);
+    if (!Phaser.Input.Keyboard.JustDown(this.spaceKey)) return;
+    this.spiritPrompt.setVisible(false);
+    this.cutsceneActive = true;
+    this.dialog.show([
+      'You kneel at the edge of the ice and call out across 천지. The frozen surface cracks in a perfect ring.',
+      'The Spirit of Cheonji rises from the depths of the crater lake, water streaming from its scales!',
+    ], () => {
+      PartySystem.healAll(this.registry);
+      if (Inventory.count(this.registry, 'masterball') <= 0) Inventory.add(this.registry, 'masterball', 1);
+      this.registry.set('wildId', 'cheonjisin');
+      this.registry.set('wildLevel', 80);
+      this.registry.set('wildCustom', true);
+      this.registry.set('wildCatchRate', 3);
+      this.registry.set('wildReturnScene', 'CheonjiScene');
+      this.registry.set('cheonjiReturnX', wx);
+      this.registry.set('cheonjiReturnY', wy);
+      this.cameras.main.fadeOut(600, 255, 255, 255, () => this.scene.start('WildBattleScene'));
+    });
   }
   private collides(x: number, y: number): boolean {
     const hw = 6;

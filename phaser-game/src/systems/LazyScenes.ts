@@ -76,7 +76,7 @@ export const STORY_SCENE_KEYS = [
   'JejuCityScene', 'JejuVentsPortScene', 'JejuPCScene', 'JejuVentScene',
   'Route6Scene', 'SunriseCityScene', 'SunrisePCScene', 'SunriseGymScene',
   'SunriseCliff1Scene', 'SunriseCliff2Scene', 'SunriseCliff3Scene',
-  'BaekduCheckpointScene', 'BaekduSummitScene', 'ScholarsRoadScene',
+  'ScholarsRoadScene',
   'LeaguePlazaScene', 'LeaguePCScene', 'PokemonLeagueScene', 'HallOfFameScene', 'RegionMapScene',
   'NorthernColiseumScene', 'NorthernPlazaScene', 'NorthernPCScene', 'PyeongyangCityScene',
   'NorthernReachesScene', 'SacredPeakScene', 'DolmoeCityScene', 'DolmoeGymScene',

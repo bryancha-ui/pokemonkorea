@@ -43,7 +43,7 @@ export const REGION_NODES: RegionNode[] = [
   // ── Northern region (revealed after 1st Champion Hwangeum clear) ──────────
   { id: 'summit', scene: 'RangrimAltarScene', name: 'Cheonji · Baekdu', kr: '천지 · 백두산', ja: '天池・白頭山',
     nx: 0.5350, ny: 0.0950, labelDir: 'top', kind: 'city', fly: true, region: 'north', returnKey: 'rgAltar',
-    scenes: ['RangrimAltarScene', 'BaekduSummitScene', 'CheonjiScene', 'SacredPeakScene'] },
+    scenes: ['RangrimAltarScene', 'CheonjiScene', 'SacredPeakScene'] },
 
   { id: 'samjiyon', scene: 'SamjiyonCityScene', name: 'Samho', kr: '삼호', ja: 'サムホ',
     nx: 0.5900, ny: 0.1850, labelDir: 'right', kind: 'city', fly: true, region: 'north', returnKey: 'SamjiyonCityScene',
@@ -122,7 +122,7 @@ export const REGION_NODES: RegionNode[] = [
   { id: 'baekdupass', scene: 'BaekduPassScene', name: 'Seolbong Pass', kr: '설봉 고개', ja: '雪峰峠',
     nx: 0.5600, ny: 0.5180, southNx: 0.5023, southNy: 0.1364,
     kind: 'route', fly: false, region: 'south', returnKey: 'baekduPass',
-    scenes: ['BaekduPassScene', 'BaekduCheckpointScene', 'CliffClimbScene'] },
+    scenes: ['BaekduPassScene', 'CliffClimbScene'] },
 
   { id: 'baekducity', scene: 'BaekduCityScene', name: 'Seolbong City', kr: '설봉시티', ja: '雪峰シティ',
     nx: 0.5920, ny: 0.4960, southNx: 0.5294, southNy: 0.1134, labelDir: 'top',

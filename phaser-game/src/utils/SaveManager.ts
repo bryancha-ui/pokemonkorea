@@ -91,8 +91,6 @@ const TRANSIENT = new Set<string>([
   'route6ReturnX', 'route6ReturnY', 'sunriseCityReturnX', 'sunriseCityReturnY',
   'sunCliff1ReturnX', 'sunCliff1ReturnY', 'sunCliff2ReturnX', 'sunCliff2ReturnY',
   'sunCliff3ReturnX', 'sunCliff3ReturnY',
-  'baekduCheckpointReturnX', 'baekduCheckpointReturnY',
-  'baekduSummitReturnX', 'baekduSummitReturnY',
   'scholarsRoadReturnX', 'scholarsRoadReturnY',
   'leaguePlazaReturnX', 'leaguePlazaReturnY',
   'leagueReturnX', 'leagueReturnY',

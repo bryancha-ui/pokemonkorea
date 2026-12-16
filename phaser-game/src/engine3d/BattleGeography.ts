@@ -127,9 +127,7 @@ const SCENE_GEOGRAPHY: Record<string, Geography> = {
   ChilboHighlandsScene: 'autumnCoast',
   KaemaPlateauScene: 'coldPlateau',
 
-  BaekduCheckpointScene: 'snow',
   BaekduPassScene: 'snow',
-  BaekduSummitScene: 'snow',
   CheonjiScene: 'snow',
   SeoraePassScene: 'snowForest',
   SacredPeakScene: 'snow',
