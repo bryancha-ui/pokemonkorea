@@ -77,7 +77,7 @@ export class Route5Scene extends Phaser.Scene {
    *  heuristics hallucinate from dense foliage shading, but DO raise the one
    *  real landmark: the Forest Shrine's exterior on its stone steps. */
   public onlyNamedBuildings = true;
-  public buildingPlots = [{ x: 9, y: 20, w: 6, h: 3, model: 'shrine' }];
+  public buildingPlots = [{ x: 9, y: 20, w: 6, h: 3, model: 'shrine', doorCol: 11.5, doorRow: 23 }];
   // The authored tall-grass id overrides colour sampling so its dark painted
   // blades can never be mistaken for trees.  Dense crossed tufts make each
   // clearing read as real 3D grass and retain the existing walk-through rustle.

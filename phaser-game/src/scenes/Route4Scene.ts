@@ -3,8 +3,9 @@ import { installSurfing, isSurfing } from '../systems/SurfSystem';
 import { tr, speakerName } from '../systems/i18n';
 import { playBgm } from '../systems/Music';
 import { vanishesAfterDefeat } from '../data/Villains';
-import { drawTrainerBody, drawRiderBody, playerDesign, rivalDesign, rivalTrainerName } from '../data/CharacterSprite';
-import { markRivalPortrait } from '../data/BattlePortraits';
+import { drawTrainerBody, drawRiderBody, playerDesign, rivalTrainerName } from '../data/CharacterSprite';
+import { markTrainerPortrait } from '../data/BattlePortraits';
+import { StoryActor } from '../systems/StoryActor';
 import { hasBike, BIKE_SPEED, isBikeRiding, setBikeRiding } from '../data/Bike';
 import { DialogBox } from '../ui/DialogBox';
 import { SaveManager } from '../utils/SaveManager';
@@ -200,28 +201,32 @@ export class Route4Scene extends Phaser.Scene {
     g.fillStyle(0xffcc99); g.fillRect(-6, -20, 12, 11);
     g.fillStyle(0x0a0a10); g.fillRect(-6, -21, 12, 5);
     g.fillStyle(0x88ccff); g.fillRect(-3, -15, 2, 2); g.fillRect(1, -15, 2, 2);
+    markTrainerPortrait(g, 'nosdan-ryeo-2');
     this.add.text(12 * TILE + 16, 25 * TILE - 12, speakerName('노스단 Commander Ryeo'), {
       fontSize: '8px', color: '#aab8ff', backgroundColor: '#00000099', padding: { x: 3, y: 1 },
     }).setOrigin(0.5).setDepth(9);
   }
 
-  /** The rival appears beside the player for the Commander Ryeo confrontation.
-   *  Marked with the gender-based rival avatar so the 3D mirror renders a real 3D
-   *  character (previously the "Rival:" lines had no on-screen figure at all). */
-  private rivalG?: Phaser.GameObjects.Graphics;
-  private drawRival() {
-    if (this.rivalG) return;
-    const g = this.add.graphics().setDepth(20);
-    drawTrainerBody(g, 1, 0, rivalDesign(this.registry));   // 2D: facing up, toward Ryeo
-    g.setPosition(this.px - 34, this.py + 2);
-    markRivalPortrait(g, this.registry);
-    // In 3D the model's facing is independent of the 2D sprite — hold eye contact
-    // with Commander Ryeo (his fixed Phaser position) so the rival squares up to him.
-    g.setData('characterLookAt3D', { x: 12 * TILE + 16, y: 25 * TILE + 16 });
-    this.rivalG = g;
-    this.add.text(this.px - 34, this.py - 22, rivalTrainerName(this.registry), {
-      fontSize: '9px', color: '#88ccff', backgroundColor: '#00000099', padding: { x: 3, y: 1 },
-    }).setOrigin(0.5).setDepth(21);
+  /** The rival walks up from the south road beside the player to confront Commander Ryeo. */
+  private rivalActor?: StoryActor;
+  private walkInRival(onArrived: () => void) {
+    if (this.rivalActor?.active) { onArrived(); return; }
+    const targetX = Phaser.Math.Clamp(this.px - 34, 9.5 * TILE, 14.5 * TILE);
+    const targetY = this.py + 2;
+    const startY = Math.min((ROWS - 2) * TILE, targetY + 4 * TILE);
+    this.rivalActor = new StoryActor(this, this.registry, {
+      kind: 'rival',
+      x: targetX,
+      y: startY,
+      facing: 1,
+      label: rivalTrainerName(this.registry),
+      labelColor: '#88ccff',
+      depth: 20,
+    });
+    this.rivalActor.walkTo(targetX, targetY, {
+      lookAt: { x: 12 * TILE + 16, y: 25 * TILE + 16 },
+      onComplete: onArrived,
+    });
   }
 
   // ── Player / camera / input ──────────────────────────────────────────────
@@ -337,7 +342,10 @@ export class Route4Scene extends Phaser.Scene {
     if (this.ryeoDone) return;
     if (this.py > 29 * TILE) return;
     this.cutsceneActive = true;
-    this.drawRival();   // the rival steps up beside you to confront Ryeo (3D character)
+    this.facing = 1;
+    this.walkFrame = 0;
+    this.drawChar();
+    this.playerG.setData('characterLookAt3D', { x: 12 * TILE + 16, y: 25 * TILE + 16 });
     const launch = () => {
       this.registry.set('trainerName', 'Commander Ryeo');
       this.registry.set('trainerKey', 'nosdan-ryeo-2');
@@ -352,19 +360,22 @@ export class Route4Scene extends Phaser.Scene {
       this.registry.set('route4ReturnY', 29 * TILE + 16);
       this.cameras.main.fadeOut(400, 0, 0, 0, () => this.scene.start('TrainerBattleScene'));
     };
-    if (!this.registry.get('ryeo2Seen')) {
-      this.registry.set('ryeo2Seen', true);
-      this.dialog.show([
-        "Commander Ryeo: You again. Then you should hear it plainly.",
-        "Commander Ryeo: When the Jeju vent erupts, its first-moment energy output will be immeasurable. We intend to collect that energy.",
-        "Rival: Collect it for WHAT? What do you mean, useful?",
-        "Commander Ryeo: The south has prospered for decades while the north has suffered. The imbalance ends.",
-        "Commander Ryeo: The vent's eruption energy — properly weaponized — will correct it.",
-        "Rival: ...That's insane. Move.",
-      ], launch);
-    } else {
-      this.dialog.show(["Commander Ryeo: Still set on stopping us? Come, then."], launch);
-    }
+    const speak = () => {
+      if (!this.registry.get('ryeo2Seen')) {
+        this.registry.set('ryeo2Seen', true);
+        this.dialog.show([
+          "Commander Ryeo: You again. Then you should hear it plainly.",
+          "Commander Ryeo: When the Jeju vent erupts, its first-moment energy output will be immeasurable. We intend to collect that energy.",
+          "Rival: Collect it for WHAT? What do you mean, useful?",
+          "Commander Ryeo: The south has prospered for decades while the north has suffered. The imbalance ends.",
+          "Commander Ryeo: The vent's eruption energy — properly weaponized — will correct it.",
+          "Rival: ...That's insane. Move.",
+        ], launch);
+      } else {
+        this.dialog.show(["Commander Ryeo: Still set on stopping us? Come, then."], launch);
+      }
+    };
+    this.walkInRival(speak);
   }
 
   private checkExits() {

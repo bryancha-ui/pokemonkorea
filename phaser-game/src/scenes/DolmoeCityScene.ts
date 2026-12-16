@@ -43,9 +43,9 @@ export class DolmoeCityScene extends Phaser.Scene {
   // The quarry gym uses its authored Pokémon Gym OBJ; the Center and mart keep
   // the shared models. The moth-grandmother statue has its own plaza model.
   public buildingPlots = [
-    { x: 3,  y: 4,  w: 6, h: 5, model: 'dolmoe-pokemon-gym' },
-    { x: 14, y: 4,  w: 6, h: 5, model: 'pokecenter' },
-    { x: 23, y: 4,  w: 6, h: 5, model: 'mart' },
+    { x: 3,  y: 4,  w: 6, h: 5, model: 'dolmoe-pokemon-gym', doorCol: 5,  doorRow: 9 },
+    { x: 14, y: 4,  w: 6, h: 5, model: 'pokecenter',         doorCol: 16, doorRow: 9 },
+    { x: 23, y: 4,  w: 6, h: 5, model: 'mart',               doorCol: 25, doorRow: 9 },
     { x: 7,  y: 12, w: 2, h: 2, model: 'nabihalmang' },
     ...CITY_DOLMENS.map(([x, y]) => ({ x, y, w: 1, h: 1, model: 'dolmen' })),
   ];

@@ -59,16 +59,36 @@ export const ITEMS: ItemDef[] = [
   { key: 'duskstone',    name: 'Dusk Stone',    icon: '🌑', price: 4000, category: 'evolution', desc: 'A shadowy stone that can trigger certain evolutions.', evolutionStone: 'duskstone' },
   { key: 'dawnstone',    name: 'Dawn Stone',    icon: '🌅', price: 4000, category: 'evolution', desc: 'A sparkling stone that can trigger certain evolutions.', evolutionStone: 'dawnstone' },
   // Held items. Berries are consumed in battle; equipment can be swapped freely
-  // from the Bag and any replaced item is returned to the inventory.
-  { key: 'oranberry',   name: 'Oran Berry',   icon: '🫐', price: 200,  category: 'held', desc: 'Held: restores 10 HP at low HP.' },
-  { key: 'sitrusberry', name: 'Sitrus Berry', icon: '🍋', price: 800,  category: 'held', desc: 'Held: restores one quarter of max HP at low HP.' },
-  { key: 'lumberry',    name: 'Lum Berry',    icon: '🫒', price: 1200, category: 'held', desc: 'Held: cures any major status condition.' },
-  { key: 'leftovers',   name: 'Leftovers',    icon: '🍱', price: 4000, category: 'held', desc: 'Held: gradually restores HP every turn.' },
-  { key: 'expertbelt',  name: 'Expert Belt',  icon: '🥋', price: 3500, category: 'held', desc: 'Held: powers up super-effective attacks.' },
-  { key: 'charcoal',    name: 'Charcoal',     icon: '🪵', price: 2000, category: 'held', desc: 'Held: powers up Fire-type attacks.' },
-  { key: 'mysticwater', name: 'Mystic Water', icon: '💧', price: 2000, category: 'held', desc: 'Held: powers up Water-type attacks.' },
-  { key: 'miracleseed', name: 'Miracle Seed', icon: '🌱', price: 2000, category: 'held', desc: 'Held: powers up Grass-type attacks.' },
-  { key: 'magnet',      name: 'Magnet',       icon: '🧲', price: 2000, category: 'held', desc: 'Held: powers up Electric-type attacks.' },
+  // from the Bag or Pokémon Status screen, and replaced/taken items return to inventory.
+  { key: 'oranberry',    name: 'Oran Berry',     icon: '🫐', price: 200,  category: 'held', desc: 'Held: restores 10 HP at low HP.' },
+  { key: 'sitrusberry',  name: 'Sitrus Berry',   icon: '🍋', price: 800,  category: 'held', desc: 'Held: restores one quarter of max HP at low HP.' },
+  { key: 'lumberry',     name: 'Lum Berry',      icon: '🫒', price: 1200, category: 'held', desc: 'Held: cures any major status condition.' },
+  { key: 'leftovers',    name: 'Leftovers',      icon: '🍱', price: 4000, category: 'held', desc: 'Held: gradually restores HP every turn.' },
+  { key: 'focussash',    name: 'Focus Sash',     icon: '🎗️', price: 4000, category: 'held', desc: 'Held: endures a one-hit KO from full HP once.' },
+  { key: 'shellbell',    name: 'Shell Bell',     icon: '🔔', price: 3500, category: 'held', desc: 'Held: restores HP equal to 1/8 of damage dealt.' },
+  { key: 'expertbelt',   name: 'Expert Belt',    icon: '🥋', price: 3500, category: 'held', desc: 'Held: powers up super-effective attacks.' },
+  { key: 'muscleband',   name: 'Muscle Band',    icon: '💪', price: 3000, category: 'held', desc: 'Held: boosts the power of physical moves.' },
+  { key: 'wiseglasses',  name: 'Wise Glasses',   icon: '👓', price: 3000, category: 'held', desc: 'Held: boosts the power of special moves.' },
+  { key: 'rockyhelmet',  name: 'Rocky Helmet',   icon: '🪖', price: 3500, category: 'held', desc: 'Held: damages foes that make direct contact.' },
+  { key: 'quickclaw',    name: 'Quick Claw',     icon: '🐾', price: 3000, category: 'held', desc: 'Held: occasionally lets the holder move first.' },
+  { key: 'silkscarf',    name: 'Silk Scarf',     icon: '🧣', price: 2000, category: 'held', desc: 'Held: powers up Normal-type attacks.' },
+  { key: 'charcoal',     name: 'Charcoal',       icon: '🪵', price: 2000, category: 'held', desc: 'Held: powers up Fire-type attacks.' },
+  { key: 'mysticwater',  name: 'Mystic Water',   icon: '💧', price: 2000, category: 'held', desc: 'Held: powers up Water-type attacks.' },
+  { key: 'miracleseed',  name: 'Miracle Seed',   icon: '🌱', price: 2000, category: 'held', desc: 'Held: powers up Grass-type attacks.' },
+  { key: 'magnet',       name: 'Magnet',         icon: '🧲', price: 2000, category: 'held', desc: 'Held: powers up Electric-type attacks.' },
+  { key: 'nevermeltice', name: 'Never-Melt Ice', icon: '🧊', price: 2000, category: 'held', desc: 'Held: powers up Ice-type attacks.' },
+  { key: 'blackbelt',    name: 'Black Belt',     icon: '🥋', price: 2000, category: 'held', desc: 'Held: powers up Fighting-type attacks.' },
+  { key: 'poisonbarb',   name: 'Poison Barb',    icon: '🪡', price: 2000, category: 'held', desc: 'Held: powers up Poison-type attacks.' },
+  { key: 'softsand',     name: 'Soft Sand',      icon: '⏳', price: 2000, category: 'held', desc: 'Held: powers up Ground-type attacks.' },
+  { key: 'sharpbeak',    name: 'Sharp Beak',     icon: '🪶', price: 2000, category: 'held', desc: 'Held: powers up Flying-type attacks.' },
+  { key: 'twistedspoon', name: 'Twisted Spoon',  icon: '🥄', price: 2000, category: 'held', desc: 'Held: powers up Psychic-type attacks.' },
+  { key: 'silverpowder', name: 'Silver Powder',  icon: '✨', price: 2000, category: 'held', desc: 'Held: powers up Bug-type attacks.' },
+  { key: 'hardstone',    name: 'Hard Stone',     icon: '🪨', price: 2000, category: 'held', desc: 'Held: powers up Rock-type attacks.' },
+  { key: 'spelltag',     name: 'Spell Tag',      icon: '📿', price: 2000, category: 'held', desc: 'Held: powers up Ghost-type attacks.' },
+  { key: 'dragonfang',   name: 'Dragon Fang',    icon: '🦷', price: 2000, category: 'held', desc: 'Held: powers up Dragon-type attacks.' },
+  { key: 'blackglasses', name: 'Black Glasses',  icon: '🕶️', price: 2000, category: 'held', desc: 'Held: powers up Dark-type attacks.' },
+  { key: 'metalcoat',    name: 'Metal Coat',     icon: '⚙️', price: 2000, category: 'held', desc: 'Held: powers up Steel-type attacks.' },
+  { key: 'pixieplate',   name: 'Pixie Plate',    icon: '🌸', price: 2000, category: 'held', desc: 'Held: powers up Fairy-type attacks.' },
   { key: 'hm_fly',      name: 'HM01 · Fly',   icon: '✈️', price: 0,    category: 'hm',     desc: 'Teach Fly to a Flying-type Pokémon. Reusable.', move: 'Fly', learnTypes: ['flying'] },
   // Key item — Prof. Song's gift. While carried, the whole party shares battle EXP.
   { key: 'expshare',    name: 'Exp. Share',   icon: '📡', price: 0,    category: 'key',    desc: 'Shares battle EXP with every Pokémon in your party, even benched ones.' },
@@ -97,6 +117,61 @@ export function itemDef(key: string): ItemDef | undefined { return BY_KEY.get(ke
 
 /** Localized item copy. TM strings are generated dynamically, so an exact
  * dictionary lookup cannot translate their move-dependent names/descriptions. */
+const HELD_ITEM_NAMES: Record<string, [string, string]> = {
+  oranberry: ['오랭열매', 'オレンのみ'],
+  sitrusberry: ['자뭉열매', 'オボンのみ'],
+  lumberry: ['리샘열매', 'ラムのみ'],
+  leftovers: ['먹다남은음식', 'たべのこし'],
+  focussash: ['기합의띠', 'きあいのタスキ'],
+  shellbell: ['조개껍질방울', 'かいがらのすず'],
+  expertbelt: ['달인의띠', 'たつじんのおび'],
+  muscleband: ['힘의머리띠', 'ちからのハチマキ'],
+  wiseglasses: ['박식안경', 'ものしりメガネ'],
+  rockyhelmet: ['울퉁불퉁멧', 'ゴツゴツメット'],
+  quickclaw: ['선제공격손톱', 'せんせいのツメ'],
+  silkscarf: ['실크스카프', 'シルクのスカーフ'],
+  charcoal: ['목탄', 'もくたん'],
+  mysticwater: ['신비의물방울', 'しんぴのしずく'],
+  miracleseed: ['기적의씨', 'きせきのタネ'],
+  magnet: ['자석', 'じしゃく'],
+  nevermeltice: ['녹지않는얼음', 'とけないこおり'],
+  blackbelt: ['검은띠', 'くろおび'],
+  poisonbarb: ['독바늘', 'どくバリ'],
+  softsand: ['부드러운모래', 'やわらかいすな'],
+  sharpbeak: ['예리한부리', 'するどいくちばし'],
+  twistedspoon: ['휘어진스푼', 'まがったスプーン'],
+  silverpowder: ['은빛가루', 'ぎんのこな'],
+  hardstone: ['딱딱한돌', 'かたいいし'],
+  spelltag: ['저주의부적', 'のろいのおふだ'],
+  dragonfang: ['용의이빨', 'りゅうのキバ'],
+  blackglasses: ['검은안경', 'くろいメガネ'],
+  metalcoat: ['금속코트', 'メタルコート'],
+  pixieplate: ['정령플레이트', 'せいれいプレート'],
+};
+
+const HELD_ITEM_DESCS: Record<string, [string, string]> = {
+  focussash: ['지닌물건: HP가 꽉 찼을 때 기절할 공격을 HP 1로 한 번 버틴다.', 'もちもの：HPが 満タンのとき ひんしになる 攻撃を HP1で 1度だけ 耐える。'],
+  shellbell: ['지닌물건: 상대에게 준 데미지의 1/8만큼 HP를 회복한다.', 'もちもの：相手に 与えた ダメージの 1/8だけ HPを 回復する。'],
+  muscleband: ['지닌물건: 물리 기술의 위력이 1.1배 올라간다.', 'もちもの：物理技の 威力が 少し 上がる。'],
+  wiseglasses: ['지닌물건: 특수 기술의 위력이 1.1배 올라간다.', 'もちもの：特殊技の 威力が 少し 上がる。'],
+  rockyhelmet: ['지닌물건: 직접 접촉 공격을 한 상대에게 최대 HP 1/6의 피해를 준다.', 'もちもの：直接攻撃を してきた 相手に ダメージを 与える。'],
+  quickclaw: ['지닌물건: 20% 확률로 상대보다 먼저 행동할 수 있다.', 'もちもの：たまに 相手より 先に 行動できる。'],
+  silkscarf: ['지닌물건: 노말타입 기술의 위력이 1.2배 올라간다.', 'もちもの：ノーマルタイプの 技の 威力が 上がる。'],
+  nevermeltice: ['지닌물건: 얼음타입 기술의 위력이 1.2배 올라간다.', 'もちもの：こおりタイプの 技の 威力が 上がる。'],
+  blackbelt: ['지닌물건: 격투타입 기술의 위력이 1.2배 올라간다.', 'もちもの：かくとうタイプの 技の 威力が 上がる。'],
+  poisonbarb: ['지닌물건: 독타입 기술의 위력이 1.2배 올라간다.', 'もちもの：どくタイプの 技の 威力が 上がる。'],
+  softsand: ['지닌물건: 땅타입 기술의 위력이 1.2배 올라간다.', 'もちもの：じめんタイプの 技の 威力が 上がる。'],
+  sharpbeak: ['지닌물건: 비행타입 기술의 위력이 1.2배 올라간다.', 'もちもの：ひこうタイプの 技の 威力が 上がる。'],
+  twistedspoon: ['지닌물건: 에스퍼타입 기술의 위력이 1.2배 올라간다.', 'もちもの：エスパータイプの 技の 威力が 上がる。'],
+  silverpowder: ['지닌물건: 벌레타입 기술의 위력이 1.2배 올라간다.', 'もちもの：むしタイプの 技の 威力が 上がる。'],
+  hardstone: ['지닌물건: 바위타입 기술의 위력이 1.2배 올라간다.', 'もちもの：いわタイプの 技の 威力が 上がる。'],
+  spelltag: ['지닌물건: 고스트타입 기술의 위력이 1.2배 올라간다.', 'もちもの：ゴーストタイプの 技の 威力が 上がる。'],
+  dragonfang: ['지닌물건: 드래곤타입 기술의 위력이 1.2배 올라간다.', 'もちもの：ドラゴンタイプの 技の 威力が 上がる。'],
+  blackglasses: ['지닌물건: 악타입 기술의 위력이 1.2배 올라간다.', 'もちもの：あくタイプの 技の 威力が 上がる。'],
+  metalcoat: ['지닌물건: 강철타입 기술의 위력이 1.2배 올라간다.', 'もちもの：はがねタイプの 技の 威力が 上がる。'],
+  pixieplate: ['지닌물건: 페어리타입 기술의 위력이 1.2배 올라간다.', 'もちもの：フェアリータイプの 技の 威力が 上がる。'],
+};
+
 export function itemName(def: ItemDef): string {
   const stoneNames: Record<string, [string, string]> = {
     firestone: ['불꽃의돌', 'ほのおのいし'], waterstone: ['물의돌', 'みずのいし'],
@@ -105,7 +180,7 @@ export function itemName(def: ItemDef): string {
     sunstone: ['태양의돌', 'たいようのいし'], shinystone: ['빛의돌', 'ひかりのいし'],
     duskstone: ['어둠의돌', 'やみのいし'], dawnstone: ['각성의돌', 'めざめいし'],
   };
-  const stone = stoneNames[def.key];
+  const stone = stoneNames[def.key] ?? HELD_ITEM_NAMES[def.key];
   if (stone) return t(def.name, stone[0], stone[1]);
   if (def.key.startsWith('tm_') && def.move)
     return t(`TM · ${def.move}`, `기술머신 · ${tr(def.move)}`);
@@ -115,6 +190,8 @@ export function itemName(def: ItemDef): string {
 }
 
 export function itemDescription(def: ItemDef): string {
+  const heldDesc = HELD_ITEM_DESCS[def.key];
+  if (heldDesc) return t(def.desc, heldDesc[0], heldDesc[1]);
   if (def.category === 'evolution') return t(
     def.desc,
     '특정 포켓몬의 진화를 일으키는 신비한 돌이다.',
@@ -293,7 +370,9 @@ export function useItemOnSlot(
   }
 
   if (def.category === 'held') {
-    if (mon.heldItem === itemKey) return { ok: false, message: `${mon.name} is already holding ${itemName(def)}.` };
+    if (mon.heldItem === itemKey) {
+      return { ok: false, message: t(`${mon.name} is already holding ${itemName(def)}.`, `${mon.name}은(는) 이미 ${itemName(def)}을(를) 지니고 있습니다.`, `${mon.name}は すでに ${itemName(def)}を もっている。`) };
+    }
     if (!Inventory.remove(registry, itemKey, 1)) return { ok: false, message: `You don't have that item.` };
     const previous = mon.heldItem;
     mon.heldItem = itemKey;
@@ -302,8 +381,8 @@ export function useItemOnSlot(
     return {
       ok: true,
       message: previous
-        ? `${mon.name} swapped its held item for ${itemName(def)}.`
-        : `${mon.name} is now holding ${itemName(def)}.`,
+        ? t(`${mon.name} swapped its held item for ${itemName(def)}.`, `${mon.name}의 지닌 물건을 ${itemName(def)}(으)로 교체했습니다!`, `${mon.name}の もちものを ${itemName(def)}に 取り替えた！`)
+        : t(`${mon.name} is now holding ${itemName(def)}.`, `${mon.name}에게 ${itemName(def)}을(를) 지니게 했습니다!`, `${mon.name}に ${itemName(def)}を もたせた！`),
     };
   }
 
@@ -356,6 +435,45 @@ export function useItemOnSlot(
   }
 
   return { ok: false, message: 'You can only use that in battle.' };
+}
+
+/** Return a party Pokémon's currently held item back to the Bag. */
+export function takeHeldItemFromSlot(
+  registry: Phaser.Data.DataManager, slot: number,
+): UseResult {
+  const party = PartySystem.get(registry);
+  const mon = party[slot];
+  if (!mon) return { ok: false, message: 'It had no effect.' };
+  if (!mon.heldItem) {
+    return {
+      ok: false,
+      message: t(`${mon.name} isn't holding anything.`, `${mon.name}은(는) 지닌 물건이 없습니다.`, `${mon.name}は もちものを もっていない。`),
+    };
+  }
+  const prevKey = mon.heldItem;
+  const prevDef = itemDef(prevKey);
+  const prevLabel = prevDef ? itemName(prevDef) : prevKey;
+  delete mon.heldItem;
+  Inventory.add(registry, prevKey, 1);
+  PartySystem.set(registry, party);
+  return {
+    ok: true,
+    message: t(`Took ${prevLabel} from ${mon.name}.`, `${mon.name}에게서 ${prevLabel}을(를) 회수했습니다!`, `${mon.name}から ${prevLabel}を あずかった！`),
+  };
+}
+
+/** List all held-category items currently owned in the Bag. */
+export function heldItemsInBag(
+  registry: Phaser.Data.DataManager,
+): Array<{ def: ItemDef; count: number }> {
+  const inv = Inventory.all(registry);
+  const out: Array<{ def: ItemDef; count: number }> = [];
+  for (const def of ITEMS) {
+    if (def.category !== 'held') continue;
+    const count = inv[def.key] ?? 0;
+    if (count > 0) out.push({ def, count });
+  }
+  return out;
 }
 
 export const STATUS_LABEL: Record<string, string> = {

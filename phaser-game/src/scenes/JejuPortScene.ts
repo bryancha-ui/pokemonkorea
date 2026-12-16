@@ -57,8 +57,8 @@ export class JejuPortScene extends Phaser.Scene {
   public mountainTileIds3D = [T.ROCK];
   public onlyNamedBuildings = true;
   public buildingPlots = [
-    { x: 3,  y: 4, w: 6, h: 5, model: 'pokecenter' },
-    { x: 17, y: 4, w: 6, h: 5, model: 'mart' },
+    { x: 3,  y: 4, w: 6, h: 5, model: 'pokecenter', doorCol: 5,  doorRow: 8 },
+    { x: 17, y: 4, w: 6, h: 5, model: 'mart',       doorCol: 19, doorRow: 8 },
   ];
   private map!: Tile[][];
   private playerG!: Phaser.GameObjects.Graphics;

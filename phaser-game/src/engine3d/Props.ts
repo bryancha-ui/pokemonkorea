@@ -777,7 +777,7 @@ function hipRoof(w: number, d: number, h: number, yBottom: number, color: number
  * on mobile to protect the GPU), so the Center is never an unmarked grey box.
  * Front faces +Z toward the street.
  */
-export function makePokemonCenter(width: number, depth: number): THREE.Group {
+export function makePokemonCenter(width: number, depth: number, doorOffsetX = 0): THREE.Group {
   const g = new THREE.Group();
   const h = Math.max(2.6, Math.min(3.8, Math.min(width, depth) * 0.7));
   const frontZ = depth / 2;
@@ -785,16 +785,24 @@ export function makePokemonCenter(width: number, depth: number): THREE.Group {
   body.position.y = h / 2; g.add(body);
   g.add(hipRoof(width + 0.7, depth + 0.7, Math.min(1.5, width * 0.35), h, 0xcc2a3a));
   // White cross on the facade.
+  const doorX = Math.max(-width * 0.3, Math.min(width * 0.3, doorOffsetX));
   const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.0, 0.14), toonMat(0xffffff));
-  crossV.position.set(0, h * 0.62, frontZ + 0.08); g.add(crossV);
+  crossV.position.set(0, h * 0.68, frontZ + 0.08); g.add(crossV);
   const crossH = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.34, 0.14), toonMat(0xffffff));
-  crossH.position.set(0, h * 0.62, frontZ + 0.08); g.add(crossH);
-  // Glass doors + side windows.
-  const door = new THREE.Mesh(new THREE.BoxGeometry(Math.min(1.6, width * 0.28), h * 0.42, 0.12), toonMat(0x6b4a28));
-  door.position.set(0, h * 0.21, frontZ + 0.06); g.add(door);
-  for (const sx of [-width * 0.3, width * 0.3]) {
-    const win = new THREE.Mesh(new THREE.BoxGeometry(width * 0.18, h * 0.24, 0.1), toonMat(0x88ccff));
-    win.position.set(sx, h * 0.5, frontZ + 0.06); g.add(win);
+  crossH.position.set(0, h * 0.68, frontZ + 0.08); g.add(crossH);
+  // Glass doors aligned to the actual entrance tile + side windows.
+  const doorW = Math.min(1.5, width * 0.27);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(doorW, h * 0.42, 0.12), toonMat(0x6b4a28));
+  door.position.set(doorX, h * 0.21, frontZ + 0.06); g.add(door);
+  const winW = width * 0.17;
+  for (const baseSx of [-width * 0.32, width * 0.32]) {
+    const sx = Math.abs(baseSx - doorX) < (doorW / 2 + winW / 2 + 0.12)
+      ? (baseSx < 0 ? Math.max(-width * 0.4, doorX - doorW / 2 - winW / 2 - 0.14) : Math.min(width * 0.4, doorX + doorW / 2 + winW / 2 + 0.14))
+      : baseSx;
+    if (Math.abs(sx) + winW / 2 <= width * 0.47) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(winW, h * 0.24, 0.1), toonMat(0x88ccff));
+      win.position.set(sx, h * 0.5, frontZ + 0.06); g.add(win);
+    }
   }
   return g;
 }
@@ -803,7 +811,7 @@ export function makePokemonCenter(width: number, depth: number): THREE.Group {
  * Recognizable Poké Mart — cream hall, blue hip roof, yellow signboard, glass doors.
  * Everywhere-safe procedural counterpart to the Mart GLB. Front faces +Z.
  */
-export function makePokeMart(width: number, depth: number): THREE.Group {
+export function makePokeMart(width: number, depth: number, doorOffsetX = 0): THREE.Group {
   const g = new THREE.Group();
   const h = Math.max(2.6, Math.min(3.8, Math.min(width, depth) * 0.7));
   const frontZ = depth / 2;
@@ -811,13 +819,21 @@ export function makePokeMart(width: number, depth: number): THREE.Group {
   body.position.y = h / 2; g.add(body);
   g.add(hipRoof(width + 0.7, depth + 0.7, Math.min(1.5, width * 0.35), h, 0x2a6aaa));
   // Yellow signboard band across the top of the facade.
+  const doorX = Math.max(-width * 0.3, Math.min(width * 0.3, doorOffsetX));
   const sign = new THREE.Mesh(new THREE.BoxGeometry(width * 0.6, 0.5, 0.12), toonMat(0xffe44e));
   sign.position.set(0, h * 0.78, frontZ + 0.08); g.add(sign);
-  const door = new THREE.Mesh(new THREE.BoxGeometry(Math.min(1.6, width * 0.28), h * 0.42, 0.12), toonMat(0x6b4a28));
-  door.position.set(0, h * 0.21, frontZ + 0.06); g.add(door);
-  for (const sx of [-width * 0.3, width * 0.3]) {
-    const win = new THREE.Mesh(new THREE.BoxGeometry(width * 0.18, h * 0.24, 0.1), toonMat(0x88ccff));
-    win.position.set(sx, h * 0.5, frontZ + 0.06); g.add(win);
+  const doorW = Math.min(1.5, width * 0.27);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(doorW, h * 0.42, 0.12), toonMat(0x6b4a28));
+  door.position.set(doorX, h * 0.21, frontZ + 0.06); g.add(door);
+  const winW = width * 0.17;
+  for (const baseSx of [-width * 0.32, width * 0.32]) {
+    const sx = Math.abs(baseSx - doorX) < (doorW / 2 + winW / 2 + 0.12)
+      ? (baseSx < 0 ? Math.max(-width * 0.4, doorX - doorW / 2 - winW / 2 - 0.14) : Math.min(width * 0.4, doorX + doorW / 2 + winW / 2 + 0.14))
+      : baseSx;
+    if (Math.abs(sx) + winW / 2 <= width * 0.47) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(winW, h * 0.24, 0.1), toonMat(0x88ccff));
+      win.position.set(sx, h * 0.5, frontZ + 0.06); g.add(win);
+    }
   }
   return g;
 }
@@ -2199,4 +2215,143 @@ export function makePokeBallProp(): THREE.Group {
   cradle.position.y = 0.02;
   g.add(cradle);
   return g;
+}
+
+export interface BuildingEntrance3D {
+  group: THREE.Group;
+  update(t: number): void;
+}
+
+/**
+ * Clear, architectural 3D building doorway + illuminated threshold mat that
+ * attaches flush to an enterable building's wall (local origin on exterior wall,
+ * +Z pointing toward the approaching player) without altering the building's
+ * overall silhouette, roof, or identity.
+ */
+export function makeBuildingEntrance3D(opts: {
+  accent?: number;
+  wide?: boolean;
+  rearOrSide?: boolean;
+  thresholdOnly?: boolean;
+} = {}): BuildingEntrance3D {
+  const g = new THREE.Group();
+  g.name = 'building-entrance-3d';
+  const accent = opts.accent ?? 0xc8523b;
+  const doorW = opts.wide ? 1.54 : 1.16;
+  const doorH = opts.wide ? 1.62 : 1.44;
+  const frameT = 0.11;
+  const frameMat = toonMat(0x3a2618);
+  const leafFrameMat = toonMat(0x5b3b24);
+  const stoneMat = toonMat(0xd6cfc2);
+  const brassMat = toonMat(0xe5be58);
+  const canopyMat = toonMat(accent);
+  const glassMat = new THREE.MeshBasicMaterial({ color: 0xffe6a3, transparent: true, opacity: 0.94 });
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.96 });
+
+  if (!opts.thresholdOnly) {
+    // Deep vestibule casing extends into the wall (-Z) so rounded/inset GLBs have zero air gap.
+    const casingDepth = 0.42;
+    const casingZ = -0.07;
+    for (const side of [-1, 1]) {
+      const jamb = new THREE.Mesh(new THREE.BoxGeometry(frameT, doorH + frameT, casingDepth), frameMat);
+      jamb.position.set(side * (doorW / 2 + frameT / 2), (doorH + frameT) / 2, casingZ);
+      g.add(jamb);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW + frameT * 2 + 0.08, frameT * 1.25, casingDepth + 0.04), frameMat);
+    lintel.position.set(0, doorH + frameT * 0.6, casingZ + 0.01);
+    g.add(lintel);
+
+    // Warm interior-lit double glass/timber doors.
+    const backBacking = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.28), frameMat);
+    backBacking.position.set(0, doorH / 2, -0.06);
+    g.add(backBacking);
+
+    const leafW = doorW / 2 - 0.03;
+    for (const side of [-1, 1]) {
+      const lx = side * (doorW / 4 + 0.008);
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(leafW, doorH - 0.08, 0.06), leafFrameMat);
+      panel.position.set(lx, doorH / 2, 0.09);
+      g.add(panel);
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.12, doorH * 0.62, 0.04), glassMat);
+      pane.position.set(lx, doorH * 0.57, 0.115);
+      g.add(pane);
+      const kick = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.1, doorH * 0.18, 0.03), brassMat);
+      kick.position.set(lx, doorH * 0.14, 0.112);
+      g.add(kick);
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.22, 0.06), brassMat);
+      handle.position.set(side * 0.09, doorH * 0.46, 0.145);
+      g.add(handle);
+    }
+
+    // Compact porch canopy + warm overhead lantern.
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.42, 0.09, 0.44), canopyMat);
+    canopy.position.set(0, doorH + 0.19, 0.16);
+    canopy.rotation.x = 0.12;
+    g.add(canopy);
+    const canopyTrim = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.44, 0.05, 0.05), toonMat(0xf4eee2));
+    canopyTrim.position.set(0, doorH + 0.155, 0.37);
+    g.add(canopyTrim);
+    const porchLamp = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.14), lampMat);
+    porchLamp.position.set(0, doorH + 0.08, 0.17);
+    g.add(porchLamp);
+  }
+
+  // Raised stone threshold (y=0..0.16 so it always sits proud of 0.14 city sidewalks) + welcome mat + directional arrow.
+  const stepW = doorW + 0.38;
+  const stepD = 0.72;
+  const stepH = 0.16;
+  const step = new THREE.Mesh(new THREE.BoxGeometry(stepW, stepH, stepD), stoneMat);
+  step.position.set(0, stepH / 2, 0.34);
+  g.add(step);
+
+  const matBorder = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.12, 0.022, 0.5), toonMat(0x2a2420));
+  matBorder.position.set(0, stepH + 0.011, 0.39);
+  g.add(matBorder);
+
+  const matGlowMat = new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.92 });
+  const matInner = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.02, 0.026, 0.4), matGlowMat);
+  matInner.position.set(0, stepH + 0.014, 0.39);
+  g.add(matInner);
+
+  // Crisp gold entry chevron pointing into the doorway (-Z).
+  const arrowMat = new THREE.MeshBasicMaterial({ color: 0xffe98a, transparent: true, opacity: 0.95, side: THREE.DoubleSide });
+  const arrowShape = new THREE.Shape();
+  arrowShape.moveTo(0, 0.14);      // tip pointing toward doorway (-Z after -PI/2 X rotation)
+  arrowShape.lineTo(-0.22, -0.08);
+  arrowShape.lineTo(-0.1, -0.08);
+  arrowShape.lineTo(0, 0.02);
+  arrowShape.lineTo(0.1, -0.08);
+  arrowShape.lineTo(0.22, -0.08);
+  arrowShape.closePath();
+  const arrowMesh = new THREE.Mesh(new THREE.ShapeGeometry(arrowShape), arrowMat);
+  arrowMesh.rotation.x = -Math.PI / 2;
+  arrowMesh.position.set(0, stepH + 0.03, 0.41);
+  g.add(arrowMesh);
+
+  // For north/east/west entrances, add flanking low warm lantern bollards so the
+  // doorway is unmistakable even when the building roof partially occludes the wall.
+  if (opts.rearOrSide) {
+    for (const side of [-1, 1]) {
+      const bx = side * (stepW / 2 + 0.12);
+      const bz = 0.56;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 0.72, 8), frameMat);
+      post.position.set(bx, 0.36, bz);
+      const orb = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.2, 0.17), lampMat);
+      orb.position.set(bx, 0.78, bz);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.12, 4), canopyMat);
+      cap.rotation.y = Math.PI / 4;
+      cap.position.set(bx, 0.93, bz);
+      g.add(post, orb, cap);
+    }
+  }
+
+  return {
+    group: g,
+    update(t: number) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 3.1);
+      arrowMat.opacity = 0.72 + 0.28 * pulse;
+      glassMat.opacity = 0.86 + 0.12 * pulse;
+      lampMat.opacity = 0.88 + 0.12 * pulse;
+    },
+  };
 }

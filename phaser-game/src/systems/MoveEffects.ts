@@ -175,13 +175,14 @@ export function isCharging(mon: Pokemon): boolean { return charging.has(mon); }
  *  as opposed to releasing a charge already in progress. The battle flow uses this
  *  to let the charging side act alone on the charge turn (the opponent waits), so a
  *  2-turn move costs the foe only one action instead of a free extra hit. */
-export function willChargeThisTurn(mon: Pokemon, move: Move): boolean {
+export function willChargeThisTurn(mon: Pokemon, move: Move, foe?: Pokemon): boolean {
   const key = moveKey(move.data.name);
   if (charging.get(mon)?.key === key) return false;   // this is the release turn
+  if ((key === 'solar beam' || key === 'solar blade') && foe && battleWeather(mon, foe) === 'sun') return false;
   return !!specFor(move.data).twoTurn;
 }
 
-function beginMove(mon: Pokemon, move: Move): { phase: 'normal' | 'charge' | 'release'; mode?: TwoTurnMode; consumePP: boolean } {
+function beginMove(mon: Pokemon, move: Move, foe?: Pokemon): { phase: 'normal' | 'charge' | 'release'; mode?: TwoTurnMode; consumePP: boolean } {
   const key = moveKey(move.data.name);
   const spec = specFor(move.data);
   const pending = charging.get(mon);
@@ -189,7 +190,7 @@ function beginMove(mon: Pokemon, move: Move): { phase: 'normal' | 'charge' | 're
     charging.delete(mon);
     return { phase: 'release', mode: pending.mode, consumePP: false };
   }
-  if (spec.twoTurn) {
+  if (spec.twoTurn && !((key === 'solar beam' || key === 'solar blade') && foe && battleWeather(mon, foe) === 'sun')) {
     charging.set(mon, { key, mode: spec.twoTurn });
     return { phase: 'charge', mode: spec.twoTurn, consumePP: true };
   }
@@ -212,16 +213,19 @@ function canHit(user: Pokemon, target: Pokemon, move: MoveData): boolean {
   // Self-targeting utility moves (Synthesis, Swords Dance, etc.) do not roll
   // accuracy and must still work while the opponent is semi-invulnerable.
   const spec = specFor(move);
+  const key = moveKey(move.name);
   if (move.category === 'status' && spec.target === 'user') return true;
   const targetCharge = charging.get(target);
   if (targetCharge) {
-    const key = moveKey(move.name);
     const airHits = /^(thunder|hurricane|gust|twister|sky uppercut|smack down)$/.test(key);
     const groundHits = /^(earthquake|magnitude|fissure)$/.test(key);
     if (targetCharge.mode === 'air' && !airHits) return false;
     if (targetCharge.mode === 'underground' && !groundHits) return false;
   }
-  if (/^(swift|aerial ace|magical leaf)$/.test(moveKey(move.name))) return true;
+  if (/^(swift|aerial ace|magical leaf)$/.test(key)) return true;
+  const weather = battleWeather(user, target);
+  if (weather === 'rain' && /^(thunder|hurricane)$/.test(key)) return true;
+  if (weather === 'snow' && key === 'blizzard') return true;
   const accuracy = Math.max(1, move.accuracy || 100) * user.accuracyMultiplier()
     / (target.evasionMultiplier() * abilityEvasionMultiplier(user, target));
   return Math.random() * 100 < Math.min(100, accuracy);
@@ -246,6 +250,7 @@ interface AppliedEffects {
 
 function applyEffects(user: Pokemon, target: Pokemon, move: MoveData, damage: number): AppliedEffects {
   const spec = specFor(move);
+  const key = moveKey(move.name);
   const messages: string[] = [];
   let healed = 0;
   let recoilDamage = 0;
@@ -253,6 +258,59 @@ function applyEffects(user: Pokemon, target: Pokemon, move: MoveData, damage: nu
   const changeTarget = spec.target ?? (move.category === 'status' ? 'target' : 'user');
   const affected = changeTarget === 'user' ? user : target;
   let hpTarget: EffectTarget = 'user';
+
+  const failResult = (msg: string): AppliedEffects => ({
+    healed: 0, recoilDamage: 0, hpTarget: 'user', drain: false,
+    messages: [msg], changeTarget, changeDirection: 0, visual: false,
+  });
+
+  if (key === 'aurora veil' && battleWeather(user, target) !== 'snow') {
+    return failResult('But it failed!');
+  }
+
+  if (key === 'rest') {
+    if (user.hp >= user.maxHp) return failResult(`${user.name}'s HP is already full!`);
+    if (user.hasAbility('Insomnia')) return failResult('But it failed!');
+    user.cureStatus();
+    if (!user.trySetStatus('slp')) return failResult('But it failed!');
+    const before = user.hp;
+    user.heal(user.maxHp);
+    return {
+      healed: user.hp - before, recoilDamage: 0, hpTarget: 'user', drain: false,
+      messages: [`${user.name} slept and became healthy!`],
+      changeTarget: 'user', changeDirection: 1, visual: true,
+    };
+  }
+
+  if (move.power === 0 && changeTarget === 'target') {
+    if (move.type === 'electric') {
+      if (target.data.type1 === 'ground' || target.data.type2 === 'ground') {
+        return failResult(`It doesn't affect ${target.name}!`);
+      }
+      if (target.hasAbility('Volt Absorb')) {
+        const before = target.hp;
+        target.heal(Math.max(1, Math.floor(target.maxHp / 4)));
+        const gained = target.hp - before;
+        return {
+          healed: gained, recoilDamage: 0, hpTarget: 'target', drain: false,
+          messages: [`${target.name}'s Volt Absorb restored ${gained} HP!`],
+          changeTarget: 'target', changeDirection: 1, visual: gained > 0,
+        };
+      }
+      if (target.hasAbility('Lightning Rod')) {
+        target.modifyStage('spAtk', 1);
+        return {
+          healed: 0, recoilDamage: 0, hpTarget: 'target', drain: false,
+          messages: [`${target.name}'s Lightning Rod raised Sp. Atk!`],
+          changeTarget: 'target', changeDirection: 1, visual: true,
+        };
+      }
+    }
+    if (move.type === 'fire' && target.hasAbility('Flash Fire')) {
+      target.absorbFlashFire();
+      return failResult(`${target.name}'s Flash Fire absorbed the flames!`);
+    }
+  }
 
   if (spec.weather) {
     setBattleWeather(user, target, spec.weather);
@@ -267,8 +325,15 @@ function applyEffects(user: Pokemon, target: Pokemon, move: MoveData, damage: nu
   if (spec.healing) {
     hpTarget = changeTarget;
     const recipient = hpTarget === 'user' ? user : target;
+    let healPct = spec.healing;
+    const curWeather = battleWeather(user, target);
+    if (key === 'synthesis' || key === 'morning sun' || key === 'moonlight') {
+      healPct = curWeather === 'sun' ? 67 : curWeather === 'clear' ? 50 : 25;
+    } else if (key === 'shore up' && curWeather === 'sand') {
+      healPct = 67;
+    }
     const before = recipient.hp;
-    recipient.heal(Math.max(1, Math.floor(recipient.maxHp * spec.healing / 100)));
+    recipient.heal(Math.max(1, Math.floor(recipient.maxHp * healPct / 100)));
     healed += recipient.hp - before;
     messages.push(healed > 0 ? `${recipient.name} restored ${healed} HP!` : `${recipient.name}'s HP is already full!`);
   }
@@ -321,6 +386,10 @@ function applyEffects(user: Pokemon, target: Pokemon, move: MoveData, damage: nu
       };
       messages.push(`${target.name} ${label[spec.statusCondition] ?? 'was afflicted'}!`);
       changeDirection = -1;
+    } else if (move.power === 0) {
+      messages.push(target.status !== 'none'
+        ? `${target.name} is already afflicted!`
+        : `It doesn't affect ${target.name}!`);
     }
   }
   if (spec.confuse && !secondaryBlocked) {
@@ -405,7 +474,7 @@ function effectAnimation(ctx: BattleMoveContext, fx: AppliedEffects, done: () =>
 /** Resolve PP, accuracy, two-turn state, damage, healing/drain and rank effects. */
 export function executeBattleMove(ctx: BattleMoveContext): void {
   const performMove = () => {
-    const phase = beginMove(ctx.user, ctx.move);
+    const phase = beginMove(ctx.user, ctx.move, ctx.target);
     if (phase.consumePP) {
       ctx.user.useMove(ctx.move);
       for (let i = 0; i < extraPpCost(ctx.target); i++) ctx.user.useMove(ctx.move);
@@ -423,6 +492,17 @@ export function executeBattleMove(ctx: BattleMoveContext): void {
     }
 
     const resolve = () => {
+      const key = moveKey(ctx.move.data.name);
+      if ((key === 'fake out' || key === 'first impression') && ctx.user.activeTurns > 0) {
+        ctx.showDialog('But it failed!', () =>
+          ctx.onComplete({ damage: 0, critical: false, effectiveness: 1, charged: false, missed: false }));
+        return;
+      }
+      if (key === 'dream eater' && ctx.target.status !== 'slp') {
+        ctx.showDialog(`It doesn't affect ${ctx.target.name}!`, () =>
+          ctx.onComplete({ damage: 0, critical: false, effectiveness: 0, charged: false, missed: false }));
+        return;
+      }
       if (blocksPowderMove(ctx.target, ctx.move.data)) {
         ctx.showDialog(`${ctx.target.name}'s Overcoat blocked the powder!`, () =>
           ctx.onComplete({ damage: 0, critical: false, effectiveness: 0, charged: false, missed: false }));
@@ -436,18 +516,27 @@ export function executeBattleMove(ctx: BattleMoveContext): void {
 
       if (ctx.move.data.power > 0) {
         const hpBeforeHit = ctx.target.hp;
+        const userHpBeforeHit = ctx.user.hp;
         const hit = ctx.target.takeDamage(ctx.move, ctx.user, battleWeather(ctx.user, ctx.target));
         // Recoil and draining moves are based on damage actually removed, not
         // uncapped overkill damage from the raw damage formula.
         const damageDealt = Math.min(hpBeforeHit, hit.dmg);
+        const userHpChangedInHit = ctx.user.hp !== userHpBeforeHit;
         // Reactive abilities such as Cursed Body can alter the used move's PP
         // after impact; persist that final value for player-owned Pokémon.
         ctx.onPpUsed?.();
         if (ctx.target.isKO) cancelCharge(ctx.scene, ctx.target, ctx.targetSprite);
+        if (key === 'fake out' && damageDealt > 0 && !ctx.target.isKO
+          && !ctx.target.hasAbility('Inner Focus') && !blocksSecondaryEffects(ctx.target, ctx.move.data)) {
+          ctx.target.markFlinch();
+        }
         playMoveFX(ctx.scene, ctx.userSprite, ctx.targetSprite, ctx.move.data, hit.effectiveness, () => ctx.animateTargetHp(() => {
-          const fx = applyEffects(ctx.user, ctx.target, ctx.move.data, damageDealt);
+          const fx: AppliedEffects = hit.effectiveness === 0 ? {
+            healed: 0, recoilDamage: 0, hpTarget: 'user', drain: false,
+            messages: [], changeTarget: 'user', changeDirection: 0, visual: false,
+          } : applyEffects(ctx.user, ctx.target, ctx.move.data, damageDealt);
           if (fx.weather) ctx.scene.events.emit('pk3d-weather', battleWeather(ctx.user, ctx.target));
-          effectAnimation(ctx, fx, () => {
+          const finishHit = () => {
             const messages: string[] = [];
             if (hit.critical) messages.push('A critical hit!');
             if (hit.effectiveness > 1) messages.push('Super effective!');
@@ -459,6 +548,10 @@ export function executeBattleMove(ctx: BattleMoveContext): void {
               damage: damageDealt, critical: hit.critical, effectiveness: hit.effectiveness,
               charged: false, missed: false,
             }));
+          };
+          effectAnimation(ctx, fx, () => {
+            if (userHpChangedInHit) ctx.animateUserHp(finishHit);
+            else finishHit();
           });
         }));
         return;

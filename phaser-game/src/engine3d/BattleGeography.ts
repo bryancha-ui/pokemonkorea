@@ -130,6 +130,7 @@ const SCENE_GEOGRAPHY: Record<string, Geography> = {
   BaekduCheckpointScene: 'snow',
   BaekduPassScene: 'snow',
   BaekduSummitScene: 'snow',
+  CheonjiScene: 'snow',
   SeoraePassScene: 'snowForest',
   SacredPeakScene: 'snow',
   NorthernReachesScene: 'snowForest',
@@ -144,10 +145,6 @@ const SCENE_GEOGRAPHY: Record<string, Geography> = {
   OceanScene: 'ocean',
   FerryScene: 'ferry',
   FerryDepartScene: 'ferry',
-  FerryCorridorScene: 'ferry',
-  FerryRoomAScene: 'ferry',
-  FerryRoomBScene: 'ferry',
-  FerryRoomCScene: 'ferry',
   JejuPortScene: 'coast',
   JejuVentsPortScene: 'volcano',
 
@@ -194,6 +191,7 @@ const SCENE_GEOGRAPHY: Record<string, Geography> = {
 /** Resolve only locations that launch wild battles or shared trainer battles.
  * Dedicated rival/gym scenes cannot accidentally reuse stale return metadata. */
 export function resolveOutdoorBattleTheme(scene: Phaser.Scene): OutdoorBattleTheme | undefined {
+  if (scene.scene.key === 'RivalBattleScene') return THEMES.meadow;
   let returnScene = '';
   if (scene.scene.key === 'WildBattleScene') {
     returnScene = String(scene.registry.get('wildReturnScene') ?? '');
@@ -201,6 +199,9 @@ export function resolveOutdoorBattleTheme(scene: Phaser.Scene): OutdoorBattleThe
     returnScene = String(scene.registry.get('trainerReturnScene') ?? '');
   } else {
     return undefined;
+  }
+  if (returnScene === 'OceanScene' || Boolean(scene.registry.get('playerSurfing'))) {
+    return THEMES.ocean;
   }
   const geography = SCENE_GEOGRAPHY[returnScene];
   return geography ? THEMES[geography] : undefined;

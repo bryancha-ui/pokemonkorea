@@ -13,5 +13,5 @@ Style: End,Arial,70,&H00FFFFFF,&H000000FF,&H80000000,&H00000000,1,0,0,0,100,100,
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:04:30.00,0:04:58.50,Credits,,0,0,0,,{\an8\move(960,-360,960,450,0,25000)\fad(900,1800)\fs72\b1}CREDITS TO\N{\fs45\b0}\NCharacter design: siuper rookie\NPokemon design: siuper_rookie\NStory: Cha Hyung Ju\NGame development: Cha Hyung Ju\NMusic: Cha Hyung Ju
+Dialogue: 0,0:04:30.00,0:04:58.50,Credits,,0,0,0,,{\an8\move(960,-360,960,450,0,25000)\fad(900,1800)\fs72\b1}CREDITS TO\N{\fs45\b0}\NCharacter design: siuper_rookie\NPokemon design: siuper_rookie\NStory: Cha Hyung Ju\NGame development: Cha Hyung Ju\NMusic: Cha Hyung Ju
 Dialogue: 1,0:04:57.20,0:05:00.00,End,,0,0,0,,{\fad(700,400)}THE END

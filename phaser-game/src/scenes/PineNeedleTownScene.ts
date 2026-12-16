@@ -9,6 +9,7 @@ import { SaveManager } from '../utils/SaveManager';
 import { maybeLaunchEvolution } from '../systems/EvolutionSystem';
 import { PartySystem } from '../systems/PartySystem';
 import { markRivalPortrait } from '../data/BattlePortraits';
+import { StoryActor } from '../systems/StoryActor';
 
 // ── Tiles ───────────────────────────────────────────────────────────────────
 const T = { GRASS: 0, PATH: 1, BUILDING: 2, ROOF: 3, TREE: 4, LANTERN: 5, POND: 6, FENCE: 7 } as const;
@@ -58,7 +59,7 @@ export class PineNeedleTownScene extends Phaser.Scene {
   private map!: Tile[][];
   // 3D: Pokémon Center reuses the shared model; the studio and nursery reuse
   // the village's generated hanok-style house GLB. Only these named plots rise.
-  public buildingPlots = BUILDINGS.map((b, i) => ({ x: b.x, y: b.y, w: b.w, h: b.h, model: ['pokecenter', 'pinehouse', 'pinehouse'][i] }));
+  public buildingPlots = BUILDINGS.map((b, i) => ({ x: b.x, y: b.y, w: b.w, h: b.h, model: ['pokecenter', 'pinehouse', 'pinehouse'][i], doorCol: b.doorCol, doorRow: b.doorRow }));
   public onlyNamedBuildings = true;
   // The painted 2D village trees grow as real 3D trees (their flat art is erased
   // from the ground beneath the 3D canopy).
@@ -83,6 +84,8 @@ export class PineNeedleTownScene extends Phaser.Scene {
 
   // Rival at the food stall
   private rivalCol = 21; private rivalRow = 18;
+  private rivalG?: Phaser.GameObjects.Graphics;
+  private rivalLabel?: Phaser.GameObjects.Text;
 
   constructor() { super('PineNeedleTownScene'); }
 
@@ -185,7 +188,8 @@ export class PineNeedleTownScene extends Phaser.Scene {
     g.fillStyle(0x221100); g.fillRect(-6, -22, 12, 5);
     g.fillStyle(0x000000); g.fillRect(-3, -16, 2, 2); g.fillRect(1, -16, 2, 2);
     markRivalPortrait(g, this.registry);
-    this.add.text(this.rivalCol * TILE + 16, this.rivalRow * TILE - 8, speakerName('Rival'), {
+    this.rivalG = g;
+    this.rivalLabel = this.add.text(this.rivalCol * TILE + 16, this.rivalRow * TILE - 8, speakerName('Rival'), {
       fontSize: '8px', color: '#88ccff', backgroundColor: '#00000099', padding: { x: 3, y: 1 },
     }).setOrigin(0.5).setDepth(9);
   }
@@ -270,6 +274,7 @@ export class PineNeedleTownScene extends Phaser.Scene {
     if (Math.hypot(this.px - wx, this.py - wy) < TILE * 1.6 && Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
       this.cutsceneActive = true;
       this.registry.set('pineRivalTalked', true);
+      this.rivalG?.setData('characterLookAt3D', { x: this.px, y: this.py });
       this.dialog.show([
         "Rival: Finally. I've been here an hour. Try this — the lady makes it with a doenjang base. Incredible.",
         "Rival: Anyway. Some group has been up in the highland caves to the north — they keep locals away, call it 'research.'",
@@ -277,7 +282,22 @@ export class PineNeedleTownScene extends Phaser.Scene {
         "Rival: Professor Song sent me a message too. Something about Pokémon behaving strangely near Baekdu Peak.",
         "Rival: We should check it out after the next gym. Seolbong City — north through the highland pass.",
         "Rival: Oh — there's an artist near the studio looking for her lost Smeargle. You should help her. (Side quest!)",
-      ], () => { this.cutsceneActive = false; });
+      ], () => {
+        this.rivalG?.destroy();
+        this.rivalLabel?.destroy();
+        this.rivalG = undefined;
+        this.rivalLabel = undefined;
+        const actor = new StoryActor(this, this.registry, {
+          kind: 'rival',
+          x: wx,
+          y: wy,
+          label: speakerName('Rival'),
+          labelColor: '#88ccff',
+        });
+        actor.walkTo(15 * TILE, 14 * TILE + 16, {
+          onComplete: () => actor.walkAway(15 * TILE, 7 * TILE, () => { this.cutsceneActive = false; }),
+        });
+      });
     }
   }
 

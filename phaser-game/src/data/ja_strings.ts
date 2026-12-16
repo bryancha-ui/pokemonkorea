@@ -1,7 +1,10 @@
 import { JA_REMAINING_SPEAKERS, JA_REMAINING_STRINGS } from './ja_remaining';
+import { JA_CONTENT_STRINGS } from './ja_content_strings';
+import { JA_CUSTOM_POKEMON } from './ja_extra_strings';
 
 /** Complete Japanese localization for UI, battle vocabulary, and story text. */
 export const JA_STRINGS: Record<string, string> = {
+  ...JA_CONTENT_STRINGS,
   ...JA_REMAINING_STRINGS,
   // Title / common navigation
   'Language': '言語',
@@ -904,6 +907,7 @@ export const JA_SPEAKERS: Record<string, string> = {
 
 // Original Onnuri species keep their proper-noun identity in katakana.
 export const JA_POKEMON: Record<string, string> = {
+  ...JA_CUSTOM_POKEMON,
   munkain: 'ムンカイン', munklift: 'ムンクリフト', banderado: 'バンデラド',
   vipour: 'ヴァイパー', scorpent: 'スコーペント', feldaconda: 'フェルダコンダ',
   onnurian: 'オンヌリアン', onnujang: 'オンヌジャン', thanatoat: 'タナトート',

@@ -100,6 +100,7 @@ export class KaesongCityScene extends Phaser.Scene {
   public buildingPlots = [
     ...BUILDINGS.map((b, i) => ({
       x: b.x, y: b.y, w: b.w, h: b.h, model: ['mart', 'palace', 'pokecenter'][i],
+      ...(!b.hall ? { doorCol: b.doorCol, doorRow: b.y + b.h - 1 } : {}),
     })),
     // Songak Mountain, as real geometry along the north edge. It used to be a
     // translucent green wash painted onto the floor, which in 3D read as a stain
@@ -299,8 +300,10 @@ export class KaesongCityScene extends Phaser.Scene {
       if (b.hall) { bg.fillStyle(0x2a7a4a, 0.9); bg.fillRect(x - 4, y - 2, w + 8, 4); bg.fillStyle(0x2a5aba, 0.9); bg.fillRect(x - 4, y + 1, w + 8, 3); }  // dancheong trim
       bg.fillStyle(0x88ccff, 0.7);
       for (let wx = 8; wx < w - 8; wx += 22) bg.fillRect(x + wx, y + 16, 14, 16);
-      const dx = b.doorCol * TILE, dy = (b.y + b.h - 1) * TILE;
-      bg.fillStyle(0x5a3a1a); bg.fillRect(dx + 4, dy, TILE - 8, TILE);
+      if (!b.hall) {
+        const dx = b.doorCol * TILE, dy = (b.y + b.h - 1) * TILE;
+        bg.fillStyle(0x5a3a1a); bg.fillRect(dx + 4, dy, TILE - 8, TILE);
+      }
       this.add.text((b.x + b.w / 2) * TILE, (b.y - 1.2) * TILE, b.hall ? tr('🏛️ 어사대 Hall — Chief Hyeon') : tr(b.label), {
         fontSize: b.hall ? '10px' : '9px', color: b.hall ? '#ffe44e' : '#fff', fontStyle: b.hall ? 'bold' : 'normal',
         backgroundColor: '#00000099', padding: { x: 4, y: 2 },

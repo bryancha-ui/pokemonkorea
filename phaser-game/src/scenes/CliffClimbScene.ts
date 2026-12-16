@@ -64,6 +64,8 @@ export abstract class CliffClimbScene extends Phaser.Scene {
   protected abstract exitNorth(): boolean;
 
   public grassTileIds3D = [T.TALLGRASS];
+  public mountainTileIds3D = [T.CLIFF];
+  public flatTileIds3D = [T.ROCK, T.PATH, T.LOOKOUT];
   protected map!: Tile[][];
   protected playerG!: Phaser.GameObjects.Graphics;
   protected cursors!: Phaser.Types.Input.Keyboard.CursorKeys;

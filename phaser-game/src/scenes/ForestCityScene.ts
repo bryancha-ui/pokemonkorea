@@ -58,7 +58,7 @@ function buildMap(): Tile[][] {
 
 export class ForestCityScene extends Phaser.Scene {
   private map!: Tile[][];
-  public buildingPlots = BUILDINGS.map((b, i) => ({ x: b.x, y: b.y, w: b.w, h: b.h, model: ['pokecenter', 'templegym', 'mart'][i] }));
+  public buildingPlots = BUILDINGS.map((b, i) => ({ x: b.x, y: b.y, w: b.w, h: b.h, model: ['pokecenter', 'templegym', 'mart'][i], doorCol: b.doorCol, doorRow: b.doorRow }));
   public onlyNamedBuildings = true;
   public treeTileIds3D = [T.TREE];
   public flatTileIds3D = [T.MOSS, T.PATH, T.GLOW, T.BRIDGE, T.FLOWER];

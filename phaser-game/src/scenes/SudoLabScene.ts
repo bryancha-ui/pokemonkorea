@@ -385,6 +385,7 @@ export class SudoLabScene extends Phaser.Scene {
     const credits = [
       '🌟  POKÉMON  KOREA  🌟', '', '', 'THE COMPLETE PANTHEON', '환웅 · 풍백 · 우사 · 운사 · 나비할망', '', '— TRUE END —', '', '',
       'You crossed all of Onnuri —', 'south and north, sea and summit —', 'and united a broken peninsula', 'under a single Champion.', '', '',
+      'CREDITS TO', '', 'Character design: siuper_rookie', 'Pokemon design: siuper_rookie', 'Story: Cha Hyung Ju', 'Game development: Cha Hyung Ju', 'Music: Cha Hyung Ju', '', '',
       'Thank you for playing.', '', '', 'Press SPACE to continue to Waterfall City.',
     ].join('\n');
     const text = this.add.text(W / 2, H + 40, credits, {

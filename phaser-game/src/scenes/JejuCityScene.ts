@@ -129,16 +129,16 @@ export class JejuCityScene extends Phaser.Scene {
   // `onlyNamedBuildings` renders all 10 structures cleanly while keeping the
   // black-sand beach and basalt streets completely flat.
   public buildingPlots = [
-    { x: 10, y: 7,  w: 4, h: 4, model: 'pokecenter' },
-    { x: 26, y: 8,  w: 3, h: 3, model: 'mart' },
-    { x: 2,  y: 5,  w: 4, h: 4, model: 'sanbangsan' },
-    { x: 34, y: 4,  w: 4, h: 4, model: 'cheonjiyeon' },
-    { x: 26, y: 15, w: 5, h: 4, model: 'jejumarket' },
-    { x: 2,  y: 10, w: 4, h: 2, model: 'hanok' },          // Harbor Tavern (선술집)
-    { x: 3,  y: 15, w: 5, h: 4, model: 'snowmeltbaths' },  // Haenyeo Hot Spring
-    { x: 10, y: 15, w: 4, h: 4, model: 'pinehouse' },      // Jeju Library
-    { x: 33, y: 15, w: 4, h: 4, model: 'shrine' },         // Hallasan Gardens
-    { x: 24, y: 20, w: 4, h: 3, model: 'hanok' },          // Beach Pavilion
+    { x: 10, y: 7,  w: 4, h: 4, model: 'pokecenter',    doorCol: 11, doorRow: 11 },
+    { x: 26, y: 8,  w: 3, h: 3, model: 'mart',          doorCol: 27, doorRow: 11 },
+    { x: 2,  y: 5,  w: 4, h: 4, model: 'sanbangsan',    doorCol: 6,  doorRow: 7 },
+    { x: 34, y: 4,  w: 4, h: 4, model: 'cheonjiyeon',   doorCol: 35, doorRow: 8 },
+    { x: 26, y: 15, w: 5, h: 4, model: 'jejumarket',    doorCol: 28, doorRow: 14 },
+    { x: 2,  y: 10, w: 4, h: 2, model: 'hanok',         doorCol: 3,  doorRow: 12 }, // Harbor Tavern (선술집)
+    { x: 3,  y: 15, w: 5, h: 4, model: 'snowmeltbaths', doorCol: 5,  doorRow: 14 }, // Haenyeo Hot Spring
+    { x: 10, y: 15, w: 4, h: 4, model: 'pinehouse',     doorCol: 11, doorRow: 14 }, // Jeju Library
+    { x: 33, y: 15, w: 4, h: 4, model: 'shrine',        doorCol: 35, doorRow: 14 }, // Hallasan Gardens
+    { x: 24, y: 20, w: 4, h: 3, model: 'hanok',         doorCol: 25, doorRow: 19 }, // Beach Pavilion
   ];
   public caveFloorHint = true;
   private playerG!: Phaser.GameObjects.Graphics;
@@ -147,6 +147,7 @@ export class JejuCityScene extends Phaser.Scene {
   private shiftKey!: Phaser.Input.Keyboard.Key;
   private spaceKey!: Phaser.Input.Keyboard.Key;
   private dialog!: DialogBox;
+  private enterPrompt!: Phaser.GameObjects.Text;
   private px = 20 * TILE + 16;
   private py = 24 * TILE + 16;
   private facing = 1; private walkFrame = 0; private walkTimer = 0;
@@ -468,6 +469,9 @@ export class JejuCityScene extends Phaser.Scene {
     this.add.text(this.scale.width / 2, this.scale.height - 8, tr('WASD: move  SHIFT: run  SPACE: enter  M: menu'), {
       fontSize: '10px', color: '#ccc', backgroundColor: '#00000088', padding: { x: 5, y: 2 },
     }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(51);
+    this.enterPrompt = this.add.text(this.scale.width / 2, this.scale.height - 34, '', {
+      fontSize: '12px', color: '#ffe44e', backgroundColor: '#000000aa', padding: { x: 8, y: 4 },
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(52).setVisible(false);
   }
 
   // ── Update ───────────────────────────────────────────────────────────────
@@ -495,35 +499,41 @@ export class JejuCityScene extends Phaser.Scene {
   }
 
   private checkBuildings() {
-    if (this.cutsceneActive) return;
+    if (this.cutsceneActive) { this.enterPrompt?.setVisible(false); return; }
+    let near: Landmark | null = null;
     for (const lm of LANDMARKS) {
       if (!lm.doorCol || !lm.doorRow || !lm.scene) continue;
       const doorX = lm.doorCol * TILE + TILE / 2;
       const doorY = lm.doorRow * TILE + TILE / 2;
-      if (Math.hypot(this.px - doorX, this.py - doorY) < TILE * 1.2) {
-        if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
-          if (lm.type === 'mart') {
-            this.scene.launch('ShopScene', { parentKey: 'JejuCityScene' });
-            // Match every other overlay mart: stop the city from consuming
-            // movement/menu input behind the shop while a purchase is made.
-            this.scene.pause();
-            return;
-          } else {
-            this.cutsceneActive = true;
-            this.cameras.main.fadeOut(400, 0, 0, 0, () => {
-              if (lm.scene === 'JejuPCScene') {
-                this.registry.set('pcReturnScene', 'JejuCityScene');
-                this.registry.set('pcReturnX', doorX);
-                this.registry.set('pcReturnY', doorY + TILE);
-              }
-              this.registry.set('interiorReturnScene', 'JejuCityScene');
-              this.registry.set('interiorReturnX', this.px);
-              this.registry.set('interiorReturnY', this.py);
-              this.scene.start(lm.scene);
-            });
-          }
+      if (Math.hypot(this.px - doorX, this.py - doorY) < TILE * 1.35) { near = lm; break; }
+    }
+    if (near) {
+      this.enterPrompt?.setText(`${tr('SPACE — Enter')} ${tr(near.name)}`).setVisible(true);
+      if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
+        const lm = near;
+        const doorX = lm.doorCol! * TILE + TILE / 2;
+        const doorY = lm.doorRow! * TILE + TILE / 2;
+        if (lm.type === 'mart') {
+          this.scene.launch('ShopScene', { parentKey: 'JejuCityScene' });
+          this.scene.pause();
+          return;
         }
+        this.cutsceneActive = true;
+        this.enterPrompt?.setVisible(false);
+        this.cameras.main.fadeOut(400, 0, 0, 0, () => {
+          if (lm.scene === 'JejuPCScene') {
+            this.registry.set('pcReturnScene', 'JejuCityScene');
+            this.registry.set('pcReturnX', doorX);
+            this.registry.set('pcReturnY', doorY);
+          }
+          this.registry.set('interiorReturnScene', 'JejuCityScene');
+          this.registry.set('interiorReturnX', this.px);
+          this.registry.set('interiorReturnY', this.py);
+          this.scene.start(lm.scene);
+        });
       }
+    } else {
+      this.enterPrompt?.setVisible(false);
     }
   }
 

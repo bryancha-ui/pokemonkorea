@@ -324,7 +324,7 @@ const SAMJIYON: EosaCity = {
     { col: 26, row: 5,  w: 4, h: 4,  color: 0x8a9aca, label: '🪵 Larch Sawmill (제재소)',          kind: 'building', solid: true },
     { col: 40, row: 18, w: 3, h: 4,  color: 0xaab0d0, label: '🌌 Aurora Viewpoint (오로라 전망대)', kind: 'monument' },
     { col: 6,  row: 24, w: 4, h: 2,  color: 0xaef0ff, label: '💧 Three Lakes (삼호)',            kind: 'pavilion' },
-    { col: 26, row: 22, w: 4, h: 3,  color: 0x6a7590, label: '🏡 고원 산장 (Highland Lodge)', kind: 'building', enter: 'NorthernBuildingScene', enterId: 'samjiyon-lodge' },
+    { col: 26, row: 22, w: 4, h: 3,  color: 0x6a7590, label: '🏡 고원 산장 (Highland Lodge)', kind: 'building', solid: true, enter: 'NorthernBuildingScene', enterId: 'samjiyon-lodge' },
   ],
   npcs: [
     { col: 12, row: 13, color: 0x8a9aca, label: 'Larch Cutter', lines: ['Larch Cutter: The larch forests run right up to Baekdu\'s foot. Good timber — if the blizzards let you fell it.'] },

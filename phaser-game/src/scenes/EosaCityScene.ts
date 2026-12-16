@@ -148,25 +148,28 @@ export abstract class EosaCityScene extends Phaser.Scene {
    *  landmark (fish market, tavern, lighthouse, monument…) rises as a 3D
    *  building too — lighthouses as towers, the rest as free CC0 city buildings.
    *  Non-structural landmarks (rail lines, cave hideouts) are left flat. */
-  public get buildingPlots(): { x: number; y: number; w: number; h: number; model?: string }[] {
+  public get buildingPlots(): import('../engine3d/TerrainBuilder').BuildingPlot[] {
     const std = BUILDINGS.map((b, i) => ({
       x: b.x, y: b.y, w: b.w, h: b.h, model: ['pokecenter', 'palace', 'mart'][i],
+      ...(!b.hall ? { doorCol: b.doorCol, doorRow: b.y + b.h - 1 } : {}),
     }));
-    const MODEL: Record<string, string | undefined> = { lighthouse: 'tower' };
-    const SKIP = new Set(['rail', 'hideout']);
-    const pool = this.cfg.buildingModels;
+    const MODEL: Record<string, string | undefined> = { lighthouse: 'tower', station: 'contesthall' };
+    // Never wrap bridges, viewpoints, monuments, lakes/pavilions, rails or cave hideouts in house models with doors.
+    const SKIP = new Set(['rail', 'hideout', 'monument', 'pavilion']);
+    const pool = this.cfg.buildingModels ?? ['alpinelodge', 'pinehouse', 'jejumarket', 'gearshop'];
     let bi = 0;
     const marks = (this.cfg.landmarks ?? [])
       .filter(l => l.w > 0 && l.h > 0 && !SKIP.has(l.kind ?? 'building'))
       .map(l => {
         const kind = l.kind ?? 'building';
-        // Cities can opt their generic buildings into a named-model pool (e.g.
-        // Binghagwan's snowy Seorae models); otherwise they fall back to free assets.
         let model = MODEL[kind];
-        if (!model && pool && (kind === 'building' || kind === 'monument' || kind === 'pavilion')) {
+        if (!model && kind === 'building') {
           model = pool[bi++ % pool.length];
         }
-        return { x: l.col, y: l.row, w: l.w, h: l.h, model };
+        return {
+          x: l.col, y: l.row, w: l.w, h: l.h, model,
+          ...(l.enter ? { doorCol: l.col + l.w / 2 - 0.5, doorRow: l.row + l.h } : {}),
+        };
       });
     return [...std, ...marks];
   }
@@ -181,8 +184,10 @@ export abstract class EosaCityScene extends Phaser.Scene {
       .map(t => ({ x: t.col, y: t.row, kind: (t.kind ?? 'palm') as 'palm' | 'pine' | 'cherry', scale: t.scale }));
     return [...rails, ...trees];
   }
-  /** Landmark plots without a named model fall back to free CC0 city buildings. */
-  public freeBuildings = true;
+  /** Suppress heuristic CC0 buildings on frozen rivers, bridges, docks and salt pans (e.g. Binghagwan top-left phantom door). */
+  public onlyNamedBuildings = true;
+  public freeBuildings = false;
+  public flatTileIds3D = [T.GROUND, T.ROAD, T.ACCENT, T.FLOWER, T.SAND];
   /** Coastal/industrial northern towns have tall rock/dock tiles that otherwise
    *  bury the player — cap wall height (daylight unchanged) so the view stays clear. */
   public caveFloorHint = true;
@@ -342,7 +347,7 @@ export abstract class EosaCityScene extends Phaser.Scene {
       bg.fillStyle(roof); bg.fillTriangle(x - 5, y + 2, x + w / 2, y - TILE + 2, x + w + 5, y + 2);
       if (b.hall) { bg.fillStyle(0x2a7a4a, 0.9); bg.fillRect(x - 4, y - 2, w + 8, 4); bg.fillStyle(0x2a5aba, 0.9); bg.fillRect(x - 4, y + 1, w + 8, 3); }
       bg.fillStyle(0x88ccff, 0.7); for (let wx = 8; wx < w - 8; wx += 22) bg.fillRect(x + wx, y + 16, 14, 14);
-      bg.fillStyle(0x5a3a1a); bg.fillRect(b.doorCol * TILE + 4, (b.y + b.h - 1) * TILE, TILE - 8, TILE);
+      if (!b.hall) { bg.fillStyle(0x5a3a1a); bg.fillRect(b.doorCol * TILE + 4, (b.y + b.h - 1) * TILE, TILE - 8, TILE); }
       this.add.text((b.x + b.w / 2) * TILE, (b.y - 1.2) * TILE, b.hall ? `🏛️ ${tr('어사대 Hall')} — ${speakerName(cfg.chiefName)}` : tr(b.label), {
         fontSize: b.hall ? '10px' : '9px', color: b.hall ? '#ffe44e' : '#fff', fontStyle: b.hall ? 'bold' : 'normal',
         backgroundColor: '#00000099', padding: { x: 4, y: 2 },
@@ -380,6 +385,7 @@ export abstract class EosaCityScene extends Phaser.Scene {
       (this.cycling ? drawRiderBody : drawTrainerBody)(g, this.facing, this.walkFrame, design);
       g.setData('characterSurfing3D', false);
     }
+    this.registry.set('playerSurfing', this.onWater);
     g.setPosition(this.px, this.py);
   }
   private setupInput() {

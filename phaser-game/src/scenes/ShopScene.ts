@@ -9,6 +9,8 @@ export const DEFAULT_MART_STOCK = [
   'potion', 'superpotion', 'hyperpotion', 'maxpotion',
   'antidote', 'paralyzeheal', 'fullheal', 'revive',
   'ether', 'elixir', 'pokeball', 'greatball', 'ultraball',
+  'oranberry', 'sitrusberry', 'lumberry', 'leftovers',
+  'focussash', 'shellbell', 'muscleband', 'wiseglasses', 'rockyhelmet', 'quickclaw',
 ];
 
 export class ShopScene extends Phaser.Scene {
@@ -57,26 +59,43 @@ export class ShopScene extends Phaser.Scene {
     this.feedbackText = this.add.text(this.W / 2, this.H - 28, '', { fontSize: '14px', color: '#aaffaa' }).setOrigin(0.5);
     this.add.text(this.W / 2, this.H - 8, t('Click BUY ×1 or BUY ×5   ·   ESC to exit', '구매 ×1 또는 구매 ×5 클릭   ·   ESC로 나가기'), { fontSize: '11px', color: '#778' }).setOrigin(0.5);
 
-    // Item rows
+    // Item rows — automatically switch to a 2-column grid for larger stocks (> 13 items)
+    // so every BUY button fits cleanly above the footer.
+    const validDefs = this.stock.map(key => ITEMS.find(it => it.key === key)).filter((d): d is ItemDef => !!d);
+    const twoCol = validDefs.length > 13;
+    const rowsPerCol = twoCol ? Math.ceil(validDefs.length / 2) : validDefs.length;
     const startY = 82;
-    // The default mart now carries all four healing tiers. Compress long stock
-    // lists just enough to keep every BUY button above the feedback/footer area.
-    const rowH = Math.min(52, Math.max(40, Math.floor((this.H - startY - 58) / Math.max(1, this.stock.length))));
-    this.stock.forEach((key, i) => {
-      const def = ITEMS.find(it => it.key === key);
-      if (!def) return;
-      const y = startY + i * rowH;
-      const cx = this.W / 2;
-      this.add.rectangle(cx, y, 900, rowH - 4, 0x111526).setStrokeStyle(1, 0x2a3550);
-      this.add.text(cx - 430, y, def.icon, { fontSize: '24px' }).setOrigin(0.5);
-      this.add.text(cx - 400, y - 12, itemName(def), { fontSize: '16px', color: '#fff', fontStyle: 'bold' });
-      this.add.text(cx - 400, y + 9, itemDescription(def), { fontSize: '11px', color: '#99aabb' });
-      this.add.text(cx + 110, y, formatMoney(def.price), { fontSize: '15px', color: '#ffe44e' }).setOrigin(1, 0.5);
-      const owned = this.add.text(cx + 130, y, '', { fontSize: '12px', color: '#88aacc' }).setOrigin(0, 0.5);
-      this.rows.push({ def, ownedText: owned });
-
-      this.makeBuyButton(cx + 250, y, def, 1);
-      this.makeBuyButton(cx + 360, y, def, 5);
+    const rowH = Math.min(52, Math.max(38, Math.floor((this.H - startY - 58) / Math.max(1, rowsPerCol))));
+    validDefs.forEach((def, i) => {
+      if (twoCol) {
+        const col = Math.floor(i / rowsPerCol);
+        const row = i % rowsPerCol;
+        const y = startY + row * rowH;
+        const cx = col === 0 ? this.W / 2 - 306 : this.W / 2 + 306;
+        this.add.rectangle(cx, y, 596, rowH - 4, 0x111526).setStrokeStyle(1, 0x2a3550);
+        this.add.text(cx - 276, y, def.icon, { fontSize: '20px' }).setOrigin(0.5);
+        this.add.text(cx - 252, y - 11, itemName(def), { fontSize: '14px', color: '#fff', fontStyle: 'bold' });
+        this.add.text(cx - 252, y + 6, itemDescription(def), {
+          fontSize: '9px', color: '#99aabb', fixedWidth: 266,
+        });
+        this.add.text(cx + 102, y - 7, formatMoney(def.price), { fontSize: '13px', color: '#ffe44e' }).setOrigin(1, 0.5);
+        const owned = this.add.text(cx + 102, y + 9, '', { fontSize: '10px', color: '#88aacc' }).setOrigin(1, 0.5);
+        this.rows.push({ def, ownedText: owned });
+        this.makeBuyButton(cx + 154, y, def, 1, 78, 26);
+        this.makeBuyButton(cx + 240, y, def, 5, 78, 26);
+      } else {
+        const y = startY + i * rowH;
+        const cx = this.W / 2;
+        this.add.rectangle(cx, y, 900, rowH - 4, 0x111526).setStrokeStyle(1, 0x2a3550);
+        this.add.text(cx - 430, y, def.icon, { fontSize: '24px' }).setOrigin(0.5);
+        this.add.text(cx - 400, y - 12, itemName(def), { fontSize: '16px', color: '#fff', fontStyle: 'bold' });
+        this.add.text(cx - 400, y + 9, itemDescription(def), { fontSize: '11px', color: '#99aabb' });
+        this.add.text(cx + 110, y, formatMoney(def.price), { fontSize: '15px', color: '#ffe44e' }).setOrigin(1, 0.5);
+        const owned = this.add.text(cx + 130, y, '', { fontSize: '12px', color: '#88aacc' }).setOrigin(0, 0.5);
+        this.rows.push({ def, ownedText: owned });
+        this.makeBuyButton(cx + 250, y, def, 1);
+        this.makeBuyButton(cx + 360, y, def, 5);
+      }
     });
 
     this.escKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
@@ -87,10 +106,10 @@ export class ShopScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(this.escKey)) this.close();
   }
 
-  private makeBuyButton(x: number, y: number, def: ItemDef, qty: number) {
-    const btn = this.add.rectangle(x, y, 96, 30, 0x1a3a5a).setStrokeStyle(1, 0x3a6aaa)
+  private makeBuyButton(x: number, y: number, def: ItemDef, qty: number, w = 96, h = 30) {
+    const btn = this.add.rectangle(x, y, w, h, 0x1a3a5a).setStrokeStyle(1, 0x3a6aaa)
       .setInteractive({ useHandCursor: true });
-    const lbl = this.add.text(x, y, `${t('BUY', '구매')} ×${qty}`, { fontSize: '13px', color: '#fff', fontStyle: 'bold' }).setOrigin(0.5);
+    const lbl = this.add.text(x, y, `${t('BUY', '구매', '購入')} ×${qty}`, { fontSize: w < 90 ? '11px' : '13px', color: '#fff', fontStyle: 'bold' }).setOrigin(0.5);
     btn.on('pointerover', () => btn.setFillStyle(0x2a5a8a));
     btn.on('pointerout',  () => btn.setFillStyle(0x1a3a5a));
     btn.on('pointerdown', () => this.buy(def, qty));

@@ -27,27 +27,29 @@ export const SPRITE_SCALE: Record<string, number> = {
   vipour:       0.6,   // shrink the starter to 60%
   bosongnun:    0.72,  // small snow spirit; keep both GLB and 2D fallback compact
   // ── Big final-stage designs ──
-  snoqueen:     1.0,   // 60% smaller than the standard fit
-  thanatoat:    1.3,
+  snoqueen:     1.24,  // final-stage snow sovereign (> luninari)
+  thanatoat:    1.32,
+  feldaconda:   1.32,
   seuphaisin:   1.3,
   honutomb:     1.25,
-  banderado:    1.25,
+  banderado:    1.30,
   moransae:     1.25,
   mperodactyl:  1.3,
   noeryong:     1.3,
   komodread:    1.25,
   yeomtaeja:    0.78,  // mid-stage flame prince was oversized at 1.5×
   namsoon:      1.4,
-  // ── Rival's evolved starters (ace in the later rival fights) — make him loom ──
-  scorpent:     1.35,
-  munklift:     1.35,
-  onnujang:     1.35,
+  // ── Mid-stage starters — larger than stage-1, smaller than final stage ──
+  scorpent:     1.14,
+  munklift:     1.14,
+  onnujang:     1.14,
   pipetiger:     1.2,   // flame-king tiger: its 3D GLB frequently falls back to 2D,
                         //                   and the old 0.675 made that fallback tiny
   tyranitar:     1.45,
   garchomp:      1.45,
   palmcockatoo: 2.2,   // large crest/body; clears the 3D size-bias floor visibly
-  ssangdungori: 1.4,
+  ssangdungori: 0.90,  // stage-1 twin ducklings (< evolved ampere)
+  ampere:       1.18,
 };
 
 /** PokéAPI species use different texture prefixes depending on whether they are
@@ -174,18 +176,32 @@ const BATTLE_2D_OVERRIDES: Readonly<Record<string, number>> = {
   '445': NUMERIC_SPECIES_SCALE[445] * GARCHOMP_BATTLE_MULTIPLIER,
   // These official-model species were also reported as undersized/oversized. Keep
   // the emergency 2D path in step with their authored 3D stage presence.
+  '10': 0.72,  // 캐터피 (0.3m)
+  '13': 0.72,  // 뿔충이 (0.3m)
+  '16': 0.74,  // 구구 (0.3m)
+  '19': 0.74,  // 꼬렛 (0.3m)
+  '21': 0.74,  // 깨비참 (0.3m)
+  '25': 0.78,  // 피카츄 (0.4m)
   '67': 1.40,  // 근육몬
   '68': 1.58,  // 괴력몬
+  '75': 1.06,  // 데구리 (< 딱구리 1.12)
   '76': 1.12,  // 딱구리
+  '81': 0.74,  // 코일 (0.3m)
+  '90': 0.74,  // 셀러 (0.3m)
   '128': 1.38, // 켄타로스
   '131': 1.18, // 라프라스
+  '132': 0.74, // 메타몽 (0.3m)
+  '147': 1.04, // 미뇽
+  '148': 1.34, // 신뇽 (< 망나뇽 1.52)
   '208': 1.55, // 강철톤
   '217': 1.22, // 링곰
+  '220': 0.76, // 꾸꾸리 (0.4m)
   '230': 1.44, // 킹드라
   '306': 1.87, // 보스로라 — reduce the reported 2.80 presentation by 1.5×
   '350': 1.56, // 밀로틱
   '373': 1.16, // 보만다
   '395': 1.50, // 엠페르트 — 1.7 m final-evolution starter
+  '406': 0.70, // 꼬몽울 (0.2m)
   '430': 1.32, // 돈크로우 — uniform 2D battle scale across all trainers/slots
   '437': 1.16, // 동탁군
   '452': 1.24, // 드래피온 — reduced 15% from 1.46
@@ -193,6 +209,8 @@ const BATTLE_2D_OVERRIDES: Readonly<Record<string, number>> = {
   '462': 1.01, // 자포코일
   '464': 1.85, // 거대코뿌리
   '473': 1.38, // 맘모꾸리
+  '479': 0.76, // 로토무 (0.3m)
+  '527': 0.76, // 또르박쥐 (0.4m)
   '530': 1.45, // 몰드류
   '534': 1.58, // 노보청
   '614': 1.34, // 툰베어
@@ -201,9 +219,16 @@ const BATTLE_2D_OVERRIDES: Readonly<Record<string, number>> = {
   '699': 1.58, // 아마루르가
   '730': 1.65, // 누리레느
   waterdeer: 0.82, // 고라니 — compact water deer despite stage-4 legendary flag
+  munkain: 0.76,
+  onnurian: 0.76,
+  ivelon: 0.78,
+  bookbug: 0.82,
+  cerrapin: 0.84,
   // The high-resolution fallback has a tall, narrow silhouette and read too
   // small beside the final-stage starter models.
   banderado: 1.44,
+  feldaconda: 1.40,
+  thanatoat: 1.40,
   // Orchard matriarch: preserve her broad crown/robe at final-stage scale.
   secommamma: 1.30,
   // The broad turtle-ship art was being fitted as a normal stage-two creature,
@@ -243,59 +268,194 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   // model's normalized height suggests. Keep this small first form compact.
   kingfisher: 0.68,
   // Borrowed official models normally receive a global 0.6 reduction in the
-  // battle mirror. Exact final heights here deliberately calibrate evolved
-  // species, wide-wingspan flyers, and towering bosses.
+  // battle mirror, while Math.max(1, ...) previously clamped tiny 0.2–0.5 m
+  // species up to 0.60 (1.15 m). Calibrate tiny base forms, mid evolutions,
+  // wide-wingspan flyers, and towering bosses to canonical proportions.
+  '10': 0.44,  // 캐터피 (0.3m)
+  '13': 0.44,  // 뿔충이 (0.3m)
+  '16': 0.46,  // 구구 (0.3m)
+  '19': 0.46,  // 꼬렛 (0.3m)
+  '21': 0.46,  // 깨비참 (0.3m)
+  '25': 0.50,  // 피카츄 (0.4m)
+  '35': 0.56,  // 삐삐 (0.6m)
+  '41': 0.56,  // 주뱃 (< 골뱃)
   '42': 1.10,  // 골뱃 — counter 3.2× wide-wingspan MAX_SPAN shrink (normY=0.31)
+  '43': 0.52,  // 뚜벅쵸 (0.5m)
+  '55': 0.96,  // 골덕 (1.7m)
+  '56': 0.54,  // 망키 (0.5m)
+  '57': 0.86,  // 성원숭 (1.0m)
   '62': 1.08,  // 강챙이
+  '66': 0.62,  // 알통몬 (< 근육몬)
   '67': 1.12,  // 근육몬 — counter 0.6 borrowed-model shrink
   '68': 1.26,  // 괴력몬 — imposing 4-armed champion brawler
+  '73': 0.96,  // 독파리 (1.6m)
+  '74': 0.48,  // 꼬마돌 (0.4m < 데구리 < 딱구리)
+  '75': 0.74,  // 데구리 (1.0m)
   '76': 0.86,  // 딱구리 — compact heavy boulder (was oversized at 1.16)
+  '80': 0.96,  // 야도란 (1.6m)
+  '81': 0.46,  // 코일 (0.3m < 레어코일 < 자포코일)
+  '82': 0.72,  // 레어코일 (1.0m)
+  '90': 0.46,  // 셀러 (0.3m < 파르셀)
+  '91': 0.96,  // 파르셀 (1.5m)
+  '93': 0.86,  // 고우스트 (1.6m)
+  '94': 0.98,  // 팬텀 (1.5m)
+  '98': 0.48,  // 크랩 (0.4m)
+  '106': 0.96, // 시라소몬 (1.5m)
+  '111': 0.76, // 뿔카노 (< 코뿌리 < 거대코뿌리)
   '112': 1.22, // 코뿌리
+  '118': 0.56, // 콘치 (0.6m)
+  '119': 0.88, // 왕콘치 (1.3m)
+  '120': 0.58, // 별가사리 (0.8m)
+  '121': 0.86, // 아쿠스타 (1.1m)
+  '126': 0.90, // 마그마 (1.3m)
   '128': 1.06, // 켄타로스 — full charging bull stature (was tiny at 0.69)
+  '129': 0.56, // 잉어킹 (0.9m)
   '130': 1.16, // 갸라도스 — imposing without clipping top of mobile frame
   '131': 0.94, // 라프라스 — balanced plesiosaur bulk (was oversized at 1.26)
+  '132': 0.46, // 메타몽 (0.3m)
   '143': 1.30, // 잠만보
+  '147': 0.66, // 미뇽 (< 신뇽 < 망나뇽)
+  '148': 0.96, // 신뇽
   '149': 1.24, // 망나뇽
+  '163': 0.54, // 부우부 (0.7m < 야부엉)
+  '164': 0.90, // 야부엉 (1.6m)
+  '171': 0.86, // 랜턴 (1.2m)
+  '179': 0.54, // 메리프 (0.6m)
+  '184': 0.76, // 마릴리 (0.8m)
+  '185': 0.84, // 꼬지모 (1.2m)
+  '195': 0.94, // 누오 (1.4m)
+  '196': 0.76, // 에브이 (0.9m)
+  '197': 0.78, // 블래키 (1.0m)
+  '198': 0.52, // 니로우 (0.5m < 돈크로우)
+  '207': 0.74, // 글라이거 (< 글라이온)
   '208': 1.16, // 강철톤 — imposing reared serpent with full head clearance on mobile
+  '211': 0.52, // 침바루 (0.5m < 장침바루)
   '212': 1.12, // 핫삼
+  '215': 0.68, // 포푸니 (< 포푸니라/포푸니크)
   '217': 0.98, // 링곰 — reduced 25% from 1.30
+  '220': 0.46, // 꾸꾸리 (0.4m < 메꾸리 < 맘모꾸리)
+  '221': 0.82, // 메꾸리 (1.1m)
+  '224': 0.78, // 대포무노 (0.9m)
   '226': 1.18, // 만타인
+  '227': 0.98, // 무장조 (1.7m)
+  '228': 0.56, // 델빌 (0.6m < 헬가)
+  '229': 0.94, // 헬가 (1.4m)
   '230': 1.12, // 킹드라 — majestic sea dragon (was undersized at 0.76)
+  '234': 0.94, // 노라키 (1.4m)
+  '237': 0.88, // 카포에라 (1.4m)
+  '241': 0.88, // 밀탱크 (1.2m)
+  '246': 0.56, // 애버라스 (0.6m < 마기라스)
   '248': 1.28, // 마기라스
+  '261': 0.52, // 포챠나 (0.5m)
+  '264': 0.54, // 직구리 (0.5m)
+  '272': 0.98, // 로파파 (1.5m)
+  '278': 0.54, // 갈모매 (0.6m < 패리퍼)
+  '279': 0.88, // 패리퍼 (1.2m)
+  '282': 0.96, // 가디안 (1.6m)
   '297': 1.30, // 하리뭉
+  '302': 0.52, // 깜까미 (0.5m)
+  '305': 0.74, // 갱도라 (< 보스로라)
   '306': 1.00, // 보스로라 — reduce the reported 1.50 presentation by 1.5×
   '308': 0.96, // 요가램 — counter wide-stance MAX_SPAN shrink
+  '315': 0.48, // 로젤리아 (0.3m < 로즈레이드)
+  '319': 1.04, // 샤크니아 (1.8m)
+  '320': 1.08, // 고래왕자 (2.0m)
+  '330': 1.08, // 플라이곤 (2.0m)
+  '333': 0.48, // 파비코 (0.4m < 파비코리)
+  '334': 0.90, // 파비코리 (1.1m)
+  '340': 0.82, // 메깅 (0.9m)
   '350': 1.24, // 밀로틱 — graceful coiled sea serpent
+  '354': 0.84, // 다크펫 (1.1m)
+  '356': 0.96, // 미라몽 (1.6m)
+  '359': 0.88, // 앱솔 (1.2m)
+  '361': 0.54, // 눈꼬마 (< 얼음귀신/눈여아)
+  '362': 0.96, // 얼음귀신 (1.5m)
   '373': 0.90, // 보만다 — balanced airborne dragon (was oversized at 1.24)
   '376': 1.24, // 메타그로스
+  '381': 1.08, // 라티오스 (2.0m)
   '384': 1.10, // 레쿠쟈 — fits mobile camera frustum while hovering
+  '389': 1.18, // 토대부기 (2.2m)
   '395': 1.12, // 엠페르트 — counter 0.6 borrowed-model shrink so final starter stands at natural height
   '398': 1.14, // 찌르호크 — counteract wingspan MAX_SPAN shrink while flying high
+  '400': 0.78, // 비버통 (1.0m)
+  '406': 0.42, // 꼬몽울 (0.2m)
+  '407': 0.76, // 로즈레이드 (0.9m > 로젤리아)
+  '411': 0.94, // 바리톱스 (1.3m)
+  '425': 0.48, // 흔들풍손 (0.4m < 둥실라이드)
+  '426': 0.90, // 둥실라이드 (1.2m)
+  '429': 0.78, // 무우마직 (0.9m)
   '430': 1.00, // 돈크로우 — counter wide-wingspan MAX_SPAN shrink
+  '435': 0.82, // 스컹탱크 (1.0m)
+  '436': 0.52, // 동미러 (0.5m < 동탁군)
   '437': 0.92, // 동탁군 — balanced bronze bell (2.34× width was oversized at 1.38)
+  '447': 0.56, // 리오르 (0.7m < 루카리오)
   '448': 0.96, // 루카리오 — counter 0.6 borrowed shrink
   '452': 1.09, // 드래피온 — reduced 15% from 1.28
+  '454': 0.96, // 독개굴 (1.3m — counter wide stance shrink)
+  '458': 0.62, // 타만타 (< 만타인)
+  '459': 0.66, // 눈쓰개 (< 눈설왕)
   '460': 1.02, // 눈설왕 — reduced 20% from 1.28
+  '461': 0.86, // 포푸니라 (1.1m > 포푸니)
   '462': 0.81, // 자포코일 — 70% of former 1.16 size
   '464': 1.32, // 거대코뿌리 — imposing stature (mobile top headroom clamped in BattleMirror)
   '465': 1.06, // 덩쿠림보 — counter 0.6 borrowed shrink
-  '472': 1.04, // 글라이온 — counter wide-wingspan MAX_SPAN shrink
+  '469': 1.08, // 메가자리 (1.9m — counter wide wingspan shrink)
+  '471': 0.78, // 글레이시아 (0.8m)
+  '472': 1.10, // 글라이온 — counter wide-wingspan MAX_SPAN shrink
   '473': 1.07, // 맘모꾸리 — reduced 20% from 1.34
   '475': 0.96, // 엘레이드 — counter arm-blade MAX_SPAN shrink
+  '478': 0.90, // 눈여아 (1.3m)
+  '479': 0.48, // 로토무 (0.3m)
+  '508': 0.90, // 바랜드 (1.2m)
+  '525': 0.78, // 암트르 (< 기가이어스)
   '526': 1.22, // 기가이어스
+  '527': 0.48, // 또르박쥐 (0.4m)
+  '529': 0.48, // 두더류 (0.3m < 몰드류)
   '530': 1.12, // 몰드류 — counter 0.7 m Pokédex + 0.6 borrowed shrink (was 0.60)
   '534': 1.26, // 노보청 — heavy twin-concrete-pillar brawler
   '553': 1.16, // 악비아르
+  '560': 0.86, // 곤율거니 (1.1m)
+  '584': 0.88, // 배바닐라 (1.3m)
+  '586': 1.04, // 바라철록 (1.9m)
+  '593': 1.10, // 탱탱겔 (2.2m)
   '612': 1.22, // 액스라이즈
+  '613': 0.52, // 코고미 (0.5m < 툰베어)
   '614': 1.07, // 툰베어 — reduced 20% from 1.34
+  '615': 0.88, // 프리지오 (1.1m)
   '625': 1.12, // 절각참
+  '626': 1.00, // 버프론 (1.6m)
   '628': 0.80, // 워글 — 70% of former 1.14 size
+  '630': 0.94, // 버랜지나 (1.2m — counter wide wingspan shrink)
   '635': 1.25, // 삼삼드래
   '699': 1.18, // 아마루르가 — tall tundra sauropod with mobile top clearance
+  '701': 0.76, // 루차불 (0.8m)
+  '706': 1.10, // 미끄래곤 (2.0m)
   '730': 1.18, // 누리레느
   '901': 1.08, // 다투곰
+  '902': 0.94, // 대쓰여너 (1.2m)
+  '903': 0.94, // 포푸니크 (1.3m > 포푸니)
+  '904': 1.04, // 장침바루 (2.5m > 침바루)
+  '905': 0.98, // 러브로스 (1.6m)
   '911': 1.18, // 라우드본
+  '912': 0.54, // 꾸왁스 (0.5m < 아꾸왁 < 웨이니발)
+  '913': 0.86, // 아꾸왁 (1.2m)
   '914': 1.14, // 웨이니발
+  // Original species 2D-to-3D proportional & evolution-chain calibrations
+  munklift: 1.00,
+  scorpent: 1.00,
+  onnujang: 1.00,
+  feldaconda: 1.20,
+  arctorodon: 1.22,
+  palossandx: 1.08,
+  snoqueen: 1.10,
+  ssangdungori: 0.76,
+  ampere: 1.04,
+  gatnannu: 0.72,
+  danachungi: 0.88,
+  nabiguni: 1.08,
+  ivelon: 1.12,
+  bookbug: 1.02,
+  cerrapin: 1.00,
   dracopaia: 1.30,
   waterdeer: 0.68, // 고라니 — compact deer (tall ears previously inflated stage-4 height)
 };
@@ -313,11 +473,13 @@ const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
   // table, so state their follower ladder here explicitly.
   munkain: 0.44,
   munklift: 0.58,
-  banderado: 0.74,
+  banderado: 0.76,
   vipour: 0.44,
   scorpent: 0.58,
+  feldaconda: 0.78,
   onnurian: 0.44,
   onnujang: 0.58,
+  thanatoat: 0.78,
   // Exceptional silhouettes. These remain imposing while respecting
   // MAX_COMPANION_3D_HEIGHT (1.08).
   '67': 0.80,
@@ -325,6 +487,9 @@ const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
   '76': 0.66,
   '128': 0.82,
   '131': 0.74,
+  '147': 0.56,
+  '148': 0.76,
+  '149': 0.90,
   '208': 0.96,
   '217': 0.68,
   '230': 0.84,

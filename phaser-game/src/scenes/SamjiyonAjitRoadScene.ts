@@ -57,7 +57,7 @@ export class SamjiyonAjitRoadScene extends Phaser.Scene {
   public mountainTileIds3D = [T.ROCK];
   // One authoritative footprint converts the existing painted HQ facade into
   // its matching purpose-built 3D structure.
-  public buildingPlots = [{ x: 6, y: 1, w: 17, h: 11, model: 'nosdan-hq' }];
+  public buildingPlots = [{ x: 6, y: 1, w: 17, h: 11, model: 'nosdan-hq', doorCol: 14, doorRow: 12 }];
   public onlyNamedBuildings = true;
   private map!: Tile[][];
   private playerG!: Phaser.GameObjects.Graphics;
@@ -165,8 +165,8 @@ export class SamjiyonAjitRoadScene extends Phaser.Scene {
     g.fillStyle(0x5a1024, 1); g.fillRect(GATE_COL * TILE, GATE_ROW * TILE, TILE, TILE);
     g.fillStyle(0x8a1a34, 1); g.fillRect(GATE_COL * TILE + 4, GATE_ROW * TILE + 4, TILE - 8, TILE - 6);
 
-    // Crimson 노스단 banners from the original image.
-    const bn = this.add.graphics().setDepth(4);
+    // Crimson 노스단 banners from the original image (depth <= 3 so 3D GLB hides 2D duplicate).
+    const bn = this.add.graphics().setDepth(2);
     for (const cx of [bx + 18, bx + bw - 30]) {
       bn.fillStyle(0x8a1020, 1); bn.fillRect(cx, by + 12, 12, bh - 24);
       bn.fillStyle(0xffd24a, 1); bn.fillCircle(cx + 6, by + bh / 2, 4);
@@ -266,7 +266,7 @@ export class SamjiyonAjitRoadScene extends Phaser.Scene {
         this.registry.set('trainerExpPool', s.expPool);
         this.registry.set('trainerReturnScene', 'SamjiyonAjitRoadScene');
         this.registry.set('ajitRoadReturnX', this.px); this.registry.set('ajitRoadReturnY', this.py);
-        this.dialog.show([s.line, `${s.name}: 배틀이다!`], () => {
+        this.dialog.show([s.line, `${speakerName(s.name)}: ${tr("Let's battle!")}`], () => {
           this.cameras.main.fadeOut(400, 0, 0, 0, () => this.scene.start('TrainerBattleScene'));
         });
         return;

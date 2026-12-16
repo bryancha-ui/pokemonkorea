@@ -82,7 +82,7 @@ export class HanRiverParkScene extends Phaser.Scene {
   private map!: Tile[][];
   /** The bike shop + convenience store get their own 3D GLBs; only those named
    *  landmarks rise in 3D, so no stray generic box blocks the river view. */
-  public buildingPlots = BUILDINGS.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, model: b.model! }));
+  public buildingPlots = BUILDINGS.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, model: b.model!, doorCol: b.doorCol, doorRow: b.doorRow }));
   public onlyNamedBuildings = true;
   // The park's cherry-blossom trees as 3D pink-canopy trees (coords mirror the
   // T.TREE tiles).

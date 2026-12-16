@@ -283,6 +283,8 @@ const LOCATIONS: CityLocation[] = [
 interface CapitalBuildingPlot {
   x: number; y: number; w: number; h: number;
   model?: string;
+  doorCol?: number;
+  doorRow?: number;
 }
 
 /** Keep every 3D building footprint outside the authored street grid. Several
@@ -312,14 +314,24 @@ function buildCapital3DBuildingPlots(): CapitalBuildingPlot[] {
     return p;
   };
 
-  const authored = [...LOCATIONS, ...CAPITAL_LANDMARKS].map(l => ({
-    x: l.x, y: l.y, w: l.w, h: l.h,
-    // These two generated GLBs contain large dark exterior fragments. The clean
-    // procedural versions retain their identity without spilling geometry into streets.
-    model: l.model === 'mart' ? 'mart-procedural'
-      : l.model === 'pokecenter' ? 'pokecenter-procedural'
-        : l.model,
-  }));
+  const authored: CapitalBuildingPlot[] = [
+    ...LOCATIONS.map(l => ({
+      x: l.x, y: l.y, w: l.w, h: l.h,
+      // These two generated GLBs contain large dark exterior fragments. The clean
+      // procedural versions retain their identity without spilling geometry into streets.
+      model: l.model === 'mart' ? 'mart-procedural'
+        : l.model === 'pokecenter' ? 'pokecenter-procedural'
+          : l.model,
+      doorCol: l.doorCol,
+      doorRow: l.doorRow,
+    })),
+    ...CAPITAL_LANDMARKS.map(l => ({
+      x: l.x, y: l.y, w: l.w, h: l.h,
+      model: l.model === 'mart' ? 'mart-procedural'
+        : l.model === 'pokecenter' ? 'pokecenter-procedural'
+          : l.model,
+    })),
+  ];
   const apartments: CapitalBuildingPlot[] = [
     { x: 3, y: 59, w: 5, h: 8 }, { x: 10, y: 59, w: 5, h: 8 },
     { x: 28, y: 63, w: 6, h: 4 }, { x: 36, y: 63, w: 6, h: 4 },
@@ -1159,7 +1171,7 @@ export class CapitolCityScene extends Phaser.Scene {
       if (Phaser.Input.Keyboard.JustDown(this.interactKey)) {
         const loc = near;
         this.registry.set('capitalReturnX', loc.doorCol * TILE + TILE / 2);
-        this.registry.set('capitalReturnY', (loc.doorRow + 1) * TILE + TILE / 2);
+        this.registry.set('capitalReturnY', (loc.doorRow < loc.y ? loc.doorRow : loc.doorRow + 1) * TILE + TILE / 2);
         if (loc.scene === 'SudoLabScene') this.registry.set('sudoLabReturnScene', 'CapitolCityScene');
         this.cutsceneActive = true;
         this.cameras.main.fadeOut(400, 0, 0, 0, () => {

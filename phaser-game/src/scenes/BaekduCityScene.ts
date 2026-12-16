@@ -110,6 +110,7 @@ export class BaekduCityScene extends Phaser.Scene {
     ...BUILDINGS.map((b, i) => ({
       x: b.x, y: b.y, w: b.w, h: b.h,
       model: ['pokecenter', 'dojo', 'gearshop', 'snowmeltbaths'][i],
+      doorCol: b.doorCol, doorRow: b.doorRow,
     })),
     // ── Summit terrace landmarks ──
     // A bell shrine on the rock lip above the drill yard, the school's hall of
@@ -292,7 +293,7 @@ export class BaekduCityScene extends Phaser.Scene {
       bg.fillStyle(b.roof); bg.fillTriangle(x - 4, y, x + w / 2, y - TILE, x + w + 4, y);
       bg.fillStyle(0x88ccff, 0.7);
       for (let wx = 8; wx < w - 8; wx += 22) bg.fillRect(x + wx, y + 14, 14, 16);
-      const dx = b.doorCol * TILE, dy = (b.y + b.h - 1) * TILE;
+      const dx = b.doorCol * TILE, dy = (b.doorRow < b.y ? b.y : b.y + b.h - 1) * TILE;
       bg.fillStyle(0x8b4513); bg.fillRect(dx + 4, dy, TILE - 8, TILE);
       this.add.text((b.x + b.w / 2) * TILE, (b.y - 1.2) * TILE, tr(b.label), {
         fontSize: '9px', color: '#fff', backgroundColor: '#00000099', padding: { x: 4, y: 2 },
@@ -418,8 +419,8 @@ export class BaekduCityScene extends Phaser.Scene {
   private checkBuildings() {
     let near: Building | null = null;
     for (const b of BUILDINGS) {
-      const dx = this.px - (b.doorCol * TILE + TILE / 2), dy = this.py - ((b.y + b.h - 1) * TILE + TILE / 2);
-      if (Math.hypot(dx, dy) < TILE * 1.3) { near = b; break; }
+      const dx = this.px - (b.doorCol * TILE + TILE / 2), dy = this.py - (b.doorRow * TILE + TILE / 2);
+      if (Math.hypot(dx, dy) < TILE * 1.45) { near = b; break; }
     }
     if (near) {
       this.enterPrompt.setText(`${tr('SPACE — Enter')} ${tr(near.label)}`).setVisible(true);
@@ -431,7 +432,7 @@ export class BaekduCityScene extends Phaser.Scene {
           return;
         }
         this.registry.set('baekduCityReturnX', b.doorCol * TILE + TILE / 2);
-        this.registry.set('baekduCityReturnY', (b.y + b.h) * TILE + TILE / 2);
+        this.registry.set('baekduCityReturnY', (b.doorRow < b.y ? b.doorRow : b.y + b.h) * TILE + TILE / 2);
         this.cutsceneActive = true;
         this.cameras.main.fadeOut(400, 0, 0, 0, () => this.scene.start(b.scene));
       }

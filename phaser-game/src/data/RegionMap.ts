@@ -1,12 +1,11 @@
 // ── Region map data ───────────────────────────────────────────────────────────
-// A schematic map of the Onnuri (온누리) region. Each node is a place the player
-// can travel through; the ones flagged `fly` are valid Fly destinations once the
-// player has earned HM Fly by beating the Pokémon League.
-//
-// Positions (nx, ny) are normalised 0..1 and get projected into the map panel by
-// RegionMapScene. Northern cities follow their real relative geography: Binghagwan
-// in the far north-west, the west-coast line down through Gwanmunseong/Parangpo/
-// Songhyeon, and the east-coast line through Muyeonhang/Gangcheoldo/Haesol.
+// Two-phase geographic map of the Korean Peninsula:
+//   • Phase 1 (before 1st Champion Hwangeum clear): South Korea + Jeju + Ulleungdo/Dokdo
+//     (`region_map_south.png`, using `southNx` / `southNy`).
+//   • Phase 2 (after 1st Champion Hwangeum clear / Northern story unlocked): Full Korean
+//     Peninsula including the Northern 어사대 circuit, Baekdusan/Cheonji and Northern League
+//     (`region_map.png`, using `nx` / `ny`), projected from real-world Korean Peninsula
+//     latitude & longitude coordinates.
 
 export interface RegionNode {
   id:      string;
@@ -16,9 +15,16 @@ export interface RegionNode {
   name:    string;
   /** Korean subtitle shown under the name. */
   kr:      string;
-  /** Normalised position on the map panel. */
+  /** Japanese display name. */
+  ja?:     string;
+  /** Normalised position on the full Korean Peninsula map (Phase 2). */
   nx:      number;
   ny:      number;
+  /** Normalised position on the South-Korea-only map (Phase 1). */
+  southNx?: number;
+  southNy?: number;
+  /** Label placement direction to prevent dense-cluster overlap. */
+  labelDir?: 'top' | 'bottom' | 'left' | 'right';
   /** City/landmark (large marker + fly target) vs. a route/passage (small marker). */
   kind:    'city' | 'route';
   /** Can you Fly here? (only cities/landmarks). */
@@ -33,143 +39,166 @@ export interface RegionNode {
   scenes:  string[];
 }
 
-// The whole Korean peninsula: a NORTHERN region (Cheonji / Gwanmunseong / Northern
-// League) across the border at the top, then ONNURI filling the body down to Jeju.
 export const REGION_NODES: RegionNode[] = [
-  // ── Northern region (across the border) ──────────────────────────────────
-  { id: 'summit', scene: 'BaekduSummitScene', name: 'Cheonji · Baekdu', kr: '천지 · 백두산',
-    nx: 0.50, ny: 0.035, kind: 'city', fly: true, region: 'north', returnKey: 'baekduSummit',
-    scenes: ['BaekduSummitScene'] },
+  // ── Northern region (revealed after 1st Champion Hwangeum clear) ──────────
+  { id: 'summit', scene: 'BaekduSummitScene', name: 'Cheonji · Baekdu', kr: '천지 · 백두산', ja: '天池・白頭山',
+    nx: 0.5166, ny: 0.1325, labelDir: 'top', kind: 'city', fly: true, region: 'north', returnKey: 'baekduSummit',
+    scenes: ['BaekduSummitScene', 'CheonjiScene', 'SacredPeakScene'] },
 
-  { id: 'northleague', scene: 'NorthernPlazaScene', name: 'Northern League', kr: '북방 리그',
-    nx: 0.13, ny: 0.105, kind: 'city', fly: true, region: 'north', returnKey: 'northPlaza',
-    scenes: ['NorthernPlazaScene', 'NorthernColiseumScene'] },
+  { id: 'samjiyon', scene: 'SamjiyonCityScene', name: 'Samho', kr: '삼호', ja: 'サムホ',
+    nx: 0.5272, ny: 0.1517, labelDir: 'bottom', kind: 'city', fly: true, region: 'north', returnKey: 'SamjiyonCityScene',
+    scenes: ['SamjiyonCityScene', 'SamjiyonAjitRoadScene', 'NosdanHideoutScene'] },
 
-  { id: 'pyeongyang', scene: 'PyeongyangCityScene', name: 'Gwanmunseong', kr: '관문성',
-    nx: 0.35, ny: 0.135, kind: 'city', fly: true, region: 'north', returnKey: 'pyeongyang',
-    scenes: ['PyeongyangCityScene'] },
+  { id: 'chongjin', scene: 'ChongjinCityScene', name: 'Muyeonhang', kr: '무연항', ja: 'ムヨン港',
+    nx: 0.5864, ny: 0.1526, labelDir: 'right', kind: 'city', fly: true, region: 'north', returnKey: 'ChongjinCityScene',
+    scenes: ['ChongjinCityScene', 'FogboundManorScene'] },
 
-  // ── Northern 어사대 마패 circuit cities ──
-  { id: 'sinuiju', scene: 'SinuijuCityScene', name: 'Binghagwan', kr: '빙하관',
-    nx: 0.20, ny: 0.045, kind: 'city', fly: true, region: 'north', returnKey: 'SinuijuCityScene',
-    scenes: ['SinuijuCityScene'] },
-  { id: 'nampo', scene: 'NampoCityScene', name: 'Parangpo', kr: '파랑포',
-    nx: 0.27, ny: 0.18, kind: 'city', fly: true, region: 'north', returnKey: 'NampoCityScene',
-    scenes: ['NampoCityScene'] },
-  { id: 'kaesong', scene: 'KaesongCityScene', name: 'Songhyeon', kr: '송현',
-    nx: 0.15, ny: 0.235, kind: 'city', fly: true, region: 'north', returnKey: 'KaesongCityScene',
-    scenes: ['KaesongCityScene'] },
-  { id: 'wonsan', scene: 'WonsanCityScene', name: 'Haesol', kr: '해솔',
-    nx: 0.58, ny: 0.145, kind: 'city', fly: true, region: 'north', returnKey: 'WonsanCityScene',
-    scenes: ['WonsanCityScene'] },
-  { id: 'hamhung', scene: 'HamhungCityScene', name: 'Gangcheoldo', kr: '강철도',
-    nx: 0.62, ny: 0.095, kind: 'city', fly: true, region: 'north', returnKey: 'HamhungCityScene',
-    scenes: ['HamhungCityScene'] },
-  { id: 'samjiyon', scene: 'SamjiyonCityScene', name: 'Samho', kr: '삼호',
-    nx: 0.45, ny: 0.065, kind: 'city', fly: true, region: 'north', returnKey: 'SamjiyonCityScene',
-    scenes: ['SamjiyonCityScene'] },
-  { id: 'chongjin', scene: 'ChongjinCityScene', name: 'Muyeonhang', kr: '무연항',
-    nx: 0.72, ny: 0.055, kind: 'city', fly: true, region: 'north', returnKey: 'ChongjinCityScene',
-    scenes: ['ChongjinCityScene'] },
+  { id: 'sinuiju', scene: 'SinuijuCityScene', name: 'Binghagwan', kr: '빙하관', ja: '氷河関',
+    nx: 0.3697, ny: 0.3089, labelDir: 'left', kind: 'city', fly: true, region: 'north', returnKey: 'SinuijuCityScene',
+    scenes: ['SinuijuCityScene', 'SinuijuIceCaveScene'] },
 
-  // ── Onnuri (the south) ─────────────────────────────────────────────────
-  { id: 'waterfall', scene: 'WorldMapScene', name: 'Waterfall City', kr: '폭포시티',
-    nx: 0.15, ny: 0.3, kind: 'city', fly: true, region: 'south', returnKey: 'return',
+  { id: 'hamhung', scene: 'HamhungCityScene', name: 'Gangcheoldo', kr: '강철도', ja: 'カンチョルド',
+    nx: 0.4955, ny: 0.3235, labelDir: 'right', kind: 'city', fly: true, region: 'north', returnKey: 'HamhungCityScene',
+    scenes: ['HamhungCityScene', 'HamhungMineScene', 'HamhungNaengmyeonScene'] },
+
+  { id: 'northleague', scene: 'NorthernPlazaScene', name: 'Northern League', kr: '북방 리그', ja: '北方リーグ',
+    nx: 0.4339, ny: 0.3473, labelDir: 'left', kind: 'city', fly: true, region: 'north', returnKey: 'northPlaza',
+    scenes: ['NorthernPlazaScene', 'NorthernColiseumScene', 'NorthernPCScene'] },
+
+  { id: 'wonsan', scene: 'WonsanCityScene', name: 'Haesol', kr: '해솔', ja: 'ヘソル',
+    nx: 0.4919, ny: 0.3939, labelDir: 'right', kind: 'city', fly: true, region: 'north', returnKey: 'WonsanCityScene',
+    scenes: ['WonsanCityScene', 'WonsanBeachScene'] },
+
+  { id: 'pyeongyang', scene: 'PyeongyangCityScene', name: 'Gwanmunseong', kr: '관문성', ja: '関門城',
+    nx: 0.4233, ny: 0.4058, labelDir: 'left', kind: 'city', fly: true, region: 'north', returnKey: 'pyeongyang',
+    scenes: ['PyeongyangCityScene', 'PyeongseongCheckpointScene'] },
+
+  { id: 'nampo', scene: 'NampoCityScene', name: 'Parangpo', kr: '파랑포', ja: 'パラン浦',
+    nx: 0.4071, ny: 0.4313, labelDir: 'left', kind: 'city', fly: true, region: 'north', returnKey: 'NampoCityScene',
+    scenes: ['NampoCityScene', 'NampoBeachScene'] },
+
+  { id: 'kaesong', scene: 'KaesongCityScene', name: 'Songhyeon', kr: '송현', ja: 'ソンヒョン',
+    nx: 0.4558, ny: 0.5008, labelDir: 'left', kind: 'city', fly: true, region: 'north', returnKey: 'KaesongCityScene',
+    scenes: ['KaesongCityScene', 'RyesongValleyScene'] },
+
+  // ── Onnuri (South Korea — shown in Phase 1 South map & Phase 2 Full map) ──
+  { id: 'waterfall', scene: 'WorldMapScene', name: 'Waterfall City', kr: '폭포시티', ja: '滝シティ',
+    nx: 0.4590, ny: 0.5556, southNx: 0.3939, southNy: 0.2286, labelDir: 'left',
+    kind: 'city', fly: true, region: 'south', returnKey: 'return',
     scenes: ['WorldMapScene', 'PlayerHomeScene', 'RivalHomeScene', 'PokemonCenterScene', 'StarterSelectScene'] },
 
-  { id: 'route1', scene: 'RouteScene', name: 'Route 1', kr: '1번 도로',
-    nx: 0.45, ny: 0.39, kind: 'route', fly: false, region: 'south', returnKey: 'route',
+  { id: 'route1', scene: 'RouteScene', name: 'Route 1', kr: '1번 도로', ja: '1番道路',
+    nx: 0.4659, ny: 0.5474, southNx: 0.4067, southNy: 0.2138,
+    kind: 'route', fly: false, region: 'south', returnKey: 'route',
     scenes: ['RouteScene'] },
 
-  { id: 'capitol', scene: 'CapitolCityScene', name: 'Capitol City', kr: '수도시티',
-    nx: 0.54, ny: 0.45, kind: 'city', fly: true, region: 'south', returnKey: 'capital',
+  { id: 'capitol', scene: 'CapitolCityScene', name: 'Capitol City', kr: '수도시티', ja: '首都シティ',
+    nx: 0.4728, ny: 0.5392, southNx: 0.4194, southNy: 0.1989, labelDir: 'bottom',
+    kind: 'city', fly: true, region: 'south', returnKey: 'capital',
     scenes: ['CapitolCityScene', 'CapitolTowerScene', 'CapitolGymScene',
              'CapitolGymMirrorRoomScene', 'CapitolGymVeilRoomScene', 'CapitolGymSanctumScene', 'CapitolPCScene',
-             'CapitolPalaceScene', 'CapitolMarketScene', 'SudoLabScene', 'SeoulScene'] },
+             'CapitolPalaceScene', 'CapitolMarketScene', 'SudoLabScene', 'SeoulScene', 'HanRiverParkScene'] },
 
-  { id: 'route2', scene: 'Route2Scene', name: 'Route 2', kr: '2번 도로',
-    nx: 0.62, ny: 0.52, kind: 'route', fly: false, region: 'south', returnKey: 'r2',
+  { id: 'scholars', scene: 'ScholarsRoadScene', name: "Scholar's Road", kr: '선비의 길', ja: 'ソンビの道',
+    nx: 0.4700, ny: 0.5255, southNx: 0.4142, southNy: 0.1743,
+    kind: 'route', fly: false, region: 'south', returnKey: 'scholarsRoad',
+    scenes: ['ScholarsRoadScene'] },
+
+  { id: 'league', scene: 'LeaguePlazaScene', name: 'Pokémon League', kr: '포켓몬 리그', ja: 'ポケモンリーグ',
+    nx: 0.4667, ny: 0.5136, southNx: 0.4082, southNy: 0.1529, labelDir: 'top',
+    kind: 'city', fly: true, region: 'south', returnKey: 'leaguePlaza',
+    scenes: ['LeaguePlazaScene', 'PokemonLeagueScene'] },
+
+  { id: 'route2', scene: 'Route2Scene', name: 'Route 2', kr: '2번 도로', ja: '2番道路',
+    nx: 0.4882, ny: 0.5319, southNx: 0.4481, southNy: 0.1858,
+    kind: 'route', fly: false, region: 'south', returnKey: 'r2',
     scenes: ['Route2Scene'] },
 
-  { id: 'pineneedle', scene: 'PineNeedleTownScene', name: 'Pine Needle Town', kr: '솔잎마을',
-    nx: 0.37, ny: 0.53, kind: 'city', fly: true, region: 'south', returnKey: 'pine',
-    scenes: ['PineNeedleTownScene', 'PineNeedlePCScene', 'PineNeedleStudioScene'] },
+  { id: 'pineneedle', scene: 'PineNeedleTownScene', name: 'Pine Needle Town', kr: '솔잎마을', ja: '松葉タウン',
+    nx: 0.5028, ny: 0.5209, southNx: 0.4752, southNy: 0.1660, labelDir: 'bottom',
+    kind: 'city', fly: true, region: 'south', returnKey: 'pine',
+    scenes: ['PineNeedleTownScene', 'PineNeedlePCScene', 'PineNeedleStudioScene', 'NurseryScene'] },
 
-  { id: 'baekdupass', scene: 'BaekduPassScene', name: 'Seolbong Pass', kr: '설봉 고개',
-    nx: 0.3, ny: 0.35, kind: 'route', fly: false, region: 'south', returnKey: 'baekduPass',
+  { id: 'baekdupass', scene: 'BaekduPassScene', name: 'Seolbong Pass', kr: '설봉 고개', ja: '雪峰峠',
+    nx: 0.5175, ny: 0.5044, southNx: 0.5023, southNy: 0.1364,
+    kind: 'route', fly: false, region: 'south', returnKey: 'baekduPass',
     scenes: ['BaekduPassScene', 'BaekduCheckpointScene', 'CliffClimbScene'] },
 
-  { id: 'baekducity', scene: 'BaekduCityScene', name: 'Seolbong City', kr: '설봉시티',
-    nx: 0.21, ny: 0.47, kind: 'city', fly: true, region: 'south', returnKey: 'baekduCity',
+  { id: 'baekducity', scene: 'BaekduCityScene', name: 'Seolbong City', kr: '설봉시티', ja: '雪峰シティ',
+    nx: 0.5321, ny: 0.4917, southNx: 0.5294, southNy: 0.1134, labelDir: 'top',
+    kind: 'city', fly: true, region: 'south', returnKey: 'baekduCity',
     scenes: ['BaekduCityScene', 'BaekduPCScene', 'BaekduGymScene'] },
 
-  { id: 'route3', scene: 'Route3Scene', name: 'Route 3', kr: '3번 도로',
-    nx: 0.83, ny: 0.55, kind: 'route', fly: false, region: 'south', returnKey: 'route3',
+  { id: 'route3', scene: 'Route3Scene', name: 'Route 3', kr: '3번 도로', ja: '3番道路',
+    nx: 0.5499, ny: 0.5520, southNx: 0.5625, southNy: 0.2220,
+    kind: 'route', fly: false, region: 'south', returnKey: 'route3',
     scenes: ['Route3Scene'] },
 
-  { id: 'geumgang', scene: 'GeumgangCityScene', name: 'Geumgang City', kr: '금강시티',
-    nx: 0.79, ny: 0.44, kind: 'city', fly: true, region: 'south', returnKey: 'geumgangCity',
-    scenes: ['GeumgangCityScene', 'GeumgangPCScene', 'GeumgangGymScene'] },
+  { id: 'geumgang', scene: 'GeumgangCityScene', name: 'Geumgang City', kr: '금강시티', ja: '錦江シティ',
+    nx: 0.5515, ny: 0.6251, southNx: 0.5655, southNy: 0.3536, labelDir: 'right',
+    kind: 'city', fly: true, region: 'south', returnKey: 'geumgangCity',
+    scenes: ['GeumgangCityScene', 'GeumgangPCScene', 'GeumgangGymScene', 'GeumgangContestScene'] },
 
-  { id: 'route4', scene: 'Route4Scene', name: 'Route 4', kr: '4번 도로',
-    nx: 0.82, ny: 0.5, kind: 'route', fly: false, region: 'south', returnKey: 'route4',
+  { id: 'route4', scene: 'Route4Scene', name: 'Route 4', kr: '4번 도로', ja: '4番道路',
+    nx: 0.5572, ny: 0.6890, southNx: 0.5760, southNy: 0.4688,
+    kind: 'route', fly: false, region: 'south', returnKey: 'route4',
     scenes: ['Route4Scene'] },
 
-  { id: 'haean', scene: 'HaeanCityScene', name: 'Haean City', kr: '해안시티',
-    nx: 0.85, ny: 0.62, kind: 'city', fly: true, region: 'south', returnKey: 'haeanCity',
+  { id: 'haean', scene: 'HaeanCityScene', name: 'Haean City', kr: '해안시티', ja: '海岸シティ',
+    nx: 0.5564, ny: 0.7585, southNx: 0.5745, southNy: 0.5939, labelDir: 'right',
+    kind: 'city', fly: true, region: 'south', returnKey: 'haeanCity',
     scenes: ['HaeanCityScene', 'HaeanPCScene', 'HaeanGymScene'] },
 
-  { id: 'route5', scene: 'Route5Scene', name: 'Route 5', kr: '5번 도로',
-    nx: 0.42, ny: 0.83, kind: 'route', fly: false, region: 'south', returnKey: 'route5',
-    scenes: ['Route5Scene'] },
+  { id: 'route5', scene: 'Route5Scene', name: 'Route 5', kr: '5번 도로', ja: '5番道路',
+    nx: 0.5158, ny: 0.7603, southNx: 0.4992, southNy: 0.5971,
+    kind: 'route', fly: false, region: 'south', returnKey: 'route5',
+    scenes: ['Route5Scene', 'ForestShrineScene'] },
 
-  { id: 'forest', scene: 'ForestCityScene', name: 'Forest City', kr: '숲시티',
-    nx: 0.6, ny: 0.6, kind: 'city', fly: true, region: 'south', returnKey: 'forestCity',
+  { id: 'forest', scene: 'ForestCityScene', name: 'Forest City', kr: '숲시티', ja: '森シティ',
+    nx: 0.4793, ny: 0.7292, southNx: 0.4315, southNy: 0.5412, labelDir: 'left',
+    kind: 'city', fly: true, region: 'south', returnKey: 'forestCity',
     scenes: ['ForestCityScene', 'ForestPCScene', 'ForestGymScene'] },
 
-  // The ferry to Jeju runs from Haean's port — place both off Haean's south-east coast.
-  { id: 'ferry', scene: 'FerryScene', name: 'Ferry', kr: '여객선',
-    nx: 0.90, ny: 0.80, kind: 'route', fly: false, region: 'south', returnKey: 'ferry',
-    scenes: ['FerryScene'] },
-
-  { id: 'jeju', scene: 'JejuCityScene', name: 'Jeju City', kr: '제주시티',
-    nx: 0.94, ny: 0.93, kind: 'city', fly: true, region: 'south', returnKey: 'jejuCity',
-    scenes: ['JejuCityScene', 'JejuPortScene', 'JejuPCScene', 'JejuVentScene'] },
-
-  { id: 'route6', scene: 'Route6Scene', name: 'Route 6', kr: '6번 도로',
-    nx: 0.62, ny: 0.50, kind: 'route', fly: false, region: 'south', returnKey: 'route6',
+  { id: 'route6', scene: 'Route6Scene', name: 'Route 6', kr: '6번 도로', ja: '6番道路',
+    nx: 0.4907, ny: 0.6561, southNx: 0.4526, southNy: 0.4096,
+    kind: 'route', fly: false, region: 'south', returnKey: 'route6',
     scenes: ['Route6Scene'] },
 
-  { id: 'dolmoe', scene: 'DolmoeCityScene', name: 'Dolmoe City', kr: '돌뫼 시티',
-    nx: 0.66, ny: 0.38, kind: 'city', fly: true, region: 'south', returnKey: 'dolmoe',
+  { id: 'dolmoe', scene: 'DolmoeCityScene', name: 'Dolmoe City', kr: '돌뫼 시티', ja: 'トルメシティ',
+    nx: 0.5110, ny: 0.6013, southNx: 0.4902, southNy: 0.3108, labelDir: 'left',
+    kind: 'city', fly: true, region: 'south', returnKey: 'dolmoe',
     scenes: ['DolmoeCityScene', 'DolmoeGymScene', 'DolmoeRuinsScene'] },
 
-  { id: 'dolmoemine', scene: 'DolmoeMineScene', name: 'Dolmoe Mine', kr: '돌뫼 광산',
-    nx: 0.72, ny: 0.34, kind: 'route', fly: false, region: 'south', returnKey: 'dolmoeMine',
+  { id: 'dolmoemine', scene: 'DolmoeMineScene', name: 'Dolmoe Mine', kr: '돌뫼 광산', ja: 'トルメ鉱山',
+    nx: 0.5231, ny: 0.5776, southNx: 0.5128, southNy: 0.2681,
+    kind: 'route', fly: false, region: 'south', returnKey: 'dolmoeMine',
     scenes: ['DolmoeMineScene'] },
 
-  { id: 'seoraepass', scene: 'SeoraePassScene', name: 'Seorae Pass', kr: '설령 고개',
-    nx: 0.78, ny: 0.31, kind: 'route', fly: false, region: 'south', returnKey: 'seoraePass',
+  { id: 'seoraepass', scene: 'SeoraePassScene', name: 'Seorae Pass', kr: '설령 고개', ja: '雪嶺峠',
+    nx: 0.5321, ny: 0.5538, southNx: 0.5294, southNy: 0.2253,
+    kind: 'route', fly: false, region: 'south', returnKey: 'seoraePass',
     scenes: ['SeoraePassScene'] },
 
-  // Seorae is a snowbound mountain town — placed up north (above Geumgang), not in the warm south.
-  { id: 'seorae', scene: 'SeoraeTownScene', name: 'Seorae Town', kr: '서래 마을',
-    nx: 0.82, ny: 0.28, kind: 'city', fly: true, region: 'south', returnKey: 'seorae',
+  { id: 'seorae', scene: 'SeoraeTownScene', name: 'Seorae Town', kr: '서래 마을', ja: 'ソレタウン',
+    nx: 0.5402, ny: 0.5282, southNx: 0.5444, southNy: 0.1792, labelDir: 'right',
+    kind: 'city', fly: true, region: 'south', returnKey: 'seorae',
     scenes: ['SeoraeTownScene', 'SeoraeGymScene'] },
 
-  { id: 'sunrise', scene: 'SunriseCityScene', name: 'Sunrise City', kr: '일출시티',
-    nx: 0.64, ny: 0.79, kind: 'city', fly: true, region: 'south', returnKey: 'sunriseCity',
+  { id: 'sunrise', scene: 'SunriseCityScene', name: 'Sunrise City', kr: '일출시티', ja: '日の出シティ',
+    nx: 0.5726, ny: 0.6781, southNx: 0.6046, southNy: 0.4491, labelDir: 'right',
+    kind: 'city', fly: true, region: 'south', returnKey: 'sunriseCity',
     scenes: ['SunriseCityScene', 'SunrisePCScene', 'SunriseGymScene',
              'SunriseCliff1Scene', 'SunriseCliff2Scene', 'SunriseCliff3Scene'] },
 
-  // Scholar's Road runs from the Capitol up to the League, so both sit just north of Capitol.
-  { id: 'scholars', scene: 'ScholarsRoadScene', name: "Scholar's Road", kr: '선비의 길',
-    nx: 0.54, ny: 0.41, kind: 'route', fly: false, region: 'south', returnKey: 'scholarsRoad',
-    scenes: ['ScholarsRoadScene'] },
+  { id: 'ferry', scene: 'FerryScene', name: 'Ferry', kr: '여객선', ja: '連絡船',
+    nx: 0.5012, ny: 0.8499, southNx: 0.4721, southNy: 0.7584,
+    kind: 'route', fly: false, region: 'south', returnKey: 'ferry',
+    scenes: ['FerryScene', 'OceanScene'] },
 
-  { id: 'league', scene: 'LeaguePlazaScene', name: 'Pokémon League', kr: '포켓몬 리그',
-    nx: 0.54, ny: 0.36, kind: 'city', fly: true, region: 'south', returnKey: 'leaguePlaza',
-    scenes: ['LeaguePlazaScene', 'PokemonLeagueScene'] },
+  { id: 'jeju', scene: 'JejuCityScene', name: 'Jeju City', kr: '제주시티', ja: '済州シティ',
+    nx: 0.4550, ny: 0.9211, southNx: 0.3863, southNy: 0.8867, labelDir: 'right',
+    kind: 'city', fly: true, region: 'south', returnKey: 'jejuCity',
+    scenes: ['JejuCityScene', 'JejuPortScene', 'JejuPCScene', 'JejuVentScene'] },
 ];
 
 /** Which node (if any) a given scene belongs to. */

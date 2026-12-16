@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
-import { tr, speakerName } from '../systems/i18n';
+import { t, tr, speakerName } from '../systems/i18n';
 import { playBgm } from '../systems/Music';
 import { drawTrainerBody, playerDesign } from '../data/CharacterSprite';
 import { DialogBox } from '../ui/DialogBox';
 import { SaveManager } from '../utils/SaveManager';
 import { markTrainerPortrait } from '../data/BattlePortraits';
+import { StoryActor } from '../systems/StoryActor';
 
 // ── 노스단 아지트 (Team North Headquarters) ─────────────────────────────────────────
 // A grim four-storey tower that 노스단 has thrown up at the front of Samho's mountain
@@ -224,7 +225,7 @@ export class NosdanHideoutScene extends Phaser.Scene {
       g.fillStyle(0xffcc99); g.fillRect(-6, -22, 12, 12);
       g.fillStyle(f.boss ? 0x7a1030 : 0x141420); g.fillRect(-6, -22, 12, 5);
       g.fillStyle(0x000000); g.fillRect(-3, -16, 2, 2); g.fillRect(1, -16, 2, 2);
-      if (f.boss) markTrainerPortrait(g, f.key);
+      markTrainerPortrait(g, f.key);
       this.add.text(f.col * TILE + 16, f.row * TILE - (f.boss ? 22 : 16), speakerName(f.label), {
         fontSize: f.boss ? '10px' : '8px', color: f.boss ? '#ff6a8a' : '#fff', fontStyle: f.boss ? 'bold' : 'normal',
         backgroundColor: '#00000099', padding: { x: 2, y: 1 },
@@ -248,7 +249,7 @@ export class NosdanHideoutScene extends Phaser.Scene {
   private createUI() {
     this.dialog = new DialogBox(this, this.scale.width, this.scale.height);
     this.add.rectangle(this.scale.width / 2, 22, 380, 30, 0x000000, 0.65).setScrollFactor(0).setDepth(50);
-    this.add.text(this.scale.width / 2, 22, `🏢 노스단 아지트 — ${this.floor}F / 4F`, {
+    this.add.text(this.scale.width / 2, 22, t(`🏢 Team Nos Hideout — ${this.floor}F / 4F`, `🏢 노스단 아지트 — ${this.floor}F / 4F`, `🏢 ノス団アジト — ${this.floor}F / 4F`), {
       fontSize: '13px', color: '#ff8aa0', fontStyle: 'bold',
     }).setOrigin(0.5).setScrollFactor(0).setDepth(51);
     this.add.text(this.scale.width / 2, this.scale.height - 8, tr('WASD: move  (warp pads teleport you)  SPACE: talk  M: menu'), {
@@ -304,7 +305,7 @@ export class NosdanHideoutScene extends Phaser.Scene {
         this.registry.set('trainerReturnScene', 'NosdanHideoutScene');
         this.registry.set('hideoutFloor', this.floor);
         this.registry.set('nosdanReturnX', this.px); this.registry.set('nosdanReturnY', this.py);
-        this.dialog.show([f.line, `${f.name}: 배틀이다!`], () => {
+        this.dialog.show([f.line, `${speakerName(f.name)}: ${tr("Let's battle!")}`], () => {
           this.cameras.main.fadeOut(400, 0, 0, 0, () => this.scene.start('TrainerBattleScene'));
         });
         return;
@@ -354,14 +355,30 @@ export class NosdanHideoutScene extends Phaser.Scene {
     this.cutsceneActive = true;
     this.registry.remove('hideoutFloor');
     this.registry.remove('nosdanReturnX'); this.registry.remove('nosdanReturnY');
+    const bossActor = new StoryActor(this, this.registry, {
+      kind: 'trainer',
+      x: 6 * TILE + 16,
+      y: 3 * TILE + 16,
+      trainerKey: BOSS_KEY,
+      outfit: 0x24242e,
+      hair: 0x7a1030,
+      label: speakerName('Sovereign Clemont'),
+      labelColor: '#ff6a8a',
+      lookAt: { x: this.px, y: this.py },
+    });
     this.dialog.show([
       'Sovereign Clemont: ...Impossible. The whole tower, floor by floor...',
-      'The 노스단 flag is torn down. Their grip on Samho is broken, and the grunts flee down the mountain road.',
-      '어사대장 Seolwon now awaits your challenge at the 어사대 Hall.',
     ], () => {
-      this.registry.set('SamjiyonCitySceneReturnX', 39 * 32 + 16);
-      this.registry.set('SamjiyonCitySceneReturnY', 14 * 32 + 16);
-      this.cameras.main.fadeOut(500, 0, 0, 0, () => this.scene.start('SamjiyonCityScene'));
+      bossActor.walkAway(6 * TILE + 16, 5.5 * TILE + 16, () => {
+        this.dialog.show([
+          'The 노스단 flag is torn down. Their grip on Samho is broken, and the grunts flee down the mountain road.',
+          '어사대장 Seolwon now awaits your challenge at the 어사대 Hall.',
+        ], () => {
+          this.registry.set('SamjiyonCitySceneReturnX', 39 * 32 + 16);
+          this.registry.set('SamjiyonCitySceneReturnY', 14 * 32 + 16);
+          this.cameras.main.fadeOut(500, 0, 0, 0, () => this.scene.start('SamjiyonCityScene'));
+        });
+      });
     });
   }
 }

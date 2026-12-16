@@ -70,8 +70,10 @@ export class Pokemon {
   spd = 0;
   exp = 0;
   status = 'none';
-  /** Battle-held item key. Berries may clear this when consumed. */
+  /** Battle-held item key. Berries/sashes may clear this when consumed. */
   heldItem?: string;
+  /** Completed battle turns on the active field since switch-in (drives Fake Out / First Impression). */
+  activeTurns = 0;
   private flashFireBoosted = false;
   private toxicCounter = 0;
   private confusionTurns = 0;
@@ -256,6 +258,14 @@ export class Pokemon {
     return item;
   }
 
+  absorbFlashFire(): void {
+    this.flashFireBoosted = true;
+  }
+
+  noteTurnEnded(): void {
+    this.activeTurns++;
+  }
+
   confuse(turns = 2 + Math.floor(Math.random() * 4)): boolean {
     if (this.confusionTurns > 0) return false;
     this.confusionTurns = Math.max(1, turns);
@@ -342,6 +352,7 @@ export class Pokemon {
 
   /** Switching clears volatile effects while preserving major status. */
   resetVolatileOnSwitch(): void {
+    this.activeTurns = 0;
     this.confusionTurns = 0;
     if (this.infatuatedBy) this.infatuatedBy.infatuatedTargets.delete(this);
     this.infatuatedBy = undefined;
@@ -462,10 +473,16 @@ export class Pokemon {
       && weather === 'sand'
       && ['rock', 'ground', 'steel'].includes(moveType)) abilityPower *= 1.3;
     const heldTypeBoost: Partial<Record<PokemonType, string>> = {
-      fire: 'charcoal', water: 'mysticwater', grass: 'miracleseed', electric: 'magnet',
+      normal: 'silkscarf', fire: 'charcoal', water: 'mysticwater', grass: 'miracleseed',
+      electric: 'magnet', ice: 'nevermeltice', fighting: 'blackbelt', poison: 'poisonbarb',
+      ground: 'softsand', flying: 'sharpbeak', psychic: 'twistedspoon', bug: 'silverpowder',
+      rock: 'hardstone', ghost: 'spelltag', dragon: 'dragonfang', dark: 'blackglasses',
+      steel: 'metalcoat', fairy: 'pixieplate',
     };
     if (heldTypeBoost[moveType] && attacker.heldItemActive(heldTypeBoost[moveType])) abilityPower *= 1.2;
     if (attacker.heldItemActive('expertbelt') && effectiveness > 1) abilityPower *= 1.2;
+    if (attacker.heldItemActive('muscleband') && move.data.category === 'physical') abilityPower *= 1.1;
+    if (attacker.heldItemActive('wiseglasses') && move.data.category === 'special') abilityPower *= 1.1;
 
     let defenseAbility = 1;
     if (this.hasAbility('Thick Fat') && (moveType === 'fire' || moveType === 'ice')) defenseAbility *= 0.5;
@@ -485,30 +502,45 @@ export class Pokemon {
       * stab * effectiveness * critical * abilityPower * defenseAbility
     ));
 
+    const hpBeforeHit = this.hp;
     const fullHp = this.hp === this.maxHp;
     if (fullHp && dmg >= this.hp && this.hasAbility('Sturdy')) {
       dmg = Math.max(0, this.hp - 1);
       messages.push(`${this.name} endured the hit with Sturdy!`);
+    } else if (fullHp && dmg >= this.hp && this.heldItemActive('focussash')) {
+      this.consumeHeldItem();
+      dmg = Math.max(0, this.hp - 1);
+      messages.push(`${this.name} hung on using its Focus Sash!`);
     }
 
     this.hp = Math.max(0, this.hp - dmg);
-    if (dmg > 0 && moveType === 'water' && this.hasAbility('Water Compaction')) {
+    const actualDamage = Math.min(hpBeforeHit, dmg);
+    if (actualDamage > 0 && moveType === 'fire' && this.status === 'frz') {
+      this.cureStatus();
+      messages.push(`${this.name} thawed out!`);
+    }
+    if (actualDamage > 0 && moveType === 'water' && this.hasAbility('Water Compaction')) {
       this.modifyStage('def', 2);
       messages.push(`${this.name}'s Water Compaction sharply raised Defense!`);
     }
-    if (dmg > 0 && moveType === 'dark' && (this.hasAbility('Justified') || this.hasAbility('Heart of Justice'))) {
+    if (actualDamage > 0 && moveType === 'dark' && (this.hasAbility('Justified') || this.hasAbility('Heart of Justice'))) {
       this.modifyStage('atk', 1);
       messages.push(`${this.name}'s ${this.ability} raised Attack!`);
     }
-    if (dmg > 0 && (this.hasAbility('Color Change') || this.hasAbility('Mimicry'))) {
+    if (actualDamage > 0 && (this.hasAbility('Color Change') || this.hasAbility('Mimicry'))) {
       this.data.type1 = moveType; this.data.type2 = undefined;
       messages.push(`${this.name} changed to ${moveType} type!`);
     }
-    if (dmg > 0 && this.hasAbility('Cursed Body') && Math.random() < 0.3) {
+    if (actualDamage > 0 && this.hasAbility('Cursed Body') && Math.random() < 0.3) {
       attacker.disableMove(move.data.name, 4);
       messages.push(`${this.name}'s Cursed Body disabled ${move.data.name}!`);
     }
-    if (dmg > 0 && isContactMove(move.data)) {
+    if (actualDamage > 0 && isContactMove(move.data)) {
+      if (this.heldItemActive('rockyhelmet') && !attacker.isKO && !attacker.hasAbility('Magic Guard')) {
+        const before = attacker.hp;
+        attacker.hp = Math.max(0, attacker.hp - Math.max(1, Math.floor(attacker.maxHp / 6)));
+        if (attacker.hp < before) messages.push(`${attacker.name} was hurt by ${this.name}'s Rocky Helmet!`);
+      }
       if (this.hasAbility('Static') && Math.random() < 0.3) {
         if (attacker.trySetStatus('par', this)) messages.push(`${attacker.name} was paralyzed by Static!`);
       }
@@ -525,6 +557,11 @@ export class Pokemon {
       if (this.hasAbility('Cute Charm') && Math.random() < 0.3) {
         if (attacker.attract(this)) messages.push(`${attacker.name} fell in love through Cute Charm!`);
       }
+    }
+    if (actualDamage > 0 && attacker.heldItemActive('shellbell') && !attacker.isKO && attacker.hp < attacker.maxHp) {
+      const before = attacker.hp;
+      attacker.heal(Math.max(1, Math.floor(actualDamage / 8)));
+      if (attacker.hp > before) messages.push(`${attacker.name} restored ${attacker.hp - before} HP with Shell Bell!`);
     }
     if (dmg > 0 && attacker.hasAbility('Stench') && Math.random() < 0.1) {
       this.markFlinch(); messages.push(`${this.name} flinched from Stench!`);

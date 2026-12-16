@@ -109,9 +109,9 @@ export class LeaguePlazaScene extends Phaser.Scene {
    *  own — the stub that made one end of the hall look like a separate building
    *  bolted onto a flat facade. */
   public buildingPlots = [
-    { x: 3, y: 4, w: 22, h: 7, model: 'onnuri-league' },
-    { x: PC_BLD.col, y: PC_BLD.row, w: PC_BLD.w, h: PC_BLD.h, model: 'pokecenter' },
-    { x: MART_BLD.col, y: MART_BLD.row, w: MART_BLD.w, h: MART_BLD.h, model: 'mart' },
+    { x: 3, y: 4, w: 22, h: 7, model: 'onnuri-league', doorCol: DOOR.col + 0.5, doorRow: DOOR.row },
+    { x: PC_BLD.col, y: PC_BLD.row, w: PC_BLD.w, h: PC_BLD.h, model: 'pokecenter', doorCol: doorTile(PC_BLD).col, doorRow: doorTile(PC_BLD).row },
+    { x: MART_BLD.col, y: MART_BLD.row, w: MART_BLD.w, h: MART_BLD.h, model: 'mart', doorCol: doorTile(MART_BLD).col, doorRow: doorTile(MART_BLD).row },
   ];
   public onlyNamedBuildings = true;
   /** Stone lanterns lining the ceremonial path, mirrored into 3D. Coordinates match

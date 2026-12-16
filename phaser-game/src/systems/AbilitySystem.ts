@@ -197,7 +197,11 @@ export function statusBeforeMove(mon: Pokemon, foe: Pokemon, move?: Move): Statu
     }
   }
   if (mon.status === 'frz') {
-    if (Math.random() < 0.2) {
+    const moveName = move ? move.data.name.toLowerCase().replace(/-/g, ' ').trim() : '';
+    if (/^(flame wheel|sacred fire|flare blitz|scald|steam eruption|burn up|fusion flare)$/.test(moveName)) {
+      mon.cureStatus();
+      messages.push(`${mon.name}'s ${move!.data.name} melted the ice!`);
+    } else if (Math.random() < 0.2) {
       mon.cureStatus();
       messages.push(`${mon.name} thawed out!`);
     } else {
@@ -238,6 +242,9 @@ export function abilityPriority(mon: Pokemon, move: Move): number {
 export function actsBefore(a: Pokemon, aMove: Move, b: Pokemon, bMove?: Move): boolean {
   const ap = abilityPriority(a, aMove), bp = bMove ? abilityPriority(b, bMove) : 0;
   if (ap !== bp) return ap > bp;
+  const aClaw = a.heldItemActive('quickclaw') && Math.random() < 0.2;
+  const bClaw = b.heldItemActive('quickclaw') && Math.random() < 0.2;
+  if (aClaw !== bClaw) return aClaw;
   const as = effectiveBattleSpeed(a, b), bs = effectiveBattleSpeed(b, a);
   return as > bs || (as === bs && Math.random() < 0.5);
 }

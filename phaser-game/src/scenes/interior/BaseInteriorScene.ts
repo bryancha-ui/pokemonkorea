@@ -19,6 +19,8 @@ export interface NPC {
 }
 
 export abstract class BaseInteriorScene extends Phaser.Scene {
+  public interior3D = true;
+  public onlyNamedBuildings = true;
   protected dialog!: DialogBox;
   protected playerG!: Phaser.GameObjects.Graphics;
   protected npcs: NPC[] = [];

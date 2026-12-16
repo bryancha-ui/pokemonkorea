@@ -49,7 +49,7 @@ const BUILDINGS: Building[] = [
 
 export class SeoraeTownScene extends Phaser.Scene {
   private map!: Tile[][];
-  public buildingPlots = BUILDINGS.map((b, i) => ({ x: b.x, y: b.y, w: b.w, h: b.h, model: ['frostgym', 'pokecenter', 'alpinelodge', 'snowmeltbaths', 'mart', 'skateshop'][i] }));
+  public buildingPlots = BUILDINGS.map((b, i) => ({ x: b.x, y: b.y, w: b.w, h: b.h, model: ['frostgym', 'pokecenter', 'alpinelodge', 'snowmeltbaths', 'mart', 'skateshop'][i], doorCol: b.doorCol, doorRow: b.y + b.h - 1 }));
   public onlyNamedBuildings = true;
   // The town's lanterns, pine groves and ice sculptures rendered as real 3D
   // props (coordinates mirror the 2D drawPine / lantern / snow-sculpture spots).

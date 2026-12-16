@@ -3,6 +3,8 @@ import { dexEntry, POKEDEX } from '../data/Pokedex';
 import { KO_STRINGS, KO_TYPES, KO_SPEAKERS } from '../data/ko_strings';
 import { KO_ABILITIES, KO_ABILITY_DESCRIPTIONS } from '../data/ko_abilities';
 import { JA_STRINGS, JA_TYPES, JA_ABILITIES, JA_SPEAKERS, JA_POKEMON, JA_OFFICIAL_POKEMON } from '../data/ja_strings';
+import { JA_ABILITY_DESCRIPTIONS } from '../data/ja_extra_strings';
+import { cleanEnText, enSpeakerName, EN_ABILITY_DESCRIPTIONS } from '../data/en_strings';
 
 // Korean names for the region's custom Pokémon, from public/assets/pokemon_dictionary.xlsx.
 export const POKE_KR: Record<string, string> = {
@@ -285,8 +287,8 @@ export function t(en: string, ko?: string, ja?: string): string {
   const base = currentLang === 'ko'
     ? resolveJosa(ko ?? KO_STRINGS[en] ?? en)
     : currentLang === 'ja'
-      ? ja ?? JA_STRINGS[en] ?? en
-      : en;
+      ? ja ?? JA_STRINGS[en] ?? trJa(en)
+      : trEn(en);
   return applyRivalName(base);
 }
 
@@ -486,7 +488,7 @@ export function speakerName(name: string): string {
   let result = typeof name !== 'string' ? name
     : currentLang === 'ko' ? koreanSpeakerName(name)
       : currentLang === 'ja' ? japaneseSpeakerName(name)
-        : name;
+        : enSpeakerName(name);
   // The generic rival label — in either language — resolves to the player-chosen name.
   if (typeof name === 'string' && /^(?:rival|라이벌|ライバル)$/i.test(name.trim())) {
     result = rivalDisplayName() ?? result;
@@ -996,7 +998,7 @@ export function tr(en: string): string {
   if (typeof en !== 'string') return en;
   if (currentLang === 'ko') return applyRivalName(resolveJosa(trKo(en)));
   if (currentLang === 'ja') return applyRivalName(trJa(en));
-  return applyRivalName(en);
+  return applyRivalName(trEn(en));
 }
 
 /** "Dolmoe" → "돌뫼 체육관", using the gym's own dictionary name when present. */
@@ -1080,19 +1082,70 @@ function trKo(en: string): string {
   return en;
 }
 
+const JA_STAGE_DIRECTIONS: Record<string, string> = {
+  'comms': '通信', 'over comms': '通信', 'over the Pokédex': '図鑑通信',
+  'joining the Pokédex call': '図鑑通話に合流', 'comms, quiet with relief': '通信・安堵して',
+};
+
+function jaSpeakerLabel(speaker: string): string {
+  const direct = JA_SPEAKERS[speaker] ?? JA_STRINGS[speaker] ?? SPEAKER_JA_LC[speaker.toLowerCase()];
+  if (direct) return direct;
+  const m = speaker.match(/^(.+?) \((.+)\)$/);
+  if (m) {
+    const base = JA_SPEAKERS[m[1]] ?? JA_STRINGS[m[1]] ?? SPEAKER_JA_LC[m[1].toLowerCase()] ?? japaneseSpeakerName(m[1]);
+    const note = JA_STAGE_DIRECTIONS[m[2]] ?? JA_STRINGS[m[2]];
+    return note ? `${base}（${note}）` : `${base} (${m[2]})`;
+  }
+  return japaneseSpeakerName(speaker);
+}
+
+function translatePatternLineJa(line: string): string | undefined {
+  for (const [re, fn] of BATTLE_PATTERNS_JA) {
+    const m = line.match(re);
+    if (m) return fn(m);
+  }
+  return undefined;
+}
+
+const KO_TO_EN: Record<string, string> = (() => {
+  const map: Record<string, string> = {};
+  for (const [en, ko] of Object.entries(KO_STRINGS)) {
+    if (ko && !map[ko]) map[ko] = cleanEnText(en);
+  }
+  for (const [en, ko] of Object.entries(KO_SPEAKERS)) {
+    if (ko && !map[ko]) map[ko] = enSpeakerName(en);
+  }
+  return map;
+})();
+
+function trEn(en: string): string {
+  if (!/[가-힣]/.test(en)) return en;
+  const fromKo = KO_TO_EN[en] ?? KO_TO_EN[en.trim()];
+  if (fromKo) return fromKo;
+  const idx = en.indexOf(': ');
+  if (idx > 0 && idx <= 48) {
+    const spk = enSpeakerName(en.slice(0, idx));
+    const rest = cleanEnText(en.slice(idx + 2));
+    return `${spk}: ${rest}`;
+  }
+  return cleanEnText(en);
+}
+
 function trJa(en: string): string {
   const exact = JA_STRINGS[en] ?? JA_STRINGS[en.trim()];
   if (exact) return exact;
+  const spkExact = SPEAKER_JA_LC[en.trim().toLowerCase()];
+  if (spkExact) return spkExact;
   for (const [re, fn] of BATTLE_PATTERNS_JA) {
     const match = en.match(re);
     if (match) return fn(match);
   }
   const idx = en.indexOf(': ');
-  if (idx > 0 && idx <= 24) {
+  if (idx > 0 && idx <= 48) {
     const speaker = en.slice(0, idx);
     const rest = en.slice(idx + 2);
-    const translatedRest = JA_STRINGS[rest] ?? JA_STRINGS[rest.trim()];
-    const translatedSpeaker = japaneseSpeakerName(speaker);
+    const translatedRest = JA_STRINGS[rest] ?? JA_STRINGS[rest.trim()] ?? translatePatternLineJa(rest);
+    const translatedSpeaker = jaSpeakerLabel(speaker);
     if (translatedRest || translatedSpeaker !== speaker) {
       return `${translatedSpeaker}: ${translatedRest ?? rest}`;
     }
@@ -1101,6 +1154,10 @@ function trJa(en: string): string {
     const lines = en.split('\n');
     const translated = lines.map(line => trJa(line));
     if (translated.some((line, i) => line !== lines[i])) return translated.join('\n');
+  }
+  if (/[가-힣]/.test(en)) {
+    const enSource = KO_TO_EN[en] ?? KO_TO_EN[en.trim()];
+    if (enSource && JA_STRINGS[enSource]) return JA_STRINGS[enSource];
   }
   return en;
 }
@@ -1111,13 +1168,22 @@ let autoCacheLang: Lang | null = null;
 /**
  * Safety net for display text that never went through tr(): a Pokédex entry,
  * a toast built from a template, a trainer name label. Applied by the Text
- * factory/setText hook in UiScale. English mode and already-localized strings
- * pass through unchanged; results are memoized because some HUDs re-set their
- * text every frame.
+ * factory/setText hook in UiScale.
  */
 export function autoTranslateDisplay(value: string): string {
-  if (currentLang === 'en' || typeof value !== 'string' || value.length < 2) return value;
-  if (!/[A-Za-z]{2}/.test(value)) return currentLang === 'ko' ? resolveJosa(value) : value;
+  if (typeof value !== 'string' || value.length < 2) return value;
+  if (currentLang === 'en') {
+    if (!/[가-힣]/.test(value)) return value;
+    if (autoCacheLang !== currentLang) { autoCache.clear(); autoCacheLang = currentLang; }
+    const hit = autoCache.get(value);
+    if (hit !== undefined) return hit;
+    const out = tr(value);
+    if (autoCache.size > 4000) autoCache.clear();
+    autoCache.set(value, out);
+    return out;
+  }
+  if (!/[A-Za-z]{2}/.test(value) && !/[가-힣]/.test(value)) return value;
+  if (currentLang === 'ko' && !/[A-Za-z]{2}/.test(value)) return resolveJosa(value);
   if (autoCacheLang !== currentLang) { autoCache.clear(); autoCacheLang = currentLang; }
   const hit = autoCache.get(value);
   if (hit !== undefined) return hit;
@@ -1157,12 +1223,17 @@ export function abilityName(ability: string, localizedKo?: string, localizedJa?:
   }).join(' / ');
 }
 
-/** Localized Korean battle/status description for an ability (or compound 'A / B'). */
+/** Localized battle/status description for an ability (or compound 'A / B'). */
 export function abilityDescription(ability?: string): string {
-  if (!ability || currentLang !== 'ko') return '';
+  if (!ability) return '';
+  const table = currentLang === 'ko'
+    ? KO_ABILITY_DESCRIPTIONS
+    : currentLang === 'ja'
+      ? JA_ABILITY_DESCRIPTIONS
+      : EN_ABILITY_DESCRIPTIONS;
   return ability.split('/').map(part => {
     const normalized = part.trim().replace(/[-_]+/g, ' ').toLowerCase();
-    return KO_ABILITY_DESCRIPTIONS[normalized] ?? '';
+    return table[normalized] ?? '';
   }).filter(Boolean).join(' / ');
 }
 

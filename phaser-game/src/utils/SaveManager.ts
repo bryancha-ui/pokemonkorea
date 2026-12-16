@@ -109,8 +109,18 @@ const TRANSIENT = new Set<string>([
   'trainerName', 'trainerKey', 'trainerPokemon', 'trainerExpPool', 'trainerReturnScene',
   'trainerBadgeFlag', 'trainerBadgeName', 'trainerBadgeTM', 'trainerWinLine',
   'bagFocusItem',
+  'deptViaElevator',
+  'playerSurfingWater',
+  'rivalReturnScene',
   PLAY_SESSION_STARTED_KEY,
 ]);
+
+function isTransientRegistryKey(k: string): boolean {
+  return TRANSIENT.has(k)
+    || /Return(?:X|Y|Scene)$/.test(k)
+    || /^northBuilding(?:Id|Return)$/.test(k)
+    || /^shipSpawn(?:Col|Row)$/.test(k);
+}
 
 export interface SaveData {
   version:   number;
@@ -211,7 +221,7 @@ export const SaveManager = {
     const all = registry.getAll() as Record<string, unknown>;
     const data: Record<string, unknown> = {};
     for (const k of Object.keys(all)) {
-      if (TRANSIENT.has(k)) continue;
+      if (isTransientRegistryKey(k)) continue;
       const v = all[k];
       try { JSON.stringify(v); } catch { continue; }   // skip non-serializable values
       data[k] = v;

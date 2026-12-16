@@ -115,8 +115,8 @@ const BATTLE_SIZE_OVERRIDES: Record<string, number> = {
   palmcockatoo: 1.45,
   bosongnun: 0.72,
   yeomtaeja: 0.78,
-  thanatoat: 1.13,
-  banderado: 1.10,
+  thanatoat: 1.20,
+  banderado: 1.22,
   pipetiger: 0.9,   // 염흥왕 — 3D silhouette read too big; ~0.8× the old 1.12
   // Large armoured dragon/ship silhouette; keep its lightweight local GLB
   // imposing without letting the cannon overlap the opposing combatant.

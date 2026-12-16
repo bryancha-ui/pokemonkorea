@@ -161,6 +161,7 @@ export function playHwangeumIntro(
     const beat = beats[index] as Beat & { release?: boolean };
     cleanup();
     portrait.setTexture(beat.key);
+    portrait.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
     portrait.setAngle(homeAngle);
     options.onFrame?.(beat.key);
 

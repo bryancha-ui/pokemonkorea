@@ -63,6 +63,7 @@ export class IntroScene extends Phaser.Scene {
     this.add.ellipse(this.W / 2, this.H / 2 - 40, 520, 520, 0x1a2748, 0.55);
 
     if (this.textures.exists(SONG_KEY)) {
+      this.textures.get(SONG_KEY).setFilter(Phaser.Textures.FilterMode.LINEAR);
       const img = this.add.image(this.W / 2, this.H / 2 - 60, SONG_KEY);
       const src = this.textures.get(SONG_KEY).getSourceImage();
       img.setScale(Math.min(380 / (src.width as number), 430 / (src.height as number)));

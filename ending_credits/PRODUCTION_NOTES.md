@@ -37,7 +37,7 @@
 
 ## 최종 크레딧 문구
 
-- Character design: siuper rookie
+- Character design: siuper_rookie
 - Pokemon design: siuper_rookie
 - Story: Cha Hyung Ju
 - Game development: Cha Hyung Ju

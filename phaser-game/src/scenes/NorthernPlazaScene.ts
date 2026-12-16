@@ -68,9 +68,9 @@ export class NorthernPlazaScene extends Phaser.Scene {
     // Each plot covers its wall footprint EXACTLY. A plot one tile short leaves
     // the leftover column extruded on its own, which reads as a separate block
     // bolted to the side of the building.
-    { x: HALL.col, y: HALL.row, w: HALL.w, h: HALL.h, model: 'league' },
-    { x: PC_BLD.col, y: PC_BLD.row, w: PC_BLD.w, h: PC_BLD.h, model: 'pokecenter' },
-    { x: MART_BLD.col, y: MART_BLD.row, w: MART_BLD.w, h: MART_BLD.h, model: 'mart' },
+    { x: HALL.col, y: HALL.row, w: HALL.w, h: HALL.h, model: 'league', doorCol: DOOR.col + 0.5, doorRow: DOOR.row },
+    { x: PC_BLD.col, y: PC_BLD.row, w: PC_BLD.w, h: PC_BLD.h, model: 'pokecenter', doorCol: doorTile(PC_BLD).col, doorRow: doorTile(PC_BLD).row },
+    { x: MART_BLD.col, y: MART_BLD.row, w: MART_BLD.w, h: MART_BLD.h, model: 'mart', doorCol: doorTile(MART_BLD).col, doorRow: doorTile(MART_BLD).row },
   ];
   public onlyNamedBuildings = true;
   /** Obelisks and banner masts down the parade route — the northern equivalent of
@@ -256,7 +256,7 @@ export class NorthernPlazaScene extends Phaser.Scene {
     b: Service,
     style: { roof: number; wall: number; sign: string; cross: boolean },
   ) {
-    const g = this.add.graphics().setDepth(4);
+    const g = this.add.graphics().setDepth(2);
     const left = b.col * TILE, top = b.row * TILE;
     const w = b.w * TILE, h = b.h * TILE;
     const eaveY = top + h * 0.34;

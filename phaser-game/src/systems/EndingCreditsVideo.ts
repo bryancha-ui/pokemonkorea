@@ -9,13 +9,12 @@ export const ENDING_CREDITS_VIDEO_URL =
 
 export const ENDING_BGM_VOLUME = 0.45;
 export const ENDING_CREDITS_DURATION_MS = 300_000;
-export const ENDING_CREDITS_BGM_KEYS = ['endingcredits', 'endingcredits2'] as const;
+export const ENDING_CREDITS_BGM_KEYS = ['endingcredits'] as const;
 
 /**
- * Play the two local ending themes as one five-minute soundtrack. The first
- * piece is 130.351 seconds; the second starts on its completion and is cut at
- * the movie's exact 300-second boundary (looping only as a safety net if an
- * asset is replaced by a shorter master later).
+ * Play the unified five-minute ending theme arranged with a complete dynamic arc
+ * (intro -> development -> reflective bridge -> climax -> homeward coda) synced
+ * to the 300-second ending movie.
  */
 export function playEndingCreditsBgm(scene: Phaser.Scene): () => void {
   stopBgm(scene);

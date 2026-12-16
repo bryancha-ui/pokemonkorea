@@ -82,6 +82,15 @@ const NOSDAN_THEME: BattleArenaTheme = {
 };
 const NOSDAN_RETURN_SCENES = new Set(['NosdanHideoutScene', 'SamjiyonAjitRoadScene']);
 
+/** Indoor passenger-ferry corridor and cabins (below the open wooden upper deck). */
+const FERRY_CABIN_THEME: BattleArenaTheme = {
+  family: 'lab', motif: 'tide',
+  floor: 0x6f533b, floorAlt: 0x826348, wall: 0xd7e1ec, trim: 0x3b5875, accent: 0x6fd4ff,
+};
+const FERRY_INTERIOR_SCENES = new Set([
+  'FerryCorridorScene', 'FerryRoomAScene', 'FerryRoomBScene', 'FerryRoomCScene',
+]);
+
 const GYM_RETURN_SCENE: Record<string, string> = {
   CapitolGymScene: 'capitol',
   CapitolGymMirrorRoomScene: 'capitol',
@@ -119,6 +128,7 @@ export function resolveBattleArenaTheme(scene: Phaser.Scene): BattleArenaTheme |
   // personal names rather than the leader's city-prefixed key.
   // Any battle fought inside the 노스단 아지트 uses the fortress arena.
   if (NOSDAN_RETURN_SCENES.has(returnScene)) return NOSDAN_THEME;
+  if (FERRY_INTERIOR_SCENES.has(returnScene)) return FERRY_CABIN_THEME;
   if (returnScene === 'PokemonLeagueScene') return HANBANDO_THEMES['e4-gyeoul'];
   if (returnScene === 'NorthernColiseumScene') return NORTHERN_THEMES['north-seorak'];
   const returnGym = GYM_RETURN_SCENE[returnScene];

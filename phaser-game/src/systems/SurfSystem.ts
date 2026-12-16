@@ -82,6 +82,7 @@ export function installSurfing<T extends number>(scene: Phaser.Scene, options: S
 
     if (surfing) setBikeRiding(scene.registry, false);
     if (surfing !== wasSurfing) player.setData(SURFING_3D_KEY, surfing);
+    scene.registry.set('playerSurfing', surfing);
     wasSurfing = surfing;
     mount.setPosition(x, y).setDepth(player.depth - 0.1).setVisible(surfing);
   };
@@ -90,6 +91,7 @@ export function installSurfing<T extends number>(scene: Phaser.Scene, options: S
     scene.events.off(Phaser.Scenes.Events.POST_UPDATE, sync);
     const player = options.player();
     player.setData(SURFING_3D_KEY, false);
+    scene.registry.set('playerSurfing', false);
     for (const [tile, wasSolid] of originalCollision) {
       if (wasSolid) options.solidTiles.add(tile);
       else options.solidTiles.delete(tile);

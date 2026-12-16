@@ -124,11 +124,11 @@ export class SunriseCityScene extends Phaser.Scene {
   public mountainTileIds3D = [T.CLIFF];
   private map!: Tile[][];
   public buildingPlots = [
-    ...BUILDINGS.map((b, i) => ({ x: b.x, y: b.y, w: b.w, h: b.h, model: ['pokecenter', 'sunrisegym', 'mart'][i] })),
+    ...BUILDINGS.map((b, i) => ({ x: b.x, y: b.y, w: b.w, h: b.h, model: ['pokecenter', 'sunrisegym', 'mart'][i], doorCol: b.doorCol, doorRow: b.doorRow })),
     { x: 3, y: 1, w: 2, h: 4, model: 'tower' },   // the clifftop lighthouse as a 3D tower
     // ── Harbour landmarks ──
     { x: 41, y: 6, w: 6, h: 5, model: 'jejumarket' },   // Fish Market Hall
-    { x: 49, y: 6, w: 5, h: 4, model: 'soolstation' },  // Ferry Terminal
+    { x: 49, y: 6, w: 5, h: 4, model: 'contesthall' },  // Ferry Terminal
   ];
   public onlyNamedBuildings = true;
   // The clifftop city has tall rock/edge tiles that otherwise extrude into walls

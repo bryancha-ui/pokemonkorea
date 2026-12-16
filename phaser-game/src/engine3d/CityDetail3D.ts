@@ -439,7 +439,7 @@ function makeRiverRock(): THREE.Mesh {
 export function buildCityDetail(
   tileMap: number[][],
   spec: CityTileSpec,
-  opts: { seed?: number; buildingPlots?: { x: number; y: number; w: number; h: number }[] } = {},
+  opts: { seed?: number; buildingPlots?: { x: number; y: number; w: number; h: number; doorCol?: number; doorRow?: number }[] } = {},
 ): CityDetailResult {
   const group = new THREE.Group();
   const rows = tileMap.length;
@@ -586,9 +586,16 @@ export function buildCityDetail(
   const planter = scenic ? makeFlowerBed() : makePlanter();
   const hydrant = scenic ? makeFlowerBed() : makeHydrant();
 
+  const doorClearZones = (opts.buildingPlots ?? [])
+    .filter(p => p.doorCol !== undefined && p.doorRow !== undefined)
+    .map(p => ({ x: p.doorCol! + 0.5, z: p.doorRow! + 0.5 }));
+  const nearBuildingDoor = (sx: number, sz: number) =>
+    doorClearZones.some(d => Math.hypot(d.x - sx, d.z - sz) < 1.55);
+
   let sinceLamp = 99, sinceProp = 3;
   for (const s of slots) {
     sinceLamp++; sinceProp++;
+    if (nearBuildingDoor(s.x, s.z)) continue;
     if (s.junction) {
       if (rnd() > 0.35) { place(signal, s, 0.18); sinceLamp = 0; }
       continue;

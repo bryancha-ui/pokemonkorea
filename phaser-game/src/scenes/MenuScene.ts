@@ -19,7 +19,7 @@ const HM_MOVE_DATA: Record<string, MoveData> = {
   fly: { name: 'Fly', type: 'flying', category: 'physical', power: 90, accuracy: 95, pp: 15 },
 };
 import { DexTracker } from '../systems/DexTracker';
-import { ITEMS, Inventory, itemDef, itemDescription, itemName, useItemOnSlot, teachHM, canLearnMove, formatMoney } from '../systems/Items';
+import { ITEMS, Inventory, itemDef, itemDescription, itemName, useItemOnSlot, takeHeldItemFromSlot, heldItemsInBag, teachHM, canLearnMove, formatMoney } from '../systems/Items';
 import { TMS } from '../data/TMs';
 import { BADGES, reconcileBadgeProgress } from '../data/Badges';
 import { MAPAE, hasMapae, mapaeCount } from '../data/Mapae';
@@ -449,15 +449,25 @@ export class MenuScene extends Phaser.Scene {
       { fontSize: '13px', color: '#aaccff' }).setOrigin(1, 0);
     this.contentContainer.add([name, lv]);
 
-    // Types
+    // Types + Held-item badge
     const types = [entry.type1, entry.type2].filter(Boolean) as string[];
-    types.forEach((t, ti) => {
+    types.forEach((tp, ti) => {
       const pill = this.add.rectangle(lx + 80 + ti * 56, y - 6, 50, 14,
-        TYPE_COLORS[t as keyof typeof TYPE_COLORS] ?? 0x334466, 1);
-      const tTxt = this.add.text(lx + 80 + ti * 56, y - 6, typeName(t),
+        TYPE_COLORS[tp as keyof typeof TYPE_COLORS] ?? 0x334466, 1);
+      const tTxt = this.add.text(lx + 80 + ti * 56, y - 6, typeName(tp),
         { fontSize: '8px', color: '#fff', fontStyle: 'bold' }).setOrigin(0.5);
       this.contentContainer.add([pill, tTxt]);
     });
+    if (entry.heldItem) {
+      const hDef = itemDef(entry.heldItem);
+      const hLabel = hDef ? `${hDef.icon} ${itemName(hDef)}` : `📦 ${entry.heldItem}`;
+      const hx = lx + 60 + types.length * 56;
+      const hTag = this.add.text(hx, y - 6, hLabel, {
+        fontSize: '8px', color: '#ffe58f', backgroundColor: '#2c2210',
+        padding: { x: 4, y: 2 },
+      }).setOrigin(0, 0.5);
+      this.contentContainer.add(hTag);
+    }
 
     // HP bar
     const ratio = Math.max(0, entry.hp / entry.maxHp);
@@ -525,8 +535,9 @@ export class MenuScene extends Phaser.Scene {
     }
 
     const lx = left + h + 14;
-    // Row 1: name (★ marks the lead) + level, well apart across the wide card.
-    this.contentContainer.add(this.add.text(lx, top + 12, (isLead ? '★ ' : '') + this.partyName(entry), {
+    // Row 1: name (★ marks the lead, held icon when holding) + level, well apart across the wide card.
+    const heldPrefix = entry.heldItem ? `  ${itemDef(entry.heldItem)?.icon ?? '📦'}` : '';
+    this.contentContainer.add(this.add.text(lx, top + 12, (isLead ? '★ ' : '') + this.partyName(entry) + heldPrefix, {
       fontSize: '18px', color: isLead ? '#ffe44e' : '#ffffff', fontStyle: 'bold',
     }));
     this.contentContainer.add(this.add.text(right - pad, top + 12, `Lv.${entry.level}`,
@@ -850,10 +861,48 @@ export class MenuScene extends Phaser.Scene {
       `${t('Caught at', '잡은 위치')} · ${localizedCaughtLocation(origin)}`, {
         fontSize: '11px', color: '#d5e5f2', fontStyle: 'bold', fixedWidth: rightW - 28,
       }));
-    overlay.add(this.add.text(rightLeft + 14, originY + 29,
-      `${t('Held item', '지닌 물건')} · ${heldItemName}`, {
-        fontSize: '9px', color: '#92abc0',
+    const heldIconStr = heldItemDefinition ? `${heldItemDefinition.icon} ` : '';
+    overlay.add(this.add.text(rightLeft + 14, originY + 30,
+      `${t('Held item', '지닌 물건')} · ${heldIconStr}${heldItemName}`, {
+        fontSize: '10px', color: entry.heldItem ? '#ffe58f' : '#92abc0', fontStyle: entry.heldItem ? 'bold' : 'normal',
       }));
+    const giveBtnX = rightLeft + rightW - (entry.heldItem ? 84 : 12);
+    const giveBtn = this.add.text(giveBtnX, originY + 36,
+      t(entry.heldItem ? 'SWAP' : 'GIVE ITEM', entry.heldItem ? '교체' : '지니게 하기', entry.heldItem ? '交換' : 'もたせる'), {
+        fontSize: '10px', color: '#e9fbff', fontStyle: 'bold',
+        backgroundColor: '#1f5e7a', padding: { x: 9, y: 4 },
+      }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true });
+    giveBtn.on('pointerover', () => giveBtn.setBackgroundColor('#2d7fa3'));
+    giveBtn.on('pointerout', () => giveBtn.setBackgroundColor('#1f5e7a'));
+    giveBtn.on('pointerdown', () => {
+      this.openHeldItemPicker(index, () => {
+        overlay.destroy(true);
+        this.switchTab('pokemon');
+        this.showPokemonDetails(index);
+      });
+    });
+    overlay.add(giveBtn);
+    if (entry.heldItem) {
+      const takeBtn = this.add.text(rightLeft + rightW - 12, originY + 36,
+        t('TAKE', '회수', 'あずかる'), {
+          fontSize: '10px', color: '#fff3c4', fontStyle: 'bold',
+          backgroundColor: '#6d4b18', padding: { x: 9, y: 4 },
+        }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true });
+      takeBtn.on('pointerover', () => takeBtn.setBackgroundColor('#8f6422'));
+      takeBtn.on('pointerout', () => takeBtn.setBackgroundColor('#6d4b18'));
+      takeBtn.on('pointerdown', () => {
+        if (this.isBattleActive()) {
+          this.showToast(t('Cannot change held items during battle!', '배틀 중에는 지닌 물건을 회수할 수 없습니다!', 'バトル中は もちものを 変更できません！'));
+          return;
+        }
+        const res = takeHeldItemFromSlot(this.registry, index);
+        overlay.destroy(true);
+        this.showToast(res.message);
+        this.switchTab('pokemon');
+        this.showPokemonDetails(index);
+      });
+      overlay.add(takeBtn);
+    }
 
     const closeOverlay = () => overlay.destroy(true);
     dim.on('pointerdown', closeOverlay);
@@ -930,11 +979,44 @@ export class MenuScene extends Phaser.Scene {
     const origin = storedOrigin ?? caughtOriginForDexKey(key)
       ?? (STARTERS.some(s => s.spriteKey === entry.spriteKey) ? "Prof. Song's Lab" : 'Unknown location');
     const heldDef = entry.heldItem ? itemDef(entry.heldItem) : undefined;
-    const heldName = heldDef ? itemName(heldDef) : entry.heldItem ?? t('None', '없음');
+    const heldName = heldDef ? `${heldDef.icon} ${itemName(heldDef)}` : entry.heldItem ?? t('None', '없음');
     const originText = this.add.text(left + padX, y,
       `${t('Caught at', '잡은 위치')}: ${localizedCaughtLocation(origin)}    ·    ${t('Held item', '지닌 물건')}: ${heldName}`,
-      { fontSize: '11px', color: '#98afc4', wordWrap: { width: modalW - padX * 2 } });
-    overlay.add(originText); y += originText.height + 10;
+      { fontSize: '11px', color: entry.heldItem ? '#ffe58f' : '#98afc4', wordWrap: { width: modalW - padX * 2 } });
+    overlay.add(originText);
+    const mGiveBtn = this.add.text(left + modalW - padX - (entry.heldItem ? 110 : 0), y + originText.height / 2,
+      t(entry.heldItem ? 'SWAP' : 'GIVE ITEM', entry.heldItem ? '교체' : '지니게 하기', entry.heldItem ? '交換' : 'もたせる'), {
+        fontSize: '11px', color: '#e9fbff', fontStyle: 'bold',
+        backgroundColor: '#1f5e7a', padding: { x: 10, y: 5 },
+      }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true });
+    mGiveBtn.on('pointerdown', () => {
+      this.openHeldItemPicker(index, () => {
+        overlay.destroy(true);
+        this.switchTab('pokemon');
+        this.showPokemonDetails(index);
+      });
+    });
+    overlay.add(mGiveBtn);
+    if (entry.heldItem) {
+      const mTakeBtn = this.add.text(left + modalW - padX, y + originText.height / 2,
+        t('TAKE', '회수', 'あずかる'), {
+          fontSize: '11px', color: '#fff3c4', fontStyle: 'bold',
+          backgroundColor: '#6d4b18', padding: { x: 10, y: 5 },
+        }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true });
+      mTakeBtn.on('pointerdown', () => {
+        if (this.isBattleActive()) {
+          this.showToast(t('Cannot change held items during battle!', '배틀 중에는 지닌 물건을 회수할 수 없습니다!', 'バトル中は もちものを 変更できません！'));
+          return;
+        }
+        const res = takeHeldItemFromSlot(this.registry, index);
+        overlay.destroy(true);
+        this.showToast(res.message);
+        this.switchTab('pokemon');
+        this.showPokemonDetails(index);
+      });
+      overlay.add(mTakeBtn);
+    }
+    y += Math.max(originText.height, 28) + 10;
 
     // Six battle stats — 3 columns × 2 rows.
     const sh = this.add.text(left + padX, y, t('BATTLE STATS', '능력치'), { fontSize: '14px', color: '#ffe44e', fontStyle: 'bold' });
@@ -1330,7 +1412,102 @@ export class MenuScene extends Phaser.Scene {
     overlay.add(close);
   }
 
-  /** Pick which party Pokémon to use a consumable on. */
+  /** Direct Held-Item picker opened from a Pokémon's Status screen (GIVE / SWAP). */
+  private openHeldItemPicker(slot: number, onEquipped: () => void) {
+    if (this.isBattleActive()) {
+      this.showToast(t('Cannot change held items during battle!', '배틀 중에는 지닌 물건을 변경할 수 없습니다!', 'バトル中は もちものを 変更できません！'));
+      return;
+    }
+    const entry = PartySystem.get(this.registry)[slot];
+    if (!entry) return;
+    const owned = heldItemsInBag(this.registry);
+    if (!owned.length) {
+      this.showToast(t(
+        'No held items in your Bag. Visit a Poké Mart or Capitol Dept. Store 4F!',
+        '가방에 지니게 할 도구가 없습니다. 프렌들리숍이나 수도 백화점 4층을 방문해 보세요!',
+        'バッグに もたせられる どうぐが ありません。フレンドリィショップへ 行こう！',
+      ));
+      return;
+    }
+    const cx = this.W / 2, cy = this.H / 2;
+    const pickerW = Math.min(this.W - 48, 560);
+    const pickerH = Math.min(this.H - 44, 520);
+    let page = 0;
+    const PAGE_SIZE = 6;
+    const pageCount = Math.max(1, Math.ceil(owned.length / PAGE_SIZE));
+    const picker = this.add.container(0, 0).setDepth(150);
+
+    const renderPicker = () => {
+      picker.removeAll(true);
+      const dim = this.add.rectangle(cx, cy, this.W, this.H, 0x000000, 0.72).setInteractive();
+      dim.on('pointerdown', () => picker.destroy(true));
+      const panel = this.add.rectangle(cx, cy, pickerW, pickerH, 0x0d182b, 0.995)
+        .setStrokeStyle(2, 0x62b8e5).setInteractive();
+      picker.add([dim, panel]);
+      picker.add(this.add.text(cx, cy - pickerH / 2 + 26,
+        t(`Give held item to ${this.partyName(entry)}`, `${this.partyName(entry)}에게 지니게 할 도구 선택`, `${this.partyName(entry)}に もたせる どうぐ`),
+        { fontSize: '16px', color: '#ffe44e', fontStyle: 'bold' }).setOrigin(0.5));
+      const curDef = entry.heldItem ? itemDef(entry.heldItem) : undefined;
+      const curLabel = curDef ? `${curDef.icon} ${itemName(curDef)}` : t('None', '없음', 'なし');
+      picker.add(this.add.text(cx, cy - pickerH / 2 + 50,
+        `${t('Currently holding', '현재 지닌 물건', '現在の もちもの')}: ${curLabel}`,
+        { fontSize: '11px', color: '#9fc5e2' }).setOrigin(0.5));
+
+      const slice = owned.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+      const startY = cy - pickerH / 2 + 94;
+      const rowH = 56;
+      slice.forEach(({ def, count }, idx) => {
+        const ry = startY + idx * (rowH + 6);
+        const isSame = entry.heldItem === def.key;
+        const row = this.add.rectangle(cx, ry, pickerW - 36, rowH, isSame ? 0x1d2b3a : 0x152a42, 0.98)
+          .setStrokeStyle(1, isSame ? 0x556b82 : 0x3e6fa0);
+        if (!isSame) {
+          row.setInteractive({ useHandCursor: true })
+            .on('pointerover', () => row.setFillStyle(0x214469))
+            .on('pointerout', () => row.setFillStyle(0x152a42))
+            .on('pointerdown', () => {
+              const res = useItemOnSlot(this.registry, def.key, slot);
+              picker.destroy(true);
+              this.showToast(res.message);
+              if (res.ok) onEquipped();
+            });
+        }
+        picker.add(row);
+        picker.add(this.add.text(cx - pickerW / 2 + 38, ry, def.icon, { fontSize: '21px' }).setOrigin(0.5));
+        picker.add(this.add.text(cx - pickerW / 2 + 64, ry - 14, itemName(def), {
+          fontSize: '13px', color: isSame ? '#8ea0b5' : '#ffffff', fontStyle: 'bold',
+        }));
+        picker.add(this.add.text(cx - pickerW / 2 + 64, ry + 5, itemDescription(def), {
+          fontSize: '10px', color: '#9ab4cc', fixedWidth: pickerW - 150,
+        }));
+        picker.add(this.add.text(cx + pickerW / 2 - 30, ry,
+          isSame ? t('EQUIPPED', '장착중', '装備中') : `×${count}`, {
+            fontSize: '12px', color: isSame ? '#ffd875' : '#cfe6ff', fontStyle: 'bold',
+          }).setOrigin(1, 0.5));
+      });
+
+      const bottomY = cy + pickerH / 2 - 26;
+      if (pageCount > 1) {
+        const prev = this.add.text(cx - 150, bottomY, t('◀ PREV', '◀ 이전', '◀ 前へ'), {
+          fontSize: '12px', color: page > 0 ? '#ffffff' : '#556', backgroundColor: '#1c3554', padding: { x: 10, y: 5 },
+        }).setOrigin(0.5);
+        if (page > 0) prev.setInteractive({ useHandCursor: true }).on('pointerdown', () => { page--; renderPicker(); });
+        const next = this.add.text(cx + 150, bottomY, t('NEXT ▶', '다음 ▶', '次へ ▶'), {
+          fontSize: '12px', color: page + 1 < pageCount ? '#ffffff' : '#556', backgroundColor: '#1c3554', padding: { x: 10, y: 5 },
+        }).setOrigin(0.5);
+        if (page + 1 < pageCount) next.setInteractive({ useHandCursor: true }).on('pointerdown', () => { page++; renderPicker(); });
+        picker.add([prev, next]);
+      }
+      const cancel = this.add.text(cx, bottomY, tr('✕ Cancel'), {
+        fontSize: '13px', color: '#cbd8e8',
+      }).setOrigin(0.5).setInteractive({ useHandCursor: true }).on('pointerdown', () => picker.destroy(true));
+      picker.add(cancel);
+    };
+
+    renderPicker();
+  }
+
+  /** Pick which party Pokémon to use a consumable or held item on. */
   private beginUseItem(itemKey: string) {
     if (this.isBattleActive()) {
       this.showToast(t('Use BAG in the battle menu during battle!', '배틀 중에는 배틀 화면의 [가방] 메뉴를 이용해 주세요!'));
@@ -1343,15 +1520,24 @@ export class MenuScene extends Phaser.Scene {
     overlay.add(this.add.rectangle(cx, cy, 460, 420, 0x10142a, 0.99).setStrokeStyle(2, 0x5577aa));
     const selectedDef = itemDef(itemKey);
     const selectedName = selectedDef ? itemName(selectedDef) : itemKey;
-    overlay.add(this.add.text(cx, cy - 178, t(`Use ${selectedName} on…`, `${selectedName}을 사용할 포켓몬`, `${selectedName}を 使う ポケモン`), { fontSize: '16px', color: '#ffe44e', fontStyle: 'bold' }).setOrigin(0.5));
+    const isHeld = selectedDef?.category === 'held';
+    const headerLabel = isHeld
+      ? t(`Give ${selectedName} to…`, `${selectedName}을(를) 지니게 할 포켓몬`, `${selectedName}を もたせる ポケモン`)
+      : t(`Use ${selectedName} on…`, `${selectedName}을 사용할 포켓몬`, `${selectedName}を 使う ポケモン`);
+    overlay.add(this.add.text(cx, cy - 178, headerLabel, { fontSize: '16px', color: '#ffe44e', fontStyle: 'bold' }).setOrigin(0.5));
 
     party.forEach((e, i) => {
       const y = cy - 140 + i * 48;
-      const r = this.add.rectangle(cx, y, 400, 42, e.hp <= 0 ? 0x2a1414 : 0x14223a).setStrokeStyle(1, 0x3a5a8a).setInteractive({ useHandCursor: true });
+      const r = this.add.rectangle(cx, y, 400, 42, (!isHeld && e.hp <= 0) ? 0x2a1414 : 0x14223a).setStrokeStyle(1, 0x3a5a8a).setInteractive({ useHandCursor: true });
       overlay.add(r);
       overlay.add(this.add.text(cx - 180, y - 9, `${this.partyName(e)}  Lv.${e.level}`, { fontSize: '14px', color: '#fff' }));
       const statusBadge = (e.status && e.status !== 'none') ? tr(e.status.toUpperCase()) : '';
-      overlay.add(this.add.text(cx - 180, y + 9, `HP ${e.hp}/${e.maxHp}  ${statusBadge}`, { fontSize: '11px', color: '#9ab' }));
+      const curHeldDef = e.heldItem ? itemDef(e.heldItem) : undefined;
+      const curHeldTxt = curHeldDef ? `${curHeldDef.icon} ${itemName(curHeldDef)}` : (e.heldItem ?? t('None', '없음', 'なし'));
+      const subLine = isHeld
+        ? `${t('Held', '지닌 물건', 'もちもの')}: ${curHeldTxt}`
+        : `HP ${e.hp}/${e.maxHp}  ${statusBadge}`;
+      overlay.add(this.add.text(cx - 180, y + 9, subLine, { fontSize: '11px', color: isHeld && e.heldItem ? '#ffe58f' : '#9ab' }));
       r.on('pointerdown', () => {
         const res = useItemOnSlot(this.registry, itemKey, i);
         overlay.destroy(true);

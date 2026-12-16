@@ -38,6 +38,10 @@ function isEvolutionStone(itemKey: string): boolean { return evolutionStoneKeys.
 
 type WorldScene = Phaser.Scene & {
   collides?: (x: number, y: number) => boolean;
+  collidesAt?: (x: number, y: number) => boolean;
+  blocked?: (x: number, y: number) => boolean;
+  isSolid?: (x: number, y: number) => boolean;
+  solid?: (x: number, y: number) => boolean;
   cutsceneActive?: boolean;
 };
 
@@ -52,6 +56,10 @@ class FieldItemController {
   private readonly collected: Set<string>;
   private readonly player: Phaser.GameObjects.GameObject & { x: number; y: number; visible?: boolean };
   private busy = false;
+  private reachableGrid: {
+    left: number; top: number; step: number; cols: number; rows: number;
+    mask: Uint8Array; hasComponent: boolean;
+  } | null = null;
 
   constructor(private readonly scene: WorldScene, placements: readonly FieldItemPlacement[]) {
     this.collected = readCollected(scene.registry);
@@ -65,26 +73,127 @@ class FieldItemController {
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.destroy, this);
   }
 
+  private isPointBlocked(x: number, y: number): boolean {
+    try {
+      if (this.scene.collides) return !!this.scene.collides?.(x, y);
+      if (this.scene.collidesAt) return !!this.scene.collidesAt(x, y);
+      if (this.scene.blocked) return !!this.scene.blocked(x, y);
+      if (this.scene.isSolid) return !!this.scene.isSolid(x, y);
+      if (this.scene.solid) return !!this.scene.solid(x, y);
+      return false;
+    } catch { return false; }
+  }
+
   private clearAt(x: number, y: number): boolean {
     const bounds = this.scene.cameras.main.getBounds();
     if (x < bounds.left + TILE || x > bounds.right - TILE || y < bounds.top + TILE || y > bounds.bottom - TILE) return false;
-    try { return !this.scene.collides?.(x, y); } catch { return true; }
+    const pad = 5;
+    return !this.isPointBlocked(x, y)
+      && !this.isPointBlocked(x - pad, y)
+      && !this.isPointBlocked(x + pad, y)
+      && !this.isPointBlocked(x, y - pad)
+      && !this.isPointBlocked(x, y + pad);
+  }
+
+  private ensureReachableGrid(): NonNullable<FieldItemController['reachableGrid']> | null {
+    if (this.reachableGrid) return this.reachableGrid;
+    const bounds = this.scene.cameras.main.getBounds();
+    const step = 16;
+    const cols = Math.floor(bounds.width / step);
+    const rows = Math.floor(bounds.height / step);
+    if (cols < 4 || rows < 4 || cols * rows > 65000) return null;
+    const free = new Uint8Array(cols * rows);
+    let totalFree = 0;
+    for (let r = 0; r < rows; r++) {
+      const wy = bounds.top + r * step + step / 2;
+      for (let c = 0; c < cols; c++) {
+        const wx = bounds.left + c * step + step / 2;
+        if (this.clearAt(wx, wy)) { free[r * cols + c] = 1; totalFree++; }
+      }
+    }
+    const mask = new Uint8Array(cols * rows);
+    let seed = -1;
+    if (this.player && Number.isFinite(this.player.x) && Number.isFinite(this.player.y)) {
+      const pc = Math.max(0, Math.min(cols - 1, Math.floor((this.player.x - bounds.left) / step)));
+      const pr = Math.max(0, Math.min(rows - 1, Math.floor((this.player.y - bounds.top) / step)));
+      for (let rad = 0; rad <= 5 && seed < 0; rad++) {
+        for (let dr = -rad; dr <= rad && seed < 0; dr++) {
+          for (let dc = -rad; dc <= rad && seed < 0; dc++) {
+            const c = pc + dc, r = pr + dr;
+            if (c >= 0 && r >= 0 && c < cols && r < rows && free[r * cols + c]) seed = r * cols + c;
+          }
+        }
+      }
+    }
+    let reached = 0;
+    if (seed >= 0) {
+      const q = new Int32Array(cols * rows);
+      let head = 0, tail = 0;
+      mask[seed] = 1;
+      q[tail++] = seed;
+      while (head < tail) {
+        const cur = q[head++];
+        reached++;
+        const cc = cur % cols, cr = (cur / cols) | 0;
+        const nbs = [
+          cc > 0 ? cur - 1 : -1,
+          cc + 1 < cols ? cur + 1 : -1,
+          cr > 0 ? cur - cols : -1,
+          cr + 1 < rows ? cur + cols : -1,
+        ];
+        for (const nb of nbs) {
+          if (nb >= 0 && free[nb] && !mask[nb]) {
+            mask[nb] = 1;
+            q[tail++] = nb;
+          }
+        }
+      }
+    }
+    // Only enforce BFS component lock when the player's current component spans a meaningful
+    // share of the map (avoids collapsing items behind temporary puzzle gates into entry foyers).
+    const hasComponent = totalFree > 0 && reached >= Math.min(32, Math.floor(totalFree * 0.18)) && reached >= totalFree * 0.22;
+    this.reachableGrid = { left: bounds.left, top: bounds.top, step, cols, rows, mask, hasComponent };
+    return this.reachableGrid;
+  }
+
+  private canPickupReach(x: number, y: number): boolean {
+    const g = this.ensureReachableGrid();
+    if (!g || !g.hasComponent) return true;
+    const cc = Math.floor((x - g.left) / g.step);
+    const cr = Math.floor((y - g.top) / g.step);
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        const c = cc + dc, r = cr + dr;
+        if (c >= 0 && r >= 0 && c < g.cols && r < g.rows && g.mask[r * g.cols + c]) {
+          const wx = g.left + c * g.step + g.step / 2;
+          const wy = g.top + r * g.step + g.step / 2;
+          if (Math.hypot(wx - x, wy - y) <= 21) return true;
+        }
+      }
+    }
+    return false;
   }
 
   private resolvePosition(placement: FieldItemPlacement): Phaser.Math.Vector2 | null {
     const bounds = this.scene.cameras.main.getBounds();
     if (bounds.width < TILE * 4 || bounds.height < TILE * 4) return null;
-    const baseCol = Math.round((bounds.x + bounds.width * placement.ratio[0]) / TILE);
-    const baseRow = Math.round((bounds.y + bounds.height * placement.ratio[1]) / TILE);
-    for (let radius = 0; radius <= 9; radius++) {
+    const step = 16;
+    const baseX = bounds.x + bounds.width * placement.ratio[0];
+    const baseY = bounds.y + bounds.height * placement.ratio[1];
+    const snapX = Math.round((baseX - step / 2) / step) * step + step / 2;
+    const snapY = Math.round((baseY - step / 2) / step) * step + step / 2;
+    let fallbackClear: Phaser.Math.Vector2 | null = null;
+    for (let radius = 0; radius <= 18; radius++) {
       for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
         if (radius > 0 && Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
-        const x = (baseCol + dx) * TILE + TILE / 2;
-        const y = (baseRow + dy) * TILE + TILE / 2;
-        if (this.clearAt(x, y)) return new Phaser.Math.Vector2(x, y);
+        const x = snapX + dx * step;
+        const y = snapY + dy * step;
+        if (!this.clearAt(x, y)) continue;
+        if (!fallbackClear) fallbackClear = new Phaser.Math.Vector2(x, y);
+        if (this.canPickupReach(x, y)) return new Phaser.Math.Vector2(x, y);
       }
     }
-    return null;
+    return fallbackClear;
   }
 
   private spawn(placement: FieldItemPlacement): void {

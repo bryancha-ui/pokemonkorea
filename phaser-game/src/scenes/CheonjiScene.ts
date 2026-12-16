@@ -38,6 +38,10 @@ function buildMap(): Tile[][] {
 }
 
 export class CheonjiScene extends Phaser.Scene {
+  public onlyNamedBuildings = true;
+  public mountainTileIds3D = [T.ROCK];
+  public flatTileIds3D = [T.SNOW, T.ICE];
+  public waterStyle3D = 'alpine' as const;
   private map!: Tile[][];
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;

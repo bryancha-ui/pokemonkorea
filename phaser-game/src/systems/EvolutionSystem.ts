@@ -5,19 +5,46 @@
 import Phaser from 'phaser';
 import { EVOLUTIONS, findForm } from '../data/StarterData';
 import { POKEDEX, dexEntry, dexKeyFor } from '../data/Pokedex';
-import { customForm, isCustomKey } from '../data/CustomBattle';
+import { customForm } from '../data/CustomBattle';
+import offlineBundleJson from '../data/pokemon-offline.json';
 import { PartySystem, PartyEntry, baseStatsFromData, recomputeMaxHp } from './PartySystem';
 import { syncEntryMoves } from './PartyBattle';
 import { hpAfterMaxHpIncrease } from '../battle/LevelUpHp';
 import { STONE_EVOLUTIONS } from '../data/EvolutionStones';
 export { STONE_EVOLUTIONS } from '../data/EvolutionStones';
 
-// Combine starter evolutions with custom Pokédex evolution lines.
+interface OfflinePokemonRecord {
+  id: number;
+  ability?: string;
+  type1: string;
+  type2?: string;
+  baseHp: number;
+  baseAtk: number;
+  baseDef: number;
+  baseSpAtk: number;
+  baseSpDef: number;
+  baseSpd: number;
+  spriteUrl: string;
+}
+const OFFLINE_POKEMON = (offlineBundleJson as unknown as { pokemon: Record<string, OfflinePokemonRecord> }).pokemon;
+
+// Combine starter evolutions with all Pokédex level-up evolution lines (custom + official api-*).
 const ALL_EVOLUTIONS: Record<string, { to: string; toName: string; level: number; addMoves?: string[] }> = { ...EVOLUTIONS };
 for (const e of POKEDEX) {
-  if (isCustomKey(e.key) && e.evolvesTo && e.evolvesAtLevel) {
+  if (e.evolvesTo && e.evolvesAtLevel) {
     const toEntry = POKEDEX.find(p => p.key === e.evolvesTo);
     ALL_EVOLUTIONS[e.key] = { to: e.evolvesTo, toName: toEntry?.name ?? e.evolvesTo, level: e.evolvesAtLevel };
+    const apiMatch = e.key.match(/^api-(\d+)$/);
+    const toApiMatch = e.evolvesTo.match(/^api-(\d+)$/);
+    if (apiMatch && toApiMatch) {
+      for (const prefix of ['wild-', 'te-', 'gym-'] as const) {
+        ALL_EVOLUTIONS[`${prefix}${apiMatch[1]}`] = {
+          to: `${prefix}${toApiMatch[1]}`,
+          toName: toEntry?.name ?? e.evolvesTo,
+          level: e.evolvesAtLevel,
+        };
+      }
+    }
   }
 }
 
@@ -136,8 +163,22 @@ export function applyEvolution(registry: Phaser.Data.DataManager, pending: Pendi
     // Dex-only / PokéAPI Pokémon — resolve via the canonical dex key
     // (e.g. a party `wild-148` maps to the `api-148` dex entry).
     const de = dexEntry(pending.toKey) ?? dexEntry(dexKeyFor(pending.toKey));
-    e.spriteUrl = de?.spriteUrl ?? `assets/dex/${pending.toKey}.png`;
-    if (de) { e.type1 = de.type1; if (de.type2) e.type2 = de.type2; }
+    const numId = dexKeyFor(pending.toKey).match(/^api-(\d+)$/)?.[1];
+    const offline = numId ? OFFLINE_POKEMON[numId] : undefined;
+    e.spriteUrl = de?.spriteUrl ?? offline?.spriteUrl ?? `assets/dex/${pending.toKey}.png`;
+    if (de) {
+      e.type1 = de.type1;
+      e.type2 = de.type2;
+    } else if (offline) {
+      e.type1 = offline.type1;
+      e.type2 = offline.type2;
+    }
+    if (offline) {
+      e.baseStats = {
+        hp: offline.baseHp, atk: offline.baseAtk, def: offline.baseDef,
+        spAtk: offline.baseSpAtk, spDef: offline.baseSpDef, spd: offline.baseSpd,
+      };
+    }
   }
   e.ability = form?.ability ?? cf?.data.ability
     ?? dexEntry(pending.toKey)?.ability ?? dexEntry(dexKeyFor(pending.toKey))?.ability;

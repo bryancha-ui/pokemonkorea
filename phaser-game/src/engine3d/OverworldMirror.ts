@@ -74,6 +74,8 @@ interface Tracked {
   shadow: THREE.Mesh | null;
   kind: 'graphics' | 'character' | 'image' | 'text' | 'rect' | 'badge-scanner' | 'gym-counterweight' | 'lantern-stage-prop' | 'wave-gym-prop' | 'world-tree-prop' | 'strength-quarry-prop' | 'ice-arena-prop' | 'storm-cliff-prop' | 'field-item';
   hash: number;
+  /** px offset from object origin to art horizontal center. */
+  offsetX?: number;
   /** px offset from object origin to art bottom (feet). */
   footY: number;
   halfW: number;
@@ -335,7 +337,7 @@ export class OverworldMirror {
     // Scenes with an authoritative building table (gyms, landmarks) publish it
     // as `buildingPlots` — those become 3D volumes without any detection.
     const sc = this.scene as unknown as {
-      buildingPlots?: { x: number; y: number; w: number; h: number; model?: string }[];
+      buildingPlots?: import('./TerrainBuilder').BuildingPlot[];
       onlyNamedBuildings?: boolean;
       vehiclePlots?: { x: number; y: number; model: string; rot?: number }[];
       caveFloorHint?: boolean;
@@ -857,6 +859,7 @@ export class OverworldMirror {
     const holder = new THREE.Group();
     holder.add(mesh);
     const footY = ras.minY + ras.height;
+    const offsetX = ras.minX + ras.width / 2;
     const halfW = (ras.width / 2) / PX;
     const shadow = makeBlobShadow(Math.min(0.65, halfW * 0.9));
     holder.add(shadow);
@@ -864,7 +867,7 @@ export class OverworldMirror {
     const tracked: Tracked = {
       obj: g, mesh: holder, mats, shadow, kind: 'graphics', hash,
       relief: mesh,
-      footY, halfW, baseColor: new THREE.Color(0xffffff), phase: Math.random() * Math.PI * 2,
+      offsetX, footY, halfW, baseColor: new THREE.Color(0xffffff), phase: Math.random() * Math.PI * 2,
       aspect: ras.width / Math.max(1, ras.height),
     };
     this.tracked.set(g, tracked);
@@ -875,6 +878,7 @@ export class OverworldMirror {
       tracked.character = buildCharacterModel('generated_boy', 'boy', profile);
       tracked.characterPhase = Math.random() * Math.PI * 2;
       tracked.kind = 'character';
+      tracked.offsetX = 0;
       const foot = Number(g.getData?.('characterFootY3D'));
       if (Number.isFinite(foot)) tracked.footY = foot;
       mesh.visible = false;
@@ -1177,6 +1181,7 @@ export class OverworldMirror {
     if (!inner) return;
     inner.geometry = relief.geometry;
     if (t.mats) { t.mats[0].map = relief.texture; t.mats[0].needsUpdate = true; }
+    if (t.kind === 'graphics') t.offsetX = ras.minX + ras.width / 2;
     t.footY = ras.minY + ras.height;
     t.aspect = ras.width / Math.max(1, ras.height);
   }
@@ -1415,7 +1420,7 @@ export class OverworldMirror {
         if (t.mesh.visible) t.badgeScanner.update(this.time);
         continue;
       }
-      const x = (o.x ?? 0) / PX;
+      const x = ((o.x ?? 0) + (t.offsetX ?? 0) * (o.scaleX ?? 1)) / PX;
       const z = ((o.y ?? 0) + t.footY * ((o.scaleY ?? 1))) / PX;
       const authoredElevation = Number(o.getData?.('characterElevation3D') ?? 0);
       t.mesh.position.set(x, Number.isFinite(authoredElevation) ? authoredElevation : 0, z);

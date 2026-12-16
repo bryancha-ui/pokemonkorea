@@ -12,7 +12,7 @@ import {
 import { hpColor, PROD_UI, roundedPanel } from '../systems/ProductionUi';
 import { sfxCancel, sfxConfirm, sfxMove } from '../systems/UiSfx';
 import { buildFromEntry } from '../systems/PartyBattle';
-import { itemDef, itemName } from '../systems/Items';
+import { Inventory, itemDef, itemName } from '../systems/Items';
 
 type StorageRef =
   | { kind: 'party'; index: number }
@@ -287,6 +287,12 @@ export class BoxScene extends Phaser.Scene {
       }).setOrigin(0.5));
     }
 
+    if (entry.heldItem) {
+      const heldIcon = itemDef(entry.heldItem)?.icon ?? '📦';
+      this.content.add(this.add.text(x + width / 2 - 6, y - height / 2 + 5, heldIcon, {
+        fontSize: partyCard ? '13px' : '11px',
+      }).setOrigin(1, 0));
+    }
     const name = this.localName(entry);
     this.content.add(this.add.text(x, y + height * 0.25, name, {
       fontSize: partyCard ? '12px' : '10px', color: '#f5fbff', fontStyle: 'bold',
@@ -498,9 +504,37 @@ export class BoxScene extends Phaser.Scene {
       overlay.add(this.add.rectangle(profileX + profileW / 2, y + 14, profileW, 36, 0x14283d, 0.96)
         .setStrokeStyle(1, 0x355b78, 0.62));
       overlay.add(this.add.text(profileX + 12, y + 2, label, { fontSize: '8px', color: '#7ba8c8', fontStyle: 'bold' }));
+      const isHeldRow = index === 1 && !!entry.heldItem;
       overlay.add(this.add.text(profileX + 12, y + 15, value, {
-        fontSize: '12px', color: '#f5fbff', fontStyle: 'bold', fixedWidth: profileW - 24,
+        fontSize: '12px', color: '#f5fbff', fontStyle: 'bold', fixedWidth: profileW - (isHeldRow ? 104 : 24),
       }));
+      if (isHeldRow) {
+        const takeBtn = this.add.text(profileX + profileW - 10, y + 14, t('TAKE', '회수', 'あずかる'), {
+          fontSize: '10px', color: '#fff3c4', fontStyle: 'bold',
+          backgroundColor: '#6d4b18', padding: { x: 10, y: 4 },
+        }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true });
+        takeBtn.on('pointerover', () => takeBtn.setBackgroundColor('#8d6322'));
+        takeBtn.on('pointerout', () => takeBtn.setBackgroundColor('#6d4b18'));
+        takeBtn.on('pointerdown', () => {
+          const storage = PartySystem.getBoxes(this.registry);
+          const party = PartySystem.get(this.registry);
+          const targetEntry = this.entryAt(ref, storage, party);
+          if (!targetEntry?.heldItem) return;
+          const prevKey = targetEntry.heldItem;
+          const prevDef = itemDef(prevKey);
+          const prevLabel = prevDef ? itemName(prevDef) : prevKey;
+          delete targetEntry.heldItem;
+          Inventory.add(this.registry, prevKey, 1);
+          PartySystem.set(this.registry, party);
+          PartySystem.setBoxes(this.registry, storage);
+          sfxConfirm(this);
+          overlay.destroy(true);
+          this.setInfo(t(`Took ${prevLabel} from ${this.localName(targetEntry)}.`, `${this.localName(targetEntry)}에게서 ${prevLabel}을(를) 회수했습니다!`, `${this.localName(targetEntry)}から ${prevLabel}を あずかった！`));
+          this.render();
+          this.showDetails(ref);
+        });
+        overlay.add(takeBtn);
+      }
     });
 
     const statsTop = top + 292;

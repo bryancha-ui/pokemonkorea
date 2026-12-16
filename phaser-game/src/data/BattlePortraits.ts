@@ -317,6 +317,7 @@ function opaqueBBox(src: CanvasImageSource & { width: number; height: number }, 
 }
 
 export function fitPortrait(img: Phaser.GameObjects.Image, maxW = 200, maxH = 290): void {
+  img.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
   const src = img.texture.getSourceImage() as CanvasImageSource & { width: number; height: number };
   let box = opaqueBBox(src, img.texture.key);
   // A measured figure smaller than a fifth of its canvas means the pixels were

@@ -8,11 +8,25 @@ import {
   makeBellFrame, makeFirewoodStack, makeMeditationRock, makeSchoolBanner, makeSparringRing,
   makeStrawDummy, makeTrainingPost, makeWeaponRack,
   makeAlpineLake,
+  makeBuildingEntrance3D,
   makeRocks, makeScenicRock, makeFerry, makeFrostGym, makeGrandPalace, makeHanokPalace, makeMountainRange, makeOnnuriLeague, makeNosdanHQ, makePalmTree, makePokemonCenter, makePokeMart, makeSacredPeakCloudSea, makeStall, makeStoneLantern, makeStoreFixture, makeStreetlamp, makeTrees, makeTriumphalArch, makeWater, makeWaterfall, makeWoodBridge, makeBoat, toonRamp,
+  type BuildingEntrance3D,
   type StoreFixtureKind,
 } from './Props';
 import { buildCityDetail, CityTileSpec } from './CityDetail3D';
 import { buildAmbientCrowd, type CrowdPlot } from './AmbientCrowd';
+
+/** An authored building footprint on the tile grid, optionally declaring its interactive doorway tile. */
+export interface BuildingPlot {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  model?: string;
+  doorCol?: number;
+  doorRow?: number;
+  doorDir?: 'south' | 'north' | 'east' | 'west';
+}
 
 /** A decorative procedural prop the scene pins to an exact tile. */
 export interface PropPlot {
@@ -226,7 +240,7 @@ function makeHipRoofGeometry(width: number, depth: number, height: number): THRE
 export function buildTerrain(
   ground: HTMLCanvasElement, worldW: number, worldH: number, interior = false,
   tileMap: number[][] | null = null,
-  knownPlots: { x: number; y: number; w: number; h: number; model?: string }[] = [],
+  knownPlots: BuildingPlot[] = [],
   sceneKey = '',
   // When set, only footprints the scene explicitly named (knownPlots with a
   // `model`) are built as 3D volumes — every other detected building is left as
@@ -445,7 +459,11 @@ export function buildTerrain(
   // per-cell color variance — while roads/grass/water paint flat. Contiguous
   // high-variance regions of walkable-classified cells become extruded
   // buildings: facade walls + the original painted footprint as the roof.
-  const buildings: { x: number; z: number; w: number; d: number; tint: number; model?: string; authored?: boolean }[] = [];
+  const buildings: {
+    x: number; z: number; w: number; d: number; tint: number;
+    model?: string; authored?: boolean;
+    doorCol?: number; doorRow?: number; doorDir?: 'south' | 'north' | 'east' | 'west';
+  }[] = [];
 
   // Authoritative plots first: scenes that know their building rectangles
   // (e.g. a LOCATIONS table) publish them via `scene.buildingPlots`, so
@@ -463,7 +481,10 @@ export function buildTerrain(
       }
       const tint = new THREE.Color(mr / n / 255, mg / n / 255, mb / n / 255)
         .lerp(new THREE.Color(0xffffff), 0.45).getHex();
-      buildings.push({ x: p.x, z: p.y, w: p.w, d: p.h, tint, model: p.model, authored: true });
+      buildings.push({
+        x: p.x, z: p.y, w: p.w, d: p.h, tint, model: p.model, authored: true,
+        doorCol: p.doorCol, doorRow: p.doorRow, doorDir: p.doorDir,
+      });
     }
   }
 
@@ -1188,9 +1209,9 @@ export function buildTerrain(
   /** Colour-coded volumetric placeholder for a named authored building. The
    *  authored GLB replaces it atomically once validated; until then the player
    *  still sees a readable home/shop/landmark instead of a concrete cuboid. */
-  const makeThemedBuildingFallback = (w: number, d: number, def: import('./PropModels').PropDef): THREE.Group => {
-    if (def.id === 'pokecenter') return makePokemonCenter(w, d);
-    if (def.id === 'mart') return makePokeMart(w, d);
+  const makeThemedBuildingFallback = (w: number, d: number, def: import('./PropModels').PropDef, doorOffsetX = 0): THREE.Group => {
+    if (def.id === 'pokecenter') return makePokemonCenter(w, d, doorOffsetX);
+    if (def.id === 'mart') return makePokeMart(w, d, doorOffsetX);
     if (def.id === 'dolmen') return makeDolmenFallback(w, d);
     if (gymModelIds.has(def.id)) return makeGymFallback(w, d, def.id);
     if (def.tags?.includes('shrine')) return makeShrineFallback(w, d);
@@ -1322,9 +1343,10 @@ export function buildTerrain(
       // same amount so even the eaves remain inside the road-cleared plot.
       const safeW = Math.max(1, b.w - 0.7);
       const safeD = Math.max(1, b.d - 0.7);
+      const doorOffsetX = b.doorCol !== undefined ? (b.doorCol + 0.5) - (b.x + b.w / 2) : 0;
       holder.add(b.model.startsWith('pokecenter')
-        ? makePokemonCenter(safeW, safeD)
-        : makePokeMart(safeW, safeD));
+        ? makePokemonCenter(safeW, safeD, doorOffsetX)
+        : makePokeMart(safeW, safeD, doorOffsetX));
       group.add(holder);
       blockers.push({ node: holder, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
       continue;
@@ -1370,7 +1392,8 @@ export function buildTerrain(
     if (b.model === 'pokecenter' || b.model === 'mart') {
       const holder = new THREE.Group();
       holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
-      holder.add(b.model === 'pokecenter' ? makePokemonCenter(b.w, b.d) : makePokeMart(b.w, b.d));
+      const doorOffsetX = b.doorCol !== undefined ? (b.doorCol + 0.5) - (b.x + b.w / 2) : 0;
+      holder.add(b.model === 'pokecenter' ? makePokemonCenter(b.w, b.d, doorOffsetX) : makePokeMart(b.w, b.d, doorOffsetX));
       group.add(holder);
       blockers.push({ node: holder, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
       continue;
@@ -1431,6 +1454,65 @@ export function buildTerrain(
     group.add(bg);
     extrudeBuilding(b, bg, true);
     blockers.push({ node: bg, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
+  }
+
+  // ── 3D Building Entrances (only on authored enterable doorways) ────────────
+  const entrances: BuildingEntrance3D[] = [];
+  if (!interior) {
+    const accentForModel = (model?: string): number => {
+      if (!model) return 0xc45a38;
+      if (model.startsWith('pokecenter')) return 0xd93848;
+      if (model.startsWith('mart') || ['convenience', 'bikeshop', 'skateshop', 'surfshop', 'gearshop', 'jejumarket'].includes(model)) return 0x2d76b8;
+      if (model === 'frostgym') return 0x3db8e8;
+      if (gymModelIds.has(model)) return 0xd99b26;
+      if (model === 'onnuri-league' || model === 'hanok-palace') return 0xc83e2b;
+      if (model === 'nosdan-hq') return 0xa81c30;
+      if (['lab', 'library', 'museum'].includes(model)) return 0x3b8ea5;
+      if (['shrine', 'hanok', 'pinehouse', 'teahouse'].includes(model)) return 0x9e3b2c;
+      return 0xc45a38;
+    };
+    for (const b of buildings) {
+      if (b.doorCol === undefined || b.doorRow === undefined || b.model === 'mountainrange') continue;
+      const dir: 'south' | 'north' | 'east' | 'west' = b.doorDir ?? (
+        b.doorRow < b.z ? 'north'
+          : (b.doorCol >= b.x + b.w && b.doorRow >= b.z && b.doorRow < b.z + b.d) ? 'east'
+            : (b.doorCol < b.x && b.doorRow >= b.z && b.doorRow < b.z + b.d) ? 'west'
+              : 'south'
+      );
+      const isInsetPcMart =
+        b.model === 'pokecenter' || b.model === 'pokecenter-procedural' ||
+        b.model === 'mart' || b.model === 'mart-procedural';
+      const isPalaceStair = b.model === 'onnuri-league' || b.model === 'hanok-palace';
+      const isFrostGym = b.model === 'frostgym';
+      const isNosdan = b.model === 'nosdan-hq';
+      const inset = isInsetPcMart ? 0.34 : isPalaceStair ? -1.45 : isFrostGym ? -0.18 : isNosdan ? -0.24 : 0.06;
+      let wx = b.doorCol + 0.5;
+      let wz = b.z + b.d - inset;
+      let rotY = 0;
+      if (dir === 'north') {
+        wx = b.doorCol + 0.5;
+        wz = b.z + inset;
+        rotY = Math.PI;
+      } else if (dir === 'east') {
+        wx = b.x + b.w - inset;
+        wz = b.doorRow + 0.5;
+        rotY = Math.PI / 2;
+      } else if (dir === 'west') {
+        wx = b.x + inset;
+        wz = b.doorRow + 0.5;
+        rotY = -Math.PI / 2;
+      }
+      const ent = makeBuildingEntrance3D({
+        accent: accentForModel(b.model),
+        wide: b.w >= 8 && !isInsetPcMart,
+        rearOrSide: dir !== 'south' || isPalaceStair || isFrostGym,
+        thresholdOnly: isPalaceStair || isFrostGym,
+      });
+      ent.group.position.set(wx, 0, wz);
+      ent.group.rotation.y = rotY;
+      group.add(ent.group);
+      entrances.push(ent);
+    }
   }
 
   // ── Vehicles parked along the roads (generated models only) ────────────────
@@ -1556,6 +1638,7 @@ export function buildTerrain(
       crowd?.update(dt);
       sacredPeakNature?.update(t);
       for (const w of waters) w.update(t);
+      for (const ent of entrances) ent.update(t);
 
       // Rustle only the tufts around a moving player. Each contact produces a
       // quick oscillation that bends with travel direction and eases back to

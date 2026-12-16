@@ -95,6 +95,7 @@ export function resolveBattleEndTurn(first: Pokemon, second: Pokemon): EndTurnRe
     // A slower combatant consumes flinch before acting. A combatant that already
     // moved must not carry the same flinch into the next turn.
     mon.clearFlinch();
+    mon.noteTurnEnded();
   }
 
   const weatherMessage = advanceBattleWeather(first, second);

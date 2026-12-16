@@ -5,20 +5,27 @@ import { PartySystem } from '../systems/PartySystem';
 import { canEnterPyeongseong, isNorthStoryUnlocked } from '../data/Mapae';
 import { stopBgm } from '../systems/Music';
 
-// ── Region map (Town Map) ──────────────────────────────────────────────────────
-// A full-screen, view-anywhere map of the Onnuri region. Shows every place, a
-// pulsing "You are here" marker, and — once HM Fly is earned and a party Pokémon
-// knows Fly — lets the player pick a city and fly straight there.
-//
-// Opened as a modal over its parent (usually MenuScene, which pauses itself).
+// ── Region map (Town Map / World Map) ──────────────────────────────────────────
+// Two-phase Korean Peninsula World Map:
+//   • Phase 1 (before 1st Champion Hwangeum clear): displays ONLY the South Korean
+//     Onnuri region (`region_map_south.png`) with South-only zoomed coordinates.
+//   • Phase 2 (after 1st Champion Hwangeum clear): reveals the full Korean Peninsula
+//     map (`region_map.png`) including the Northern 어사대 circuit, Baekdusan/Cheonji,
+//     and Northern League at their real-world geographic locations.
 
 const W = 1280, H = 720;
 const PANEL_X = 150, PANEL_Y = 118, PANEL_W = 980, PANEL_H = 552;
 
+function nodeLabel(n: RegionNode): string {
+  const lang = getLang();
+  if (lang === 'ko') return n.kr;
+  if (lang === 'ja') return n.ja ?? tr(n.name);
+  return n.name;
+}
 
 export class RegionMapScene extends Phaser.Scene {
   private parentKey = 'MenuScene';
-  private underScene?: string;   // overworld scene running beneath the menu (paused while map is open)
+  private underScene?: string;
   private confirmOverlay?: Phaser.GameObjects.Container;
 
   private flyable: RegionNode[] = [];
@@ -39,22 +46,33 @@ export class RegionMapScene extends Phaser.Scene {
   init(data: { parentKey?: string }) { this.parentKey = data.parentKey ?? 'MenuScene'; }
 
   preload() {
+    if (!this.textures.exists('regionMapSouthImg')) this.load.image('regionMapSouthImg', 'assets/region_map_south.png');
     if (!this.textures.exists('regionMapImg')) this.load.image('regionMapImg', 'assets/region_map.png');
   }
 
-  private px(n: RegionNode) { return this.mx + n.nx * this.mw; }
-  private py(n: RegionNode) { return this.my + n.ny * this.mh; }
+  private nodeNx(n: RegionNode): number {
+    return (!this.northUnlocked && n.southNx !== undefined) ? n.southNx : n.nx;
+  }
 
-  /** Draw the hand-illustrated region map fitted (contain) into the panel. */
+  private nodeNy(n: RegionNode): number {
+    return (!this.northUnlocked && n.southNy !== undefined) ? n.southNy : n.ny;
+  }
+
+  private px(n: RegionNode) { return this.mx + this.nodeNx(n) * this.mw; }
+  private py(n: RegionNode) { return this.my + this.nodeNy(n) * this.mh; }
+
+  /** Draw the phase-appropriate map image fitted (contain) into the panel. */
   private drawMapImage() {
-    if (!this.textures.exists('regionMapImg')) return;
-    const src = this.textures.get('regionMapImg').getSourceImage();
-    const iw = (src.width as number) || 1120, ih = (src.height as number) || 944;
+    const preferredKey = this.northUnlocked ? 'regionMapImg' : 'regionMapSouthImg';
+    const texKey = this.textures.exists(preferredKey) ? preferredKey : 'regionMapImg';
+    if (!this.textures.exists(texKey)) return;
+    const src = this.textures.get(texKey).getSourceImage();
+    const iw = (src.width as number) || 1420, ih = (src.height as number) || 800;
     const scale = Math.min(PANEL_W / iw, PANEL_H / ih);
     this.mw = iw * scale; this.mh = ih * scale;
     this.mx = PANEL_X + (PANEL_W - this.mw) / 2;
     this.my = PANEL_Y + (PANEL_H - this.mh) / 2;
-    this.add.image(this.mx, this.my, 'regionMapImg').setOrigin(0, 0).setDisplaySize(this.mw, this.mh).setDepth(0);
+    this.add.image(this.mx, this.my, texKey).setOrigin(0, 0).setDisplaySize(this.mw, this.mh).setDepth(0);
   }
 
   create() {
@@ -67,21 +85,15 @@ export class RegionMapScene extends Phaser.Scene {
     const currentScene = (this.registry.get('lastScene') as string) ?? 'WorldMapScene';
     const currentNode  = nodeForScene(currentScene);
 
-    // The overworld scene keeps running under the (paused) menu — pause it too so
-    // arrow-key selection here doesn't walk the player around behind the map.
     this.underScene = currentScene;
     if (this.underScene && this.underScene !== this.parentKey && this.scene.isActive(this.underScene)) {
       this.scene.pause(this.underScene);
     }
 
-    // Places the player has actually been (the current spot always counts).
     this.visited = visitedNodeIds(this.registry);
     if (currentNode) this.visited.add(currentNode.id);
 
-    // Fly is available after HM Fly is earned AND a party Pokémon knows Fly,
-    // and only to cities you have already visited.
-    // The NORTHERN part of the map stays hidden until Phase 1 is cleared and the north
-    // is reached (Onnuri Champion beaten / the northern invite seen).
+    // Phase 1 shows ONLY South Korea; Phase 2 unlocks right upon 1st Champion Hwangeum clear.
     this.northUnlocked = isNorthStoryUnlocked(this.registry, currentScene);
     const pyeongseongOpen = canEnterPyeongseong(this.registry);
     if (pyeongseongOpen) {
@@ -109,14 +121,16 @@ export class RegionMapScene extends Phaser.Scene {
     this.drawNodes(currentNode);
 
     // ── Header ────────────────────────────────────────────────────────────────
-    this.add.text(W / 2, 46, t('🗺️  ONNURI REGION MAP', '🗺️  온누리 지역 지도'), {
+    const headerTitle = this.northUnlocked
+      ? t('🗺️  KOREAN PENINSULA WORLD MAP', '🗺️  한반도 전체 월드맵', '🗺️  韓半島ワールドマップ')
+      : t('🗺️  ONNURI REGION MAP', '🗺️  온누리 지방 지도', '🗺️  オンヌリ地方マップ');
+    this.add.text(W / 2, 46, headerTitle, {
       fontSize: '24px', color: '#ffe44e', fontStyle: 'bold', stroke: '#221133', strokeThickness: 4,
     }).setOrigin(0.5);
 
     if (currentNode) {
-      // Show only the active language's place name — not both — to keep it clean.
-      const here = getLang() === 'ko' ? currentNode.kr : currentNode.name;
-      this.add.text(W / 2, 82, t(`📍 You are here — ${here}`, `📍 현재 위치 — ${here}`), {
+      const here = nodeLabel(currentNode);
+      this.add.text(W / 2, 82, t(`📍 You are here — ${here}`, `📍 현재 위치 — ${here}`, `📍 現在地 — ${here}`), {
         fontSize: '15px', color: '#aef0ff',
       }).setOrigin(0.5);
     }
@@ -135,9 +149,6 @@ export class RegionMapScene extends Phaser.Scene {
     };
     if (this.canFly && this.flyable.length > 0) this.createSelector();
 
-    // Phaser's city dots are only 18 logical pixels wide, which becomes just a
-    // few physical pixels on a FIT-scaled phone canvas. Resolve taps against the
-    // nearest eligible city with a thumb-sized radius instead.
     this.input.on('pointerdown', this.handleMapTap, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.off('pointerdown', this.handleMapTap, this);
@@ -148,7 +159,6 @@ export class RegionMapScene extends Phaser.Scene {
     const J = Phaser.Input.Keyboard.JustDown;
     const k = this.keys;
 
-    // While the fly confirmation is up, it captures Enter/Space/Esc.
     if (this.confirmOverlay) {
       if (J(k.enter) || J(k.space)) this.doFly(this.pendingNode!);
       else if (J(k.esc)) this.dismissConfirm();
@@ -167,40 +177,43 @@ export class RegionMapScene extends Phaser.Scene {
   // ── Drawing ────────────────────────────────────────────────────────────────
   private drawNodes(current?: RegionNode) {
     for (const n of REGION_NODES) {
-      if (n.region === 'north' && !this.northUnlocked) continue;   // northern region hidden until Phase 1 cleared
+      if (n.region === 'north' && !this.northUnlocked) continue;
       const x = this.px(n), y = this.py(n);
       const isCity    = n.kind === 'city';
       const isCurrent = !!current && n.id === current.id;
       const visited   = this.visited.has(n.id) || isCurrent;
       const flyTarget = this.flyable.includes(n);
-      const r = isCity ? 9 : 5;
+      const r = isCity ? (this.northUnlocked ? 7 : 8) : (this.northUnlocked ? 3.5 : 4.5);
 
-      // Marker — unvisited places are dimmed so the map still shows the whole region.
       const fill = !visited ? 0x556070 : isCity ? 0xff5544 : 0xffffff;
-      const dot = this.add.circle(x, y, r, fill).setStrokeStyle(2, 0x222222);
-      if (!visited) dot.setAlpha(0.55);
+      const dot = this.add.circle(x, y, r, fill).setStrokeStyle(2, 0x1b222c).setDepth(3);
+      if (!visited) dot.setAlpha(0.6);
 
-      // "You are here" pulse
       if (isCurrent) {
-        const pulse = this.add.circle(x, y, r + 4, 0x00ff88, 0).setStrokeStyle(3, 0x66ffcc, 1);
+        const pulse = this.add.circle(x, y, r + 4, 0x00ff88, 0).setStrokeStyle(3, 0x66ffcc, 1).setDepth(4);
         this.tweens.add({
-          targets: pulse, scale: { from: 1, to: 1.8 }, alpha: { from: 1, to: 0 },
+          targets: pulse, scale: { from: 1, to: 1.85 }, alpha: { from: 1, to: 0 },
           duration: 1100, repeat: -1,
         });
       }
 
-      // Label (cities named, routes just show the dot to avoid clutter).
-      // Show ONLY the active language's name — drawing both KO and EN made the
-      // dense map overlap and read as cluttered.
       if (isCity) {
-        const nameColor = flyTarget ? '#ffe44e' : visited ? '#ffffff' : '#8894a4';
-        const label = getLang() === 'ko' ? n.kr : n.name;
-        this.add.text(x, y - r - 3, label, {
-          fontSize: '11px', color: nameColor, fontStyle: 'bold',
-          stroke: '#000', strokeThickness: 3,
-        }).setOrigin(0.5, 1).setAlpha(visited ? 1 : 0.7);
+        const nameColor = flyTarget ? '#ffe44e' : visited ? '#ffffff' : '#9aa8b8';
+        const label = nodeLabel(n);
+        const dir = n.labelDir ?? 'top';
+        let lx = x, ly = y - r - 3, ox = 0.5, oy = 1;
+        if (dir === 'bottom') { ly = y + r + 3; ox = 0.5; oy = 0; }
+        else if (dir === 'left') { lx = x - r - 5; ly = y; ox = 1; oy = 0.5; }
+        else if (dir === 'right') { lx = x + r + 5; ly = y; ox = 0; oy = 0.5; }
 
-        // Clickable fly hotspot (visited fly targets only)
+        this.add.text(lx, ly, label, {
+          fontSize: this.northUnlocked ? '10px' : '11px',
+          color: nameColor,
+          fontStyle: 'bold',
+          stroke: '#000000',
+          strokeThickness: 3,
+        }).setOrigin(ox, oy).setAlpha(visited ? 1 : 0.78).setDepth(5);
+
         if (flyTarget) {
           dot.setInteractive({ useHandCursor: true })
             .on('pointerover', () => { const idx = this.flyable.indexOf(n); if (idx >= 0) this.setSelector(idx); })
@@ -227,7 +240,7 @@ export class RegionMapScene extends Phaser.Scene {
 
   // ── Fly selector ─────────────────────────────────────────────────────────────
   private createSelector() {
-    this.selectorRing = this.add.circle(0, 0, 15, 0x000000, 0).setStrokeStyle(3, 0xffe44e, 1);
+    this.selectorRing = this.add.circle(0, 0, 14, 0x000000, 0).setStrokeStyle(3, 0xffe44e, 1).setDepth(6);
     this.tweens.add({ targets: this.selectorRing, scale: { from: 1, to: 1.25 }, duration: 500, yoyo: true, repeat: -1 });
     this.setSelector(0);
   }
@@ -245,7 +258,6 @@ export class RegionMapScene extends Phaser.Scene {
 
   private handleMapTap(pointer: Phaser.Input.Pointer) {
     if (this.confirmOverlay || this.flying || !this.canFly || this.flyable.length === 0) return;
-    // Ignore header/footer taps and only resolve destinations within the map.
     if (pointer.x < this.mx - 44 || pointer.x > this.mx + this.mw + 44
       || pointer.y < this.my - 44 || pointer.y > this.my + this.mh + 44) return;
     let nearest: RegionNode | undefined;
@@ -254,9 +266,6 @@ export class RegionMapScene extends Phaser.Scene {
       const dist = Math.hypot(pointer.x - this.px(node), pointer.y - this.py(node));
       if (dist < nearestDist) { nearest = node; nearestDist = dist; }
     }
-    // A 96-logical-pixel radius remains comfortably thumb-sized even when the
-    // 1280-wide canvas is heavily FIT-scaled into the mobile game pane. Nearest-
-    // node selection still disambiguates crowded northern cities.
     if (nearest && nearestDist <= 96) this.askFly(nearest);
   }
 
@@ -271,8 +280,8 @@ export class RegionMapScene extends Phaser.Scene {
     c.add(this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.55));
     c.add(this.add.rectangle(W / 2, H / 2, 540, 280, 0x0d1830, 0.99).setStrokeStyle(2, 0x5599dd));
     c.add(this.add.text(W / 2, H / 2 - 75, tr('✈  FLY'), { fontSize: '18px', color: '#ffe44e', fontStyle: 'bold' }).setOrigin(0.5));
-    const flyTo = getLang() === 'ko' ? node.kr : node.name;
-    c.add(this.add.text(W / 2, H / 2 - 34, t(`Fly to ${flyTo}?`, `${flyTo}(으)로 날아갈까요?`), {
+    const flyTo = nodeLabel(node);
+    c.add(this.add.text(W / 2, H / 2 - 34, t(`Fly to ${flyTo}?`, `${flyTo}(으)로 날아갈까요?`, `${flyTo}へ そらをとびますか？`), {
       fontSize: '15px', color: '#ffffff', align: 'center', lineSpacing: 6,
     }).setOrigin(0.5));
 
@@ -285,8 +294,6 @@ export class RegionMapScene extends Phaser.Scene {
           _localY: number,
           event: Phaser.Types.Input.EventData,
         ) => {
-          // Keep this same touch from falling through to the map-wide nearest-
-          // city handler after CANCEL destroys the confirmation overlay.
           event.stopPropagation();
           action();
         });
@@ -313,28 +320,20 @@ export class RegionMapScene extends Phaser.Scene {
       return;
     }
     this.flying = true;
-    // Clear the destination's spawn keys so it lands at its own default entrance.
     if (node.returnKey) {
       this.registry.remove(`${node.returnKey}ReturnX`);
       this.registry.remove(`${node.returnKey}ReturnY`);
     }
     this.cameras.main.fadeOut(400, 0, 0, 0, () => {
-      // Explicitly stop the (PAUSED) menu + under-scene — paused scenes are NOT in
-      // getScenes(true), so relying on that alone left the frozen bag menu on top.
       this.scene.stop(this.parentKey);
       if (this.underScene && this.underScene !== node.scene) this.scene.stop(this.underScene);
-      // Also stop any other still-active scene (covers a stale `lastScene`).
       for (const s of this.game.scene.getScenes(true)) {
         const k = s.scene.key;
         if (k !== 'RegionMapScene' && k !== node.scene) this.scene.stop(k);
       }
-      // Silence the departure area's BGM before the destination loads. Stopping the
-      // source scene does NOT stop its (global) sound, and a paused/orphaned scene can
-      // leave its track playing — e.g. the Pokémon League theme bleeding into Parangpo.
-      // stopBgm clears the manager's tracked track; stopAll also catches any orphan.
       stopBgm(this);
       this.game.sound.stopAll();
-      this.scene.start(node.scene);   // shuts down this map scene, starts the destination
+      this.scene.start(node.scene);
     });
   }
 

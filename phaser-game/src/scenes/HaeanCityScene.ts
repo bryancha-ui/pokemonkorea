@@ -51,7 +51,7 @@ function buildMap(): Tile[][] {
 
 export class HaeanCityScene extends Phaser.Scene {
   private map!: Tile[][];
-  public buildingPlots = BUILDINGS.map((b, i) => ({ x: b.x, y: b.y, w: b.w, h: b.h, model: ['pokecenter', 'tidalgym', 'mart'][i] }));
+  public buildingPlots = BUILDINGS.map((b, i) => ({ x: b.x, y: b.y, w: b.w, h: b.h, model: ['pokecenter', 'tidalgym', 'mart'][i], doorCol: b.doorCol, doorRow: b.doorRow }));
   public onlyNamedBuildings = true;
   /** Black sand and timber are surfaces, never walls; this removes the tall
    *  black strips that colour classification raised in front of the harbour. */

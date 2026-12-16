@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { tr } from '../systems/i18n';
+import { tr, speakerName } from '../systems/i18n';
 import { playBgm } from '../systems/Music';
 import { DialogBox } from '../ui/DialogBox';
 import { SaveManager } from '../utils/SaveManager';
@@ -7,6 +7,7 @@ import { PartySystem } from '../systems/PartySystem';
 import { drawTrainerBody, drawNpcBody, playerDesign } from '../data/CharacterSprite';
 import { EncounterEntry, pickEncounter, randomLevel } from '../data/CustomPokemon';
 import { markTrainerPortrait } from '../data/BattlePortraits';
+import { StoryActor } from '../systems/StoryActor';
 
 // ── POST-GAME II — The Northern Reaches (a huge snow-woods trial) ─────────────────
 // Not a corridor-maze: a vast, silent boreal forest. The only trail winds a long way
@@ -233,7 +234,7 @@ export class NorthernReachesScene extends Phaser.Scene {
       drawNpcBody(g, m.color);
       g.setPosition(m.col * TILE + 16, m.row * TILE + 16);
       markTrainerPortrait(g, m.key);
-      this.add.text(m.col * TILE + 16, m.row * TILE - 15, `${m.name}\n${m.type}`, {
+      this.add.text(m.col * TILE + 16, m.row * TILE - 15, `${speakerName(m.name)}\n${tr(m.type)}`, {
         fontSize: '8px', color: '#123', backgroundColor: '#ffffffcc', padding: { x: 2, y: 1 }, align: 'center',
       }).setOrigin(0.5).setDepth(9);
     }
@@ -401,12 +402,28 @@ export class NorthernReachesScene extends Phaser.Scene {
   private runTrustEarned() {
     this.cutsceneActive = true;
     PartySystem.healAll(this.registry);
+    const jinnokX = JINNOK.col * TILE + 16;
+    const jinnokY = JINNOK.row * TILE + 16;
+    const jinnokActor = new StoryActor(this, this.registry, {
+      kind: 'trainer',
+      x: jinnokX,
+      y: jinnokY,
+      trainerKey: JINNOK.key,
+      outfit: JINNOK.color,
+      label: speakerName(JINNOK.name),
+      labelColor: '#225522',
+      lookAt: { x: this.px, y: this.py },
+    });
     this.dialog.show([
       '어사대장 Jinnok bows — the deep, formal bow of the order. The gathered inspectors follow.',
       '어사대장 Jinnok: The 어사대 stand with the south\'s Champion — for the first time in four hundred years.',
       '어사대장 Jinnok: The wards on the three shrines are lifted. 풍백 the Wind, 우사 the Rain, 운사 the Clouds — gather them before 노스단 does, and Hwanung himself will answer.',
       '어사대장 Jinnok: I ride with you from here. The woods are behind you. Climb, Champion.',
-    ], () => { this.cutsceneActive = false; });
+    ], () => {
+      jinnokActor.walkAway(10 * TILE + 16, 2 * TILE + 16, () => {
+        this.cutsceneActive = false;
+      });
+    });
   }
 }
 

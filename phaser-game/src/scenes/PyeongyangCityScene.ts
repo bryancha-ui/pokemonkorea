@@ -8,6 +8,7 @@ import { PartySystem } from '../systems/PartySystem';
 import { awardMapae, canEnterPyeongseong, hasMapae, regionalMapaeCount } from '../data/Mapae';
 import { markTrainerPortrait } from '../data/BattlePortraits';
 import { showRewardCeremony } from '../systems/RewardCeremony';
+import { StoryActor } from '../systems/StoryActor';
 
 // ── POST-GAME I — Gwanmunseong, the Northern Capital ──────────────────────────────
 // A stern, conservative, GRAND capital: wide ceremonial avenues, colossal grey-granite
@@ -85,7 +86,7 @@ export class PyeongyangCityScene extends Phaser.Scene {
   // Use the authored landmark models and leave all other dark facade tiles flat.
   // This keeps the capital readable while retaining its skyline.
   public buildingPlots = [
-    ...CITY_BUILDINGS.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, model: b.model })),
+    ...CITY_BUILDINGS.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, model: b.model, doorCol: b.doorCol, doorRow: b.doorRow })),
     ...CIVIC_BLOCKS,
     { x: 8, y: 23, w: 16, h: 4, model: 'grand-palace' },
   ];
@@ -186,13 +187,39 @@ export class PyeongyangCityScene extends Phaser.Scene {
 
   private playArrival() {
     this.cutsceneActive = true;
+    const postX = 12 * TILE + 16, postY = 28 * TILE + 16;
+    const postedWarden = this.agentGs.find(a => Math.hypot(a.x - postX, a.y - postY) < 4);
+    postedWarden?.g.setVisible(false);
+    const warden = new StoryActor(this, this.registry, {
+      kind: 'trainer',
+      x: postX,
+      y: postY,
+      outfit: 0x24304a,
+      hair: 0x1a1a22,
+      label: speakerName('City Warden Cheol'),
+      labelColor: '#cfe6ff',
+    });
     this.dialog.show([
       'You enter Gwanmunseong, the northern capital — a vast, disciplined city of grey-granite towers and broad ceremonial avenues under a cold, clear sky. A great bronze figure presides over the central plaza.',
       'Uniformed City Wardens stand at their posts, still and formal, and incline their heads as you pass.',
-      'City Warden Cheol: Southern Champion. You are expected. This is an old and proud capital — here, everything keeps its order, and guests keep their decorum.',
-      'Warden Cheol: Supreme Commander Gwang awaits in the palace grounds. He holds the final 마패 — defeat him, and the Northern League lies beyond.',
-      '(The Wardens return to their posts at the edges of the plaza — watchful, but courteous.)',
-    ], () => { this.cutsceneActive = false; });
+    ], () => {
+      warden.walkTo(this.px, this.py - 44, {
+        lookAt: { x: this.px, y: this.py },
+        onComplete: () => {
+          this.dialog.show([
+            'City Warden Cheol: Southern Champion. You are expected. This is an old and proud capital — here, everything keeps its order, and guests keep their decorum.',
+            'Warden Cheol: Supreme Commander Gwang awaits in the palace grounds. He holds the final 마패 — defeat him, and the Northern League lies beyond.',
+          ], () => {
+            warden.walkAway(postX, postY, () => {
+              postedWarden?.g.setVisible(true);
+              this.dialog.show([
+                '(The Wardens return to their posts at the edges of the plaza — watchful, but courteous.)',
+              ], () => { this.cutsceneActive = false; });
+            });
+          });
+        },
+      });
+    });
   }
 
   private playChiefVictory() {

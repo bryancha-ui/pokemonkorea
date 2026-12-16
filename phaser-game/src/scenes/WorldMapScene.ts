@@ -259,7 +259,7 @@ export class WorldMapScene extends Phaser.Scene {
   private map!: Tile[][];
   /** Authoritative building footprints (+ their 3D model id) for the 3D engine:
    *  the overworld mirror places the named GLB on each exact plot. */
-  buildingPlots!: { x: number; y: number; w: number; h: number; model: string }[];
+  buildingPlots!: import('../engine3d/TerrainBuilder').BuildingPlot[];
   /** Only the named landmark buildings rise in 3D (no generic filler boxes). */
   onlyNamedBuildings = true;
   /** The painted forest/boundary trees grow as real 3D trees, not flat ground art. */
@@ -352,7 +352,7 @@ export class WorldMapScene extends Phaser.Scene {
     // Publish the four landmark buildings (home / rival / lab / Pokémon Center)
     // to the 3D engine so each gets its own distinct GLB on its exact footprint,
     // instead of blurring together as generic extruded boxes.
-    this.buildingPlots = BUILDINGS.map(b => ({ x: b.col, y: b.row, w: b.w, h: b.h, model: b.id }));
+    this.buildingPlots = BUILDINGS.map(b => ({ x: b.col, y: b.row, w: b.w, h: b.h, model: b.id, doorCol: b.doorCol, doorRow: b.doorRow }));
     // Replace the flat painted 2D mountain ranges with real 3D mountain backdrops.
     // Each plot footprint erases the painted mountain art and stops it extruding as
     // blocky walls; the foothill trees just below/beside them stay 3D.
