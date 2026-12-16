@@ -144,12 +144,13 @@ function buildMap(): Tile[][] {
       if (map[r][c] === G) map[r][c] = PK;
     }
   }
-  // Town hall building center of plaza
+  // Town hall building center of plaza + clear south entrance walkway
   for (let r = 32; r < 36; r++) {
     for (let c = 24; c < 29; c++) {
       map[r][c] = r === 32 || r === 35 || c === 24 || c === 28 ? B : RF;
     }
   }
+  for (let c = 23; c <= 27; c++) { map[36][c] = PK; map[37][c] = PK; }
 
   // ── Southern grass/meadow rows 46-63 ─────────────────────────────────────
   for (let r = 50; r < ROWS; r++) {
@@ -214,6 +215,9 @@ const BUILDINGS: BuildingDef[] = [
   { id: 'lab',    label: "Prof. Song's Lab",  scene: 'PokemonLabScene',
     col: 31, row: 10, w: 6, h: 7, doorCol: 33, doorRow: 17,
     wallColor: 0xeeeeff, roofColor: 0x2255aa, accentColor: 0xaaddff },
+  { id: 'townhall', label: 'Town Hall',       scene: 'TownHallScene',
+    col: 24, row: 32, w: 5, h: 4, doorCol: 26, doorRow: 36,
+    wallColor: 0xf3ead8, roofColor: 0x2f5d50, accentColor: 0xd9ab42 },
 ];
 
 interface FinalePartyActor {

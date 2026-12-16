@@ -790,10 +790,14 @@ export function makePokemonCenter(width: number, depth: number, doorOffsetX = 0)
   crossV.position.set(0, h * 0.68, frontZ + 0.08); g.add(crossV);
   const crossH = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.34, 0.14), toonMat(0xffffff));
   crossH.position.set(0, h * 0.68, frontZ + 0.08); g.add(crossH);
-  // Glass doors aligned to the actual entrance tile + side windows.
-  const doorW = Math.min(1.5, width * 0.27);
-  const door = new THREE.Mesh(new THREE.BoxGeometry(doorW, h * 0.42, 0.12), toonMat(0x6b4a28));
-  door.position.set(doorX, h * 0.21, frontZ + 0.06); g.add(door);
+  // Sleek flush automatic glass sliding doors integrated directly into the Center facade.
+  const doorW = Math.min(1.46, width * 0.27), doorH = h * 0.44;
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.14, doorH + 0.08, 0.10), toonMat(0xd63646));
+  frame.position.set(doorX, (doorH + 0.08) / 2, frontZ + 0.03); g.add(frame);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.11), new THREE.MeshBasicMaterial({ color: 0xaee8ff }));
+  glass.position.set(doorX, doorH / 2, frontZ + 0.045); g.add(glass);
+  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.04, doorH, 0.12), toonMat(0xeef4fa));
+  seam.position.set(doorX, doorH / 2, frontZ + 0.05); g.add(seam);
   const winW = width * 0.17;
   for (const baseSx of [-width * 0.32, width * 0.32]) {
     const sx = Math.abs(baseSx - doorX) < (doorW / 2 + winW / 2 + 0.12)
@@ -822,9 +826,13 @@ export function makePokeMart(width: number, depth: number, doorOffsetX = 0): THR
   const doorX = Math.max(-width * 0.3, Math.min(width * 0.3, doorOffsetX));
   const sign = new THREE.Mesh(new THREE.BoxGeometry(width * 0.6, 0.5, 0.12), toonMat(0xffe44e));
   sign.position.set(0, h * 0.78, frontZ + 0.08); g.add(sign);
-  const doorW = Math.min(1.5, width * 0.27);
-  const door = new THREE.Mesh(new THREE.BoxGeometry(doorW, h * 0.42, 0.12), toonMat(0x6b4a28));
-  door.position.set(doorX, h * 0.21, frontZ + 0.06); g.add(door);
+  const doorW = Math.min(1.46, width * 0.27), doorH = h * 0.44;
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.14, doorH + 0.08, 0.10), toonMat(0x2a6aaa));
+  frame.position.set(doorX, (doorH + 0.08) / 2, frontZ + 0.03); g.add(frame);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.11), new THREE.MeshBasicMaterial({ color: 0xb5efff }));
+  glass.position.set(doorX, doorH / 2, frontZ + 0.045); g.add(glass);
+  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.04, doorH, 0.12), toonMat(0xeef4fa));
+  seam.position.set(doorX, doorH / 2, frontZ + 0.05); g.add(seam);
   const winW = width * 0.17;
   for (const baseSx of [-width * 0.32, width * 0.32]) {
     const sx = Math.abs(baseSx - doorX) < (doorW / 2 + winW / 2 + 0.12)
@@ -835,6 +843,120 @@ export function makePokeMart(width: number, depth: number, doorOffsetX = 0): THR
       win.position.set(sx, h * 0.5, frontZ + 0.06); g.add(win);
     }
   }
+  return g;
+}
+
+/**
+ * Bespoke 3D Waterfall City Town Hall (폭포시티 마을회관) — warm ivory-plaster &
+ * seasoned timber civic hall crowned by a celadon-slate giwa hip roof, central
+ * clock-gable dormer, colonnade porch, civic noticeboard and flush double doors.
+ */
+export function makeTownHall(width: number, depth: number, doorOffsetX = 0): THREE.Group {
+  const g = new THREE.Group();
+  const h = Math.max(2.5, Math.min(3.4, Math.min(width, depth) * 0.72));
+  const frontZ = depth / 2;
+  const doorX = Math.max(-width * 0.26, Math.min(width * 0.26, doorOffsetX));
+
+  const stoneMat = toonMat(0xc2bab0);
+  const wallMat = toonMat(0xf3ead8);
+  const timberMat = toonMat(0x6e472b);
+  const roofColor = 0x2f5d50;
+  const roofMat = toonMat(roofColor);
+  const goldMat = toonMat(0xd9ab42);
+  const glassMat = new THREE.MeshBasicMaterial({ color: 0xa6e4ff });
+  const warmGlassMat = new THREE.MeshBasicMaterial({ color: 0xffe8b3 });
+
+  // Stone foundation plinth
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(width + 0.22, 0.22, depth + 0.22), stoneMat);
+  plinth.position.y = 0.11;
+  g.add(plinth);
+
+  // Main civic hall body + corner timber pilasters
+  const body = new THREE.Mesh(new THREE.BoxGeometry(width, h, depth), wallMat);
+  body.position.y = 0.22 + h / 2;
+  g.add(body);
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.16, h + 0.04, 0.16), timberMat);
+      pil.position.set(sx * (width / 2 - 0.05), 0.22 + h / 2, sz * (depth / 2 - 0.05));
+      g.add(pil);
+    }
+  }
+  const midBeam = new THREE.Mesh(new THREE.BoxGeometry(width + 0.08, 0.10, depth + 0.08), timberMat);
+  midBeam.position.y = 0.22 + h * 0.96;
+  g.add(midBeam);
+
+  // Celadon-slate Korean civic hipped giwa roof + central clock gable
+  const roofH = Math.min(1.38, width * 0.30);
+  g.add(hipRoof(width + 0.68, depth + 0.68, roofH, 0.22 + h, roofColor));
+
+  const dormerW = Math.min(1.5, width * 0.34), dormerH = 0.76;
+  const dormer = new THREE.Mesh(new THREE.BoxGeometry(dormerW, dormerH, 0.65), wallMat);
+  dormer.position.set(0, 0.22 + h + dormerH * 0.45, frontZ - 0.15);
+  g.add(dormer);
+  g.add( (() => {
+    const dr = hipRoof(dormerW + 0.34, 0.95, 0.38, 0.22 + h + dormerH * 0.84, roofColor);
+    dr.position.z = frontZ - 0.15;
+    return dr;
+  })() );
+  const clockRim = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.08, 18), goldMat);
+  clockRim.rotation.x = Math.PI / 2;
+  clockRim.position.set(0, 0.22 + h + dormerH * 0.48, frontZ + 0.19);
+  g.add(clockRim);
+  const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.09, 18), toonMat(0xfcf8ee));
+  clockFace.rotation.x = Math.PI / 2;
+  clockFace.position.set(0, 0.22 + h + dormerH * 0.48, frontZ + 0.195);
+  g.add(clockFace);
+  const handV = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, 0.03), timberMat);
+  handV.position.set(0, 0.22 + h + dormerH * 0.52, frontZ + 0.245);
+  const handH = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.03, 0.03), timberMat);
+  handH.position.set(0.04, 0.22 + h + dormerH * 0.48, frontZ + 0.245);
+  g.add(handV, handH);
+
+  // Welcoming front timber portico & double civic doors
+  const doorW = Math.min(1.36, width * 0.28), doorH = h * 0.48;
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.66, 0.11, 0.48), roofMat);
+  canopy.position.set(doorX, 0.22 + doorH + 0.16, frontZ + 0.20);
+  g.add(canopy);
+  for (const s of [-1, 1]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, doorH + 0.14, 10), timberMat);
+    col.position.set(doorX + s * (doorW / 2 + 0.22), 0.22 + (doorH + 0.14) / 2, frontZ + 0.34);
+    g.add(col);
+  }
+  const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.14, doorH + 0.08, 0.10), timberMat);
+  doorFrame.position.set(doorX, 0.22 + (doorH + 0.08) / 2, frontZ + 0.03);
+  g.add(doorFrame);
+  for (const s of [-1, 1]) {
+    const leafW = doorW / 2 - 0.025;
+    const lx = doorX + s * (doorW / 4 + 0.005);
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, doorH - 0.04, 0.08), timberMat);
+    leaf.position.set(lx, 0.22 + doorH / 2, frontZ + 0.05);
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.10, doorH * 0.56, 0.09), warmGlassMat);
+    pane.position.set(lx, 0.22 + doorH * 0.58, frontZ + 0.055);
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.16, 0.05), goldMat);
+    handle.position.set(doorX + s * 0.07, 0.22 + doorH * 0.45, frontZ + 0.10);
+    g.add(leaf, pane, handle);
+  }
+  const signPlaque = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.85, 0.22, 0.08), timberMat);
+  signPlaque.position.set(doorX, 0.22 + doorH + 0.36, frontZ + 0.06);
+  const signTrim = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.76, 0.13, 0.09), goldMat);
+  signTrim.position.set(doorX, 0.22 + doorH + 0.36, frontZ + 0.065);
+  g.add(signPlaque, signTrim);
+
+  // Symmetrical mullioned windows flanking the entrance
+  const winW = width * 0.18, winH = h * 0.28;
+  for (const s of [-1, 1]) {
+    const wx = s * width * 0.33;
+    if (Math.abs(wx - doorX) < doorW / 2 + winW / 2 + 0.15) continue;
+    const wf = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.08, winH + 0.08, 0.09), timberMat);
+    wf.position.set(wx, 0.22 + h * 0.54, frontZ + 0.03);
+    const wg = new THREE.Mesh(new THREE.BoxGeometry(winW, winH, 0.10), glassMat);
+    wg.position.set(wx, 0.22 + h * 0.54, frontZ + 0.04);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.03, winH, 0.11), timberMat);
+    bar.position.set(wx, 0.22 + h * 0.54, frontZ + 0.045);
+    g.add(wf, wg, bar);
+  }
+
   return g;
 }
 
@@ -2217,141 +2339,294 @@ export function makePokeBallProp(): THREE.Group {
   return g;
 }
 
+export type IntegratedDoorStyle =
+  | 'lab'
+  | 'capitol-gym'
+  | 'tidal-gym'
+  | 'palace-giwa'
+  | 'deptstore'
+  | 'forest-shrine'
+  | 'alpine-lodge'
+  | 'bathhouse'
+  | 'home'
+  | 'rival';
+
 export interface BuildingEntrance3D {
   group: THREE.Group;
+  doorHalfW: number;
+  doorH: number;
   update(t: number): void;
 }
 
 /**
- * Clear, architectural 3D building doorway + illuminated threshold mat that
- * attaches flush to an enterable building's wall (local origin on exterior wall,
- * +Z pointing toward the approaching player) without altering the building's
- * overall silhouette, roof, or identity.
+ * Building-specific architectural 3D doorway sculpted to sit 0.00m flush against
+ * its host building's exterior wall (`z = 0` is the wall plane, `-Z` embeds into
+ * the wall so curved/sloped meshes never show an air gap, and exterior relief
+ * projects only a few centimetres `+Z` with zero detached steps or street clutter).
  */
 export function makeBuildingEntrance3D(opts: {
-  accent?: number;
-  wide?: boolean;
-  rearOrSide?: boolean;
-  thresholdOnly?: boolean;
-} = {}): BuildingEntrance3D {
+  style: IntegratedDoorStyle;
+}): BuildingEntrance3D {
   const g = new THREE.Group();
-  g.name = 'building-entrance-3d';
-  const accent = opts.accent ?? 0xc8523b;
-  const doorW = opts.wide ? 1.54 : 1.16;
-  const doorH = opts.wide ? 1.62 : 1.44;
-  const frameT = 0.11;
-  const frameMat = toonMat(0x3a2618);
-  const leafFrameMat = toonMat(0x5b3b24);
-  const stoneMat = toonMat(0xd6cfc2);
-  const brassMat = toonMat(0xe5be58);
-  const canopyMat = toonMat(accent);
-  const glassMat = new THREE.MeshBasicMaterial({ color: 0xffe6a3, transparent: true, opacity: 0.94 });
-  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.96 });
+  g.name = `building-entrance-3d:${opts.style}`;
 
-  if (!opts.thresholdOnly) {
-    // Deep vestibule casing extends into the wall (-Z) so rounded/inset GLBs have zero air gap.
-    const casingDepth = 0.42;
-    const casingZ = -0.07;
-    for (const side of [-1, 1]) {
-      const jamb = new THREE.Mesh(new THREE.BoxGeometry(frameT, doorH + frameT, casingDepth), frameMat);
-      jamb.position.set(side * (doorW / 2 + frameT / 2), (doorH + frameT) / 2, casingZ);
-      g.add(jamb);
-    }
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW + frameT * 2 + 0.08, frameT * 1.25, casingDepth + 0.04), frameMat);
-    lintel.position.set(0, doorH + frameT * 0.6, casingZ + 0.01);
-    g.add(lintel);
+  const addBox = (
+    w: number, h: number, d: number,
+    mat: THREE.Material,
+    x: number, y: number, z: number,
+  ) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    g.add(m);
+    return m;
+  };
 
-    // Warm interior-lit double glass/timber doors.
-    const backBacking = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.28), frameMat);
-    backBacking.position.set(0, doorH / 2, -0.06);
-    g.add(backBacking);
+  let doorW = 0.96;
+  let doorH = 1.16;
+  let pulseMat: THREE.MeshBasicMaterial | null = null;
+  const embedD = 0.34; // deep rear sleeve (-Z) into host wall so zero air gap can ever appear
 
-    const leafW = doorW / 2 - 0.03;
-    for (const side of [-1, 1]) {
-      const lx = side * (doorW / 4 + 0.008);
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(leafW, doorH - 0.08, 0.06), leafFrameMat);
-      panel.position.set(lx, doorH / 2, 0.09);
-      g.add(panel);
-      const pane = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.12, doorH * 0.62, 0.04), glassMat);
-      pane.position.set(lx, doorH * 0.57, 0.115);
-      g.add(pane);
-      const kick = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.1, doorH * 0.18, 0.03), brassMat);
-      kick.position.set(lx, doorH * 0.14, 0.112);
-      g.add(kick);
-      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.22, 0.06), brassMat);
-      handle.position.set(side * 0.09, doorH * 0.46, 0.145);
-      g.add(handle);
+  switch (opts.style) {
+    case 'lab': {
+      // Modern white & sky-blue Pokémon Research Lab automatic sliding glass entrance
+      doorW = 0.98; doorH = 1.18;
+      const whiteMetal = toonMat(0xf0f6fc);
+      const skyBlue = toonMat(0x3686d4);
+      const silver = toonMat(0x9cb3c9);
+      const glass = new THREE.MeshBasicMaterial({ color: 0xa4e9ff, transparent: true, opacity: 0.94 });
+      const sensor = new THREE.MeshBasicMaterial({ color: 0x7ef6ff, transparent: true, opacity: 0.96 });
+      pulseMat = sensor;
+      addBox(doorW + 0.16, doorH + 0.12, embedD, whiteMetal, 0, (doorH + 0.12) / 2, -embedD / 2 + 0.04);
+      addBox(doorW + 0.18, 0.13, embedD + 0.03, skyBlue, 0, doorH + 0.10, -embedD / 2 + 0.055);
+      addBox(0.32, 0.035, 0.04, sensor, 0, doorH + 0.10, 0.075);
+      const leafW = doorW / 2 - 0.025;
+      for (const s of [-1, 1]) {
+        addBox(leafW, doorH - 0.04, 0.04, glass, s * (doorW / 4 + 0.005), doorH / 2, 0.038);
+        addBox(leafW - 0.08, 0.09, 0.045, skyBlue, s * (doorW / 4 + 0.005), doorH * 0.46, 0.045);
+      }
+      addBox(0.035, doorH, 0.05, silver, 0, doorH / 2, 0.046);
+      break;
     }
 
-    // Compact porch canopy + warm overhead lantern.
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.42, 0.09, 0.44), canopyMat);
-    canopy.position.set(0, doorH + 0.19, 0.16);
-    canopy.rotation.x = 0.12;
-    g.add(canopy);
-    const canopyTrim = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.44, 0.05, 0.05), toonMat(0xf4eee2));
-    canopyTrim.position.set(0, doorH + 0.155, 0.37);
-    g.add(canopyTrim);
-    const porchLamp = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.14), lampMat);
-    porchLamp.position.set(0, doorH + 0.08, 0.17);
-    g.add(porchLamp);
-  }
+    case 'capitol-gym': {
+      // Cobalt-blue & amber-gold stadium portal matching Capitol Gym's exact palette & scale
+      doorW = 1.42; doorH = 1.50;
+      const cobalt = toonMat(0x1b56a8);
+      const navy = toonMat(0x112f63);
+      const amber = toonMat(0xe37f1a);
+      const glass = new THREE.MeshBasicMaterial({ color: 0x7ecbff, transparent: true, opacity: 0.93 });
+      pulseMat = glass;
+      addBox(doorW + 0.22, doorH + 0.16, embedD, cobalt, 0, (doorH + 0.16) / 2, -embedD / 2 + 0.045);
+      addBox(doorW + 0.26, 0.14, embedD + 0.03, amber, 0, doorH + 0.12, -embedD / 2 + 0.06);
+      addBox(doorW, doorH, 0.08, navy, 0, doorH / 2, 0.01);
+      const leafW = doorW / 2 - 0.03;
+      for (const s of [-1, 1]) {
+        const lx = s * (doorW / 4 + 0.008);
+        addBox(leafW, doorH - 0.08, 0.04, glass, lx, doorH / 2, 0.042);
+        addBox(0.045, 0.30, 0.05, amber, s * 0.10, doorH * 0.48, 0.06);
+      }
+      addBox(0.04, doorH, 0.05, cobalt, 0, doorH / 2, 0.048);
+      break;
+    }
 
-  // Raised stone threshold (y=0..0.16 so it always sits proud of 0.14 city sidewalks) + welcome mat + directional arrow.
-  const stepW = doorW + 0.38;
-  const stepD = 0.72;
-  const stepH = 0.16;
-  const step = new THREE.Mesh(new THREE.BoxGeometry(stepW, stepH, stepD), stoneMat);
-  step.position.set(0, stepH / 2, 0.34);
-  g.add(step);
+    case 'tidal-gym': {
+      // Compact seafoam-turquoise & sandy-coral aquatic entrance matching Haean Tidal Gym
+      doorW = 0.98; doorH = 1.16;
+      const seafoam = toonMat(0x289892);
+      const coralSand = toonMat(0xdfa87a);
+      const glass = new THREE.MeshBasicMaterial({ color: 0x9ef6ee, transparent: true, opacity: 0.93 });
+      pulseMat = glass;
+      addBox(doorW + 0.16, doorH + 0.12, embedD, seafoam, 0, (doorH + 0.12) / 2, -embedD / 2 + 0.04);
+      addBox(doorW + 0.18, 0.10, embedD + 0.02, coralSand, 0, doorH + 0.09, -embedD / 2 + 0.05);
+      const leafW = doorW / 2 - 0.025;
+      for (const s of [-1, 1]) {
+        addBox(leafW, doorH - 0.06, 0.04, glass, s * (doorW / 4 + 0.005), doorH / 2, 0.038);
+        addBox(0.035, 0.22, 0.045, coralSand, s * 0.08, doorH * 0.48, 0.052);
+      }
+      addBox(0.03, doorH - 0.04, 0.045, seafoam, 0, doorH / 2, 0.044);
+      break;
+    }
 
-  const matBorder = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.12, 0.022, 0.5), toonMat(0x2a2420));
-  matBorder.position.set(0, stepH + 0.011, 0.39);
-  g.add(matBorder);
+    case 'palace-giwa': {
+      // Traditional Korean giwa palace double lattice timber doors with dancheong lintel
+      doorW = 1.32; doorH = 1.42;
+      const cinnabar = toonMat(0x8c2d22);
+      const darkWood = toonMat(0x522117);
+      const giwa = toonMat(0x2c3038);
+      const celadon = toonMat(0x4c8875);
+      const gold = toonMat(0xdbb252);
+      const hanji = new THREE.MeshBasicMaterial({ color: 0xffe4aa, transparent: true, opacity: 0.92 });
+      pulseMat = hanji;
+      addBox(doorW + 0.22, doorH + 0.12, embedD, cinnabar, 0, (doorH + 0.12) / 2, -embedD / 2 + 0.04);
+      addBox(doorW + 0.26, 0.09, embedD + 0.02, celadon, 0, doorH + 0.09, -embedD / 2 + 0.05);
+      addBox(doorW + 0.34, 0.11, embedD + 0.05, giwa, 0, doorH + 0.18, -embedD / 2 + 0.065);
+      const leafW = doorW / 2 - 0.025;
+      for (const s of [-1, 1]) {
+        const lx = s * (doorW / 4 + 0.006);
+        addBox(leafW, doorH - 0.06, 0.04, darkWood, lx, doorH / 2, 0.035);
+        addBox(leafW - 0.10, doorH * 0.56, 0.03, hanji, lx, doorH * 0.60, 0.048);
+        // Lattice muntin bars across the hanji window
+        addBox(leafW - 0.10, 0.025, 0.036, darkWood, lx, doorH * 0.60, 0.053);
+        addBox(0.025, doorH * 0.56, 0.036, darkWood, lx, doorH * 0.60, 0.053);
+        addBox(0.055, 0.055, 0.045, gold, s * 0.10, doorH * 0.42, 0.058);
+      }
+      break;
+    }
 
-  const matGlowMat = new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.92 });
-  const matInner = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.02, 0.026, 0.4), matGlowMat);
-  matInner.position.set(0, stepH + 0.014, 0.39);
-  g.add(matInner);
+    case 'deptstore': {
+      // Sleek cyan-aqua & brushed-silver Department Store automatic glass entrance
+      doorW = 1.14; doorH = 1.26;
+      const aquaFrame = toonMat(0x2c9bb2);
+      const silver = toonMat(0xe4f6fa);
+      const glass = new THREE.MeshBasicMaterial({ color: 0x92f1fb, transparent: true, opacity: 0.94 });
+      pulseMat = glass;
+      addBox(doorW + 0.18, doorH + 0.12, embedD, silver, 0, (doorH + 0.12) / 2, -embedD / 2 + 0.04);
+      addBox(doorW + 0.20, 0.12, embedD + 0.03, aquaFrame, 0, doorH + 0.10, -embedD / 2 + 0.055);
+      const leafW = doorW / 2 - 0.025;
+      for (const s of [-1, 1]) {
+        const lx = s * (doorW / 4 + 0.005);
+        addBox(leafW, doorH - 0.05, 0.04, glass, lx, doorH / 2, 0.038);
+        addBox(0.035, 0.24, 0.05, silver, s * 0.08, doorH * 0.48, 0.054);
+      }
+      addBox(0.035, doorH, 0.048, aquaFrame, 0, doorH / 2, 0.045);
+      break;
+    }
 
-  // Crisp gold entry chevron pointing into the doorway (-Z).
-  const arrowMat = new THREE.MeshBasicMaterial({ color: 0xffe98a, transparent: true, opacity: 0.95, side: THREE.DoubleSide });
-  const arrowShape = new THREE.Shape();
-  arrowShape.moveTo(0, 0.14);      // tip pointing toward doorway (-Z after -PI/2 X rotation)
-  arrowShape.lineTo(-0.22, -0.08);
-  arrowShape.lineTo(-0.1, -0.08);
-  arrowShape.lineTo(0, 0.02);
-  arrowShape.lineTo(0.1, -0.08);
-  arrowShape.lineTo(0.22, -0.08);
-  arrowShape.closePath();
-  const arrowMesh = new THREE.Mesh(new THREE.ShapeGeometry(arrowShape), arrowMat);
-  arrowMesh.rotation.x = -Math.PI / 2;
-  arrowMesh.position.set(0, stepH + 0.03, 0.41);
-  g.add(arrowMesh);
+    case 'forest-shrine': {
+      // Compact, small traditional wooden lattice door tailored to the Ancient Forest Shrine
+      doorW = 0.58; doorH = 0.72;
+      const agedCedar = toonMat(0x4d3622);
+      const mossLintel = toonMat(0x4f7435);
+      const hanji = new THREE.MeshBasicMaterial({ color: 0xffe6b0, transparent: true, opacity: 0.91 });
+      pulseMat = hanji;
+      addBox(doorW + 0.12, doorH + 0.08, embedD, agedCedar, 0, (doorH + 0.08) / 2, -embedD / 2 + 0.03);
+      addBox(doorW + 0.16, 0.07, embedD + 0.02, mossLintel, 0, doorH + 0.07, -embedD / 2 + 0.04);
+      const leafW = doorW / 2 - 0.015;
+      for (const s of [-1, 1]) {
+        const lx = s * (doorW / 4 + 0.004);
+        addBox(leafW, doorH - 0.05, 0.03, agedCedar, lx, doorH / 2, 0.028);
+        addBox(leafW - 0.06, doorH * 0.58, 0.025, hanji, lx, doorH * 0.56, 0.036);
+        addBox(0.018, doorH * 0.58, 0.03, agedCedar, lx, doorH * 0.56, 0.04);
+      }
+      break;
+    }
 
-  // For north/east/west entrances, add flanking low warm lantern bollards so the
-  // doorway is unmistakable even when the building roof partially occludes the wall.
-  if (opts.rearOrSide) {
-    for (const side of [-1, 1]) {
-      const bx = side * (stepW / 2 + 0.12);
-      const bz = 0.56;
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 0.72, 8), frameMat);
-      post.position.set(bx, 0.36, bz);
-      const orb = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.2, 0.17), lampMat);
-      orb.position.set(bx, 0.78, bz);
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.12, 4), canopyMat);
-      cap.rotation.y = Math.PI / 4;
-      cap.position.set(bx, 0.93, bz);
-      g.add(post, orb, cap);
+    case 'alpine-lodge': {
+      // Rustic cedar-log & stone alpine chalet single door proportioned to the lodge
+      doorW = 0.78; doorH = 1.02;
+      const stone = toonMat(0x8e959f);
+      const cedar = toonMat(0x824624);
+      const burgundy = toonMat(0x742020);
+      const warmPane = new THREE.MeshBasicMaterial({ color: 0xffe39f, transparent: true, opacity: 0.93 });
+      pulseMat = warmPane;
+      addBox(doorW + 0.16, doorH + 0.10, embedD, stone, 0, (doorH + 0.10) / 2, -embedD / 2 + 0.035);
+      addBox(doorW + 0.12, 0.08, embedD + 0.02, burgundy, 0, doorH + 0.07, -embedD / 2 + 0.045);
+      addBox(doorW, doorH - 0.04, 0.04, cedar, 0, (doorH - 0.04) / 2, 0.036);
+      addBox(doorW * 0.48, doorH * 0.28, 0.035, warmPane, 0, doorH * 0.68, 0.048);
+      addBox(0.04, 0.09, 0.05, toonMat(0xd9b24c), doorW * 0.30, doorH * 0.46, 0.055);
+      break;
+    }
+
+    case 'bathhouse': {
+      // Gangcheoldo Bathhouse: seasoned timber sliding doors with slate-blue noren curtain header
+      doorW = 0.86; doorH = 1.06;
+      const timber = toonMat(0x543822);
+      const norenBlue = toonMat(0x4a6b86);
+      const norenStripe = toonMat(0xe8f1f8);
+      const steamGlass = new THREE.MeshBasicMaterial({ color: 0xffe8bd, transparent: true, opacity: 0.92 });
+      pulseMat = steamGlass;
+      addBox(doorW + 0.14, doorH + 0.09, embedD, timber, 0, (doorH + 0.09) / 2, -embedD / 2 + 0.035);
+      const leafW = doorW / 2 - 0.02;
+      for (const s of [-1, 1]) {
+        const lx = s * (doorW / 4 + 0.004);
+        addBox(leafW, doorH - 0.05, 0.035, timber, lx, doorH / 2, 0.034);
+        addBox(leafW - 0.07, doorH * 0.56, 0.03, steamGlass, lx, doorH * 0.46, 0.044);
+      }
+      // Traditional bathhouse noren curtain across the upper doorway
+      for (const i of [-1, 0, 1]) {
+        addBox(doorW / 3 - 0.03, 0.24, 0.035, norenBlue, i * (doorW / 3), doorH - 0.14, 0.056);
+        addBox(doorW / 3 - 0.06, 0.03, 0.04, norenStripe, i * (doorW / 3), doorH - 0.22, 0.06);
+      }
+      break;
+    }
+
+    case 'home': {
+      // Protagonist's Home: warm cream stucco & terracotta-red cottage entry with
+      // honey-oak paneled door, mullioned 4-pane window, brass knob, house plaque & sill.
+      doorW = 0.68; doorH = 0.96;
+      const creamStucco = toonMat(0xe4c7a0);
+      const terracotta = toonMat(0xc84130);
+      const honeyOak = toonMat(0x8c542f);
+      const darkOak = toonMat(0x63391e);
+      const warmStone = toonMat(0xcfc5b2);
+      const brass = toonMat(0xe4bc52);
+      const pane = new THREE.MeshBasicMaterial({ color: 0xffe8ad, transparent: true, opacity: 0.94 });
+      pulseMat = pane;
+      // Cream stucco wall-blend surround + dark-oak inner jamb
+      addBox(doorW + 0.20, doorH + 0.12, embedD, creamStucco, 0, (doorH + 0.12) / 2, -embedD / 2 + 0.028);
+      addBox(doorW + 0.08, doorH + 0.05, embedD, darkOak, 0, (doorH + 0.05) / 2, -embedD / 2 + 0.036);
+      // Terracotta pitched mini-gable hood + timber corbels matching home.glb's red tile roof
+      addBox(doorW + 0.30, 0.065, embedD + 0.10, terracotta, 0, doorH + 0.11, -embedD / 2 + 0.075);
+      addBox(doorW + 0.20, 0.045, embedD + 0.07, terracotta, 0, doorH + 0.155, -embedD / 2 + 0.06);
+      for (const s of [-1, 1]) {
+        addBox(0.045, 0.09, 0.09, darkOak, s * (doorW / 2 + 0.07), doorH + 0.05, 0.055);
+      }
+      // Honey-oak door leaf + recessed lower wainscoting panel + mullioned upper cottage window
+      addBox(doorW, doorH - 0.03, 0.038, honeyOak, 0, (doorH - 0.03) / 2 + 0.03, 0.038);
+      addBox(doorW * 0.68, doorH * 0.28, 0.018, darkOak, 0, doorH * 0.24, 0.052);
+      addBox(doorW * 0.56, doorH * 0.30, 0.022, pane, 0, doorH * 0.69, 0.050);
+      addBox(doorW * 0.56, 0.022, 0.028, darkOak, 0, doorH * 0.69, 0.054);
+      addBox(0.022, doorH * 0.30, 0.028, darkOak, 0, doorH * 0.69, 0.054);
+      // Brass handle + lockplate + cute side wooden nameplate + flush stone sill
+      addBox(0.038, 0.085, 0.04, brass, doorW * 0.33, doorH * 0.45, 0.058);
+      addBox(0.11, 0.065, 0.02, terracotta, -(doorW / 2 + 0.15), doorH * 0.62, 0.036);
+      addBox(0.08, 0.035, 0.024, creamStucco, -(doorW / 2 + 0.15), doorH * 0.62, 0.040);
+      addBox(doorW + 0.22, 0.04, 0.12, warmStone, 0, 0.02, 0.035);
+      break;
+    }
+
+    case 'rival': {
+      // Rival's Residence: sleek slate-navy & crisp architectural-white modern entry
+      // with cantilevered flat hood, 3 horizontal frosted lites matching rival.glb's
+      // horizontal siding, brushed-steel pull bar, intercom plate & dark granite sill.
+      doorW = 0.68; doorH = 0.96;
+      const archWhite = toonMat(0xe6ebf3);
+      const slateNavy = toonMat(0x1e2a46);
+      const deepSlate = toonMat(0x141d33);
+      const brushedSteel = toonMat(0xbac6d8);
+      const darkGranite = toonMat(0x4e5768);
+      const skyGlass = new THREE.MeshBasicMaterial({ color: 0xc2e8ff, transparent: true, opacity: 0.94 });
+      pulseMat = skyGlass;
+      // Crisp white architectural surround + deep-slate inner reveal
+      addBox(doorW + 0.20, doorH + 0.12, embedD, archWhite, 0, (doorH + 0.12) / 2, -embedD / 2 + 0.028);
+      addBox(doorW + 0.07, doorH + 0.05, embedD, deepSlate, 0, (doorH + 0.05) / 2, -embedD / 2 + 0.036);
+      // Modern cantilevered flat slate-navy canopy + thin white fascia + downlight strip
+      addBox(doorW + 0.28, 0.06, embedD + 0.11, slateNavy, 0, doorH + 0.115, -embedD / 2 + 0.08);
+      addBox(doorW + 0.29, 0.022, 0.03, archWhite, 0, doorH + 0.115, 0.125);
+      addBox(doorW * 0.55, 0.016, 0.04, skyGlass, 0, doorH + 0.082, 0.075);
+      // Slate-navy contemporary composite door leaf + 3 stacked horizontal frosted glass lites
+      addBox(doorW, doorH - 0.03, 0.038, slateNavy, 0, (doorH - 0.03) / 2 + 0.03, 0.038);
+      for (const ry of [0.30, 0.52, 0.74]) {
+        addBox(doorW * 0.44, 0.10, 0.022, skyGlass, -0.05, doorH * ry, 0.050);
+        addBox(doorW * 0.46, 0.016, 0.025, brushedSteel, -0.05, doorH * ry - 0.052, 0.051);
+      }
+      // Long brushed-steel vertical pull handle + modern intercom plaque + granite sill
+      addBox(0.028, doorH * 0.44, 0.045, brushedSteel, doorW * 0.32, doorH * 0.48, 0.060);
+      addBox(0.075, 0.11, 0.022, brushedSteel, doorW / 2 + 0.13, doorH * 0.56, 0.038);
+      addBox(0.035, 0.025, 0.026, skyGlass, doorW / 2 + 0.13, doorH * 0.585, 0.042);
+      addBox(doorW + 0.22, 0.04, 0.12, darkGranite, 0, 0.02, 0.035);
+      break;
     }
   }
 
   return {
     group: g,
+    doorHalfW: (doorW + 0.16) / 2,
+    doorH,
     update(t: number) {
-      const pulse = 0.5 + 0.5 * Math.sin(t * 3.1);
-      arrowMat.opacity = 0.72 + 0.28 * pulse;
-      glassMat.opacity = 0.86 + 0.12 * pulse;
-      lampMat.opacity = 0.88 + 0.12 * pulse;
+      if (pulseMat) {
+        pulseMat.opacity = 0.87 + 0.11 * (0.5 + 0.5 * Math.sin(t * 2.6));
+      }
     },
   };
 }

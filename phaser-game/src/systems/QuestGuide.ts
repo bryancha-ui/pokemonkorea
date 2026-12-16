@@ -237,9 +237,13 @@ export function selectActiveNorthernProvince(
   const remaining = MAPAE.filter(m => !hasMapae(registry, m.key));
   if (remaining.length === 0) return undefined;
 
+  const canEnterCapital = canEnterPyeongseong(registry);
   const states = remaining.map(m => inspectNorthernProvince(registry, m.key));
   if (currentScene) {
-    const here = states.find(s => s.cityScene === currentScene || s.subScenes.includes(currentScene));
+    const here = states.find(s =>
+      (s.key !== 'pyeongseong' || canEnterCapital)
+      && (s.cityScene === currentScene || s.subScenes.includes(currentScene)),
+    );
     if (here) return here;
   }
   const readyForChief = states.find(s => s.key !== 'pyeongseong' && s.missionDone);

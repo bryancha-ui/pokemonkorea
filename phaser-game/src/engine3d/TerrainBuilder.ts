@@ -9,8 +9,9 @@ import {
   makeStrawDummy, makeTrainingPost, makeWeaponRack,
   makeAlpineLake,
   makeBuildingEntrance3D,
-  makeRocks, makeScenicRock, makeFerry, makeFrostGym, makeGrandPalace, makeHanokPalace, makeMountainRange, makeOnnuriLeague, makeNosdanHQ, makePalmTree, makePokemonCenter, makePokeMart, makeSacredPeakCloudSea, makeStall, makeStoneLantern, makeStoreFixture, makeStreetlamp, makeTrees, makeTriumphalArch, makeWater, makeWaterfall, makeWoodBridge, makeBoat, toonRamp,
+  makeRocks, makeScenicRock, makeFerry, makeFrostGym, makeGrandPalace, makeHanokPalace, makeMountainRange, makeOnnuriLeague, makeNosdanHQ, makePalmTree, makePokemonCenter, makePokeMart, makeTownHall, makeSacredPeakCloudSea, makeStall, makeStoneLantern, makeStoreFixture, makeStreetlamp, makeTrees, makeTriumphalArch, makeWater, makeWaterfall, makeWoodBridge, makeBoat, toonRamp,
   type BuildingEntrance3D,
+  type IntegratedDoorStyle,
   type StoreFixtureKind,
 } from './Props';
 import { buildCityDetail, CityTileSpec } from './CityDetail3D';
@@ -26,6 +27,7 @@ export interface BuildingPlot {
   doorCol?: number;
   doorRow?: number;
   doorDir?: 'south' | 'north' | 'east' | 'west';
+  doorStyle?: IntegratedDoorStyle;
 }
 
 /** A decorative procedural prop the scene pins to an exact tile. */
@@ -414,10 +416,15 @@ export function buildTerrain(
   const classifyCavey = cavey || caveFloorHint;
 
   // ── Classify + spawn ──
+  const authoredWaterIds = new Set<number>(cityTiles3D?.water ?? []);
   const cells: Cell[] = new Array(cols * rows);
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const i = r * cols + c;
+      if (!interior && tileMap && authoredWaterIds.has(tileMap[r]?.[c] ?? -1)) {
+        cells[i] = 'water';
+        continue;
+      }
       const [rr, gg, bb] = cellColors[i];
       cells[i] = classify(rgbToHsl(rr, gg, bb), snowy, cellVar[i], classifyCavey, interior, grass3D);
     }
@@ -463,6 +470,8 @@ export function buildTerrain(
     x: number; z: number; w: number; d: number; tint: number;
     model?: string; authored?: boolean;
     doorCol?: number; doorRow?: number; doorDir?: 'south' | 'north' | 'east' | 'west';
+    doorStyle?: IntegratedDoorStyle;
+    holder?: THREE.Object3D;
   }[] = [];
 
   // Authoritative plots first: scenes that know their building rectangles
@@ -483,7 +492,7 @@ export function buildTerrain(
         .lerp(new THREE.Color(0xffffff), 0.45).getHex();
       buildings.push({
         x: p.x, z: p.y, w: p.w, d: p.h, tint, model: p.model, authored: true,
-        doorCol: p.doorCol, doorRow: p.doorRow, doorDir: p.doorDir,
+        doorCol: p.doorCol, doorRow: p.doorRow, doorDir: p.doorDir, doorStyle: p.doorStyle,
       });
     }
   }
@@ -778,12 +787,18 @@ export function buildTerrain(
         const padTop = tight ? 0.18 : 2.2;
         const padBottom = tight ? 0.18 : 1.2;
         const padSide = tight ? 0.18 : 0.7;
-        const x0 = Math.max(0, (b.x - padSide) * sx);
-        const y0 = Math.max(0, (b.z - padTop) * sy);
-        const w0 = (b.w + padSide * 2) * sx;
-        const h0 = (b.d + padTop + padBottom) * sy;
+        const cMin = Math.max(0, Math.floor(b.x - padSide));
+        const cMax = Math.min(cols - 1, Math.ceil(b.x + b.w + padSide) - 1);
+        const rMin = Math.max(0, Math.floor(b.z - padTop));
+        const rMax = Math.min(rows - 1, Math.ceil(b.z + b.d + padBottom) - 1);
         gctx.fillStyle = fillStyle;
-        gctx.fillRect(x0, y0, w0, h0);
+        for (let rr = rMin; rr <= rMax; rr++) {
+          for (let cc = cMin; cc <= cMax; cc++) {
+            // Never paint building concrete/sidewalk wipe over river/pond water tiles!
+            if (cells[rr * cols + cc] === 'water') continue;
+            gctx.fillRect(cc * sx, rr * sy, sx + 1, sy + 1);
+          }
+        }
       }
       tex.needsUpdate = true;
     }
@@ -1333,6 +1348,17 @@ export function buildTerrain(
     // Use clean procedural exteriors for all Pokémon Centers and Poké Marts:
     // the legacy generated pokecenter.glb / mart.glb assets contain stray white
     // and dark exterior mesh fragments that spill outside the building plot.
+    if (b.model === 'townhall') {
+      const holder = new THREE.Group();
+      holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
+      const safeW = Math.max(1, b.w - 0.55);
+      const safeD = Math.max(1, b.d - 0.55);
+      const doorOffsetX = b.doorCol !== undefined ? (b.doorCol + 0.5) - (b.x + b.w / 2) : 0;
+      holder.add(makeTownHall(safeW, safeD, doorOffsetX));
+      group.add(holder);
+      blockers.push({ node: holder, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
+      continue;
+    }
     if (
       b.model === 'pokecenter' || b.model === 'pokecenter-procedural' ||
       b.model === 'mart' || b.model === 'mart-procedural'
@@ -1356,6 +1382,7 @@ export function buildTerrain(
       const holder = new THREE.Group();
       holder.name = `building:${def.id}`;
       holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
+      b.holder = holder;
       const h = plotHeight(b.w, b.d);
       const cachedModel = getProp(def);
       if (cachedModel) {
@@ -1456,21 +1483,84 @@ export function buildTerrain(
     blockers.push({ node: bg, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
   }
 
-  // ── 3D Building Entrances (only on authored enterable doorways) ────────────
+  // ── 3D Integrated Building Doors (only on buildings without native doors, snapped 0.00m flush!) ──
   const entrances: BuildingEntrance3D[] = [];
+  const boundEntrances = new Map<THREE.Object3D, () => void>();
   if (!interior) {
-    const accentForModel = (model?: string): number => {
-      if (!model) return 0xc45a38;
-      if (model.startsWith('pokecenter')) return 0xd93848;
-      if (model.startsWith('mart') || ['convenience', 'bikeshop', 'skateshop', 'surfshop', 'gearshop', 'jejumarket'].includes(model)) return 0x2d76b8;
-      if (model === 'frostgym') return 0x3db8e8;
-      if (gymModelIds.has(model)) return 0xd99b26;
-      if (model === 'onnuri-league' || model === 'hanok-palace') return 0xc83e2b;
-      if (model === 'nosdan-hq') return 0xa81c30;
-      if (['lab', 'library', 'museum'].includes(model)) return 0x3b8ea5;
-      if (['shrine', 'hanok', 'pinehouse', 'teahouse'].includes(model)) return 0x9e3b2c;
-      return 0xc45a38;
+    const resolveDoorStyle = (
+      b: typeof buildings[number],
+      dir: 'south' | 'north' | 'east' | 'west',
+    ): IntegratedDoorStyle | null => {
+      if (b.doorStyle) return b.doorStyle;
+      // Only front-facing (+Z south) GLB walls receive bespoke flush doors; rear/hidden triggers stay clean.
+      if (dir !== 'south') return null;
+      switch (b.model) {
+        case 'lab':         return 'lab';
+        case 'gym':         return 'capitol-gym';
+        case 'tidalgym':    return 'tidal-gym';
+        // palace / deptstore GLBs now ship a native front door (Higgsfield regen) — no procedural overlay.
+        case 'shrine':      return 'forest-shrine';
+        case 'alpinelodge': return 'alpine-lodge';
+        case 'home':        return 'home';
+        case 'rival':       return 'rival';
+        default:            return null;
+      }
     };
+
+    const raycaster = new THREE.Raycaster();
+    const snapDoorFlushToHolder = (
+      ent: BuildingEntrance3D,
+      b: typeof buildings[number],
+    ) => {
+      const holder = b.holder;
+      let targetX = b.doorCol! + 0.5;
+      let targetZ = b.z + b.d - 0.04;
+      if (holder) {
+        holder.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(holder);
+        if (!box.isEmpty() && Number.isFinite(box.min.x) && Number.isFinite(box.max.z)) {
+          // Keep the door strictly within the actual 3D model's horizontal facade span
+          const minX = box.min.x + ent.doorHalfW + 0.06;
+          const maxX = box.max.x - ent.doorHalfW - 0.06;
+          if (minX <= maxX) {
+            targetX = Math.max(minX, Math.min(maxX, targetX));
+          } else {
+            targetX = (box.min.x + box.max.x) * 0.5;
+          }
+          // Cast rays inward (-Z) across the lower wall band to hit the true exterior wall surface (0.00m gap!)
+          const hitZs: number[] = [];
+          const dirVec = new THREE.Vector3(0, 0, -1);
+          const startZ = box.max.z + 2.0;
+          const sampleYs = [
+            Math.min(0.32, ent.doorH * 0.35),
+            Math.min(0.56, ent.doorH * 0.58),
+            Math.min(0.78, ent.doorH * 0.78),
+          ];
+          for (const sy of sampleYs) {
+            for (const dx of [-ent.doorHalfW * 0.55, 0, ent.doorHalfW * 0.55]) {
+              raycaster.set(new THREE.Vector3(targetX + dx, sy, startZ), dirVec);
+              const hits = raycaster.intersectObject(holder, true);
+              if (hits.length > 0) {
+                const hz = hits[0].point.z;
+                if (Number.isFinite(hz) && hz >= box.min.z + 0.15 && hz <= box.max.z + 0.05) {
+                  hitZs.push(hz);
+                }
+              }
+            }
+          }
+          if (hitZs.length > 0) {
+            hitZs.sort((a, b2) => a - b2);
+            // Upper-quartile Z sits flush on the front main wall plane without sinking behind window recesses
+            targetZ = hitZs[Math.floor(hitZs.length * 0.65)]!;
+          } else {
+            targetZ = box.max.z - 0.04;
+          }
+        }
+      }
+      ent.group.position.set(targetX, 0, targetZ);
+      ent.group.rotation.y = 0;
+    };
+
     for (const b of buildings) {
       if (b.doorCol === undefined || b.doorRow === undefined || b.model === 'mountainrange') continue;
       const dir: 'south' | 'north' | 'east' | 'west' = b.doorDir ?? (
@@ -1479,39 +1569,15 @@ export function buildTerrain(
             : (b.doorCol < b.x && b.doorRow >= b.z && b.doorRow < b.z + b.d) ? 'west'
               : 'south'
       );
-      const isInsetPcMart =
-        b.model === 'pokecenter' || b.model === 'pokecenter-procedural' ||
-        b.model === 'mart' || b.model === 'mart-procedural';
-      const isPalaceStair = b.model === 'onnuri-league' || b.model === 'hanok-palace';
-      const isFrostGym = b.model === 'frostgym';
-      const isNosdan = b.model === 'nosdan-hq';
-      const inset = isInsetPcMart ? 0.34 : isPalaceStair ? -1.45 : isFrostGym ? -0.18 : isNosdan ? -0.24 : 0.06;
-      let wx = b.doorCol + 0.5;
-      let wz = b.z + b.d - inset;
-      let rotY = 0;
-      if (dir === 'north') {
-        wx = b.doorCol + 0.5;
-        wz = b.z + inset;
-        rotY = Math.PI;
-      } else if (dir === 'east') {
-        wx = b.x + b.w - inset;
-        wz = b.doorRow + 0.5;
-        rotY = Math.PI / 2;
-      } else if (dir === 'west') {
-        wx = b.x + inset;
-        wz = b.doorRow + 0.5;
-        rotY = -Math.PI / 2;
-      }
-      const ent = makeBuildingEntrance3D({
-        accent: accentForModel(b.model),
-        wide: b.w >= 8 && !isInsetPcMart,
-        rearOrSide: dir !== 'south' || isPalaceStair || isFrostGym,
-        thresholdOnly: isPalaceStair || isFrostGym,
-      });
-      ent.group.position.set(wx, 0, wz);
-      ent.group.rotation.y = rotY;
+      const style = resolveDoorStyle(b, dir);
+      if (!style) continue;
+      const ent = makeBuildingEntrance3D({ style });
+      snapDoorFlushToHolder(ent, b);
       group.add(ent.group);
       entrances.push(ent);
+      if (b.holder) {
+        boundEntrances.set(b.holder, () => snapDoorFlushToHolder(ent, b));
+      }
     }
   }
 
@@ -1720,6 +1786,7 @@ export function buildTerrain(
         model.rotation.y = p.rot;
         p.fallback.visible = false;
         p.group.add(model);
+        boundEntrances.get(p.group)?.();
         pendingProps.splice(i, 1);
       }
       for (let i = pendingScenery.length - 1; i >= 0; i--) {

@@ -27,6 +27,7 @@ const MODULE_OVERRIDES: Record<string, string> = {
   PokemonCenterScene: '../scenes/interior/PokemonCenterScene.ts',
   PokemonLabScene: '../scenes/interior/PokemonLabScene.ts',
   RivalHomeScene: '../scenes/interior/RivalHomeScene.ts',
+  TownHallScene: '../scenes/interior/TownHallScene.ts',
   HamhungNaengmyeonScene: '../scenes/interior/HamhungNaengmyeonScene.ts',
   NorthernBuildingScene: '../scenes/interior/NorthernBuildingScene.ts',
 
@@ -57,7 +58,7 @@ const MODULE_OVERRIDES: Record<string, string> = {
 
 /** Every scene reachable by the production story or a production menu. */
 export const STORY_SCENE_KEYS = [
-  'WorldMapScene', 'PlayerHomeScene', 'PokemonCenterScene', 'RivalHomeScene',
+  'WorldMapScene', 'PlayerHomeScene', 'PokemonCenterScene', 'RivalHomeScene', 'TownHallScene',
   'StarterSelectScene', 'RivalBattleScene', 'MenuScene', 'RouteScene',
   'WildBattleScene', 'SeoulScene', 'TrainerBattleScene', 'CapitolCityScene',
   'CapitolTowerScene', 'CapitolGymScene', 'CapitolGymMirrorRoomScene',

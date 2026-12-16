@@ -111,50 +111,49 @@ function buildCityMap(): CTile[][] {
   fill(2, 47, 16, CCOLS - 2, PK);
 
   // ── Tower district (rows 18-33) ──────────────────────────────────────────
-  fill(18, 2, 33, CCOLS - 2, SW);
-  fill(19, 31, 33, 44, T);          // Capitol Tower
-
-  // Tower entrance gap
-  for (let c = 36; c < 40; c++) map[32][c] = SW;
+  fill(18, 2, 34, CCOLS - 2, PL);
+  // Tight solid core strictly under the 3D Capitol Tower base so players can
+  // walk across the open plaza right up to the front entrance without hitting invisible tiles.
+  fill(21, 35, 28, 40, T);          // Capitol Tower core
 
   // The national assembly faces a ceremonial stone square opposite the old
-  // palace and modern Capitol Tower.
+  // palace and modern Capitol Tower — keep the entire forecourt open up to its front steps.
   fill(18, 46, 34, CCOLS - 2, PL);
-  fill(20, 52, 32, 62, B);   // National Assembly Hall footprint (now enterable)
+  fill(21, 53, 29, 61, B);   // National Assembly Hall tight core
 
   // ── Ancient Palace (rows 18-30, cols 3-21) ───────────────────────────────
   fill(18, 3, 31, 21, PL);           // palace forecourt — flat stone plaza (no 3D brown mountain block)
   fill(19, 4, 30, 20, PA);           // palace grounds
   for (let c = 11; c < 13; c++) map[30][c] = SW;  // palace gate
 
-  // ── Han River (rows 36-43) ───────────────────────────────────────────────
-  fill(36, 2, 43, CCOLS - 2, W);
+  // ── Han River (rows 36-41; row 42-43 is riverside promenade sidewalk so concrete never overlaps water) ──
+  fill(36, 2, 42, CCOLS - 2, W);
+  fill(42, 2, 44, CCOLS - 2, SW);
   // Bridges
-  fill(36, 21, 43, 27, BR);     // main bridge
-  fill(36, 46, 43, 52, BR);     // government bridge
+  fill(36, 21, 42, 27, BR);     // main bridge
+  fill(36, 46, 42, 52, BR);     // government bridge
 
   // ── Commercial district (rows 43-53) ─────────────────────────────────────
   fill(43, 2, 53, CCOLS - 2, SW);
   // Pokémon Center block
-  fill(44, 3, 52, 13, B);
-  for (let c = 7; c < 9; c++) map[51][c] = SW;   // PC door
+  fill(44, 3, 51, 13, B);
+  for (let c = 7; c < 9; c++) map[50][c] = SW;   // PC door
 
-  // Shops row (east side)
-  fill(44, 27, 52, 44, B);
-  for (let c = 35; c < 37; c++) map[51][c] = SW;  // shop door
+  // Dept. Store plaza: clean open plaza around the compact 3D Dept. Store tower
+  // (no sprawling 17×8 grey building tiles sticking out around the 3D model!).
+  fill(43, 27, 51, 45, PL);
+  fill(45, 32, 50, 39, B);
+  for (let c = 34; c < 37; c++) map[50][c] = PL;  // Dept. Store entrance approach
 
   // Market row (west)
-  fill(44, 15, 52, 21, B);
-  for (let c = 17; c < 19; c++) map[51][c] = SW;  // market door
+  fill(44, 15, 51, 21, B);
+  for (let c = 17; c < 19; c++) map[50][c] = SW;  // market door
 
   // Museum promenade on the expanded east bank.
   fill(43, 46, 53, CCOLS - 2, PL);
 
-  // ── Central plaza (rows 53-58) ────────────────────────────────────────────
+  // ── Central plaza (rows 53-58) — pure stone plaza (no stray C.WATER under concrete!) ──
   fill(53, 2, 58, CCOLS - 2, PL);
-  // Fountain (center)
-  fill(54, 22, 57, 26, W);
-  map[55][23] = W; map[55][24] = W;
 
   // Benches & trees in plaza
   [[54,5],[54,10],[54,36],[54,41],[56,5],[56,10],[56,36],[56,41]].forEach(
@@ -199,8 +198,8 @@ function buildCityMap(): CTile[][] {
   // crossing has one continuous, structure-free road surface.
   map[50][21] = R;
   // Restore both bridge decks after stamping the boulevards through the river.
-  fill(36, 21, 43, 27, BR);
-  fill(36, 46, 43, 52, BR);
+  fill(36, 21, 42, 27, BR);
+  fill(36, 46, 42, 52, BR);
 
   // ── West trailhead: the central road runs through the tree border to the
   //    map's west edge — the dedicated path to Scholars' Road (post-8th badge).
@@ -221,8 +220,8 @@ function buildCityMap(): CTile[][] {
   fill(4, 52, 14, 61, B);
   map[13][56] = SW;
 
-  // National Assembly Hall + National Library are enterable — solid footprints.
-  fill(20, 52, 32, 62, B);   // Assembly (door faces the square, row 32)
+  // National Assembly Hall + National Library are enterable — tight solid footprints.
+  fill(21, 53, 29, 61, B);   // Assembly tight core (open forecourt at rows 29-33)
   fill(72, 35, 79, 45, B);   // Library (door faces the forecourt, row 71)
 
   // Clear every enterable building's doorway: carve the door tile, one step into
@@ -258,14 +257,14 @@ const LOCATIONS: CityLocation[] = [
     doorRow: 51, doorCol: 7,
     x: 3, y: 44, w: 10, h: 8, roofColor: 0xcc2244, wallColor: 0xffffff },
   { label: "Capitol Tower",    scene: 'CapitolTowerScene', model: 'tower',
-    doorRow: 32, doorCol: 37,
-    x: 31, y: 19, w: 13, h: 14, roofColor: 0x1144cc, wallColor: 0x445566 },
+    doorRow: 28, doorCol: 37,
+    x: 32, y: 19, w: 11, h: 10, roofColor: 0x1144cc, wallColor: 0x445566 },
   { label: "Ancient Palace",   scene: 'CapitolPalaceScene', model: 'palace',
     doorRow: 30, doorCol: 11,
     x: 3, y: 18, w: 18, h: 13, roofColor: 0x8a4a1a, wallColor: 0xd4a870 },
   { label: 'National Assembly Hall', scene: 'CapitolAssemblyScene', model: 'league',
-    doorRow: 32, doorCol: 56,
-    x: 52, y: 20, w: 10, h: 12, roofColor: 0x8f2e2e, wallColor: 0xe3d5b8 },
+    doorRow: 29, doorCol: 57,
+    x: 52, y: 20, w: 10, h: 10, roofColor: 0x8f2e2e, wallColor: 0xe3d5b8 },
   { label: 'National Library', scene: 'CapitolLibraryScene', model: 'palace',
     doorRow: 71, doorCol: 40,
     x: 35, y: 72, w: 10, h: 7, roofColor: 0x315a70, wallColor: 0xe0cfaa },
@@ -273,8 +272,8 @@ const LOCATIONS: CityLocation[] = [
     doorRow: 51, doorCol: 17,
     x: 15, y: 44, w: 6, h: 8, roofColor: 0xee8833, wallColor: 0xffcc88 },
   { label: "Dept. Store (6F)", scene: 'DeptStoreScene', model: 'deptstore',
-    doorRow: 51, doorCol: 35,
-    x: 27, y: 44, w: 17, h: 8, roofColor: 0x2a6a9a, wallColor: 0xcfd8e0 },
+    doorRow: 50, doorCol: 35,
+    x: 31, y: 44, w: 9, h: 6, roofColor: 0x2a6a9a, wallColor: 0xcfd8e0 },
   { label: "Capitol GYM",      scene: 'CapitolGymScene', model: 'gym',
     doorRow: 14, doorCol: 35,
     x: 26, y: 3, w: 20, h: 12, roofColor: 0x222266, wallColor: 0x334477 },
@@ -381,6 +380,7 @@ export class CapitolCityScene extends Phaser.Scene {
     road: [C.ROAD] as number[],
     sidewalk: [C.SIDEWALK, C.PLAZA] as number[],
     bridge: [C.BRIDGE] as number[],
+    water: [C.WATER] as number[],
   };
   // Edge exits stay locked until the player has released all movement keys once
   // after arriving. A key held through the transition can't bounce us back out,
@@ -969,6 +969,7 @@ export class CapitolCityScene extends Phaser.Scene {
 
   private drawBuildings() {
     const g = this.add.graphics().setDepth(2);
+    g.setData('no3d', true);
     for (const loc of LOCATIONS) {
       const x = loc.x * TILE, y = loc.y * TILE;
       const w = loc.w * TILE, h = loc.h * TILE;
@@ -1164,7 +1165,10 @@ export class CapitolCityScene extends Phaser.Scene {
     for (const loc of LOCATIONS) {
       const dx2 = this.px - (loc.doorCol * TILE + TILE / 2);
       const dy2 = this.py - (loc.doorRow * TILE + TILE / 2);
-      if (Math.sqrt(dx2 * dx2 + dy2 * dy2) < TILE * 1.4) { near = loc; break; }
+      const triggerR = (loc.model === 'tower' || loc.model === 'league' || loc.model === 'deptstore')
+        ? TILE * 2.15
+        : TILE * 1.45;
+      if (Math.sqrt(dx2 * dx2 + dy2 * dy2) < triggerR) { near = loc; break; }
     }
     if (near) {
       this.enterPrompt.setText(`${tr('SPACE — Enter')} ${tr(near.label)}`).setVisible(true);

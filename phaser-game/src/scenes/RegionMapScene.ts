@@ -9,12 +9,17 @@ import { stopBgm } from '../systems/Music';
 // Two-phase Korean Peninsula World Map:
 //   • Phase 1 (before 1st Champion Hwangeum clear): displays ONLY the South Korean
 //     Onnuri region (`region_map_south.png`) with South-only zoomed coordinates.
-//   • Phase 2 (after 1st Champion Hwangeum clear): reveals the full Korean Peninsula
-//     map (`region_map.png`) including the Northern 어사대 circuit, Baekdusan/Cheonji,
-//     and Northern League at their real-world geographic locations.
+//   • Phase 2 (after 1st Champion Hwangeum clear): displays the spacious full Korean
+//     Peninsula map (`region_map.png`) with generously separated Northern & Southern
+//     landmarks, plus quick regional zoom tabs ([Full] / [North] / [South]).
 
 const W = 1280, H = 720;
 const PANEL_X = 150, PANEL_Y = 118, PANEL_W = 980, PANEL_H = 552;
+
+type MapViewMode = 'full' | 'north' | 'south';
+
+// Normalized crop window of `region_map.png` when zooming into the Northern half.
+const NORTH_CROP = { x0: 0.16, y0: 0.015, w: 0.68, h: 0.495 };
 
 function nodeLabel(n: RegionNode): string {
   const lang = getLang();
@@ -27,16 +32,21 @@ export class RegionMapScene extends Phaser.Scene {
   private parentKey = 'MenuScene';
   private underScene?: string;
   private confirmOverlay?: Phaser.GameObjects.Container;
+  private mapLayer?: Phaser.GameObjects.Container;
+  private tabLayer?: Phaser.GameObjects.Container;
 
+  private viewMode: MapViewMode = 'full';
+  private allFlyable: RegionNode[] = [];
   private flyable: RegionNode[] = [];
   private flySel = 0;
   private canFly = false;
   private northUnlocked = false;
+  private currentNode?: RegionNode;
   private visited = new Set<string>();
   private selectorRing?: Phaser.GameObjects.Arc;
   private pendingNode?: RegionNode;
   private flying = false;
-  private keys!: Record<'esc' | 'm' | 'left' | 'right' | 'up' | 'down' | 'enter' | 'space', Phaser.Input.Keyboard.Key>;
+  private keys!: Record<'esc' | 'm' | 'left' | 'right' | 'up' | 'down' | 'enter' | 'space' | 'tab', Phaser.Input.Keyboard.Key>;
 
   // On-screen rect of the fitted region-map image (nodes are plotted within it).
   private mx = PANEL_X; private my = PANEL_Y; private mw = PANEL_W; private mh = PANEL_H;
@@ -50,40 +60,90 @@ export class RegionMapScene extends Phaser.Scene {
     if (!this.textures.exists('regionMapImg')) this.load.image('regionMapImg', 'assets/region_map.png');
   }
 
+  private useSouthMap(): boolean {
+    return !this.northUnlocked || this.viewMode === 'south';
+  }
+
+  private nodeVisibleInMode(n: RegionNode): boolean {
+    if (!this.northUnlocked) return n.region !== 'north';
+    if (this.viewMode === 'north') return n.region === 'north';
+    if (this.viewMode === 'south') return n.region !== 'north';
+    return true;
+  }
+
   private nodeNx(n: RegionNode): number {
-    return (!this.northUnlocked && n.southNx !== undefined) ? n.southNx : n.nx;
+    if (this.useSouthMap() && n.southNx !== undefined) return n.southNx;
+    if (this.northUnlocked && this.viewMode === 'north') {
+      return (n.nx - NORTH_CROP.x0) / NORTH_CROP.w;
+    }
+    return n.nx;
   }
 
   private nodeNy(n: RegionNode): number {
-    return (!this.northUnlocked && n.southNy !== undefined) ? n.southNy : n.ny;
+    if (this.useSouthMap() && n.southNy !== undefined) return n.southNy;
+    if (this.northUnlocked && this.viewMode === 'north') {
+      return (n.ny - NORTH_CROP.y0) / NORTH_CROP.h;
+    }
+    return n.ny;
   }
 
   private px(n: RegionNode) { return this.mx + this.nodeNx(n) * this.mw; }
   private py(n: RegionNode) { return this.my + this.nodeNy(n) * this.mh; }
 
-  /** Draw the phase-appropriate map image fitted (contain) into the panel. */
-  private drawMapImage() {
-    const preferredKey = this.northUnlocked ? 'regionMapImg' : 'regionMapSouthImg';
+  /** Draw the phase/mode-appropriate map image fitted into the panel. */
+  private drawMapImage(target: Phaser.GameObjects.Container) {
+    const preferredKey = this.useSouthMap() ? 'regionMapSouthImg' : 'regionMapImg';
     const texKey = this.textures.exists(preferredKey) ? preferredKey : 'regionMapImg';
     if (!this.textures.exists(texKey)) return;
     const src = this.textures.get(texKey).getSourceImage();
     const iw = (src.width as number) || 1420, ih = (src.height as number) || 800;
+
+    if (this.northUnlocked && this.viewMode === 'north' && texKey === 'regionMapImg') {
+      const cw = iw * NORTH_CROP.w;
+      const ch = ih * NORTH_CROP.h;
+      const scale = Math.min(PANEL_W / cw, PANEL_H / ch);
+      this.mw = cw * scale;
+      this.mh = ch * scale;
+      this.mx = PANEL_X + (PANEL_W - this.mw) / 2;
+      this.my = PANEL_Y + (PANEL_H - this.mh) / 2;
+
+      const img = this.add.image(
+        this.mx - NORTH_CROP.x0 * iw * scale,
+        this.my - NORTH_CROP.y0 * ih * scale,
+        texKey,
+      ).setOrigin(0, 0).setScale(scale).setDepth(0);
+
+      const maskShape = this.make.graphics({ x: 0, y: 0 });
+      maskShape.fillStyle(0xffffff, 1);
+      maskShape.fillRect(this.mx, this.my, this.mw, this.mh);
+      const mask = maskShape.createGeometryMask();
+      img.setMask(mask);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => maskShape.destroy());
+
+      const frame = this.add.rectangle(this.mx + this.mw / 2, this.my + this.mh / 2, this.mw, this.mh)
+        .setStrokeStyle(2, 0xd6be7a, 0.9);
+      target.add([img, frame]);
+      return;
+    }
+
     const scale = Math.min(PANEL_W / iw, PANEL_H / ih);
     this.mw = iw * scale; this.mh = ih * scale;
     this.mx = PANEL_X + (PANEL_W - this.mw) / 2;
     this.my = PANEL_Y + (PANEL_H - this.mh) / 2;
-    this.add.image(this.mx, this.my, texKey).setOrigin(0, 0).setDisplaySize(this.mw, this.mh).setDepth(0);
+    const img = this.add.image(this.mx, this.my, texKey).setOrigin(0, 0).setDisplaySize(this.mw, this.mh).setDepth(0);
+    target.add(img);
   }
 
   create() {
     this.flying = false;
     this.confirmOverlay = undefined;
     this.pendingNode = undefined;
+    this.viewMode = 'full';
     this.scene.bringToTop();
     this.cameras.main.fadeIn(150);
 
     const currentScene = (this.registry.get('lastScene') as string) ?? 'WorldMapScene';
-    const currentNode  = nodeForScene(currentScene);
+    this.currentNode = nodeForScene(currentScene);
 
     this.underScene = currentScene;
     if (this.underScene && this.underScene !== this.parentKey && this.scene.isActive(this.underScene)) {
@@ -91,7 +151,7 @@ export class RegionMapScene extends Phaser.Scene {
     }
 
     this.visited = visitedNodeIds(this.registry);
-    if (currentNode) this.visited.add(currentNode.id);
+    if (this.currentNode) this.visited.add(this.currentNode.id);
 
     // Phase 1 shows ONLY South Korea; Phase 2 unlocks right upon 1st Champion Hwangeum clear.
     this.northUnlocked = isNorthStoryUnlocked(this.registry, currentScene);
@@ -104,10 +164,10 @@ export class RegionMapScene extends Phaser.Scene {
       (s.scene.isActive() || s.scene.isPaused()) && s.scene.key.endsWith('BattleScene'),
     );
     this.canFly = !inBattle && !!this.registry.get('hasFlyHM') && PartySystem.anyKnows(this.registry, FLY_MOVE);
-    this.flyable = this.canFly
+    this.allFlyable = this.canFly
       ? REGION_NODES.filter(n => n.fly
         && this.visited.has(n.id)
-        && n.id !== currentNode?.id
+        && n.id !== this.currentNode?.id
         && (n.region !== 'north' || this.northUnlocked)
         && (n.id !== 'pyeongyang' || pyeongseongOpen))
       : [];
@@ -117,22 +177,23 @@ export class RegionMapScene extends Phaser.Scene {
     this.add.rectangle(W / 2, H / 2, PANEL_W + 40, PANEL_H + 96, 0x0a1830, 0.98)
       .setStrokeStyle(3, 0x3a6ea5);
 
-    this.drawMapImage();
-    this.drawNodes(currentNode);
+    this.mapLayer = this.add.container(0, 0).setDepth(2);
+    this.tabLayer = this.add.container(0, 0).setDepth(12);
+    this.rebuildMapView();
 
     // ── Header ────────────────────────────────────────────────────────────────
     const headerTitle = this.northUnlocked
       ? t('🗺️  KOREAN PENINSULA WORLD MAP', '🗺️  한반도 전체 월드맵', '🗺️  韓半島ワールドマップ')
       : t('🗺️  ONNURI REGION MAP', '🗺️  온누리 지방 지도', '🗺️  オンヌリ地方マップ');
-    this.add.text(W / 2, 46, headerTitle, {
+    this.add.text(W / 2, 44, headerTitle, {
       fontSize: '24px', color: '#ffe44e', fontStyle: 'bold', stroke: '#221133', strokeThickness: 4,
-    }).setOrigin(0.5);
+    }).setOrigin(0.5).setDepth(15);
 
-    if (currentNode) {
-      const here = nodeLabel(currentNode);
-      this.add.text(W / 2, 82, t(`📍 You are here — ${here}`, `📍 현재 위치 — ${here}`, `📍 現在地 — ${here}`), {
+    if (this.currentNode) {
+      const here = nodeLabel(this.currentNode);
+      this.add.text(W / 2, 78, t(`📍 You are here — ${here}`, `📍 현재 위치 — ${here}`, `📍 現在地 — ${here}`), {
         fontSize: '15px', color: '#aef0ff',
-      }).setOrigin(0.5);
+      }).setOrigin(0.5).setDepth(15);
     }
 
     // ── Footer / controls ──────────────────────────────────────────────────────
@@ -146,12 +207,66 @@ export class RegionMapScene extends Phaser.Scene {
       left: kb.addKey(K.LEFT), right: kb.addKey(K.RIGHT),
       up: kb.addKey(K.UP), down: kb.addKey(K.DOWN),
       enter: kb.addKey(K.ENTER), space: kb.addKey(K.SPACE),
+      tab: kb.addKey(K.TAB),
     };
-    if (this.canFly && this.flyable.length > 0) this.createSelector();
 
     this.input.on('pointerdown', this.handleMapTap, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.off('pointerdown', this.handleMapTap, this);
+    });
+  }
+
+  private setViewMode(mode: MapViewMode) {
+    if (!this.northUnlocked || this.viewMode === mode || this.confirmOverlay) return;
+    this.viewMode = mode;
+    this.rebuildMapView();
+  }
+
+  private rebuildMapView() {
+    if (!this.mapLayer) return;
+    this.mapLayer.removeAll(true);
+    this.selectorRing = undefined;
+    this.flyable = this.allFlyable.filter(n => this.nodeVisibleInMode(n));
+    this.flySel = 0;
+
+    this.drawMapImage(this.mapLayer);
+    this.drawNodes(this.mapLayer, this.currentNode);
+    if (this.canFly && this.flyable.length > 0) this.createSelector(this.mapLayer);
+    if (this.northUnlocked) this.drawViewTabs();
+  }
+
+  private drawViewTabs() {
+    if (!this.tabLayer) return;
+    this.tabLayer.removeAll(true);
+    const tabs: Array<{ mode: MapViewMode; label: string }> = [
+      { mode: 'full', label: t('Full Map', '한반도 전체', '半島全体') },
+      { mode: 'north', label: t('North Zoom', '북부 확대', '北部拡大') },
+      { mode: 'south', label: t('South Zoom', '남부 확대', '南部拡大') },
+    ];
+    const btnW = 104, btnH = 26, gap = 6;
+    const rightEdge = PANEL_X + PANEL_W - 6;
+    const cy = PANEL_Y - 17;
+    tabs.forEach((tab, i) => {
+      const active = this.viewMode === tab.mode;
+      const cx = rightEdge - (tabs.length - 1 - i) * (btnW + gap) - btnW / 2;
+      const bg = this.add.rectangle(cx, cy, btnW, btnH, active ? 0xf4c84b : 0x13284a, 0.96)
+        .setStrokeStyle(1.5, active ? 0xfff3b0 : 0x4b7bb5)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerdown', (
+          _p: Phaser.Input.Pointer,
+          _lx: number,
+          _ly: number,
+          ev: Phaser.Types.Input.EventData,
+        ) => {
+          ev.stopPropagation();
+          this.setViewMode(tab.mode);
+        });
+      const txt = this.add.text(cx, cy, tab.label, {
+        fontSize: '11px',
+        color: active ? '#0b1528' : '#dcecff',
+        fontStyle: 'bold',
+      }).setOrigin(0.5);
+      this.tabLayer!.add([bg, txt]);
     });
   }
 
@@ -167,6 +282,12 @@ export class RegionMapScene extends Phaser.Scene {
 
     if (J(k.esc) || J(k.m)) { this.close(); return; }
 
+    if (this.northUnlocked && J(k.tab)) {
+      const next: MapViewMode = this.viewMode === 'full' ? 'north' : this.viewMode === 'north' ? 'south' : 'full';
+      this.setViewMode(next);
+      return;
+    }
+
     if (this.canFly && this.flyable.length > 0) {
       if (J(k.left)  || J(k.up))   this.cycleSelector(-1);
       if (J(k.right) || J(k.down)) this.cycleSelector(1);
@@ -175,19 +296,21 @@ export class RegionMapScene extends Phaser.Scene {
   }
 
   // ── Drawing ────────────────────────────────────────────────────────────────
-  private drawNodes(current?: RegionNode) {
+  private drawNodes(target: Phaser.GameObjects.Container, current?: RegionNode) {
+    const zoomed = !this.northUnlocked || this.viewMode !== 'full';
     for (const n of REGION_NODES) {
-      if (n.region === 'north' && !this.northUnlocked) continue;
+      if (!this.nodeVisibleInMode(n)) continue;
       const x = this.px(n), y = this.py(n);
       const isCity    = n.kind === 'city';
       const isCurrent = !!current && n.id === current.id;
       const visited   = this.visited.has(n.id) || isCurrent;
       const flyTarget = this.flyable.includes(n);
-      const r = isCity ? (this.northUnlocked ? 7 : 8) : (this.northUnlocked ? 3.5 : 4.5);
+      const r = isCity ? (zoomed ? 8.5 : 7.2) : (zoomed ? 4.5 : 3.6);
 
       const fill = !visited ? 0x556070 : isCity ? 0xff5544 : 0xffffff;
       const dot = this.add.circle(x, y, r, fill).setStrokeStyle(2, 0x1b222c).setDepth(3);
-      if (!visited) dot.setAlpha(0.6);
+      if (!visited) dot.setAlpha(0.62);
+      target.add(dot);
 
       if (isCurrent) {
         const pulse = this.add.circle(x, y, r + 4, 0x00ff88, 0).setStrokeStyle(3, 0x66ffcc, 1).setDepth(4);
@@ -195,29 +318,42 @@ export class RegionMapScene extends Phaser.Scene {
           targets: pulse, scale: { from: 1, to: 1.85 }, alpha: { from: 1, to: 0 },
           duration: 1100, repeat: -1,
         });
+        target.add(pulse);
       }
 
       if (isCity) {
-        const nameColor = flyTarget ? '#ffe44e' : visited ? '#ffffff' : '#9aa8b8';
+        const nameColor = flyTarget ? '#ffe44e' : visited ? '#ffffff' : '#aebcc9';
         const label = nodeLabel(n);
         const dir = n.labelDir ?? 'top';
-        let lx = x, ly = y - r - 3, ox = 0.5, oy = 1;
-        if (dir === 'bottom') { ly = y + r + 3; ox = 0.5; oy = 0; }
-        else if (dir === 'left') { lx = x - r - 5; ly = y; ox = 1; oy = 0.5; }
-        else if (dir === 'right') { lx = x + r + 5; ly = y; ox = 0; oy = 0.5; }
+        let lx = x, ly = y - r - 4, ox = 0.5, oy = 1;
+        if (dir === 'bottom') { ly = y + r + 4; ox = 0.5; oy = 0; }
+        else if (dir === 'left') { lx = x - r - 6; ly = y; ox = 1; oy = 0.5; }
+        else if (dir === 'right') { lx = x + r + 6; ly = y; ox = 0; oy = 0.5; }
 
-        this.add.text(lx, ly, label, {
-          fontSize: this.northUnlocked ? '10px' : '11px',
+        const nameTxt = this.add.text(lx, ly, label, {
+          fontSize: zoomed ? '11.5px' : '10.5px',
           color: nameColor,
           fontStyle: 'bold',
+          backgroundColor: '#071124c8',
+          padding: { x: 4, y: 1.5 },
           stroke: '#000000',
-          strokeThickness: 3,
-        }).setOrigin(ox, oy).setAlpha(visited ? 1 : 0.78).setDepth(5);
+          strokeThickness: 2,
+        }).setOrigin(ox, oy).setAlpha(visited ? 1 : 0.82).setDepth(5);
+        target.add(nameTxt);
 
         if (flyTarget) {
-          dot.setInteractive({ useHandCursor: true })
-            .on('pointerover', () => { const idx = this.flyable.indexOf(n); if (idx >= 0) this.setSelector(idx); })
-            .on('pointerdown', () => this.askFly(n));
+          const onOver = () => { const idx = this.flyable.indexOf(n); if (idx >= 0) this.setSelector(idx); };
+          const onPick = (
+            _p: Phaser.Input.Pointer,
+            _lx: number,
+            _ly: number,
+            ev: Phaser.Types.Input.EventData,
+          ) => {
+            ev.stopPropagation();
+            this.askFly(n);
+          };
+          dot.setInteractive({ useHandCursor: true }).on('pointerover', onOver).on('pointerdown', onPick);
+          nameTxt.setInteractive({ useHandCursor: true }).on('pointerover', onOver).on('pointerdown', onPick);
         }
       }
     }
@@ -225,7 +361,7 @@ export class RegionMapScene extends Phaser.Scene {
 
   private drawFooter() {
     let hint: string;
-    if (this.canFly && this.flyable.length > 0) {
+    if (this.canFly && this.allFlyable.length > 0) {
       hint = '✈  ARROWS: choose city   ·   ENTER/SPACE or click: Fly   ·   ESC/M: close';
     } else if (this.canFly) {
       hint = 'Visit more cities to unlock them as Fly destinations.   ·   ESC/M: close';
@@ -234,18 +370,20 @@ export class RegionMapScene extends Phaser.Scene {
     } else {
       hint = 'Beat the Pokémon League to earn HM Fly and travel the region instantly.   ·   ESC/M: close';
     }
-    this.add.rectangle(W / 2, H - 30, PANEL_W + 40, 40, 0x000000, 0.55);
-    this.add.text(W / 2, H - 30, tr(hint), { fontSize: '13px', color: '#cfe0ff' }).setOrigin(0.5);
+    this.add.rectangle(W / 2, H - 30, PANEL_W + 40, 40, 0x000000, 0.55).setDepth(15);
+    this.add.text(W / 2, H - 30, tr(hint), { fontSize: '13px', color: '#cfe0ff' }).setOrigin(0.5).setDepth(15);
   }
 
   // ── Fly selector ─────────────────────────────────────────────────────────────
-  private createSelector() {
+  private createSelector(target: Phaser.GameObjects.Container) {
     this.selectorRing = this.add.circle(0, 0, 14, 0x000000, 0).setStrokeStyle(3, 0xffe44e, 1).setDepth(6);
     this.tweens.add({ targets: this.selectorRing, scale: { from: 1, to: 1.25 }, duration: 500, yoyo: true, repeat: -1 });
+    target.add(this.selectorRing);
     this.setSelector(0);
   }
 
   private setSelector(idx: number) {
+    if (this.flyable.length === 0) return;
     this.flySel = (idx + this.flyable.length) % this.flyable.length;
     const n = this.flyable[this.flySel];
     this.selectorRing?.setPosition(this.px(n), this.py(n));
@@ -259,14 +397,14 @@ export class RegionMapScene extends Phaser.Scene {
   private handleMapTap(pointer: Phaser.Input.Pointer) {
     if (this.confirmOverlay || this.flying || !this.canFly || this.flyable.length === 0) return;
     if (pointer.x < this.mx - 44 || pointer.x > this.mx + this.mw + 44
-      || pointer.y < this.my - 44 || pointer.y > this.my + this.mh + 44) return;
+      || pointer.y < this.my - 20 || pointer.y > this.my + this.mh + 44) return;
     let nearest: RegionNode | undefined;
     let nearestDist = Infinity;
     for (const node of this.flyable) {
       const dist = Math.hypot(pointer.x - this.px(node), pointer.y - this.py(node));
       if (dist < nearestDist) { nearest = node; nearestDist = dist; }
     }
-    if (nearest && nearestDist <= 96) this.askFly(nearest);
+    if (nearest && nearestDist <= 72) this.askFly(nearest);
   }
 
   // ── Confirm + warp ──────────────────────────────────────────────────────────

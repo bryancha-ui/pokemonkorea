@@ -7,7 +7,7 @@
  * deliberately absent; their saves point at the world scene they return to.
  */
 export const SAFE_RESUME_SCENES = [
-  'WorldMapScene', 'PlayerHomeScene',
+  'WorldMapScene', 'PlayerHomeScene', 'TownHallScene',
   'RouteScene', 'Route2Scene', 'Route3Scene', 'Route4Scene', 'Route5Scene', 'Route6Scene',
   'CapitolCityScene', 'PineNeedleTownScene', 'HanRiverParkScene',
   'CapitolGymScene', 'CapitolGymMirrorRoomScene', 'CapitolGymVeilRoomScene', 'CapitolGymSanctumScene',

@@ -57,11 +57,13 @@ const AGENTS = [
 ];
 
 // The final 어사대장 Chief - Supreme Commander of the Northern Inspectorate
+// Positioned at row 29.2 directly in front of the Grand Palace staircase (which ends at z=28.94)
+// so the 3D stone steps never occlude him.
 const PYEONGSEONG_CHIEF = {
   key: 'eosa-pyeongseong',
   name: '어사대장 Supreme Gwang',
   col: 15.5,
-  row: 27,
+  row: 29.2,
   color: 0x1a1a2e,
   team: [
     { id: 384, level: 75 }, { id: 448, level: 75 }, { id: 130, level: 76 },

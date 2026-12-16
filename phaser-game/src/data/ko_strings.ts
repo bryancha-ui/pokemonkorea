@@ -34,7 +34,12 @@ export const KO_SPEAKERS: Record<string, string> = {
   'Commander Ryeo': '사령관 려', 'Director Suri': '수리 국장', 'Admin Chaeyeon': '간부 채연',
   'Grunt': '조무래기', 'Nurse': '간호사',
   // Northern League Elite Four + champion
-  'Seorak': '서락', 'Hanseol': '한설', 'Cheolgang': '철강', 'Baekho': '백호',
+  'Seorak': '설악', 'Hanseol': '한설', 'Cheolgang': '철강', 'Baekho': '백호',
+  'Elite Four Seorak': '사천왕 설악', 'Elite Four Hanseol': '사천왕 한설',
+  'Elite Four Cheolgang': '사천왕 철강', 'Elite Four Baekho': '사천왕 백호',
+  'Master Seorak': '사천왕 설악', 'Master Hanseol': '사천왕 한설',
+  'Master Cheolgang': '사천왕 철강', 'Master Baekho': '사천왕 백호',
+  'Grand Champion Taewang': '북방 챔피언 태왕',
   'Driver': '기사',
   // 어사대 chiefs (마패 circuit)
   '어사대장 Haemin': '어사대장 해민', '어사대장 Haegang': '어사대장 해강',
@@ -3121,6 +3126,19 @@ export const KO_STRINGS: Record<string, string> = {
   "your partner": "파트너",
   "▶ Chapter 11 complete — the Cheonji crisis is over. ✓": "▶ 제11장 완료 — 천지의 위기는 끝났다. ✓",
   "The Onnuri League now awaits beyond Scholars' Road.": "이제 선비로 너머에서 온누리 리그가 기다린다.",
+  "Stone Foundation Chamber": "암반의 방",
+  "Frozen Sky Chamber": "빙설의 방",
+  "Iron Fortress Chamber": "철벽의 방",
+  "White Tiger Chamber": "백호의 방",
+  "Taewang Throne Room": "태왕의 옥좌",
+  "어사대 · Ice": "어사대 · 얼음",
+  "어사대 · Poison": "어사대 · 독",
+  "어사대 · Steel": "어사대 · 강철",
+  "어사대 · Head": "어사대 · 수장",
+  "사천왕 Seorak": "사천왕 설악",
+  "사천왕 Hanseol": "사천왕 한설",
+  "사천왕 Cheolgang": "사천왕 철강",
+  "사천왕 Baekho": "사천왕 백호",
 
 };
 

@@ -1609,7 +1609,8 @@ export class OverworldMirror {
             (labelTarget.y ?? 0) / PX,
           );
         } else {
-          t.mesh.position.set((o.x ?? 0) / PX, 1.6, (o.y ?? 0) / PX);
+          const customY = Number(o.getData?.('textElevation3D'));
+          t.mesh.position.set((o.x ?? 0) / PX, Number.isFinite(customY) ? customY : 1.6, (o.y ?? 0) / PX);
         }
         t.mesh.quaternion.copy(this.stage.camera.quaternion);
       }

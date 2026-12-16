@@ -86,11 +86,13 @@ const NUMERIC_SPECIES_SCALE: Record<number, number> = {
   398: 1.40,  // Staraptor (찌르호크)
   430: 1.32,  // Honchkrow (돈크로우)
   437: 1.16,  // Bronzong (동탁군 — trimmed wide bronze bell)
+  215: 0.72,  // Sneasel (포푸니 0.9m — < 포푸니라)
   445: 1.45,  // Garchomp
-  448: 1.32,  // Lucario (루카리오)
+  448: 0.94,  // Lucario (루카리오 1.2m — reduced ~30% with Weavile tier)
   452: 1.24,  // Drapion (드래피온 — reduced 15% from 1.46)
   460: 1.26,  // Abomasnow (눈설왕 — reduced ~20%)
-  462: 1.01,  // Magnezone (자포코일 — 70% of prior size)
+  461: 0.84,  // Weavile (포푸니라 1.1m — reduced 30% from 1.19)
+  462: 0.84,  // Magnezone (자포코일 1.2m — compact tier)
   464: 1.85,  // Rhyperior (거대코뿌리)
   465: 1.40,  // Tangrowth (덩쿠림보)
   472: 1.36,  // Gliscor (글라이온)
@@ -142,7 +144,14 @@ export function registerSpeciesHeight(id: number, heightDm: number): void {
  *  clamped so a stray leviathan can't overflow the stage. Species with an explicit
  *  NUMERIC_SPECIES_SCALE entry keep that authored value instead. */
 function heightScale(heightM: number): number {
-  return Math.min(1.7, Math.max(0.9, 1.15 * Math.pow(heightM, 0.4)));
+  const base = Math.min(1.7, Math.max(0.78, 1.15 * Math.pow(heightM, 0.4)));
+  // Pull the ~0.8m–1.25m Weavile stature band down ~28–30% so human-waist-sized
+  // creatures don't tower like 1.8m apex beasts in battle.
+  if (heightM >= 0.65 && heightM <= 1.45) {
+    const t = 1 - Math.min(1, Math.abs(heightM - 1.05) / 0.45);
+    return base * (1 - 0.28 * t);
+  }
+  return base;
 }
 
 /** Display-size multiplier for a battle sprite key (default 1). */
@@ -205,8 +214,12 @@ const BATTLE_2D_OVERRIDES: Readonly<Record<string, number>> = {
   '430': 1.32, // 돈크로우 — uniform 2D battle scale across all trainers/slots
   '437': 1.16, // 동탁군
   '452': 1.24, // 드래피온 — reduced 15% from 1.46
+  '215': 0.70, // 포푸니 (0.9m < 포푸니라)
+  '448': 0.94, // 루카리오 (1.2m — reduced ~30%)
   '460': 1.26, // 눈설왕
-  '462': 1.01, // 자포코일
+  '461': 0.84, // 포푸니라 (1.1m — reduced 30%)
+  '462': 0.84, // 자포코일
+  '903': 0.67, // 포푸니크 (1.3m > 포푸니)
   '464': 1.85, // 거대코뿌리
   '473': 1.38, // 맘모꾸리
   '479': 0.76, // 로토무 (0.3m)
@@ -282,19 +295,19 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '42': 1.10,  // 골뱃 — counter 3.2× wide-wingspan MAX_SPAN shrink (normY=0.31)
   '43': 0.52,  // 뚜벅쵸 (0.5m)
   '55': 0.96,  // 골덕 (1.7m)
-  '56': 0.54,  // 망키 (0.5m)
-  '57': 0.86,  // 성원숭 (1.0m)
+  '56': 0.46,  // 망키 (0.5m)
+  '57': 0.61,  // 성원숭 (1.0m)
   '62': 1.08,  // 강챙이
   '66': 0.62,  // 알통몬 (< 근육몬)
   '67': 1.12,  // 근육몬 — counter 0.6 borrowed-model shrink
   '68': 1.26,  // 괴력몬 — imposing 4-armed champion brawler
   '73': 0.96,  // 독파리 (1.6m)
-  '74': 0.48,  // 꼬마돌 (0.4m < 데구리 < 딱구리)
-  '75': 0.74,  // 데구리 (1.0m)
+  '74': 0.43,  // 꼬마돌 (0.4m < 데구리 < 딱구리)
+  '75': 0.58,  // 데구리 (1.0m)
   '76': 0.86,  // 딱구리 — compact heavy boulder (was oversized at 1.16)
   '80': 0.96,  // 야도란 (1.6m)
-  '81': 0.46,  // 코일 (0.3m < 레어코일 < 자포코일)
-  '82': 0.72,  // 레어코일 (1.0m)
+  '81': 0.40,  // 코일 (0.3m < 레어코일 < 자포코일)
+  '82': 0.54,  // 레어코일 (1.0m)
   '90': 0.46,  // 셀러 (0.3m < 파르셀)
   '91': 0.96,  // 파르셀 (1.5m)
   '93': 0.86,  // 고우스트 (1.6m)
@@ -303,11 +316,11 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '106': 0.96, // 시라소몬 (1.5m)
   '111': 0.76, // 뿔카노 (< 코뿌리 < 거대코뿌리)
   '112': 1.22, // 코뿌리
-  '118': 0.56, // 콘치 (0.6m)
-  '119': 0.88, // 왕콘치 (1.3m)
-  '120': 0.58, // 별가사리 (0.8m)
-  '121': 0.86, // 아쿠스타 (1.1m)
-  '126': 0.90, // 마그마 (1.3m)
+  '118': 0.46, // 콘치 (0.6m)
+  '119': 0.64, // 왕콘치 (1.3m)
+  '120': 0.46, // 별가사리 (0.8m)
+  '121': 0.60, // 아쿠스타 (1.1m)
+  '126': 0.66, // 마그마 (1.3m)
   '128': 1.06, // 켄타로스 — full charging bull stature (was tiny at 0.69)
   '129': 0.56, // 잉어킹 (0.9m)
   '130': 1.16, // 갸라도스 — imposing without clipping top of mobile frame
@@ -319,23 +332,23 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '149': 1.24, // 망나뇽
   '163': 0.54, // 부우부 (0.7m < 야부엉)
   '164': 0.90, // 야부엉 (1.6m)
-  '171': 0.86, // 랜턴 (1.2m)
+  '171': 0.61, // 랜턴 (1.2m)
   '179': 0.54, // 메리프 (0.6m)
-  '184': 0.76, // 마릴리 (0.8m)
-  '185': 0.84, // 꼬지모 (1.2m)
+  '184': 0.54, // 마릴리 (0.8m)
+  '185': 0.59, // 꼬지모 (1.2m)
   '195': 0.94, // 누오 (1.4m)
-  '196': 0.76, // 에브이 (0.9m)
-  '197': 0.78, // 블래키 (1.0m)
+  '196': 0.54, // 에브이 (0.9m)
+  '197': 0.56, // 블래키 (1.0m)
   '198': 0.52, // 니로우 (0.5m < 돈크로우)
-  '207': 0.74, // 글라이거 (< 글라이온)
+  '207': 0.56, // 글라이거 (< 글라이온)
   '208': 1.16, // 강철톤 — imposing reared serpent with full head clearance on mobile
   '211': 0.52, // 침바루 (0.5m < 장침바루)
   '212': 1.12, // 핫삼
-  '215': 0.68, // 포푸니 (< 포푸니라/포푸니크)
+  '215': 0.48, // 포푸니 (< 포푸니라/포푸니크)
   '217': 0.98, // 링곰 — reduced 25% from 1.30
   '220': 0.46, // 꾸꾸리 (0.4m < 메꾸리 < 맘모꾸리)
-  '221': 0.82, // 메꾸리 (1.1m)
-  '224': 0.78, // 대포무노 (0.9m)
+  '221': 0.59, // 메꾸리 (1.1m)
+  '224': 0.55, // 대포무노 (0.9m)
   '226': 1.18, // 만타인
   '227': 0.98, // 무장조 (1.7m)
   '228': 0.56, // 델빌 (0.6m < 헬가)
@@ -343,32 +356,32 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '230': 1.12, // 킹드라 — majestic sea dragon (was undersized at 0.76)
   '234': 0.94, // 노라키 (1.4m)
   '237': 0.88, // 카포에라 (1.4m)
-  '241': 0.88, // 밀탱크 (1.2m)
+  '241': 0.62, // 밀탱크 (1.2m)
   '246': 0.56, // 애버라스 (0.6m < 마기라스)
   '248': 1.28, // 마기라스
   '261': 0.52, // 포챠나 (0.5m)
   '264': 0.54, // 직구리 (0.5m)
   '272': 0.98, // 로파파 (1.5m)
-  '278': 0.54, // 갈모매 (0.6m < 패리퍼)
-  '279': 0.88, // 패리퍼 (1.2m)
+  '278': 0.45, // 갈모매 (0.6m < 패리퍼)
+  '279': 0.62, // 패리퍼 (1.2m)
   '282': 0.96, // 가디안 (1.6m)
   '297': 1.30, // 하리뭉
   '302': 0.52, // 깜까미 (0.5m)
   '305': 0.74, // 갱도라 (< 보스로라)
   '306': 1.00, // 보스로라 — reduce the reported 1.50 presentation by 1.5×
   '308': 0.96, // 요가램 — counter wide-stance MAX_SPAN shrink
-  '315': 0.48, // 로젤리아 (0.3m < 로즈레이드)
+  '315': 0.42, // 로젤리아 (0.3m < 로즈레이드)
   '319': 1.04, // 샤크니아 (1.8m)
   '320': 1.08, // 고래왕자 (2.0m)
   '330': 1.08, // 플라이곤 (2.0m)
-  '333': 0.48, // 파비코 (0.4m < 파비코리)
-  '334': 0.90, // 파비코리 (1.1m)
-  '340': 0.82, // 메깅 (0.9m)
+  '333': 0.43, // 파비코 (0.4m < 파비코리)
+  '334': 0.63, // 파비코리 (1.1m)
+  '340': 0.58, // 메깅 (0.9m)
   '350': 1.24, // 밀로틱 — graceful coiled sea serpent
-  '354': 0.84, // 다크펫 (1.1m)
+  '354': 0.59, // 다크펫 (1.1m)
   '356': 0.96, // 미라몽 (1.6m)
-  '359': 0.88, // 앱솔 (1.2m)
-  '361': 0.54, // 눈꼬마 (< 얼음귀신/눈여아)
+  '359': 0.62, // 앱솔 (1.2m)
+  '361': 0.46, // 눈꼬마 (< 얼음귀신/눈여아)
   '362': 0.96, // 얼음귀신 (1.5m)
   '373': 0.90, // 보만다 — balanced airborne dragon (was oversized at 1.24)
   '376': 1.24, // 메타그로스
@@ -377,36 +390,36 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '389': 1.18, // 토대부기 (2.2m)
   '395': 1.12, // 엠페르트 — counter 0.6 borrowed-model shrink so final starter stands at natural height
   '398': 1.14, // 찌르호크 — counteract wingspan MAX_SPAN shrink while flying high
-  '400': 0.78, // 비버통 (1.0m)
+  '400': 0.55, // 비버통 (1.0m)
   '406': 0.42, // 꼬몽울 (0.2m)
-  '407': 0.76, // 로즈레이드 (0.9m > 로젤리아)
+  '407': 0.54, // 로즈레이드 (0.9m > 로젤리아)
   '411': 0.94, // 바리톱스 (1.3m)
-  '425': 0.48, // 흔들풍손 (0.4m < 둥실라이드)
-  '426': 0.90, // 둥실라이드 (1.2m)
-  '429': 0.78, // 무우마직 (0.9m)
+  '425': 0.43, // 흔들풍손 (0.4m < 둥실라이드)
+  '426': 0.63, // 둥실라이드 (1.2m)
+  '429': 0.55, // 무우마직 (0.9m)
   '430': 1.00, // 돈크로우 — counter wide-wingspan MAX_SPAN shrink
-  '435': 0.82, // 스컹탱크 (1.0m)
+  '435': 0.58, // 스컹탱크 (1.0m)
   '436': 0.52, // 동미러 (0.5m < 동탁군)
   '437': 0.92, // 동탁군 — balanced bronze bell (2.34× width was oversized at 1.38)
-  '447': 0.56, // 리오르 (0.7m < 루카리오)
-  '448': 0.96, // 루카리오 — counter 0.6 borrowed shrink
+  '447': 0.45, // 리오르 (0.7m < 루카리오)
+  '448': 0.67, // 루카리오 — counter 0.6 borrowed shrink
   '452': 1.09, // 드래피온 — reduced 15% from 1.28
   '454': 0.96, // 독개굴 (1.3m — counter wide stance shrink)
   '458': 0.62, // 타만타 (< 만타인)
   '459': 0.66, // 눈쓰개 (< 눈설왕)
   '460': 1.02, // 눈설왕 — reduced 20% from 1.28
-  '461': 0.86, // 포푸니라 (1.1m > 포푸니)
-  '462': 0.81, // 자포코일 — 70% of former 1.16 size
+  '461': 0.60, // 포푸니라 (1.1m > 포푸니)
+  '462': 0.68, // 자포코일 — 70% of former 1.16 size
   '464': 1.32, // 거대코뿌리 — imposing stature (mobile top headroom clamped in BattleMirror)
   '465': 1.06, // 덩쿠림보 — counter 0.6 borrowed shrink
   '469': 1.08, // 메가자리 (1.9m — counter wide wingspan shrink)
-  '471': 0.78, // 글레이시아 (0.8m)
+  '471': 0.55, // 글레이시아 (0.8m)
   '472': 1.10, // 글라이온 — counter wide-wingspan MAX_SPAN shrink
   '473': 1.07, // 맘모꾸리 — reduced 20% from 1.34
   '475': 0.96, // 엘레이드 — counter arm-blade MAX_SPAN shrink
-  '478': 0.90, // 눈여아 (1.3m)
+  '478': 0.64, // 눈여아 (1.3m)
   '479': 0.48, // 로토무 (0.3m)
-  '508': 0.90, // 바랜드 (1.2m)
+  '508': 0.63, // 바랜드 (1.2m)
   '525': 0.78, // 암트르 (< 기가이어스)
   '526': 1.22, // 기가이어스
   '527': 0.48, // 또르박쥐 (0.4m)
@@ -414,31 +427,31 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '530': 1.12, // 몰드류 — counter 0.7 m Pokédex + 0.6 borrowed shrink (was 0.60)
   '534': 1.26, // 노보청 — heavy twin-concrete-pillar brawler
   '553': 1.16, // 악비아르
-  '560': 0.86, // 곤율거니 (1.1m)
-  '584': 0.88, // 배바닐라 (1.3m)
+  '560': 0.60, // 곤율거니 (1.1m)
+  '584': 0.63, // 배바닐라 (1.3m)
   '586': 1.04, // 바라철록 (1.9m)
   '593': 1.10, // 탱탱겔 (2.2m)
   '612': 1.22, // 액스라이즈
   '613': 0.52, // 코고미 (0.5m < 툰베어)
   '614': 1.07, // 툰베어 — reduced 20% from 1.34
-  '615': 0.88, // 프리지오 (1.1m)
+  '615': 0.62, // 프리지오 (1.1m)
   '625': 1.12, // 절각참
   '626': 1.00, // 버프론 (1.6m)
   '628': 0.80, // 워글 — 70% of former 1.14 size
-  '630': 0.94, // 버랜지나 (1.2m — counter wide wingspan shrink)
+  '630': 0.66, // 버랜지나 (1.2m — counter wide wingspan shrink)
   '635': 1.25, // 삼삼드래
   '699': 1.18, // 아마루르가 — tall tundra sauropod with mobile top clearance
-  '701': 0.76, // 루차불 (0.8m)
+  '701': 0.54, // 루차불 (0.8m)
   '706': 1.10, // 미끄래곤 (2.0m)
   '730': 1.18, // 누리레느
   '901': 1.08, // 다투곰
-  '902': 0.94, // 대쓰여너 (1.2m)
+  '902': 0.66, // 대쓰여너 (1.2m)
   '903': 0.94, // 포푸니크 (1.3m > 포푸니)
   '904': 1.04, // 장침바루 (2.5m > 침바루)
   '905': 0.98, // 러브로스 (1.6m)
   '911': 1.18, // 라우드본
-  '912': 0.54, // 꾸왁스 (0.5m < 아꾸왁 < 웨이니발)
-  '913': 0.86, // 아꾸왁 (1.2m)
+  '912': 0.45, // 꾸왁스 (0.5m < 아꾸왁 < 웨이니발)
+  '913': 0.61, // 아꾸왁 (1.2m)
   '914': 1.14, // 웨이니발
   // Original species 2D-to-3D proportional & evolution-chain calibrations
   munklift: 1.00,
@@ -499,8 +512,12 @@ const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
   '430': 0.72,
   '437': 0.70,
   '452': 0.73,
+  '215': 0.40,
+  '448': 0.50,
   '460': 0.76,
-  '462': 0.56,
+  '461': 0.46,
+  '462': 0.54,
+  '903': 0.52,
   '464': 1.00,
   '473': 0.78,
   '530': 0.78,
@@ -542,8 +559,12 @@ export const MAX_COMPANION_3D_HEIGHT = 1.08;
  * or blocking a city street. */
 function officialCompanionHeight(heightDm: number): number {
   const heightM = Math.max(0.1, heightDm / 10);
-  const target = 0.38 + 0.26 * Math.sqrt(heightM);
-  return Math.max(0.38, Math.min(MAX_COMPANION_3D_HEIGHT, target));
+  let target = 0.38 + 0.26 * Math.sqrt(heightM);
+  if (heightM >= 0.75 && heightM <= 1.35) {
+    const t = 1 - Math.min(1, Math.abs(heightM - 1.05) / 0.35);
+    target *= (1 - 0.26 * t);
+  }
+  return Math.max(0.36, Math.min(MAX_COMPANION_3D_HEIGHT, target));
 }
 
 /** Posed bounding size of a height-normalized GLB (y ≈ 1). */
@@ -608,7 +629,7 @@ export function battle3DSizeScale(key: string | undefined, proposed: number): nu
   const override = BATTLE_3D_SIZE_OVERRIDES[canonical];
   if (override !== undefined) return override;
   const safe = Number.isFinite(proposed) ? proposed : 1;
-  return Math.max(0.5, Math.min(MAX_BATTLE_3D_SIZE_SCALE, safe));
+  return Math.max(0.4, Math.min(MAX_BATTLE_3D_SIZE_SCALE, safe));
 }
 
 export function companion3DTargetHeight(key: string | undefined, proposed: number): number {

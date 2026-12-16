@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { tr } from '../systems/i18n';
+import { t, tr, speakerName, typeName } from '../systems/i18n';
 import { playBgm } from '../systems/Music';
 import { drawTrainerBody, drawNpcBody, playerDesign, rivalTrainerName } from '../data/CharacterSprite';
 import { DialogBox } from '../ui/DialogBox';
@@ -255,7 +255,11 @@ export class NorthernColiseumScene extends Phaser.Scene {
     } else {
       this.add.text(MEMBER_COL*TILE+16, 1.5*TILE, '★', { fontSize: '48px', color: '#ffe14a', stroke: '#7a5a00', strokeThickness: 4 }).setOrigin(0.5).setDepth(5);
     }
-    this.add.text(MEMBER_COL*TILE+16, 3.15*TILE, `${this.floor}F · ${room.ko}\n${room.title}`, {
+    this.add.text(MEMBER_COL*TILE+16, 3.15*TILE, t(
+      `${this.floor}F · ${room.title}`,
+      `${this.floor}층 · ${room.ko}`,
+      `${this.floor}F · ${tr(room.title)}`,
+    ), {
       fontSize: '10px', color: '#ffe88a', backgroundColor: '#00000099', padding: { x: 5, y: 3 }, align: 'center',
     }).setOrigin(0.5).setDepth(5);
     if (this.floor < 5) {
@@ -277,7 +281,10 @@ export class NorthernColiseumScene extends Phaser.Scene {
     drawNpcBody(g, m.color);
     g.setPosition(MEMBER_COL * TILE + 16, MEMBER_ROW * TILE + 16);
     markTrainerPortrait(g, m.key);
-    const label = m.type === 'Champion' ? '👑 Taewang' : `${m.name} — ${m.type}`;
+    const localizedType = m.type.split('/').map(part => typeName(part.trim())).join('/');
+    const label = m.type === 'Champion'
+      ? t('👑 Champion Taewang', '👑 챔피언 태왕', '👑 チャンピオン・テワン')
+      : `${t(`Elite Four ${m.name}`, `사천왕 ${speakerName(m.name)}`, `四天王 ${speakerName(m.name)}`)} — ${localizedType}`;
     this.add.text(MEMBER_COL * TILE + 16, MEMBER_ROW * TILE - 16, label, {
       fontSize: '8px', color: '#ffe88a', backgroundColor: '#00000099', padding: { x: 2, y: 1 }, align: 'center',
     }).setOrigin(0.5).setDepth(9);
@@ -304,7 +311,11 @@ export class NorthernColiseumScene extends Phaser.Scene {
   private createUI() {
     this.dialog = new DialogBox(this, this.scale.width, this.scale.height);
     this.add.rectangle(this.scale.width / 2, 22, 440, 32, 0x000000, 0.6).setScrollFactor(0).setDepth(50);
-    this.add.text(this.scale.width / 2, 22, tr(`🏯 Northern League — ${this.floor}F · ${ROOMS[this.floor - 1].ko}`), {
+    this.add.text(this.scale.width / 2, 22, t(
+      `🏯 Northern League — ${this.floor}F · ${ROOMS[this.floor - 1].title}`,
+      `🏯 북방 리그 — ${this.floor}층 · ${ROOMS[this.floor - 1].ko}`,
+      `🏯 北方リーグ — ${this.floor}F · ${tr(ROOMS[this.floor - 1].title)}`,
+    ), {
       fontSize: '13px', color: '#fff', fontStyle: 'bold',
     }).setOrigin(0.5).setScrollFactor(0).setDepth(51);
     this.add.text(this.scale.width / 2, this.scale.height - 8, tr('WASD: move  SPACE: challenge  M: menu'), {
@@ -354,7 +365,7 @@ export class NorthernColiseumScene extends Phaser.Scene {
     this.cutsceneActive = true;
     PartySystem.healAll(this.registry);
     this.dialog.show(['(The floor\'s healing machine restores your team to full health.)', ...m.intro], () => {
-      this.registry.set('trainerName', m.name);
+      this.registry.set('trainerName', m.type === 'Champion' ? m.name : `Elite Four ${m.name}`);
       this.registry.set('trainerKey', m.key);
       this.registry.set('trainerPokemon', JSON.stringify(m.pokemon));
       this.registry.set('trainerExpPool', m.expPool);

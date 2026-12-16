@@ -793,6 +793,19 @@ export const JA_STRINGS: Record<string, string> = {
     '2人のジムトレーナーを倒し、冬の鐘ヨナに挑もう。',
   'Half gym, half observatory, bolted into the sea-cliffs. Current crackles through rotating panels.':
     '海食崖に組み込まれた 半分ジム、半分観測所。回転パネルを電流が走る。',
+  'Stone Foundation Chamber': '岩盤の間',
+  'Frozen Sky Chamber': '氷雪の間',
+  'Iron Fortress Chamber': '鉄壁の間',
+  'White Tiger Chamber': '白虎の間',
+  'Taewang Throne Room': 'テワンの玉座',
+  '어사대 · Ice': '王室監察隊・こおり',
+  '어사대 · Poison': '王室監察隊・どく',
+  '어사대 · Steel': '王室監察隊・はがね',
+  '어사대 · Head': '王室監察隊・総長',
+  '사천왕 Seorak': '四天王 ソラク',
+  '사천왕 Hanseol': '四天王 ハンソル',
+  '사천왕 Cheolgang': '四天王 チョルガン',
+  '사천왕 Baekho': '四天王 ベクホ',
 };
 
 export const JA_TYPES: Record<string, string> = {
@@ -884,6 +897,11 @@ export const JA_SPEAKERS: Record<string, string> = {
   '노스단 Scout Garam': 'ノス団 偵察兵 ガラム',
   'Chaeyeon': 'チェヨン', 'Executive Mubaek': '幹部 ムベク', 'Grunt': 'したっぱ',
   'Seorak': 'ソラク', 'Hanseol': 'ハンソル', 'Cheolgang': 'チョルガン', 'Baekho': 'ベクホ',
+  'Elite Four Seorak': '四天王 ソラク', 'Elite Four Hanseol': '四天王 ハンソル',
+  'Elite Four Cheolgang': '四天王 チョルガン', 'Elite Four Baekho': '四天王 ベクホ',
+  'Master Seorak': '四天王 ソラク', 'Master Hanseol': '四天王 ハンソル',
+  'Master Cheolgang': '四天王 チョルガン', 'Master Baekho': '四天王 ベクホ',
+  'Grand Champion Taewang': '北方チャンピオン・テワン',
   'Gyeoul': 'キョウル', 'Hwageum': 'ファグム', 'Saleum': 'サルム',
   '어사대장 Jinnok': '王室監察官 ジノク', '어사대장 Jito': '王室監察官 ジト',
   '어사대장 Haemin': '王室監察官 ヘミン', '어사대장 Haegang': '王室監察官 ヘガン',

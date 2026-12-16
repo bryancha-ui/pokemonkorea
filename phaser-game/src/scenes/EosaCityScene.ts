@@ -166,9 +166,14 @@ export abstract class EosaCityScene extends Phaser.Scene {
         if (!model && kind === 'building') {
           model = pool[bi++ % pool.length];
         }
+        const wantCustomDoor = l.enterId === 'hamhung-bathhouse';
         return {
           x: l.col, y: l.row, w: l.w, h: l.h, model,
-          ...(l.enter ? { doorCol: l.col + l.w / 2 - 0.5, doorRow: l.row + l.h } : {}),
+          ...(wantCustomDoor ? {
+            doorCol: l.col + l.w / 2 - 0.5,
+            doorRow: l.row + l.h,
+            doorStyle: 'bathhouse' as const,
+          } : {}),
         };
       });
     return [...std, ...marks];
@@ -672,9 +677,10 @@ export abstract class EosaCityScene extends Phaser.Scene {
       g.fillStyle(0x8a7a3a); for (let i = 0; i < 3; i++) g.fillRect(x + 6 + i * ((w - 12) / 3), 14, 3, h - 18);  // portcullis bars
     }
     for (const bx of [x - 11, x + w + 1]) { g.fillStyle(0x2a2440); g.fillRect(bx, 14, 8, 26); g.fillStyle(0xffd24a); g.fillRect(bx, 14, 8, 4); }  // banners
-    this.add.text(x + w / 2, h + 6, tr(ge.label), {
-      fontSize: '9px', color: '#ffe9c0', backgroundColor: '#182238dd', padding: { x: 5, y: 2 },
-    }).setOrigin(0.5).setDepth(7);
+    this.add.text(x + w / 2, h + 18, `⬆ ${tr(ge.label)}`, {
+      fontSize: '9.5px', color: '#ffe9c0', fontStyle: 'bold',
+      backgroundColor: '#182238ee', padding: { x: 6, y: 2 },
+    }).setOrigin(0.5).setDepth(30).setData('textElevation3D', 3.35);
   }
 
   /** Fill solid landmark footprints into the map so the player can't walk through them. */

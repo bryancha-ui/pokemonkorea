@@ -61,6 +61,7 @@ const SCENE_NAMES: Record<string, [string, string, string]> = {
   WorldMapScene: ['Waterfall City', '폭포시티', 'ウォーターフォールシティ'],
   PlayerHomeScene: ['Your Home', '우리 집', '自宅'],
   RivalHomeScene: ["Rival's House", '라이벌의 집', 'ライバルの家'],
+  TownHallScene: ['Town Hall', '폭포시티 마을회관', '町役場・公民館'],
   PokemonLabScene: ["Prof. Song's Lab", '송 박사 연구소', 'ソン博士の研究所'],
   PokemonCenterScene: ['Pokémon Center', '포켓몬센터', 'ポケモンセンター'],
   RouteScene: ['Route 1', '1번도로', '1番道路'],
@@ -156,6 +157,7 @@ function edge(to: string, arrow: string, dirEn: string, dirKo: string, dirJa: st
 const WORLD_GRAPH: Record<string, NavEdge[]> = {
   PlayerHomeScene: [edge('WorldMapScene', '↓', 'Step outside to Waterfall City', '밖(폭포시티)으로 나가기', '外（ウォーターフォールシティ）へ出る')],
   RivalHomeScene: [edge('WorldMapScene', '↓', 'Step outside to Waterfall City', '밖(폭포시티)으로 나가기', '外へ出る')],
+  TownHallScene: [edge('WorldMapScene', '↓', 'Step outside to Waterfall City', '마을회관 밖(폭포시티)으로 나가기', '外へ出る')],
   PokemonLabScene: [edge('WorldMapScene', '↓', 'Exit the Lab to Waterfall City', '연구소 밖(폭포시티)으로 나가기', '研究所の外へ出る')],
   PokemonCenterScene: [edge('WorldMapScene', '↓', 'Exit Pokémon Center', '포켓몬센터 밖으로 나가기', 'ポケモンセンターを出る')],
   WorldMapScene: [
@@ -544,7 +546,7 @@ function resolveStoryTarget(registry: Phaser.Data.DataManager, currentScene: str
       } else if (activeProvince.key === 'pyeongseong' && currentScene === 'PyeongseongCheckpointScene') {
         localPoint = { x: 8 * 32, y: 2 * 32 };
       } else if (activeProvince.key === 'pyeongseong' && currentScene === 'PyeongyangCityScene') {
-        localPoint = { x: 15.5 * 32 + 16, y: 27 * 32 + 16 };
+        localPoint = { x: 15.5 * 32 + 16, y: 29.2 * 32 + 16 };
       }
       return {
         targetScene: activeProvince.targetScene,
@@ -699,8 +701,57 @@ function resolveStoryTarget(registry: Phaser.Data.DataManager, currentScene: str
 }
 
 /** BFS shortest route from `fromScene` to `targetScene`. */
-function findShortestRoute(fromScene: string, targetScene: string): { nextEdge?: NavEdge; chain: string[] } {
+function findShortestRoute(
+  fromScene: string,
+  targetScene: string,
+  registry?: Phaser.Data.DataManager,
+): { nextEdge?: NavEdge; chain: string[] } {
   if (fromScene === targetScene) return { chain: [fromScene] };
+  // Gwanmunseong's entrance is in north-east Haesol City (WonsanCityScene), NOT Gangcheoldo.
+  // Once the player is heading to Gwanmunseong / Gwanmunseong Checkpoint from elsewhere,
+  // guide them directly via Haesol City (Fly or south to Haesol) instead of routing through Gangcheoldo.
+  if (
+    (targetScene === 'PyeongyangCityScene' || targetScene === 'PyeongseongCheckpointScene')
+    && fromScene !== 'WonsanCityScene'
+    && fromScene !== 'WonsanBeachScene'
+    && fromScene !== 'PyeongseongCheckpointScene'
+    && fromScene !== 'PyeongyangCityScene'
+    && fromScene !== 'NorthernPlazaScene'
+    && fromScene !== 'NorthernColiseumScene'
+  ) {
+    const visitedRaw = registry?.get('visitedNodes');
+    const visitedHaesol = Array.isArray(visitedRaw) && visitedRaw.includes('wonsan');
+    if (registry?.get('hasFlyHM') && visitedHaesol) {
+      const chain = targetScene === 'PyeongseongCheckpointScene'
+        ? [fromScene, 'WonsanCityScene', 'PyeongseongCheckpointScene']
+        : [fromScene, 'WonsanCityScene', 'PyeongseongCheckpointScene', 'PyeongyangCityScene'];
+      return {
+        nextEdge: edge(
+          'WonsanCityScene',
+          '✈',
+          'Fly to Haesol City (Town Map [M]), then enter NE Gwanmunseong Checkpoint (🛡)',
+          '타운맵(M) 공중날기로 해솔시티 이동 → 북동쪽 관문성 관문(🛡) 진입',
+          'タウンマップ(M)でヘソルシティへ飛び、北東のクァンムンソン検問所(🛡)へ',
+        ),
+        chain,
+      };
+    }
+    if (fromScene === 'HamhungCityScene') {
+      const chain = targetScene === 'PyeongseongCheckpointScene'
+        ? ['HamhungCityScene', 'SijungCoastScene', 'WonsanCityScene', 'PyeongseongCheckpointScene']
+        : ['HamhungCityScene', 'SijungCoastScene', 'WonsanCityScene', 'PyeongseongCheckpointScene', 'PyeongyangCityScene'];
+      return {
+        nextEdge: edge(
+          'SijungCoastScene',
+          '↓',
+          'Head south via Sijung Coast back to Haesol City (Gwanmunseong Gate is in NE Haesol)',
+          '남쪽 시중호 해안길로 내려가 해솔시티 북동쪽 관문성 관문(🛡)으로 이동',
+          '南のシジュン海岸を下り、ヘソルシティ北東のクァンムンソン検問所(🛡)へ',
+        ),
+        chain,
+      };
+    }
+  }
   if (!WORLD_GRAPH[fromScene]) return { chain: [targetScene] };
   const visited = new Set<string>([fromScene]);
   const queue: Array<{ node: string; firstEdge?: NavEdge; path: string[] }> = [
@@ -903,7 +954,7 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
   const redrawCard = () => {
     const quest = currentQuest(scene.registry, scene.scene.key);
     const resolved = resolveStoryTarget(scene.registry, scene.scene.key);
-    const route = findShortestRoute(scene.scene.key, resolved.targetScene);
+    const route = findShortestRoute(scene.scene.key, resolved.targetScene, scene.registry);
     const pos = readScenePlayerPos(scene);
 
     const activeW = collapsed ? miniCardW : fullCardW;
@@ -1025,7 +1076,7 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
 
     const quest = currentQuest(scene.registry, scene.scene.key);
     const resolved = resolveStoryTarget(scene.registry, scene.scene.key);
-    const route = findShortestRoute(scene.scene.key, resolved.targetScene);
+    const route = findShortestRoute(scene.scene.key, resolved.targetScene, scene.registry);
     const earnedBadges = BADGES.filter(b => !!scene.registry.get(b.flag)).length;
     const earnedMapae = mapaeCount(scene.registry);
     const showMapaeTag = earnedMapae > 0 || isNorthStoryUnlocked(scene.registry, scene.scene.key);

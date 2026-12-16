@@ -412,6 +412,7 @@ const JA_SPEAKER_ROLE_PREFIXES: Array<[RegExp, string]> = [
   [/^노스단 Digger\b/i, 'ノス団発掘員'], [/^노스단\b/i, 'ノス団'],
   [/^어사대장 Supreme\b/i, '王室監察長'], [/^어사대장\b/i, '王室監察官'], [/^어사대 Inspector\b/i, '王室監察官'],
   [/^Gym Trainer\b/i, 'ジムトレーナー'], [/^Ace Trainer\b/i, 'エリートトレーナー'],
+  [/^Northern Elite\b/i, '北部四天王'], [/^Elite Four\b/i, '四天王'], [/^Master\b/i, '四天王'],
   [/^Bug Catcher\b/i, 'むしとりしょうねん'], [/^Bird Keeper\b/i, 'とりつかい'],
   [/^Black Belt\b/i, 'からておう'], [/^Dragon Tamer\b/i, 'ドラゴンつかい'],
   [/^Hex Maniac\b/i, 'オカルトマニア'], [/^Aroma Lady\b/i, 'アロマなおねえさん'],
@@ -426,7 +427,7 @@ const JA_SPEAKER_ROLE_PREFIXES: Array<[RegExp, string]> = [
   [/^Prospector\b/i, '探鉱家'], [/^Herder\b/i, '牧童'], [/^Deckhand\b/i, '甲板員'],
   [/^Medium\b/i, 'きとうし'], [/^Scholar\b/i, '学者'], [/^Ranger\b/i, 'レンジャー'],
   [/^Disciple\b/i, '弟子'], [/^Dock ?worker\b/i, '港湾作業員'], [/^Reporter\b/i, '記者'],
-  [/^Leader\b/i, 'ジムリーダー'], [/^Northern Champion\b/i, '北方チャンピオン'], [/^Champion\b/i, 'チャンピオン'],
+  [/^Leader\b/i, 'ジムリーダー'], [/^Grand Champion\b/i, '北方チャンピオン'], [/^Northern Champion\b/i, '北方チャンピオン'], [/^Champion\b/i, 'チャンピオン'],
 ];
 
 const KO_SPEAKER_ROLE_PREFIXES: Array<[RegExp, string]> = [
@@ -438,7 +439,8 @@ const KO_SPEAKER_ROLE_PREFIXES: Array<[RegExp, string]> = [
   [/^노스단 Grunt\b/i, '노스단 조무래기'], [/^노스단 Lookout\b/i, '노스단 감시병'],
   [/^노스단 Digger\b/i, '노스단 발굴꾼'], [/^노스단 Scout\b/i, '노스단 정찰대'],
   [/^노스단 Courier\b/i, '노스단 전령'], [/^노스단 Sentry\b/i, '노스단 보초'],
-  [/^어사대장 Supreme\b/i, '어사대장 총수'], [/^어사대 Inspector\b/i, '어사대 조사관'],
+  [/^어사대장 Supreme\b/i, '어사대장 총수'], [/^어사대장(?=\s)/i, '어사대장'], [/^어사대 Inspector\b/i, '어사대 조사관'],
+  [/^사천왕(?=\s)/i, '사천왕'], [/^Northern Elite\b/i, '북부 사천왕'], [/^Elite Four\b/i, '사천왕'], [/^Master\b/i, '사천왕'],
   [/^Skating Coach\b/i, '스케이팅 코치'], [/^Speed Coach\b/i, '스피드 코치'],
   [/^Storm Engineer\b/i, '폭풍 기술자'], [/^Grid Engineer\b/i, '전력망 기술자'],
   [/^Gym Trainer\b/i, '체육관 트레이너'], [/^Ace Trainer\b/i, '엘리트 트레이너'],
@@ -457,14 +459,19 @@ const KO_SPEAKER_ROLE_PREFIXES: Array<[RegExp, string]> = [
   [/^Boatswain\b/i, '갑판장'], [/^Engineer\b/i, '기관사'], [/^Medium\b/i, '영매'],
   [/^Scholar\b/i, '학자'], [/^Ranger\b/i, '레인저'], [/^Disciple\b/i, '제자'],
   [/^Dock ?worker\b/i, '부두 인부'], [/^Reporter\b/i, '기자'],
-  [/^Leader\b/i, '관장'], [/^Northern Champion\b/i, '북방 챔피언'], [/^Champion\b/i, '챔피언'],
+  [/^Leader\b/i, '관장'], [/^Grand Champion\b/i, '북방 챔피언'], [/^Northern Champion\b/i, '북방 챔피언'], [/^Champion\b/i, '챔피언'],
 ];
 
 function koreanSpeakerName(name: string): string {
   const exact = SPEAKER_LC[name.toLowerCase()];
   if (exact) return exact;
   for (const [pattern, role] of KO_SPEAKER_ROLE_PREFIXES) {
-    if (pattern.test(name)) return name.replace(pattern, role);
+    if (pattern.test(name)) {
+      const rest = name.replace(pattern, '').trim();
+      if (!rest) return role;
+      const koRest = SPEAKER_LC[rest.toLowerCase()] ?? KO_STRINGS[rest] ?? KO_STRING_LC.get(rest.toLowerCase()) ?? rest;
+      return `${role} ${koRest}`;
+    }
   }
   return name;
 }
@@ -473,7 +480,12 @@ function japaneseSpeakerName(name: string): string {
   const exact = SPEAKER_JA_LC[name.toLowerCase()];
   if (exact) return exact;
   for (const [pattern, role] of JA_SPEAKER_ROLE_PREFIXES) {
-    if (pattern.test(name)) return name.replace(pattern, role);
+    if (pattern.test(name)) {
+      const rest = name.replace(pattern, '').trim();
+      if (!rest) return role;
+      const jaRest = SPEAKER_JA_LC[rest.toLowerCase()] ?? JA_STRINGS[rest] ?? JA_STRING_LC.get(rest.toLowerCase()) ?? rest;
+      return `${role} ${jaRest}`;
+    }
   }
   return name;
 }
@@ -524,6 +536,19 @@ const STAT_KR: Record<string, string> = {
   'Attack': '공격', 'Defense': '방어', 'Sp. Atk': '특수공격', 'Sp. Def': '특수방어',
   'Speed': '스피드', 'Accuracy': '명중률', 'Evasion': '회피율',
 };
+const HURT_SOURCE_KR: Record<string, string> = {
+  poison: '독',
+  'badly poisoned': '맹독',
+  burn: '화상',
+  frostbite: '동상',
+  curse: '저주',
+  'rocky helmet': '울퉁불퉁멧',
+  'rough skin': '까칠한피부',
+  'iron barbs': '철가시',
+  'life orb': '생명의구슬',
+  'black sludge': '검은진흙',
+  'sticky barb': '끈적끈적바늘',
+};
 const ST = (s: string) => STAT_KR[s] ?? s;
 const AB = (s: string) => KO_ABILITIES[s.trim().replace(/[-_]+/g, ' ').toLowerCase()] ?? s;
 const TY = (s: string) => KO_TYPES[s.toLowerCase()] ?? s;
@@ -536,9 +561,16 @@ const BATTLE_PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/^Evolve (.+)$/, m => `${P(m[1])}에서 진화`],
   [/^(.+)'s (.+) restored (\d+) HP!$/, m => `${P(m[1])}(은)는 ${abilityName(m[2])}(으)로 HP를 ${m[3]} 회복했다!`],
   [/^(.+) restored (\d+) HP with Leftovers!$/, m => `${P(m[1])}(은)는 먹다남은음식으로 HP를 ${m[2]} 회복했다!`],
+  [/^(.+) restored (\d+) HP with Shell Bell!$/, m => `${P(m[1])}(은)는 조개껍질방울로 HP를 ${m[2]} 회복했다!`],
   [/^(.+) restored (\d+) HP with its (.+)!$/, m => `${P(m[1])}(은)는 ${KMOVE(m[3])}(으)로 HP를 ${m[2]} 회복했다!`],
+  [/^(.+) hung on using its Focus Sash!$/, m => `${P(m[1])}(은)는 기합의띠로 버텨냈다!`],
   [/^(.+) hurt itself in confusion for (\d+) HP!$/, m => `${P(m[1])}(은)는 혼란에 빠져 자신을 공격했다! (HP ${m[2]})`],
-  [/^(.+) was hurt by (.+)!$/, m => `${P(m[1])}(은)는 ${KMOVE(m[2])}에 의해 데미지를 입었다!`],
+  [/^(.+) was hurt by (burn|poison)!$/i, m => `${P(m[1])}(은)는 ${m[2].toLowerCase() === 'burn' ? '화상' : '독'}의 피해를 입었다!`],
+  [/^(.+) was hurt by (.+)'s Rocky Helmet!$/i, m => `${P(m[1])}(은)는 ${P(m[2])}의 울퉁불퉁멧에 의해 데미지를 입었다!`],
+  [/^(.+) was hurt by (.+)!$/, m => {
+    const src = HURT_SOURCE_KR[m[2].trim().toLowerCase()] ?? KMOVE(m[2]);
+    return `${P(m[1])}(은)는 ${src}에 의해 데미지를 입었다!`;
+  }],
   [/^(.+) has fainted — use a Revive first\.$/, m => `${P(m[1])}(은)는 기절했다 — 먼저 기력의조각을 사용하자.`],
   [/^(.+)'s HP is already full\.$/, m => `${P(m[1])}의 HP는 이미 가득 차 있다.`],
   [/^(.+) isn't fainted\.$/, m => `${P(m[1])}(은)는 기절하지 않았다.`],
@@ -846,7 +878,10 @@ const BATTLE_PATTERNS_JA: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/^(.+) was seeded!$/, m => `${P(m[1])}に やどりぎのタネを植えつけた！`],
   [/^Leech Seed could not affect (.+)!$/, m => `${P(m[1])}には やどりぎのタネが効かなかった！`],
   [/^(.+)'s Lum Berry cured its status condition!$/, m => `${P(m[1])}の ラムのみが 状態異常を治した！`],
-  [/^(.+) was hurt by (burn|poison)!$/, m => `${P(m[1])}は ${m[2] === 'burn' ? 'やけど' : '毒'}のダメージを受けた！`],
+  [/^(.+) was hurt by (burn|poison)!$/i, m => `${P(m[1])}は ${m[2].toLowerCase() === 'burn' ? 'やけど' : '毒'}のダメージを受けた！`],
+  [/^(.+) was hurt by (.+)'s Rocky Helmet!$/i, m => `${P(m[1])}は ${P(m[2])}の ゴツゴツメットで ダメージを受けた！`],
+  [/^(.+) restored (\d+) HP with Shell Bell!$/, m => `${P(m[1])}は かいがらのすずで HPを ${m[2]} 回復した！`],
+  [/^(.+) hung on using its Focus Sash!$/, m => `${P(m[1])}は きあいのタスキで もちこたえた！`],
   [/^(.+) was buffeted by the sandstorm!$/, m => `${P(m[1])}は 砂あらしに巻き込まれた！`],
   [/^(.+)'s health was sapped by Leech Seed!$/, m => `${P(m[1])}は やどりぎのタネに HPを吸い取られた！`],
   [/^(.+) restored (\d+) HP with Leftovers!$/, m => `${P(m[1])}は たべのこしで HPを ${m[2]} 回復した！`],
@@ -1048,9 +1083,9 @@ function translatePatternLine(line: string): string | undefined {
 function trKo(en: string): string {
   const exact = KO_STRINGS[en] ?? KO_STRINGS[en.trim()];
   if (exact) return exact;
-  // Trainer names ("Dragon Tamer Yunho") live in the speaker table, so a battle
-  // HUD or roster label that went through tr() used to stay in English.
-  const speaker = SPEAKER_LC[en.trim().toLowerCase()];
+  // Exact trainer names ("Dragon Tamer Yunho") live in the speaker table.
+  const trimmed = en.trim();
+  const speaker = SPEAKER_LC[trimmed.toLowerCase()];
   if (speaker) return speaker;
   for (const [re, fn] of BATTLE_PATTERNS) {
     const m = en.match(re);
@@ -1068,6 +1103,12 @@ function trKo(en: string): string {
     const koRest = KO_STRINGS[rest] ?? KO_STRINGS[rest.trim()] ?? translatePatternLine(rest);
     const koSpeaker = koSpeakerLabel(speaker);
     if (koRest || koSpeaker) return `${koSpeaker ?? speaker}: ${koRest ?? rest}`;
+  }
+  // Composed standalone trainer nameplates ("Elite Four Seorak", "사천왕 Seorak", "Hiker ...")
+  // that are not full battle/dialogue sentences.
+  if (!/[.!?\n]/.test(trimmed)) {
+    const composedSpeaker = koreanSpeakerName(trimmed);
+    if (composedSpeaker !== trimmed) return composedSpeaker;
   }
   // Battle sequences show several messages as one string joined by newlines
   // (e.g. "Super effective!\nX's Defense fell!"). The per-line battle patterns
