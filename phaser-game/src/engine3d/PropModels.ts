@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
-import { allowsHeavy3DAssets, isRenderableModel } from './GlbModels';
+import { allowsHeavy3DAssets, isRenderableModel, MODEL_ASSET_VERSION } from './GlbModels';
 import { performanceProfile } from './PerformanceProfile';
 
 // ── Generated environment prop registry ──────────────────────────────────────
@@ -174,7 +174,12 @@ export function getProp(def: PropDef): THREE.Group | null {
   }
   cache.set(def.id, 'loading');
   ensurePropDracoDecoder();
-  const url = def.url || `assets/models3d/${def.id}.glb`;
+  const baseUrl = def.url || `assets/models3d/${def.id}.glb`;
+  // Version local GLBs so a model regenerated under the same name is never
+  // served from a stale browser/CDN cache (OBJ/GLTF keep their plain paths).
+  const url = /^https?:/i.test(baseUrl) || !/\.glb$/i.test(baseUrl)
+    ? baseUrl
+    : `${baseUrl}?v=${MODEL_ASSET_VERSION}`;
   const finish = (model: THREE.Object3D) => {
     try {
       sanitizeLegacyObjUvs(model);

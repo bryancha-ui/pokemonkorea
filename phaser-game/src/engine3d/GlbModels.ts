@@ -717,6 +717,12 @@ export function normalizeKey(key: string): string {
  *  keep serving a stale copy of the registry. */
 const MANIFEST_VERSION = '2026-11-23a';
 
+/** Cache-busting tag appended to every local model file URL. GitHub Pages lets
+ *  browsers reuse an asset for 10 minutes without revalidating, so a GLB that is
+ *  replaced under the same file name kept showing the old model. Bump this
+ *  whenever a shipped .glb is regenerated in place. */
+export const MODEL_ASSET_VERSION = '2026-12-17a';
+
 function parseManifestEntries(entries: readonly Entry[]): Map<string, ModelSpec> {
   const m = new Map<string, ModelSpec>();
   for (const e of entries) {
@@ -908,7 +914,7 @@ export function getModel(key: string): LoadedModel | null {
 
   models.set(k, 'loading');
   ensureDracoDecoder();
-  const localUrl = assetUrl(`assets/models3d/${k}.glb`);
+  const localUrl = assetUrl(`assets/models3d/${k}.glb?v=${MODEL_ASSET_VERSION}`);
   const accept = (gltf: GLTF): boolean => {
       try {
         // Normalization (height→1, feet at y=0, centered) is baked onto an inner
