@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { BattleMirror } from './BattleMirror';
 import { CameraRig } from './CameraRig';
 import type { HatchEffectProfile3D } from './HatchEffect3D';
-import { primeManifest } from './GlbModels';
+import { primeManifest, releaseModelGpuResources } from './GlbModels';
 import { OverworldMirror } from './OverworldMirror';
 import { performanceProfile, type PerformanceProfile } from './PerformanceProfile';
 import { primeProps } from './PropModels';
@@ -313,7 +313,8 @@ class Engine3D {
         this.stage.setVisible(true);
         return;
       }
-      // Truly no 3D-able scene (title, menus…): hide the 3D canvas, full 2D.
+      // Truly no 3D-able scene (title, menus, ending credits…): hide the 3D
+      // canvas and immediately free the departed 3D world's GPU allocations.
       if (this.mirror) {
         this.mirror.restore2D();
         if (this.mirrorScene) this.setCamTransparent(this.mirrorScene, false);
@@ -321,6 +322,10 @@ class Engine3D {
         this.mirror = null;
         this.mirrorScene = null;
         this.mirrorApplied = false;
+      }
+      if (this.stage && this.stage.worldRoot.children.length > 0) {
+        this.stage.resetWorld();
+        releaseModelGpuResources();
       }
       this.stage?.setVisible(false);
       this.releaseWorld2D();

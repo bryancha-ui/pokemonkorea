@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { tr, speakerName } from '../systems/i18n';
-import { playBgm, stopBgm, TRACKS } from '../systems/Music';
+import { playBgm, stopBgm } from '../systems/Music';
 import {
-  ENDING_CREDITS_BGM_KEYS,
-  playEndingCreditsBgm,
+  createEndingCreditsBgmController,
   playEndingCreditsVideo,
+  warmEndingCreditsMedia,
+  type EndingBgmController,
 } from '../systems/EndingCreditsVideo';
 import { DialogBox } from '../ui/DialogBox';
 import { SaveManager } from '../utils/SaveManager';
@@ -34,43 +35,53 @@ export class SudoLabScene extends Phaser.Scene {
   private busy = false;
   private ending = false;
   private endingVideoAction?: () => void;
-  private stopEndingBgm?: () => void;
+  private endingBgm?: EndingBgmController;
 
   constructor() { super('SudoLabScene'); }
 
-  preload() {
-    // Load the pantheon + the player's own party so the credits can parade them.
+  init() {
+    // Opt out of 3D BEFORE preload() or any POST_STEP frame runs so Engine3D
+    // immediately releases Sacred Peak's 3D world instead of building a 3D lab.
+    this.disable3D = !!this.registry.get('finalePartyPending');
+  }
+
+  private queueShowcaseSprites(): boolean {
+    let queued = false;
     const keys = new Set<string>(PANTHEON);
     for (const e of PartySystem.get(this.registry)) if (e.spriteKey) keys.add(e.spriteKey);
     for (const k of keys) {
       if (this.textures.exists(k)) continue;
       const url = dexEntry(k)?.spriteUrl;
-      if (url) this.load.image(k, url);
-    }
-    // Decode only the two local soundtrack files here. The mobile-optimised movie
-    // is streamed on demand so entering the final Sudo scene never waits for
-    // the whole five-minute file to download.
-    if (this.registry.get('finalePartyPending')) {
-      for (const key of ENDING_CREDITS_BGM_KEYS) {
-        if (!this.cache.audio.exists(key)) this.load.audio(key, TRACKS[key]);
+      if (url) {
+        this.load.image(k, url);
+        queued = true;
       }
     }
+    return queued;
+  }
+
+  preload() {
+    if (this.registry.get('finalePartyPending')) {
+      // Zero blocking Phaser preload downloads: both the 720p movie and the
+      // 5-minute soundtrack stream directly via pre-warmed HTMLMediaElements.
+      warmEndingCreditsMedia();
+      return;
+    }
+    this.queueShowcaseSprites();
   }
 
   create() {
-    this.disable3D = false;
+    const finalePending = !!this.registry.get('finalePartyPending');
+    this.disable3D = finalePending;
     this.ending = false;
     this.endingVideoAction = undefined;
-    this.stopEndingBgm = undefined;
+    this.endingBgm = undefined;
     this.input.keyboard?.resetKeys();
     this.spaceKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
 
-    const finalePending = !!this.registry.get('finalePartyPending');
     if (finalePending) {
-      // Catching Hwanung now cuts straight to the ending credits. The Waterfall
-      // City party and rival epilogue are separate scenes that begin only after
-      // the movie has completed (or the player deliberately skips it).
-      this.disable3D = true;
+      // Catching Hwanung cuts straight from Sacred Peak's black fade-out into
+      // the hardware-accelerated ending credits with zero intermediate stall.
       this.ending = true;
       this.busy = true;
       stopBgm(this);
@@ -78,8 +89,7 @@ export class SudoLabScene extends Phaser.Scene {
       // Keep the pending marker in the save until playback completes, so a
       // closed tab resumes the credits instead of losing the ending sequence.
       SaveManager.save(this.registry, 0, 0, 'SudoLabScene');
-      this.cameras.main.fadeIn(250);
-      this.time.delayedCall(180, () => this.rollCredits());
+      this.rollCredits();
       return;
     }
 
@@ -328,41 +338,49 @@ export class SudoLabScene extends Phaser.Scene {
     this.playerG.setPosition(this.px, this.py);
   }
 
-  /** Stream the muted ending movie with the two-part local soundtrack, then
+  /** Stream the muted ending movie with the streaming local soundtrack, then
    * send the Champion to Waterfall City's celebration. */
   private rollCredits() {
-    this.cameras.main.fadeOut(1000, 0, 0, 0, () => {
-      // Free the complete laboratory display list and let Engine3D release its
-      // hidden world before decoding a 1080p movie on memory-constrained phones.
-      this.destroyDisplayList();
-      this.ending = true;
-      this.disable3D = true;
-      stopBgm(this);
-      this.cameras.main.fadeIn(1000);
-      this.endingVideoAction = playEndingCreditsVideo(
-        this,
-        () => this.endGame(),
-        () => {
-          this.endingVideoAction = undefined;
-          this.startEndingSoundtrack();
-          this.rollLegacyCredits();
-        },
-        () => this.startEndingSoundtrack(),
-      );
-    });
+    this.destroyDisplayList();
+    this.ending = true;
+    this.disable3D = true;
+    stopBgm(this);
+    this.cameras.main.resetFX();
+    this.endingVideoAction = playEndingCreditsVideo(
+      this,
+      () => this.endGame(),
+      () => {
+        this.endingVideoAction = undefined;
+        this.startEndingSoundtrack();
+        this.rollLegacyCredits();
+      },
+      () => this.startEndingSoundtrack(),
+      (buffering) => this.endingBgm?.setPaused(buffering),
+    );
   }
 
   private startEndingSoundtrack(): void {
-    if (this.stopEndingBgm) return;
-    this.stopEndingBgm = playEndingCreditsBgm(this);
+    if (this.endingBgm) return;
+    this.endingBgm = createEndingCreditsBgmController(this);
   }
 
   /** Codec/network fallback retained so the true ending never soft-locks on a
    * browser that cannot decode H.264. The local BGM continues underneath. */
   private rollLegacyCredits() {
     if (!this.ending) return;
+    if (this.queueShowcaseSprites()) {
+      this.load.once('complete', () => { if (this.ending) this.renderLegacyCredits(); });
+      this.load.start();
+      return;
+    }
+    this.renderLegacyCredits();
+  }
+
+  private renderLegacyCredits() {
+    if (!this.ending) return;
     const W = this.scale.width, H = this.scale.height;
     this.destroyDisplayList();
+    this.cameras.main.fadeIn(450);
     this.add.rectangle(W / 2, H / 2, W, H, 0x05070f, 1).setDepth(200);
     const stars = this.add.graphics().setDepth(201);
     for (let i = 0; i < 130; i++) {
@@ -401,8 +419,8 @@ export class SudoLabScene extends Phaser.Scene {
     if (!this.ending) return;
     this.ending = false;
     this.endingVideoAction = undefined;
-    this.stopEndingBgm?.();
-    this.stopEndingBgm = undefined;
+    this.endingBgm?.stop();
+    this.endingBgm = undefined;
     this.registry.remove('finalePartyPending');
     this.registry.remove('trueEndingHomecomingPending');
     this.registry.set('waterfallFinalePartyPending', true);
@@ -411,7 +429,7 @@ export class SudoLabScene extends Phaser.Scene {
     // real 3D Waterfall City party instead of replaying the five-minute credits.
     SaveManager.save(this.registry, 16.5 * 32, 16.4 * 32, 'WorldMapScene');
     stopBgm(this);
-    this.cameras.main.fadeOut(1000, 0, 0, 0, () => this.scene.start('WorldMapScene'));
+    this.cameras.main.fadeOut(280, 0, 0, 0, () => this.scene.start('WorldMapScene'));
   }
 
   private destroyDisplayList(): void {

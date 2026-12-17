@@ -8,7 +8,8 @@ import { DexTracker } from '../systems/DexTracker';
 import { Inventory } from '../systems/Items';
 import { drawTrainerBody, drawNpcBody, playerDesign, rivalDesign, rivalTrainerName } from '../data/CharacterSprite';
 import { markRivalPortrait, markTrainerPortrait } from '../data/BattlePortraits';
-import { playHwanungEntranceVideo, preloadHwanungEntranceVideo } from '../systems/HwanungEntranceVideo';
+import { HWANUNG_ENTRANCE_VIDEO_KEY, playHwanungEntranceVideo, preloadHwanungEntranceVideo } from '../systems/HwanungEntranceVideo';
+import { warmEndingCreditsMedia } from '../systems/EndingCreditsVideo';
 import { migrateLegacyCheonjiCapture } from '../systems/StoryMigrations';
 import { spawnStoryActor } from '../systems/StoryActor';
 
@@ -547,6 +548,12 @@ export class SacredPeakScene extends Phaser.Scene {
     this.registry.set('partIIDone', true);
     this.cutsceneActive = true;
     PartySystem.healAll(this.registry);
+    // Release the Hwanung descent movie buffer and pre-warm the ending credits
+    // movie + soundtrack while the player reads the True End summit dialogue.
+    if (this.cache.video.exists(HWANUNG_ENTRANCE_VIDEO_KEY)) {
+      this.cache.video.remove(HWANUNG_ENTRANCE_VIDEO_KEY);
+    }
+    warmEndingCreditsMedia();
 
     const W = this.scale.width, H = this.scale.height;
     const kids: Phaser.GameObjects.GameObject[] = [];
@@ -568,7 +575,7 @@ export class SacredPeakScene extends Phaser.Scene {
       '🏆 You hold 환웅, 풍백, 우사, 운사, 나비할망 — the complete mythological pantheon of Onnuri.',
       'Prof. Song: Your journey belongs to history now, Champion. Let its story be told from the beginning.',
     ], () => {
-      this.cameras.main.fadeOut(1200, 0, 0, 0, () => {
+      this.cameras.main.fadeOut(850, 0, 0, 0, () => {
         kids.forEach(k => k.destroy());
         // Final order: credits first, then the Waterfall City celebration,
         // the gender-aware midnight rival scene, and the last title logo.

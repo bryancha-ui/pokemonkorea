@@ -247,6 +247,18 @@ expect(wildBattle.includes('this.ballGraphic = undefined;')
 expect(sacredPeak.includes('this.launchCatch(s.key, s.level, 8)')
   && sacredPeak.includes("this.launchCatch('hwanwoong', 80, 6)"),
   'Sacred Peak Hwanwoong / Poongbaek / Woosa / Woonsa catch rates regressed');
+const sudoLab = readFileSync('src/scenes/SudoLabScene.ts', 'utf8');
+const endingCreditsVideo = readFileSync('src/systems/EndingCreditsVideo.ts', 'utf8');
+expect(sacredPeak.includes('warmEndingCreditsMedia()')
+  && wildBattle.includes("if (String(wildId) === 'hwanwoong') warmEndingCreditsMedia()")
+  && sudoLab.includes("init() {")
+  && sudoLab.includes("this.disable3D = !!this.registry.get('finalePartyPending')")
+  && !sudoLab.includes('this.load.audio(key, TRACKS[key])')
+  && !endingCreditsVideo.includes('scene.add.video(')
+  && endingCreditsVideo.includes("document.createElement('video')")
+  && engine3d.includes('this.stage.resetWorld()')
+  && engine3d.includes('releaseModelGpuResources()'),
+  'post-Hwanwoong ending credits reintroduced WebAudio full-MP3 decode stall, 3D mirror spin-up, or WebGL video texture-upload lag');
 
 // getModel() clones scene nodes but shares the cached geometry, materials and
 // textures. Mobile keeps only two decoded models, so loading a switch-in used

@@ -24,6 +24,7 @@ import { LeaderboardProgress } from '../systems/LeaderboardProgress';
 import { ITEMS, Inventory, itemDef, itemName, useItemOnSlot } from '../systems/Items';
 import { SaveManager } from '../utils/SaveManager';
 import { drawBattleBall, playBallSendOut } from '../systems/BattleBallFX';
+import { warmEndingCreditsMedia } from '../systems/EndingCreditsVideo';
 import { genderedName, genderForPokemon } from '../data/PokemonGender';
 import { caughtLocationName } from '../data/PokemonOrigin';
 import { actsBefore, guaranteedEscape, preventsEscape, battleWeather } from '../systems/AbilitySystem';
@@ -680,6 +681,7 @@ export class WildBattleScene extends Phaser.Scene {
 
     // Add to party
     const wildId  = this.registry.get('wildId') as string | number;
+    if (String(wildId) === 'hwanwoong') warmEndingCreditsMedia();
     const isCust  = !!customForm(wildId as string) || this.wild.data.id === 904;
     const sprKey  = this.wild.data.id === 904 ? 'disguijar'
                   : isCust ? (wildId as string)
