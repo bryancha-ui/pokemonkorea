@@ -28,17 +28,22 @@ const BARRIER_COLS = [9, 10, 11, 12, 13, 14];
 
 // Ancient-forest encounters — bug & grass (mostly new customs)
 const R5_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'crystbeetle',    weight: 14, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 170 },
-  { id: 'bookbug',        weight: 14, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 200 },
-  { id: 'kudzu',          weight: 14, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 200 },
+  { id: 'crystbeetle',    weight: 12, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 170 },
+  { id: 'bookbug',        weight: 12, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 200 },
+  { id: 'bookmoth',       weight:  8, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 140 }, // Bug/Psychic library moth
+  { id: 'kudzu',          weight: 12, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 200 },
   { id: 'trumpetcreeper', weight: 12, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 200 },
   { id: 'ghograss',       weight: 10, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 180 },
   { id: 'peacockrose',    weight: 10, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 180 },
-  { id: 'moranlovebird',  weight: 10, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 200 },
-  { id: 43, weight: 8, minLevel: 31, maxLevel: 32, isCustom: false, catchRate: 200 }, // Oddish
-  { id: 69, weight: 8, minLevel: 31, maxLevel: 32, isCustom: false, catchRate: 200 }, // Bellsprout
-  { id: 'yeomtaeja', weight: 10, minLevel: 31, maxLevel: 32, isCustom: true, catchRate: 120 }, // Fire/Steel flame prince
-  { id: 'groundzoome', weight: 10, minLevel: 31, maxLevel: 32, isCustom: true, catchRate: 180 }, // Ground/Ghost
+  { id: 'palmcockatoo',   weight: 10, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 145 }, // Dark/Flying ancient forest
+  { id: 'saekomassi',     weight: 10, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 155 }, // Grass/Electric orchard
+  { id: 'norigung',       weight: 10, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 155 }, // Grass/Normal blossom
+  { id: 'capaludar',      weight:  8, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 145 }, // Ground/Fairy mushroom grove
+  { id: 'munklift',       weight:  5, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 90  }, // Grass/Dark forest canopy
+  { id: 'yeomtaeja',      weight: 10, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 120 },
+  { id: 'groundzoome',    weight: 10, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 180 },
+  { id: 43, weight: 6, minLevel: 31, maxLevel: 32, isCustom: false, catchRate: 200 }, // Oddish
+  { id: 69, weight: 6, minLevel: 31, maxLevel: 32, isCustom: false, catchRate: 200 }, // Bellsprout
 ];
 
 function buildMap(): Tile[][] {
@@ -113,14 +118,14 @@ export class Route5Scene extends Phaser.Scene {
     {
       key: 'r5-beomseok', name: 'Bug Catcher Beomseok', col: 6, row: 44, color: 0x6a8a2a, label: 'Bug\nCatcher',
       line: "These old trees are crawling with my favourites! Wanna see my best ones? They bite!",
-      pokemon: JSON.stringify([{ id: 0, level: 33, custom: 'crystbeetle' }, { id: 0, level: 35, custom: 'bookbug' }]),
-      expPool: 920,
+      pokemon: JSON.stringify([{ id: 0, level: 33, custom: 'venombee' }, { id: 0, level: 34, custom: 'danachungi' }, { id: 0, level: 34, custom: 'bookmoth' }, { id: 0, level: 35, custom: 'dynabeetle' }]),
+      expPool: 980,
     },
     {
       key: 'r5-jiyeon', name: 'Aroma Lady Jiyeon', col: 17, row: 12, color: 0xcf6fae, label: 'Aroma\nLady',
       line: "Breathe in. The forest's scent calms the heart — and sharpens my Pokémon. Shall we?",
-      pokemon: JSON.stringify([{ id: 0, level: 34, custom: 'trumpetcreeper' }, { id: 0, level: 35, custom: 'kudzu' }]),
-      expPool: 960,
+      pokemon: JSON.stringify([{ id: 0, level: 33, custom: 'ssaktrin' }, { id: 0, level: 34, custom: 'norigung' }, { id: 0, level: 34, custom: 'saekomassi' }, { id: 0, level: 35, custom: 'peacockrose' }]),
+      expPool: 1020,
     },
   ] as const;
 

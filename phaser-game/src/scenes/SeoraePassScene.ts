@@ -23,13 +23,17 @@ const SOLID = new Set<Tile>([T.PINE, T.ROCK]);
 const ENCOUNTER = new Set<Tile>([T.SNOWGRASS]);
 
 const PASS_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'babymammoth', weight: 16, minLevel: 42, maxLevel: 46, isCustom: true, catchRate: 200 }, // Ice
-  { id: 'glacewing',   weight: 14, minLevel: 42, maxLevel: 46, isCustom: true, catchRate: 190 }, // Ice/Bug
-  { id: 'bosongnun',   weight: 14, minLevel: 42, maxLevel: 46, isCustom: true, catchRate: 190 }, // Ice/Fairy
-  { id: 220, weight: 12, minLevel: 42, maxLevel: 45, isCustom: false, catchRate: 220 }, // Swinub
-  { id: 361, weight: 12, minLevel: 42, maxLevel: 45, isCustom: false, catchRate: 200 }, // Snorunt
-  { id: 459, weight: 10, minLevel: 43, maxLevel: 46, isCustom: false, catchRate: 190 }, // Snover
-  { id: 215, weight: 8,  minLevel: 44, maxLevel: 46, isCustom: false, catchRate: 120 }, // Sneasel (rare)
+  { id: 'babymammoth',     weight: 16, minLevel: 42, maxLevel: 46, isCustom: true,  catchRate: 200 }, // Ice
+  { id: 'glacewing',       weight: 14, minLevel: 42, maxLevel: 46, isCustom: true,  catchRate: 190 }, // Ice/Bug
+  { id: 'bosongnun',       weight: 14, minLevel: 42, maxLevel: 46, isCustom: true,  catchRate: 190 }, // Ice/Fairy
+  { id: 'onnurigrowlithe', weight: 12, minLevel: 42, maxLevel: 45, isCustom: true,  catchRate: 180 }, // Ice
+  { id: 'luninari',        weight: 10, minLevel: 43, maxLevel: 46, isCustom: true,  catchRate: 150 }, // Ice/Psychic
+  { id: 'arctorodon',      weight: 7,  minLevel: 44, maxLevel: 47, isCustom: true,  catchRate: 95 },  // Rock/Ice
+  { id: 'onnuriarcanine',  weight: 6,  minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 85 },  // Ice/Fairy
+  { id: 'snoqueen',        weight: 5,  minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 80 },  // Ice/Fairy
+  { id: 220, weight: 7, minLevel: 42, maxLevel: 45, isCustom: false, catchRate: 220 }, // Swinub
+  { id: 361, weight: 6, minLevel: 42, maxLevel: 45, isCustom: false, catchRate: 200 }, // Snorunt
+  { id: 215, weight: 5, minLevel: 44, maxLevel: 46, isCustom: false, catchRate: 120 }, // Sneasel
 ];
 
 function buildMap(): Tile[][] {
@@ -92,13 +96,13 @@ export class SeoraePassScene extends Phaser.Scene {
   private readonly TRAINERS: PassTrainer[] = [
     { key: 'pass-yuna', name: 'Skier Yuna', label: 'Skier', col: 6, row: 46, color: 0xe06a8a,
       line: "Fresh powder and a fresh challenger! Both make my day. Ready?",
-      pokemon: JSON.stringify([{ id: 0, level: 45, custom: 'babymammoth' }, { id: 0, level: 46, custom: 'glacewing' }]), expPool: 1300 },
+      pokemon: JSON.stringify([{ id: 0, level: 45, custom: 'babymammoth' }, { id: 0, level: 45, custom: 'onnurigrowlithe' }, { id: 0, level: 46, custom: 'glacewing' }]), expPool: 1300 },
     { key: 'pass-deok', name: 'Snow Worker Deok', label: 'Snow\nWorker', col: 14, row: 35, color: 0x5a7a9a,
       line: "I clear this pass every dawn. Nothing on it gets by me — not even you.",
-      pokemon: JSON.stringify([{ id: 0, level: 45, custom: 'bosongnun' }, { id: 221, level: 47 }]), expPool: 1340 },
+      pokemon: JSON.stringify([{ id: 0, level: 45, custom: 'bosongnun' }, { id: 0, level: 46, custom: 'arctorodon' }, { id: 221, level: 47 }]), expPool: 1340 },
     { key: 'pass-han', name: 'Mountaineer Han', label: 'Moun-\ntaineer', col: 6, row: 22, color: 0x8a6a4a,
       line: "The summit tests everyone. Consider me your first foothold.",
-      pokemon: JSON.stringify([{ id: 459, level: 46 }, { id: 461, level: 48 }]), expPool: 1400 },
+      pokemon: JSON.stringify([{ id: 0, level: 46, custom: 'onnuriarcanine' }, { id: 0, level: 47, custom: 'snoqueen' }, { id: 461, level: 48 }]), expPool: 1400 },
   ];
 
   constructor() { super('SeoraePassScene'); }

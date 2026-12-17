@@ -51,10 +51,17 @@ const R2_ENCOUNTERS: EncounterEntry[] = [
   { id: 'squirrel1',     weight: 14, minLevel: 13, maxLevel: 16, isCustom: true,  catchRate: 220 },
   { id: 'venombee',      weight: 12, minLevel: 13, maxLevel: 16, isCustom: true,  catchRate: 200 }, // Poison/Bug (flower meadows)
   { id: 'saekomaga',     weight: 12, minLevel: 13, maxLevel: 16, isCustom: true,  catchRate: 210 }, // Grass → Saekomassi (orchards)
-  { id: 13,  weight: 14, minLevel: 13, maxLevel: 16, isCustom: false, catchRate: 255 }, // Weedle
-  { id: 16,  weight: 12, minLevel: 13, maxLevel: 16, isCustom: false, catchRate: 255 }, // Pidgey
-  { id: 161, weight: 8,  minLevel: 13, maxLevel: 16, isCustom: false, catchRate: 255 }, // Sentret
-  { id: 163, weight: 6,  minLevel: 14, maxLevel: 16, isCustom: false, catchRate: 200 }, // Hoothoot
+  { id: 'mugunga',       weight: 12, minLevel: 13, maxLevel: 16, isCustom: true,  catchRate: 210 }, // Grass/Normal flower fields
+  { id: 'danachungi',    weight: 10, minLevel: 14, maxLevel: 16, isCustom: true,  catchRate: 190 }, // Bug/Normal gardens
+  { id: 'salmua',        weight: 10, minLevel: 13, maxLevel: 16, isCustom: true,  catchRate: 200 }, // Poison grasslands
+  { id: 'kkorisagwi',    weight: 10, minLevel: 14, maxLevel: 16, isCustom: true,  catchRate: 190 }, // Ghost/Psychic pine forests
+  { id: 'bookkuddoong',  weight: 10, minLevel: 13, maxLevel: 16, isCustom: true,  catchRate: 200 }, // Normal/Fairy quiet groves
+  { id: 'munkain',       weight: 4,  minLevel: 14, maxLevel: 16, isCustom: true,  catchRate: 90  }, // Rare forest starter sanctuary
+  { id: 'moransae',      weight: 4,  minLevel: 16, maxLevel: 16, isCustom: true,  catchRate: 110 }, // Plumed forest runner
+  { id: 'squirrel2',     weight: 4,  minLevel: 16, maxLevel: 16, isCustom: true,  catchRate: 110 }, // Pine-gliding Soarrel
+  { id: 13,  weight: 8,  minLevel: 13, maxLevel: 16, isCustom: false, catchRate: 255 }, // Weedle
+  { id: 16,  weight: 8,  minLevel: 13, maxLevel: 16, isCustom: false, catchRate: 255 }, // Pidgey
+  { id: 163, weight: 5,  minLevel: 14, maxLevel: 16, isCustom: false, catchRate: 200 }, // Hoothoot
   { id: 132, weight: 3,  minLevel: 14, maxLevel: 16, isCustom: false, catchRate: 35 },  // Ditto (rare, near the nursery)
 ];
 
@@ -128,13 +135,13 @@ export class Route2Scene extends Phaser.Scene {
       key: 'r2-dongsu', name: 'Hiker Dongsu', col: 7, row: 36, color: 0x886644, label: 'Hiker',
       line: "This mountain road has been here for five hundred years. My legs have been here for fifty. That's enough for me!",
       after: "Strong, for someone fresh from the capital!",
-      pokemon: JSON.stringify([{ id: 74, level: 16 }, { id: 95, level: 17 }]), expPool: 320,
+      pokemon: JSON.stringify([{ id: 0, level: 16, custom: 'plumpypu' }, { id: 0, level: 16, custom: 'salmua' }, { id: 0, level: 17, custom: 'sandfox' }]), expPool: 340,
     },
     {
       key: 'r2-yujin', name: 'School Kid Yujin', col: 16, row: 12, color: 0x3355cc, label: 'School\nKid',
       line: "I'm studying Pokémon for my science project. Would you mind if I observed your battle style? ...Actually I'm just going to battle you.",
       after: "Fascinating data! Thank you for the sample.",
-      pokemon: JSON.stringify([{ id: 406, level: 16 }, { id: 315, level: 17 }]), expPool: 310, // Budew, Roselia
+      pokemon: JSON.stringify([{ id: 0, level: 16, custom: 'mugunga' }, { id: 0, level: 16, custom: 'saekomaga' }, { id: 0, level: 16, custom: 'squirrel1' }, { id: 0, level: 17, custom: 'munklift' }, { id: 0, level: 17, custom: 'moranlovebird' }]), expPool: 360,
     },
   ] as const;
 

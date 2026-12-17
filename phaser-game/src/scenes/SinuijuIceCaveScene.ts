@@ -39,11 +39,16 @@ const STAGES: StageDef[] = [
 ];
 
 const IC_ENCOUNTERS: EncounterEntry[] = [
-  { id: 220, weight: 16, minLevel: 70, maxLevel: 72, isCustom: false, catchRate: 120 }, // Swinub
-  { id: 459, weight: 13, minLevel: 70, maxLevel: 72, isCustom: false, catchRate: 90  }, // Snover
-  { id: 215, weight: 12, minLevel: 70, maxLevel: 72, isCustom: false, catchRate: 90  }, // Sneasel
-  { id: 225, weight: 10, minLevel: 70, maxLevel: 72, isCustom: false, catchRate: 120 }, // Delibird
-  { id: 615, weight: 7,  minLevel: 71, maxLevel: 73, isCustom: false, catchRate: 60  }, // Cryogonal (rare)
+  { id: 'onnurigrowlithe', weight: 14, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 130 }, // Ice
+  { id: 'luninari',        weight: 13, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 105 }, // Ice/Psychic
+  { id: 'glacewing',       weight: 12, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 120 }, // Ice/Bug
+  { id: 'bosongnun',       weight: 12, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 120 }, // Ice/Fairy
+  { id: 'babymammoth',     weight: 11, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 125 }, // Ice
+  { id: 'onnuriarcanine',  weight: 10, minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 85  }, // Ice/Fairy
+  { id: 'snoqueen',        weight: 9,  minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 80  }, // Ice/Fairy
+  { id: 'arctorodon',      weight: 9,  minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 80  }, // Rock/Ice
+  { id: 215, weight: 8, minLevel: 70, maxLevel: 72, isCustom: false, catchRate: 90  }, // Sneasel
+  { id: 615, weight: 7, minLevel: 71, maxLevel: 73, isCustom: false, catchRate: 60  }, // Cryogonal
 ];
 
 function buildMap(): Tile[][] {

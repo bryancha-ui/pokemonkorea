@@ -31,15 +31,18 @@ const R4_ROCKS: Array<[number, number]> = [[8,5],[20,5],[40,6],[52,5],[14,16],[3
 // Coastal cliffside encounters — seabirds, cliff goats, shallows fish (mostly new)
 const R4_ENCOUNTERS: EncounterEntry[] = [
   { id: 'frysm',       weight: 14, minLevel: 27, maxLevel: 29, isCustom: true,  catchRate: 170 }, // Water/Psychic
-  { id: 'roundtailor', weight: 16, minLevel: 27, maxLevel: 29, isCustom: true,  catchRate: 200 }, // Water
+  { id: 'roundtailor', weight: 14, minLevel: 27, maxLevel: 29, isCustom: true,  catchRate: 200 }, // Water
   { id: 'ottershaman', weight: 12, minLevel: 27, maxLevel: 29, isCustom: true,  catchRate: 190 }, // Water
   { id: 'gorcobat',    weight: 12, minLevel: 27, maxLevel: 29, isCustom: true,  catchRate: 170 }, // Grass/Fighting (cliffs)
   { id: 'kingfisher',  weight: 12, minLevel: 27, maxLevel: 29, isCustom: true,  catchRate: 190 }, // Flying/Electric
-  { id: 'disguijar',   weight: 10, minLevel: 27, maxLevel: 29, isCustom: true,  catchRate: 190 }, // Rock/Flying
-  { id: 278, weight: 14, minLevel: 27, maxLevel: 29, isCustom: false, catchRate: 225 }, // Wingull
-  { id: 98,  weight: 10, minLevel: 27, maxLevel: 29, isCustom: false, catchRate: 225 }, // Krabby
-  { id: 'twinkluppy', weight: 12, minLevel: 27, maxLevel: 29, isCustom: true, catchRate: 190 }, // Water/Fairy pup
-  { id: 'kelpoxin',   weight: 10, minLevel: 27, maxLevel: 28, isCustom: true, catchRate: 170 }, // Poison/Water
+  { id: 'sandygastx',  weight: 12, minLevel: 27, maxLevel: 29, isCustom: true,  catchRate: 185 }, // Ground/Fairy coast sand
+  { id: 'butlerawn',   weight: 12, minLevel: 27, maxLevel: 29, isCustom: true,  catchRate: 190 }, // Water tidepool mantis shrimp
+  { id: 'paratoxin',   weight: 10, minLevel: 27, maxLevel: 29, isCustom: true,  catchRate: 165 }, // Water/Poison brackish pools
+  { id: 'twinkluppy',  weight: 12, minLevel: 27, maxLevel: 29, isCustom: true,  catchRate: 190 }, // Water/Fairy pup
+  { id: 'kelpoxin',    weight: 10, minLevel: 27, maxLevel: 28, isCustom: true,  catchRate: 170 }, // Poison/Water
+  { id: 'onnujang',    weight:  4, minLevel: 28, maxLevel: 29, isCustom: true,  catchRate: 90  }, // Water/Ghost coastal crane
+  { id: 278, weight: 8, minLevel: 27, maxLevel: 29, isCustom: false, catchRate: 225 }, // Wingull
+  { id: 98,  weight: 7, minLevel: 27, maxLevel: 29, isCustom: false, catchRate: 225 }, // Krabby
 ];
 
 function buildMap(): Tile[][] {
@@ -100,14 +103,14 @@ export class Route4Scene extends Phaser.Scene {
     {
       key: 'r4-mansik', name: 'Sailor Mansik', col: 6, row: 44, color: 0x2266bb, label: 'Sailor',
       line: "Ahoy! Salt in my beard, salt in my blood. My sea-Pokémon will wash you right off this cliff!",
-      pokemon: JSON.stringify([{ id: 0, level: 27, custom: 'paratoxin' }, { id: 0, level: 27, custom: 'ottermudang' }]),
-      expPool: 760,
+      pokemon: JSON.stringify([{ id: 0, level: 27, custom: 'sandygastx' }, { id: 0, level: 27, custom: 'paratoxin' }, { id: 0, level: 28, custom: 'butlerawn' }, { id: 0, level: 28, custom: 'ottermudang' }]),
+      expPool: 820,
     },
     {
       key: 'r4-dalsu', name: 'Fisherman Dalsu', col: 16, row: 12, color: 0x227755, label: 'Fisher-\nman',
       line: "Been castin' this stretch forty years. Reel one in with me — winner keeps their pride!",
-      pokemon: JSON.stringify([{ id: 0, level: 27, custom: 'roundtailor' }, { id: 0, level: 28, custom: 'frysm' }]),
-      expPool: 740,
+      pokemon: JSON.stringify([{ id: 0, level: 27, custom: 'kelpoxin' }, { id: 0, level: 27, custom: 'twinkluppy' }, { id: 0, level: 28, custom: 'onnurian' }, { id: 0, level: 28, custom: 'frysm' }]),
+      expPool: 800,
     },
   ] as const;
 

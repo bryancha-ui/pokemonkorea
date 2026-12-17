@@ -11,7 +11,7 @@ export class SunriseCliff1Scene extends CliffClimbScene {
     {
       key: 'cliff-hiker', name: 'Hiker Baekho', col: 6, row: 30, color: 0x886644, label: 'Hiker',
       line: "Twenty years I've climbed these cliffs. The black-coats blew past me like the place was theirs.",
-      pokemon: JSON.stringify([{ id: 0, level: 48, custom: 'prowlrock' }, { id: 0, level: 49, custom: 'mushvenom' }]),
+      pokemon: JSON.stringify([{ id: 0, level: 48, custom: 'prowlrock' }, { id: 0, level: 49, custom: 'mushvenom' }, { id: 0, level: 49, custom: 'prowlnox' }, { id: 0, level: 50, custom: 'mperodactyl' }]),
       expPool: 1300,
     },
   ];

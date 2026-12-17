@@ -66,8 +66,9 @@ const PYEONGSEONG_CHIEF = {
   row: 29.2,
   color: 0x1a1a2e,
   team: [
-    { id: 384, level: 75 }, { id: 448, level: 75 }, { id: 130, level: 76 },
-    { id: 612, level: 76 }, { id: 0, level: 78, custom: 'noeryong' },
+    { id: 0, level: 75, custom: 'poongbaek' }, { id: 0, level: 75, custom: 'woosa' },
+    { id: 0, level: 76, custom: 'woonsa' }, { id: 0, level: 76, custom: 'cheonjisin' },
+    { id: 384, level: 77 }, { id: 0, level: 78, custom: 'noeryong' },
   ],
   expPool: 12000,
   intro: [

@@ -80,13 +80,13 @@ export class NampoBeachScene extends Phaser.Scene {
   private readonly TRAINERS: Trainer[] = [
     { key: 'nampo-manho', name: 'Sailor Manho', col: 4, row: 18, color: 0x2f6f9a, label: 'Sailor',
       line: 'Ahoy! Headed out to that Gyarados? Not before you get past me, landlubber!',
-      pokemon: JSON.stringify([{ id: 279, level: 64 }, { id: 593, level: 65 }]), expPool: 1800 },
+      pokemon: JSON.stringify([{ id: 0, level: 64, custom: 'turtleship' }, { id: 0, level: 65, custom: 'falcrush' }, { id: 593, level: 65 }]), expPool: 1800 },
     { key: 'nampo-dohun', name: 'Fisher Dohun', col: 15, row: 19, color: 0x4a7a5a, label: 'Fisher',
       line: 'That beast scared off every fish on the coast. Show me you\'re tough enough to face it!',
-      pokemon: JSON.stringify([{ id: 119, level: 64 }, { id: 211, level: 64 }, { id: 340, level: 65 }]), expPool: 2000 },
+      pokemon: JSON.stringify([{ id: 0, level: 64, custom: 'cerrapin' }, { id: 0, level: 64, custom: 'booktoise' }, { id: 0, level: 65, custom: 'kelpoxin' }]), expPool: 2000 },
     { key: 'nampo-yura', name: 'Swimmer Yura', col: 10, row: 13, color: 0x2a8ab0, label: 'Swimmer',
       line: 'You surfed all the way out here past the whirlpools? Impressive — now battle me!',
-      pokemon: JSON.stringify([{ id: 73, level: 65 }, { id: 195, level: 65 }]), expPool: 1900 },
+      pokemon: JSON.stringify([{ id: 0, level: 65, custom: 'ottermudang' }, { id: 0, level: 65, custom: 'thanatoat' }]), expPool: 1900 },
   ];
 
   constructor() { super('NampoBeachScene'); }

@@ -22,15 +22,19 @@ const SOLID = new Set<Tile>([T.ROCK]);
 const ENCOUNTER = new Set<Tile>([T.WATER, T.DEEP]);
 
 const SEA_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'roundtailor', weight: 16, minLevel: 36, maxLevel: 43, isCustom: true,  catchRate: 200 }, // Water
-  { id: 'odamryul',    weight: 14, minLevel: 36, maxLevel: 43, isCustom: true,  catchRate: 200 }, // Water
-  { id: 'ottershaman', weight: 12, minLevel: 36, maxLevel: 41, isCustom: true,  catchRate: 190 }, // Water
-  { id: 'cerrapin',    weight: 12, minLevel: 36, maxLevel: 41, isCustom: true,  catchRate: 180 }, // Rock/Water
-  { id: 'kelpoxin',    weight: 10, minLevel: 38, maxLevel: 43, isCustom: true,  catchRate: 180 }, // Poison/Water
-  { id: 72,  weight: 14, minLevel: 36, maxLevel: 41, isCustom: false, catchRate: 220 }, // Tentacool
-  { id: 129, weight: 12, minLevel: 36, maxLevel: 40, isCustom: false, catchRate: 255 }, // Magikarp
-  { id: 320, weight: 10, minLevel: 40, maxLevel: 43, isCustom: false, catchRate: 200 }, // Wailmer
-  { id: 'aroryong', weight: 6, minLevel: 41, maxLevel: 45, isCustom: true, catchRate: 90 }, // Water/Dragon (rare)
+  { id: 'roundtailor', weight: 15, minLevel: 36, maxLevel: 43, isCustom: true,  catchRate: 200 },
+  { id: 'odamryul',    weight: 13, minLevel: 36, maxLevel: 43, isCustom: true,  catchRate: 200 },
+  { id: 'ottershaman', weight: 11, minLevel: 36, maxLevel: 41, isCustom: true,  catchRate: 190 },
+  { id: 'ottermudang', weight:  8, minLevel: 40, maxLevel: 44, isCustom: true,  catchRate: 130 },
+  { id: 'cerrapin',    weight: 11, minLevel: 36, maxLevel: 41, isCustom: true,  catchRate: 180 },
+  { id: 'booktoise',   weight:  8, minLevel: 40, maxLevel: 44, isCustom: true,  catchRate: 125 },
+  { id: 'nootillunar', weight:  8, minLevel: 40, maxLevel: 44, isCustom: true,  catchRate: 125 },
+  { id: 'turtleship',  weight:  7, minLevel: 41, maxLevel: 45, isCustom: true,  catchRate: 95  },
+  { id: 'kelpoxin',    weight: 10, minLevel: 38, maxLevel: 43, isCustom: true,  catchRate: 180 },
+  { id: 'aroryong',    weight:  7, minLevel: 41, maxLevel: 45, isCustom: true,  catchRate: 90  },
+  { id: 72,  weight: 7, minLevel: 36, maxLevel: 41, isCustom: false, catchRate: 220 }, // Tentacool
+  { id: 129, weight: 6, minLevel: 36, maxLevel: 40, isCustom: false, catchRate: 255 }, // Magikarp
+  { id: 320, weight: 6, minLevel: 40, maxLevel: 43, isCustom: false, catchRate: 200 }, // Wailmer
 ];
 
 function buildMap(): Tile[][] {
@@ -78,13 +82,13 @@ export class OceanScene extends Phaser.Scene {
   private readonly TRAINERS: Swimmer[] = [
     { key: 'ocean-miho', name: 'Swimmer Miho', label: 'Swim-\nmer', col: 12, row: 30, color: 0x3aa0d0,
       line: "You surfed all the way out here? Then you can spare a match!",
-      pokemon: JSON.stringify([{ id: 0, level: 44, custom: 'roundtailor' }, { id: 0, level: 45, custom: 'odamryul' }]), expPool: 1200 },
+      pokemon: JSON.stringify([{ id: 0, level: 44, custom: 'roundtailor' }, { id: 0, level: 45, custom: 'nootillunar' }, { id: 0, level: 45, custom: 'odamryul' }]), expPool: 1260 },
     { key: 'ocean-jinsu', name: 'Swimmer Jinsu', label: 'Swim-\nmer', col: 22, row: 16, color: 0x2a80b0,
       line: "The current's strong here — but my Pokémon are stronger.",
-      pokemon: JSON.stringify([{ id: 0, level: 45, custom: 'cerrapin' }, { id: 320, level: 46 }]), expPool: 1260 },
+      pokemon: JSON.stringify([{ id: 0, level: 45, custom: 'booktoise' }, { id: 0, level: 45, custom: 'butlerawn' }, { id: 320, level: 46 }]), expPool: 1320 },
     { key: 'ocean-baek', name: 'Sailor Baek', label: 'Sailor', col: 8, row: 20, color: 0x4a6a8a,
       line: "Forty years at sea. Let's see if the land-folk can hold a wave.",
-      pokemon: JSON.stringify([{ id: 0, level: 46, custom: 'ottermudang' }, { id: 226, level: 47 }]), expPool: 1320 },
+      pokemon: JSON.stringify([{ id: 0, level: 46, custom: 'ottermudang' }, { id: 0, level: 46, custom: 'turtleship' }, { id: 226, level: 47 }]), expPool: 1380 },
   ];
 
   constructor() { super('OceanScene'); }

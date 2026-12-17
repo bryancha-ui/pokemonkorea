@@ -23,13 +23,16 @@ const SOLID = new Set<Tile>([T.WALL, T.ORE, T.RUBBLE]);
 const ENCOUNTER = new Set<Tile>([T.FLOOR]);
 
 const MINE_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'crystbeetle',  weight: 16, minLevel: 43, maxLevel: 46, isCustom: true,  catchRate: 180 }, // Bug/Rock
-  { id: 'groundzoome',  weight: 14, minLevel: 43, maxLevel: 46, isCustom: true,  catchRate: 190 }, // Ground/Ghost
-  { id: 'nosepassx',    weight: 12, minLevel: 43, maxLevel: 45, isCustom: true,  catchRate: 190 }, // Rock/Psychic
-  { id: 95,  weight: 12, minLevel: 43, maxLevel: 46, isCustom: false, catchRate: 200 }, // Onix
-  { id: 74,  weight: 12, minLevel: 43, maxLevel: 45, isCustom: false, catchRate: 220 }, // Geodude
-  { id: 305, weight: 10, minLevel: 44, maxLevel: 46, isCustom: false, catchRate: 150 }, // Lairon (Steel/Rock)
-  { id: 'babymammoth', weight: 8, minLevel: 45, maxLevel: 46, isCustom: true, catchRate: 200 }, // Ice — near the snowline top
+  { id: 'crystbeetle',  weight: 14, minLevel: 43, maxLevel: 46, isCustom: true,  catchRate: 180 }, // Bug/Rock
+  { id: 'silicutis',    weight: 13, minLevel: 43, maxLevel: 46, isCustom: true,  catchRate: 165 }, // Steel/Bug quarry
+  { id: 'groundzoome',  weight: 12, minLevel: 43, maxLevel: 46, isCustom: true,  catchRate: 190 }, // Ground/Ghost
+  { id: 'groundzomber', weight:  9, minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 120 }, // Ground/Ghost evolved
+  { id: 'nosepassx',    weight: 11, minLevel: 43, maxLevel: 45, isCustom: true,  catchRate: 190 }, // Rock/Psychic
+  { id: 'oribioass',    weight:  9, minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 120 }, // Rock/Psychic evolved
+  { id: 'dracoelido',   weight:  7, minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 95  }, // Rock/Dragon fossil strata
+  { id: 'babymammoth',  weight:  8, minLevel: 45, maxLevel: 46, isCustom: true,  catchRate: 200 }, // Ice — near snowline
+  { id: 95,  weight: 8, minLevel: 43, maxLevel: 46, isCustom: false, catchRate: 200 }, // Onix
+  { id: 305, weight: 8, minLevel: 44, maxLevel: 46, isCustom: false, catchRate: 150 }, // Lairon
 ];
 
 function buildMap(): Tile[][] {
@@ -91,13 +94,13 @@ export class DolmoeMineScene extends Phaser.Scene {
   private readonly TRAINERS: MineTrainer[] = [
     { key: 'mine-gapdol', name: 'Miner Gapdol', label: 'Miner', col: 4, row: 32, color: 0x8a6a3a,
       line: "Forty years down these shafts. My Pokémon know every seam of rock. You?",
-      pokemon: JSON.stringify([{ id: 0, level: 44, custom: 'crystbeetle' }, { id: 95, level: 45 }]), expPool: 1100 },
+      pokemon: JSON.stringify([{ id: 0, level: 44, custom: 'crystbeetle' }, { id: 0, level: 45, custom: 'oribioass' }, { id: 95, level: 45 }]), expPool: 1180 },
     { key: 'mine-sunny', name: 'Prospector Sunny', label: 'Pro-\nspector', col: 15, row: 27, color: 0x9a9aa8,
       line: "Steel in the vein, steel in my team. Try to dent it.",
-      pokemon: JSON.stringify([{ id: 305, level: 44 }, { id: 82, level: 46 }]), expPool: 1160 },
+      pokemon: JSON.stringify([{ id: 0, level: 44, custom: 'silicutis' }, { id: 0, level: 45, custom: 'zoltile' }, { id: 82, level: 46 }]), expPool: 1220 },
     { key: 'mine-baru', name: 'Digger Baru', label: 'Digger', col: 3, row: 12, color: 0x7a5a3a,
       line: "You came up through the cave-in? Then you're tougher than the last three. Let's see.",
-      pokemon: JSON.stringify([{ id: 0, level: 45, custom: 'groundzoome' }, { id: 51, level: 46 }]), expPool: 1200 },
+      pokemon: JSON.stringify([{ id: 0, level: 45, custom: 'groundzoome' }, { id: 0, level: 46, custom: 'groundzomber' }, { id: 51, level: 46 }]), expPool: 1260 },
   ];
 
   constructor() { super('DolmoeMineScene'); }

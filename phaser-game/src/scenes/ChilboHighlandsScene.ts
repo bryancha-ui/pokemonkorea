@@ -26,18 +26,21 @@ const COLORS: Record<Tile, number> = {
 const SOLID = new Set<Tile>([T.MAPLE, T.CLIFF, T.ROCK, T.SEA, T.STREAM]);
 const ENCOUNTER = new Set<Tile>([T.TALLGRASS]);
 
-// Wild rugged-coast & fog Pokémon.
+// Wild rugged-coast, autumn-maple, waterfall & sea-fog Pokémon.
 const CB_ENCOUNTERS: EncounterEntry[] = [
-  { id: 75,  weight: 14, minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 120 }, // Graveler
-  { id: 112, weight: 12, minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 90  }, // Rhydon
-  { id: 306, weight: 10, minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 90  }, // Aggron
-  { id: 227, weight: 12, minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 90  }, // Skarmory
-  { id: 430, weight: 10, minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 90  }, // Honchkrow (fog)
-  { id: 215, weight: 10, minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 120 }, // Sneasel
-  { id: 217, weight: 10, minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 90  }, // Ursaring
-  { id: 526, weight: 8,  minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 90  }, // Gigalith
-  { id: 630, weight: 8,  minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 90  }, // Mandibuzz (cliffs)
-  { id: 359, weight: 5,  minLevel: 69, maxLevel: 71, isCustom: false, catchRate: 60  }, // Absol (rare omen)
+  { id: 'prowlnox',     weight: 12, minLevel: 68, maxLevel: 71, isCustom: true,  catchRate: 85  }, // Rock/Flying (sea cliffs)
+  { id: 'kkaakdang',    weight: 11, minLevel: 68, maxLevel: 71, isCustom: true,  catchRate: 75  }, // Flying/Dark (fog)
+  { id: 'jakdangchi',   weight: 10, minLevel: 68, maxLevel: 70, isCustom: true,  catchRate: 110 }, // Flying/Dark
+  { id: 'moransae',     weight: 11, minLevel: 68, maxLevel: 70, isCustom: true,  catchRate: 115 }, // Grass/Flying (autumn maples)
+  { id: 'palmcockatoo', weight: 10, minLevel: 68, maxLevel: 70, isCustom: true,  catchRate: 110 }, // Flying/Normal
+  { id: 'seuphaisin',   weight: 9,  minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 65  }, // Grass/Dragon (Yeomyeong waterfall)
+  { id: 'feldaconda',   weight: 8,  minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 65  }, // Fire/Fairy (blazing maples)
+  { id: 'komodread',    weight: 8,  minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 75  }, // Poison/Dragon
+  { id: 'halubang',     weight: 9,  minLevel: 68, maxLevel: 70, isCustom: true,  catchRate: 105 }, // Rock/Dark
+  { id: 'mperodactyl',  weight: 8,  minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 75  }, // Rock/Dragon (sea cliffs)
+  { id: 306, weight: 6, minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 90  }, // Aggron
+  { id: 430, weight: 6, minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 90  }, // Honchkrow
+  { id: 359, weight: 5, minLevel: 69, maxLevel: 71, isCustom: false, catchRate: 60  }, // Absol
 ];
 
 function buildMap(): Tile[][] {
@@ -104,27 +107,27 @@ export class ChilboHighlandsScene extends Phaser.Scene {
     {
       key: 'cb-baekcheol', name: 'Hiker Baekcheol', col: 10, row: 45, color: 0x8a6a3a, label: 'Hiker',
       line: "Yeomyeong's rocks have broken tougher trainers than you. My team's carved from the same stone — come on!",
-      pokemon: JSON.stringify([{ id: 75, level: 68 }, { id: 208, level: 69 }, { id: 526, level: 70 }]), expPool: 2200,
+      pokemon: JSON.stringify([{ id: 0, level: 68, custom: 'halubang' }, { id: 0, level: 69, custom: 'prowlnox' }, { id: 0, level: 70, custom: 'mperodactyl' }]), expPool: 2200,
     },
     {
       key: 'cb-suna', name: 'Bird Keeper Suna', col: 14, row: 33, color: 0x3a8a6a, label: 'Bird\nKeeper',
       line: "My birds nest on the sea cliffs and ride the fog itself. You'll not catch them off guard!",
-      pokemon: JSON.stringify([{ id: 227, level: 68 }, { id: 630, level: 69 }, { id: 628, level: 70 }]), expPool: 2200,
+      pokemon: JSON.stringify([{ id: 0, level: 68, custom: 'palmcockatoo' }, { id: 0, level: 69, custom: 'moransae' }, { id: 0, level: 70, custom: 'kkaakdang' }]), expPool: 2200,
     },
     {
       key: 'cb-jihu', name: 'Ace Trainer Jihu', col: 10, row: 22, color: 0x3a5a9a, label: 'Ace\nTrainer',
       line: "The higher you climb Yeomyeong, the thinner the air — and the fiercer the battles. Prove you belong up here.",
-      pokemon: JSON.stringify([{ id: 112, level: 69 }, { id: 461, level: 70 }, { id: 359, level: 71 }]), expPool: 2400,
+      pokemon: JSON.stringify([{ id: 0, level: 69, custom: 'seuphaisin' }, { id: 0, level: 70, custom: 'feldaconda' }, { id: 359, level: 71 }]), expPool: 2400,
     },
     {
       key: 'cb-doha', name: 'Camper Doha', col: 6, row: 20, color: 0x6a8a3a, label: 'Camper',
       line: "Camped under the maples all autumn. The wild Pokémon up here don't play nice — and neither do mine!",
-      pokemon: JSON.stringify([{ id: 217, level: 69 }, { id: 215, level: 70 }]), expPool: 2100,
+      pokemon: JSON.stringify([{ id: 0, level: 69, custom: 'scorpent' }, { id: 0, level: 70, custom: 'komodread' }]), expPool: 2100,
     },
     {
       key: 'cb-ryun', name: '노스단 Scout Ryun', col: 11, row: 9, color: 0x24242e, label: '노스단\nScout',
       line: "So the Inspectorate's errand-runner reaches Yeomyeong. Beyond this fog is Muyeonhang — and 노스단 runs that port. Turn back!",
-      pokemon: JSON.stringify([{ id: 430, level: 69 }, { id: 461, level: 70 }, { id: 553, level: 71 }]), expPool: 2400,
+      pokemon: JSON.stringify([{ id: 0, level: 69, custom: 'jakdangchi' }, { id: 0, level: 70, custom: 'kkaakdang' }, { id: 0, level: 70, custom: 'corrpanda' }, { id: 0, level: 71, custom: 'tokkigongju' }]), expPool: 2400,
     },
   ];
 

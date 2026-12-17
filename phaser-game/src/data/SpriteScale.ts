@@ -34,7 +34,8 @@ export const SPRITE_SCALE: Record<string, number> = {
   honutomb:     1.25,
   banderado:    1.30,
   moransae:     1.25,
-  mperodactyl:  1.3,
+  mperodactyl:  1.52,
+  longroffe:    1.34,
   noeryong:     1.3,
   komodread:    1.25,
   yeomtaeja:    0.78,  // mid-stage flame prince was oversized at 1.5×
@@ -57,44 +58,51 @@ export const SPRITE_SCALE: Record<string, number> = {
  * of those forms instead of maintaining three aliases for every large species. */
 const NUMERIC_SPECIES_SCALE: Record<number, number> = {
   42: 1.38,   // Golbat (골뱃)
-  62: 1.38,   // Poliwrath (강챙이)
+  62: 1.10,   // Poliwrath (강챙이 — reduced 20% from 1.38)
   67: 1.40,   // Machoke (근육몬)
   68: 1.58,   // Machamp (괴력몬)
   76: 1.12,   // Golem (딱구리 — trimmed from oversized boulder)
+  82: 1.06,   // Magneton (레어코일 — enlarged above Magnemite)
   95: 2.10,   // Onix — 1.4× larger than the former 1.50 battle presentation
   112: 1.52,  // Rhydon (코뿌리)
+  120: 1.06,  // Staryu (별가사리 — enlarged, < Starmie)
+  121: 1.16,  // Starmie (아쿠스타 — slightly enlarged, > Staryu)
   128: 1.38,  // Tauros (켄타로스 — restored full bull stature)
   130: 1.50,  // Gyarados (갸라도스)
   131: 1.18,  // Lapras (라프라스 — trimmed from oversized presentation)
   143: 1.58,  // Snorlax (잠만보)
   149: 1.52,  // Dragonite (망나뇽)
+  184: 1.12,  // Azumarill (마릴리 — enlarged)
   208: 1.55,  // Steelix (강철톤 — imposing without clipping top of mobile frame)
   212: 1.42,  // Scizor (핫삼)
   217: 1.22,  // Ursaring (링곰 — reduced ~25%)
-  226: 1.46,  // Mantine (만타인)
+  226: 1.26,  // Mantine (만타인 — slightly reduced)
   230: 1.44,  // Kingdra (킹드라 — enlarged from undersized borrowed shrink)
   248: 1.58,  // Tyranitar (마기라스)
-  297: 1.60,  // Hariyama (하리뭉)
+  297: 1.38,  // Hariyama (하리뭉 — slightly reduced)
   306: 1.40,  // Aggron
   308: 1.32,  // Medicham (요가램)
   321: 1.75,  // Wailord
   350: 1.56,  // Milotic (밀로틱)
   373: 1.16,  // Salamence (보만다 — trimmed from oversized airborne span)
-  376: 1.54,  // Metagross (메타그로스)
-  384: 1.50,  // Rayquaza (레쿠쟈 — fits mobile battle headroom)
+  376: 1.16,  // Metagross (메타그로스 — reduced 25% from 1.54)
+  384: 1.65,  // Rayquaza (레쿠쟈 — imposing coiled legendary stature)
   395: 1.48,  // Empoleon (엠페르트 — 1.7 m final-stage starter)
-  398: 1.40,  // Staraptor (찌르호크)
-  430: 1.32,  // Honchkrow (돈크로우)
+  398: 0.98,  // Staraptor (찌르호크 — reduced 30% from 1.40)
+  407: 1.04,  // Roserade (로즈레이드 — slightly enlarged)
+  429: 1.06,  // Mismagius (무우마직 — slightly enlarged)
+  430: 0.92,  // Honchkrow (돈크로우 — reduced 30% from 1.32)
   437: 1.16,  // Bronzong (동탁군 — trimmed wide bronze bell)
   215: 0.72,  // Sneasel (포푸니 0.9m — < 포푸니라)
   445: 1.45,  // Garchomp
   448: 0.94,  // Lucario (루카리오 1.2m — reduced ~30% with Weavile tier)
-  452: 1.24,  // Drapion (드래피온 — reduced 15% from 1.46)
+  452: 0.99,  // Drapion (드래피온 — reduced 20% from 1.24)
   460: 1.26,  // Abomasnow (눈설왕 — reduced ~20%)
   461: 0.84,  // Weavile (포푸니라 1.1m — reduced 30% from 1.19)
-  462: 0.84,  // Magnezone (자포코일 1.2m — compact tier)
+  462: 1.14,  // Magnezone (자포코일 — > enlarged Magneton)
   464: 1.85,  // Rhyperior (거대코뿌리)
   465: 1.40,  // Tangrowth (덩쿠림보)
+  469: 1.04,  // Yanmega (메가자리 — reduced 30% from 1.49)
   472: 1.36,  // Gliscor (글라이온)
   473: 1.38,  // Mamoswine (맘모꾸리 — reduced ~20%)
   475: 1.34,  // Gallade (엘레이드)
@@ -196,6 +204,7 @@ const BATTLE_2D_OVERRIDES: Readonly<Record<string, number>> = {
   '75': 1.06,  // 데구리 (< 딱구리 1.12)
   '76': 1.12,  // 딱구리
   '81': 0.74,  // 코일 (0.3m)
+  '82': 1.06,  // 레어코일 (< 자포코일)
   '90': 0.74,  // 셀러 (0.3m)
   '128': 1.38, // 켄타로스
   '131': 1.18, // 라프라스
@@ -211,14 +220,17 @@ const BATTLE_2D_OVERRIDES: Readonly<Record<string, number>> = {
   '373': 1.16, // 보만다
   '395': 1.50, // 엠페르트 — 1.7 m final-evolution starter
   '406': 0.70, // 꼬몽울 (0.2m)
-  '430': 1.32, // 돈크로우 — uniform 2D battle scale across all trainers/slots
+  '407': 1.04, // 로즈레이드
+  '429': 1.06, // 무우마직
+  '430': 0.92, // 돈크로우 — reduced 30% from 1.32
   '437': 1.16, // 동탁군
-  '452': 1.24, // 드래피온 — reduced 15% from 1.46
+  '452': 0.99, // 드래피온 — reduced 20% from 1.24
   '215': 0.70, // 포푸니 (0.9m < 포푸니라)
   '448': 0.94, // 루카리오 (1.2m — reduced ~30%)
   '460': 1.26, // 눈설왕
   '461': 0.84, // 포푸니라 (1.1m — reduced 30%)
-  '462': 0.84, // 자포코일
+  '462': 1.14, // 자포코일 (> 레어코일)
+  '469': 1.04, // 메가자리 — reduced 30%
   '903': 0.67, // 포푸니크 (1.3m > 포푸니)
   '464': 1.85, // 거대코뿌리
   '473': 1.38, // 맘모꾸리
@@ -258,6 +270,8 @@ const BATTLE_2D_OVERRIDES: Readonly<Record<string, number>> = {
   palossandx: 1.4,    // 사다이스 — stage-two fit (~1.19) was too small for its bulk
   dracoelido: 1.6,    // 방패공룡 — Rock/Dragon shield saurian; stage-three fit was too small
   dracopaia: 1.55,    // 창해미르 — broad final-stage sea dragon
+  mperodactyl: 1.56,  // 해남익룡 — enlarged player/enemy battle presentation
+  longroffe: 1.36,    // 길어프 — enlarged tall giraffe silhouette
 };
 
 function canonicalSpriteKey(key: string): string {
@@ -297,7 +311,7 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '55': 0.96,  // 골덕 (1.7m)
   '56': 0.46,  // 망키 (0.5m)
   '57': 0.61,  // 성원숭 (1.0m)
-  '62': 1.08,  // 강챙이
+  '62': 0.86,  // 강챙이 — reduced 20% from 1.08
   '66': 0.62,  // 알통몬 (< 근육몬)
   '67': 1.12,  // 근육몬 — counter 0.6 borrowed-model shrink
   '68': 1.26,  // 괴력몬 — imposing 4-armed champion brawler
@@ -307,7 +321,7 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '76': 0.86,  // 딱구리 — compact heavy boulder (was oversized at 1.16)
   '80': 0.96,  // 야도란 (1.6m)
   '81': 0.40,  // 코일 (0.3m < 레어코일 < 자포코일)
-  '82': 0.54,  // 레어코일 (1.0m)
+  '82': 0.68,  // 레어코일 (1.0m — enlarged noticeably)
   '90': 0.46,  // 셀러 (0.3m < 파르셀)
   '91': 0.96,  // 파르셀 (1.5m)
   '93': 0.86,  // 고우스트 (1.6m)
@@ -318,8 +332,8 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '112': 1.22, // 코뿌리
   '118': 0.46, // 콘치 (0.6m)
   '119': 0.64, // 왕콘치 (1.3m)
-  '120': 0.46, // 별가사리 (0.8m)
-  '121': 0.60, // 아쿠스타 (1.1m)
+  '120': 0.60, // 별가사리 (0.8m — enlarged noticeably, < 아쿠스타)
+  '121': 0.70, // 아쿠스타 (1.1m — enlarged slightly, > 별가사리)
   '126': 0.66, // 마그마 (1.3m)
   '128': 1.06, // 켄타로스 — full charging bull stature (was tiny at 0.69)
   '129': 0.56, // 잉어킹 (0.9m)
@@ -334,12 +348,13 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '164': 0.90, // 야부엉 (1.6m)
   '171': 0.61, // 랜턴 (1.2m)
   '179': 0.54, // 메리프 (0.6m)
-  '184': 0.54, // 마릴리 (0.8m)
+  '184': 0.70, // 마릴리 (0.8m — enlarged noticeably)
   '185': 0.59, // 꼬지모 (1.2m)
   '195': 0.94, // 누오 (1.4m)
   '196': 0.54, // 에브이 (0.9m)
   '197': 0.56, // 블래키 (1.0m)
   '198': 0.52, // 니로우 (0.5m < 돈크로우)
+  '200': 0.50, // 무우마 (0.7m < 무우마직)
   '207': 0.56, // 글라이거 (< 글라이온)
   '208': 1.16, // 강철톤 — imposing reared serpent with full head clearance on mobile
   '211': 0.52, // 침바루 (0.5m < 장침바루)
@@ -349,7 +364,7 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '220': 0.46, // 꾸꾸리 (0.4m < 메꾸리 < 맘모꾸리)
   '221': 0.59, // 메꾸리 (1.1m)
   '224': 0.55, // 대포무노 (0.9m)
-  '226': 1.18, // 만타인
+  '226': 1.02, // 만타인 — slightly reduced (> 타만타 0.62)
   '227': 0.98, // 무장조 (1.7m)
   '228': 0.56, // 델빌 (0.6m < 헬가)
   '229': 0.94, // 헬가 (1.4m)
@@ -365,7 +380,7 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '278': 0.45, // 갈모매 (0.6m < 패리퍼)
   '279': 0.62, // 패리퍼 (1.2m)
   '282': 0.96, // 가디안 (1.6m)
-  '297': 1.30, // 하리뭉
+  '297': 1.12, // 하리뭉 — slightly reduced from 1.30
   '302': 0.52, // 깜까미 (0.5m)
   '305': 0.74, // 갱도라 (< 보스로라)
   '306': 1.00, // 보스로라 — reduce the reported 1.50 presentation by 1.5×
@@ -384,35 +399,35 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '361': 0.46, // 눈꼬마 (< 얼음귀신/눈여아)
   '362': 0.96, // 얼음귀신 (1.5m)
   '373': 0.90, // 보만다 — balanced airborne dragon (was oversized at 1.24)
-  '376': 1.24, // 메타그로스
+  '376': 0.93, // 메타그로스 — reduced 25% from 1.24
   '381': 1.08, // 라티오스 (2.0m)
-  '384': 1.10, // 레쿠쟈 — fits mobile camera frustum while hovering
+  '384': 1.34, // 레쿠쟈 — thickened coiled sky-dragon stature
   '389': 1.18, // 토대부기 (2.2m)
   '395': 1.12, // 엠페르트 — counter 0.6 borrowed-model shrink so final starter stands at natural height
-  '398': 1.14, // 찌르호크 — counteract wingspan MAX_SPAN shrink while flying high
+  '398': 0.80, // 찌르호크 — reduced 30% from 1.14
   '400': 0.55, // 비버통 (1.0m)
   '406': 0.42, // 꼬몽울 (0.2m)
-  '407': 0.54, // 로즈레이드 (0.9m > 로젤리아)
+  '407': 0.64, // 로즈레이드 (0.9m — slightly enlarged, > 로젤리아)
   '411': 0.94, // 바리톱스 (1.3m)
   '425': 0.43, // 흔들풍손 (0.4m < 둥실라이드)
   '426': 0.63, // 둥실라이드 (1.2m)
-  '429': 0.55, // 무우마직 (0.9m)
-  '430': 1.00, // 돈크로우 — counter wide-wingspan MAX_SPAN shrink
+  '429': 0.66, // 무우마직 (0.9m — slightly enlarged, > 무우마)
+  '430': 0.70, // 돈크로우 — reduced 30% from 1.00 (> 니로우 0.52)
   '435': 0.58, // 스컹탱크 (1.0m)
   '436': 0.52, // 동미러 (0.5m < 동탁군)
   '437': 0.92, // 동탁군 — balanced bronze bell (2.34× width was oversized at 1.38)
   '447': 0.45, // 리오르 (0.7m < 루카리오)
   '448': 0.67, // 루카리오 — counter 0.6 borrowed shrink
-  '452': 1.09, // 드래피온 — reduced 15% from 1.28
+  '452': 0.87, // 드래피온 — reduced 20% from 1.09
   '454': 0.96, // 독개굴 (1.3m — counter wide stance shrink)
   '458': 0.62, // 타만타 (< 만타인)
   '459': 0.66, // 눈쓰개 (< 눈설왕)
   '460': 1.02, // 눈설왕 — reduced 20% from 1.28
   '461': 0.60, // 포푸니라 (1.1m > 포푸니)
-  '462': 0.68, // 자포코일 — 70% of former 1.16 size
+  '462': 0.74, // 자포코일 (> 레어코일 0.68)
   '464': 1.32, // 거대코뿌리 — imposing stature (mobile top headroom clamped in BattleMirror)
   '465': 1.06, // 덩쿠림보 — counter 0.6 borrowed shrink
-  '469': 1.08, // 메가자리 (1.9m — counter wide wingspan shrink)
+  '469': 0.76, // 메가자리 — reduced 30% from 1.08
   '471': 0.55, // 글레이시아 (0.8m)
   '472': 1.10, // 글라이온 — counter wide-wingspan MAX_SPAN shrink
   '473': 1.07, // 맘모꾸리 — reduced 20% from 1.34
@@ -470,6 +485,8 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   bookbug: 1.02,
   cerrapin: 1.00,
   dracopaia: 1.30,
+  mperodactyl: 1.56, // 해남익룡 — commanding pterosaur stature on player and enemy sides
+  longroffe: 1.24,   // 길어프 — enlarged tall giraffe stature (> ssaktrin)
   waterdeer: 0.68, // 고라니 — compact deer (tall ears previously inflated stage-4 height)
 };
 const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
@@ -495,28 +512,40 @@ const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
   thanatoat: 0.78,
   // Exceptional silhouettes. These remain imposing while respecting
   // MAX_COMPANION_3D_HEIGHT (1.08).
+  '62': 0.52,
   '67': 0.80,
   '68': 0.88,
   '76': 0.66,
+  '82': 0.60,
+  '120': 0.60,
+  '121': 0.66,
   '128': 0.82,
   '131': 0.74,
   '147': 0.56,
   '148': 0.76,
   '149': 0.90,
+  '184': 0.64,
   '208': 0.96,
   '217': 0.68,
+  '226': 0.68,
   '230': 0.84,
+  '297': 0.68,
   '350': 0.92,
   '373': 0.72,
+  '376': 0.56,
   '395': 0.86,
-  '430': 0.72,
+  '398': 0.46,
+  '407': 0.60,
+  '429': 0.62,
+  '430': 0.56,
   '437': 0.70,
-  '452': 0.73,
+  '452': 0.58,
   '215': 0.40,
   '448': 0.50,
   '460': 0.76,
   '461': 0.46,
-  '462': 0.54,
+  '462': 0.64,
+  '469': 0.54,
   '903': 0.52,
   '464': 1.00,
   '473': 0.78,
@@ -525,6 +554,8 @@ const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
   '614': 0.78,
   '628': 0.58,
   '699': 0.96,
+  longroffe: 0.84,
+  mperodactyl: 0.88,
   waterdeer: 0.52,
   arctorodon: 1.02,
   daejangseung: 0.98,
@@ -689,26 +720,20 @@ const BATTLE_3D_HOVER_ALTITUDE: Readonly<Record<string, number>> = {
   '334': 0.66, // 파비코리
   '373': 0.46, // 보만다
   '381': 0.68, // 라티오스
-  '384': 0.44, // 레쿠쟈
-  '398': 0.85, // 찌르호크 (Staraptor — soaring predator altitude)
+  '384': 0.32, // 레쿠쟈
+  '398': 0.68, // 찌르호크 (Staraptor — soaring predator altitude)
   '425': 0.62, // 흔들풍손
   '426': 0.64, // 둥실라이드
-  '430': 0.56, // 돈크로우
+  '430': 0.48, // 돈크로우
   '462': 0.40, // 자포코일
-  '469': 0.66, // 메가자리
+  '469': 0.52, // 메가자리
   '472': 0.52, // 글라이온
   '479': 0.52, // 로토무
   '527': 0.62, // 또르박쥐
   '615': 0.50, // 프리지오
   '628': 0.60, // 워글
   '630': 0.64, // 버랜지나
-  gawlhawk: 0.54,
-  prowlrock: 0.60,
-  prowlnox: 0.66,
-  samdumae: 0.68,
-  mperodactyl: 0.68,
-  thunderon: 0.58,
-  jakdangsae: 0.52,
+  mperodactyl: 0.38,
   poongbaek: 0.56,
   woosa: 0.56,
   woonsa: 0.56,

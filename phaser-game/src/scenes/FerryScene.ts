@@ -23,12 +23,15 @@ const ENCOUNTER = new Set<Tile>([T.STORMGRASS]);
 
 // Storm-blown wild Pokémon (Water/Flying + a rare Electric/Water)
 const FERRY_ENCOUNTERS: EncounterEntry[] = [
-  { id: 278, weight: 22, minLevel: 43, maxLevel: 46, isCustom: false, catchRate: 200 }, // Wingull
-  { id: 279, weight: 14, minLevel: 44, maxLevel: 47, isCustom: false, catchRate: 160 }, // Pelipper
-  { id: 458, weight: 16, minLevel: 43, maxLevel: 46, isCustom: false, catchRate: 180 }, // Mantyke
-  { id: 226, weight: 10, minLevel: 44, maxLevel: 47, isCustom: false, catchRate: 120 }, // Mantine
-  { id: 'kingfisher', weight: 12, minLevel: 43, maxLevel: 46, isCustom: true, catchRate: 180 }, // Flying/Electric (new)
-  { id: 171, weight: 5,  minLevel: 46, maxLevel: 48, isCustom: false, catchRate: 75  }, // Lanturn (rare Electric/Water)
+  { id: 'kingfisher',   weight: 16, minLevel: 43, maxLevel: 46, isCustom: true,  catchRate: 180 },
+  { id: 'thunderon',    weight: 12, minLevel: 44, maxLevel: 47, isCustom: true,  catchRate: 130 },
+  { id: 'ssangdungori', weight: 14, minLevel: 43, maxLevel: 46, isCustom: true,  catchRate: 170 },
+  { id: 'ampere',       weight:  9, minLevel: 45, maxLevel: 48, isCustom: true,  catchRate: 105 },
+  { id: 'samdumae',     weight: 10, minLevel: 44, maxLevel: 47, isCustom: true,  catchRate: 120 },
+  { id: 'turtleship',   weight:  7, minLevel: 45, maxLevel: 48, isCustom: true,  catchRate: 90  },
+  { id: 279,            weight:  8, minLevel: 44, maxLevel: 47, isCustom: false, catchRate: 160 }, // Pelipper
+  { id: 226,            weight:  7, minLevel: 44, maxLevel: 47, isCustom: false, catchRate: 120 }, // Mantine
+  { id: 171,            weight:  5, minLevel: 46, maxLevel: 48, isCustom: false, catchRate: 75  }, // Lanturn
 ];
 
 function buildMap(): Tile[][] {
@@ -85,14 +88,14 @@ export class FerryScene extends Phaser.Scene {
     {
       key: 'ferry-hojun', name: 'Rich Boy Hojun', col: 6, row: 24, color: 0xddc24a, label: 'Rich\nBoy',
       line: "Daddy chartered the whole upper deck, but the battling's free. Try to scratch my Pokémon!",
-      pokemon: JSON.stringify([{ id: 0, level: 43, custom: 'roundtailor' }, { id: 0, level: 44, custom: 'squirrel2' }]),
-      expPool: 980,
+      pokemon: JSON.stringify([{ id: 0, level: 43, custom: 'butlerawn' }, { id: 0, level: 44, custom: 'nootillunar' }, { id: 0, level: 44, custom: 'squirrel2' }]),
+      expPool: 1040,
     },
     {
       key: 'ferry-geumdol', name: 'Sailor Geumdol', col: 13, row: 22, color: 0x2a6abb, label: 'Sailor',
       line: "Thirty years on this strait, kid. The sea taught my Pokémon to hit like a rogue wave!",
-      pokemon: JSON.stringify([{ id: 0, level: 44, custom: 'frysm' }, { id: 0, level: 45, custom: 'roundtailor' }]),
-      expPool: 1040,
+      pokemon: JSON.stringify([{ id: 0, level: 44, custom: 'booktoise' }, { id: 0, level: 45, custom: 'turtleship' }, { id: 0, level: 45, custom: 'frysm' }]),
+      expPool: 1100,
     },
   ] as const;
 

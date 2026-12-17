@@ -26,18 +26,21 @@ const COLORS: Record<Tile, number> = {
 const SOLID = new Set<Tile>([T.TREE, T.ROCK, T.WATER]);
 const ENCOUNTER = new Set<Tile>([T.TALLGRASS]);
 
-// Wild encounters — a fertile river plain: waterfowl, paddy dwellers, grassland grazers.
+// Wild encounters — a fertile river plain: paddy dwellers, orchard spirits, reed & dike wildlife.
 const RV_ENCOUNTERS: EncounterEntry[] = [
-  { id: 400, weight: 16, minLevel: 60, maxLevel: 63, isCustom: false, catchRate: 127 }, // Bibarel (riverbank)
-  { id: 55,  weight: 12, minLevel: 60, maxLevel: 63, isCustom: false, catchRate: 130 }, // Golduck
-  { id: 184, weight: 12, minLevel: 60, maxLevel: 63, isCustom: false, catchRate: 150 }, // Azumarill (reeds)
-  { id: 195, weight: 12, minLevel: 60, maxLevel: 63, isCustom: false, catchRate: 140 }, // Quagsire (paddies)
-  { id: 626, weight: 10, minLevel: 61, maxLevel: 64, isCustom: false, catchRate: 120 }, // Bouffalant (plain)
-  { id: 277, weight: 12, minLevel: 60, maxLevel: 63, isCustom: false, catchRate: 130 }, // Swellow
-  { id: 192, weight: 10, minLevel: 60, maxLevel: 63, isCustom: false, catchRate: 120 }, // Sunflora (fields)
-  { id: 469, weight: 8,  minLevel: 61, maxLevel: 64, isCustom: false, catchRate: 100 }, // Yanmega (over the reeds)
-  { id: 83,  weight: 8,  minLevel: 61, maxLevel: 64, isCustom: false, catchRate: 120 }, // Farfetch'd — cranes in the paddies
-  { id: 340, weight: 5,  minLevel: 62, maxLevel: 65, isCustom: false, catchRate: 90  }, // Whiscash (deep river — rarer)
+  { id: 'strawtle',      weight: 14, minLevel: 60, maxLevel: 63, isCustom: true,  catchRate: 135 }, // Water/Grass (paddies)
+  { id: 'booktoise',     weight: 10, minLevel: 61, maxLevel: 64, isCustom: true,  catchRate: 110 }, // Rock/Water (riverbank)
+  { id: 'saekomassi',    weight: 10, minLevel: 60, maxLevel: 62, isCustom: true,  catchRate: 160 }, // Grass/Electric (orchard)
+  { id: 'secommamma',    weight: 10, minLevel: 62, maxLevel: 64, isCustom: true,  catchRate: 95  }, // Grass/Electric (orchard matron)
+  { id: 'mugungmama',    weight: 10, minLevel: 62, maxLevel: 64, isCustom: true,  catchRate: 95  }, // Grass/Normal (fields)
+  { id: 'nabiguni',      weight: 9,  minLevel: 61, maxLevel: 64, isCustom: true,  catchRate: 105 }, // Bug/Flying (reeds)
+  { id: 'doksalsa',      weight: 8,  minLevel: 62, maxLevel: 64, isCustom: true,  catchRate: 90  }, // Poison/Ground (earthen dikes)
+  { id: 'neogulgamyeon', weight: 8,  minLevel: 61, maxLevel: 64, isCustom: true,  catchRate: 100 }, // Normal/Fighting
+  { id: 'hwidoribi',     weight: 8,  minLevel: 61, maxLevel: 64, isCustom: true,  catchRate: 100 }, // Normal/Fighting
+  { id: 'banderado',     weight: 6,  minLevel: 63, maxLevel: 65, isCustom: true,  catchRate: 65  }, // Grass/Dark (masked bandit)
+  { id: 400, weight: 7,  minLevel: 60, maxLevel: 63, isCustom: false, catchRate: 127 }, // Bibarel
+  { id: 83,  weight: 6,  minLevel: 61, maxLevel: 64, isCustom: false, catchRate: 120 }, // Farfetch'd
+  { id: 340, weight: 6,  minLevel: 62, maxLevel: 65, isCustom: false, catchRate: 90  }, // Whiscash
 ];
 
 function buildMap(): Tile[][] {
@@ -111,31 +114,31 @@ export class RyesongValleyScene extends Phaser.Scene {
     {
       key: 'rv-deoksu', name: 'Paddy Farmer Deoksu', col: 8, row: 47, color: 0x6a8a3a, label: 'Farmer',
       line: "This valley's fed the old capital for a thousand years. My Pokémon work these dikes — and they don't tire easy.",
-      pokemon: JSON.stringify([{ id: 192, level: 62 }, { id: 465, level: 63 }, { id: 626, level: 63 }]),
+      pokemon: JSON.stringify([{ id: 0, level: 62, custom: 'secommamma' }, { id: 0, level: 63, custom: 'mugungmama' }, { id: 0, level: 63, custom: 'strawtle' }, { id: 626, level: 63 }]),
       expPool: 1900,
     },
     {
       key: 'rv-miyeon', name: 'Angler Miyeon', col: 16, row: 30, color: 0x2f7fb0, label: 'Angler',
       line: "Best fishing on the whole Yeoul, right off this bridge. Care to wager a battle on who's got the bigger catch?",
-      pokemon: JSON.stringify([{ id: 184, level: 63 }, { id: 340, level: 63 }, { id: 119, level: 64 }]),
+      pokemon: JSON.stringify([{ id: 0, level: 63, custom: 'booktoise' }, { id: 0, level: 63, custom: 'onnujang' }, { id: 0, level: 64, custom: 'thanatoat' }]),
       expPool: 2000,
     },
     {
       key: 'rv-jinho', name: 'Youngster Jinho', col: 12, row: 21, color: 0xcc7a3a, label: 'Youngster',
       line: "Walked all the way from Songhyeon! My team's tougher than it looks, mister!",
-      pokemon: JSON.stringify([{ id: 264, level: 61 }, { id: 508, level: 62 }]),
+      pokemon: JSON.stringify([{ id: 0, level: 61, custom: 'neogulgamyeon' }, { id: 0, level: 62, custom: 'hwidoribi' }, { id: 0, level: 62, custom: 'rideer' }]),
       expPool: 1600,
     },
     {
       key: 'rv-bawoo', name: 'Hiker Bawoo', col: 6, row: 38, color: 0x8a6a3a, label: 'Hiker',
       line: "I follow the dikes up to the sea and back. Rock-hard legs, rock-hard team. Let's go!",
-      pokemon: JSON.stringify([{ id: 76, level: 62 }, { id: 526, level: 63 }, { id: 208, level: 63 }]),
+      pokemon: JSON.stringify([{ id: 0, level: 62, custom: 'longroffe' }, { id: 0, level: 63, custom: 'doksalsa' }, { id: 208, level: 63 }]),
       expPool: 1950,
     },
     {
       key: 'rv-scout', name: '노스단 Scout Garam', col: 16, row: 13, color: 0x24242e, label: '노스단\nScout',
       line: "You're the one nosing around the Chiefs' business. The valley road is ours tonight — cargo moves north. Turn back, Champion.",
-      pokemon: JSON.stringify([{ id: 510, level: 63 }, { id: 435, level: 63 }, { id: 553, level: 64 }]),
+      pokemon: JSON.stringify([{ id: 0, level: 63, custom: 'banderado' }, { id: 0, level: 63, custom: 'jakdangchi' }, { id: 553, level: 64 }]),
       expPool: 2100,
     },
   ];

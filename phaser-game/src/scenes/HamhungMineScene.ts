@@ -34,13 +34,16 @@ const THREAT_CONTACT_RADIUS = 1.45 * TILE;
 // hidden in the deep rock so a small fleeable wild encounter is never confused
 // with the inescapable boss battle.
 const HM_BASE_ENCOUNTERS: EncounterEntry[] = [
-  { id: 75,  weight: 16, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Graveler
-  { id: 95,  weight: 14, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Onix
-  { id: 305, weight: 12, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 90  }, // Lairon
-  { id: 525, weight: 12, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Boldore
-  { id: 82,  weight: 10, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 90  }, // Magneton
-  { id: 28,  weight: 10, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Sandslash
-  { id: 529, weight: 10, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Drilbur
+  { id: 'oribioass',    weight: 14, minLevel: 66, maxLevel: 68, isCustom: true,  catchRate: 110 }, // Rock/Ground
+  { id: 'silicutis',    weight: 13, minLevel: 66, maxLevel: 68, isCustom: true,  catchRate: 105 }, // Rock/Steel
+  { id: 'zoltile',      weight: 12, minLevel: 66, maxLevel: 68, isCustom: true,  catchRate: 115 }, // Electric/Rock
+  { id: 'martbadger',   weight: 12, minLevel: 66, maxLevel: 68, isCustom: true,  catchRate: 105 }, // Dark/Steel
+  { id: 'bonejoillion', weight: 10, minLevel: 66, maxLevel: 69, isCustom: true,  catchRate: 75  }, // Electric/Steel
+  { id: 'groundzomber', weight: 10, minLevel: 66, maxLevel: 68, isCustom: true,  catchRate: 110 }, // Ground/Ghost
+  { id: 'hallowknight', weight: 9,  minLevel: 67, maxLevel: 69, isCustom: true,  catchRate: 70  }, // Bug/Steel
+  { id: 'pipetiger',    weight: 7,  minLevel: 67, maxLevel: 69, isCustom: true,  catchRate: 65  }, // Fire/Steel (molten runoff)
+  { id: 305, weight: 7, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 90  }, // Lairon
+  { id: 95,  weight: 7, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Onix
 ];
 const HM_CLEARED_ENCOUNTERS: EncounterEntry[] = [
   ...HM_BASE_ENCOUNTERS,
@@ -97,10 +100,10 @@ export class HamhungMineScene extends Phaser.Scene {
   private readonly TRAINERS: Trainer[] = [
     { key: 'mine-gwang', name: 'Miner Gwang', col: 5, row: 9, color: 0x8a6a3a, label: 'Miner',
       line: "Careful down here — the Steelix has the deep gallery. Warm up on me first!",
-      pokemon: JSON.stringify([{ id: 75, level: 66 }, { id: 95, level: 67 }]), expPool: 2000 },
+      pokemon: JSON.stringify([{ id: 0, level: 66, custom: 'oribioass' }, { id: 0, level: 67, custom: 'martbadger' }, { id: 95, level: 67 }]), expPool: 2000 },
     { key: 'mine-cheol', name: 'Worker Cheol', col: 16, row: 12, color: 0x6a6f7a, label: 'Worker',
       line: "Furnace won't light till that beast's dealt with. Prove you're up to it — battle me!",
-      pokemon: JSON.stringify([{ id: 525, level: 67 }, { id: 530, level: 68 }]), expPool: 2100 },
+      pokemon: JSON.stringify([{ id: 0, level: 67, custom: 'silicutis' }, { id: 0, level: 67, custom: 'bonejoillion' }, { id: 0, level: 68, custom: 'pipetiger' }]), expPool: 2100 },
   ];
 
   constructor() { super('HamhungMineScene'); }

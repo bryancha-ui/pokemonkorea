@@ -506,8 +506,8 @@ export class RouteScene extends Phaser.Scene {
       col:    12, row: 13,
       color:  0x55aa22,
       label:  'Bug\nCatcher',
-      pokemon:  JSON.stringify([{ id: 13, level: 5 }, { id: 10, level: 4 }]), // Weedle, Caterpie
-      expPool:  120,   // Bug Catcher — 2 Pokémon ~level 4-5
+      pokemon:  JSON.stringify([{ id: 0, level: 4, custom: 'gatnannu' }, { id: 0, level: 5, custom: 'bookbug' }, { id: 0, level: 5, custom: 'disguijar' }]),
+      expPool:  140,
     },
     {
       key:    'hiker',
@@ -515,8 +515,8 @@ export class RouteScene extends Phaser.Scene {
       col:    11, row: 44,
       color:  0x886644,
       label:  'Hiker',
-      pokemon:  JSON.stringify([{ id: 74, level: 7 }, { id: 95, level: 6 }]), // Geodude, Onix
-      expPool:  200,   // Hiker — 2 tougher Pokémon ~level 6-7
+      pokemon:  JSON.stringify([{ id: 0, level: 6, custom: 'nosepassx' }, { id: 0, level: 7, custom: 'gawlhawk' }, { id: 95, level: 6 }]),
+      expPool:  220,
     },
     {
       key:    'youngster',
@@ -524,8 +524,8 @@ export class RouteScene extends Phaser.Scene {
       col:    9, row: 65,
       color:  0x3355cc,
       label:  'Youngster',
-      pokemon:  JSON.stringify([{ id: 19, level: 8 }, { id: 21, level: 8 }]), // Rattata, Spearow
-      expPool:  160,   // Youngster — 2 Pokémon ~level 8
+      pokemon:  JSON.stringify([{ id: 0, level: 7, custom: 'munkain' }, { id: 0, level: 7, custom: 'vipour' }, { id: 0, level: 8, custom: 'layone' }, { id: 0, level: 8, custom: 'dundunguri' }, { id: 0, level: 8, custom: 'jakdangsae' }]),
+      expPool:  180,
     },
   ] as const;
 

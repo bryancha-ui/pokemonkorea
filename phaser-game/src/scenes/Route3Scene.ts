@@ -32,16 +32,19 @@ const BARRIER_COLS = [9, 10, 11, 12, 13, 14];
 // Wild encounters — Diamond Gorge (granite cliffs + clear river): mostly new customs
 const R3_ENCOUNTERS: EncounterEntry[] = [
   { id: 'cerrapin',    weight: 16, minLevel: 22, maxLevel: 26, isCustom: true,  catchRate: 180 }, // Rock/Water
-  { id: 'roundtailor', weight: 16, minLevel: 22, maxLevel: 26, isCustom: true,  catchRate: 200 }, // Water
+  { id: 'roundtailor', weight: 15, minLevel: 22, maxLevel: 26, isCustom: true,  catchRate: 200 }, // Water
   { id: 'ottershaman', weight: 12, minLevel: 22, maxLevel: 26, isCustom: true,  catchRate: 190 }, // Water
   { id: 'odamryul',    weight: 10, minLevel: 22, maxLevel: 26, isCustom: true,  catchRate: 200 }, // Water
+  { id: 'strawtle',    weight: 12, minLevel: 22, maxLevel: 26, isCustom: true,  catchRate: 190 }, // Grass/Water reed turtle
   { id: 'kingfisher',  weight: 12, minLevel: 22, maxLevel: 26, isCustom: true,  catchRate: 200 }, // Flying/Electric
-  { id: 'doribi',      weight: 14, minLevel: 22, maxLevel: 26, isCustom: true,  catchRate: 220 }, // Normal
-  { id: 'disguijar',   weight: 8,  minLevel: 22, maxLevel: 26, isCustom: true,  catchRate: 200 }, // Rock/Flying (cliffs)
-  { id: 118,           weight: 10, minLevel: 22, maxLevel: 26, isCustom: false, catchRate: 225 }, // Goldeen
-  { id: 'aroryong',    weight: 4,  minLevel: 25, maxLevel: 26, isCustom: true,  catchRate: 60  }, // Water/Dragon (rare)
+  { id: 'doribi',      weight: 13, minLevel: 22, maxLevel: 26, isCustom: true,  catchRate: 220 }, // Normal
   { id: 'tigerbabe',   weight: 12, minLevel: 22, maxLevel: 26, isCustom: true,  catchRate: 190 }, // Fire/Steel cub
-  { id: 'volthopper',  weight: 12, minLevel: 22, maxLevel: 26, isCustom: true,  catchRate: 200 }, // Electric/Bug (grasslands)
+  { id: 'volthopper',  weight: 12, minLevel: 22, maxLevel: 26, isCustom: true,  catchRate: 200 }, // Electric/Bug
+  { id: 'rideer',      weight: 10, minLevel: 23, maxLevel: 26, isCustom: true,  catchRate: 180 }, // Normal/Electric courier deer
+  { id: 'vipour',      weight: 4,  minLevel: 22, maxLevel: 25, isCustom: true,  catchRate: 90  }, // Rare warm-gorge starter
+  { id: 'onnurian',    weight: 4,  minLevel: 22, maxLevel: 25, isCustom: true,  catchRate: 90  }, // Rare river-mist starter
+  { id: 'aroryong',    weight: 4,  minLevel: 25, maxLevel: 26, isCustom: true,  catchRate: 60  }, // Water/Dragon (rare)
+  { id: 118,           weight: 8,  minLevel: 22, maxLevel: 26, isCustom: false, catchRate: 225 }, // Goldeen
 ];
 
 function buildMap(): Tile[][] {
@@ -103,14 +106,14 @@ export class Route3Scene extends Phaser.Scene {
     {
       key: 'r3-seulgi', name: 'Photographer Seulgi', col: 17, row: 38, color: 0x44aacc, label: 'Photo-\ngrapher',
       line: "Hold still! ...Actually, my Pokémon are better subjects. And better fighters. Smile!",
-      pokemon: JSON.stringify([{ id: 0, level: 22, custom: 'doribi' }, { id: 0, level: 23, custom: 'bookkuddoong' }]),
-      expPool: 520,
+      pokemon: JSON.stringify([{ id: 0, level: 22, custom: 'doribi' }, { id: 0, level: 23, custom: 'camerghoost' }, { id: 0, level: 23, custom: 'bookkuddoong' }, { id: 0, level: 24, custom: 'ratouille' }]),
+      expPool: 580,
     },
     {
       key: 'r3-hyunwoo', name: 'Ranger Hyunwoo', col: 16, row: 10, color: 0x33aa55, label: 'Ranger',
       line: "I patrol this gorge. Lately the wildlife's been spooked by people in dark coats. Let's spar — keeps me sharp.",
-      pokemon: JSON.stringify([{ id: 0, level: 23, custom: 'liondance' }, { id: 0, level: 25, custom: 'kingfisher' }]),
-      expPool: 560,
+      pokemon: JSON.stringify([{ id: 0, level: 23, custom: 'liondance' }, { id: 0, level: 24, custom: 'tigerbabe' }, { id: 0, level: 24, custom: 'volthopper' }, { id: 0, level: 25, custom: 'kingfisher' }]),
+      expPool: 620,
     },
   ] as const;
 

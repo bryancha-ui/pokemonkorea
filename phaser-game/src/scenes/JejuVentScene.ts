@@ -51,16 +51,22 @@ type NabihalmangEventVisual = {
 
 // Volcanic wild Pokémon (fire / rock / poison / ghost), mostly new customs
 const VENT_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'blazekunk',     weight: 14, minLevel: 44, maxLevel: 48, isCustom: true,  catchRate: 150 }, // Fire/Poison
-  { id: 'mushvenom',     weight: 14, minLevel: 44, maxLevel: 48, isCustom: true,  catchRate: 150 }, // Rock/Poison
-  { id: 'liondance',     weight: 12, minLevel: 44, maxLevel: 48, isCustom: true,  catchRate: 160 }, // Fire/Normal
-  { id: 'crystbeetle',   weight: 12, minLevel: 44, maxLevel: 48, isCustom: true,  catchRate: 160 }, // Bug/Rock
-  { id: 'foxgeist',      weight: 10, minLevel: 44, maxLevel: 48, isCustom: true,  catchRate: 150 }, // Poison/Ghost
-  { id: 'redheadagama',  weight: 10, minLevel: 44, maxLevel: 48, isCustom: true,  catchRate: 150 }, // Fire/Dragon
-  { id: 'dynabeetle',    weight: 12, minLevel: 44, maxLevel: 48, isCustom: true,  catchRate: 150 }, // Bug/Fire (volcanic)
-  { id: 126, weight: 8, minLevel: 44, maxLevel: 48, isCustom: false, catchRate: 120 }, // Magmar
-  { id: 74,  weight: 10, minLevel: 44, maxLevel: 48, isCustom: false, catchRate: 200 }, // Geodude
-  { id: 218, weight: 8, minLevel: 44, maxLevel: 48, isCustom: false, catchRate: 190 }, // Slugma
+  { id: 'blazekunk',     weight: 13, minLevel: 44, maxLevel: 48, isCustom: true,  catchRate: 150 }, // Fire/Poison
+  { id: 'halubang',      weight: 12, minLevel: 44, maxLevel: 48, isCustom: true,  catchRate: 120 }, // Rock/Dark (Jeju stone grandfather)
+  { id: 'mushvenom',     weight: 11, minLevel: 44, maxLevel: 48, isCustom: true,  catchRate: 150 }, // Rock/Poison
+  { id: 'liondance',     weight: 10, minLevel: 44, maxLevel: 48, isCustom: true,  catchRate: 160 }, // Fire/Normal
+  { id: 'crystbeetle',   weight: 10, minLevel: 44, maxLevel: 48, isCustom: true,  catchRate: 160 }, // Bug/Rock
+  { id: 'yeomtaeja',     weight: 10, minLevel: 44, maxLevel: 47, isCustom: true,  catchRate: 130 }, // Fire/Steel
+  { id: 'foxgeist',      weight: 9,  minLevel: 44, maxLevel: 48, isCustom: true,  catchRate: 150 }, // Poison/Ghost
+  { id: 'redheadagama',  weight: 9,  minLevel: 44, maxLevel: 48, isCustom: true,  catchRate: 150 }, // Fire/Dragon
+  { id: 'dynabeetle',    weight: 10, minLevel: 44, maxLevel: 48, isCustom: true,  catchRate: 150 }, // Bug/Fire (volcanic)
+  { id: 'scorpent',      weight: 7,  minLevel: 45, maxLevel: 48, isCustom: true,  catchRate: 75 },  // Fire/Poison
+  { id: 'komodread',     weight: 6,  minLevel: 45, maxLevel: 48, isCustom: true,  catchRate: 75 },  // Poison/Dragon
+  { id: 'pipetiger',     weight: 5,  minLevel: 46, maxLevel: 48, isCustom: true,  catchRate: 60 },  // Fire/Steel
+  { id: 'nabicocoon',    weight: 4,  minLevel: 45, maxLevel: 48, isCustom: true,  catchRate: 45 },  // Steel/Fairy (Highland Shrine relic)
+  { id: 'nabihalmang',   weight: 1,  minLevel: 49, maxLevel: 50, isCustom: true,  catchRate: 3 },   // Steel/Fairy (Highland Shrine ultra-rare)
+  { id: 126, weight: 6, minLevel: 44, maxLevel: 48, isCustom: false, catchRate: 120 }, // Magmar
+  { id: 218, weight: 6, minLevel: 44, maxLevel: 48, isCustom: false, catchRate: 190 }, // Slugma
 ];
 
 function buildMap(): Tile[][] {
@@ -128,13 +134,13 @@ export class JejuVentScene extends Phaser.Scene {
     {
       key: 'jeju-suri-1', name: 'Team Suri Grunt', col: 18, row: 42, color: 0x161616, label: 'Team\nSuri',
       line: "Grunt: Turn back! The Director's orders — no one reaches the summit before our transport secures the moth!",
-      pokemon: JSON.stringify([{ id: 229, level: 46 }, { id: 319, level: 47 }]),  // Houndoom, Sharpedo
+      pokemon: JSON.stringify([{ id: 0, level: 46, custom: 'blazekunk' }, { id: 0, level: 46, custom: 'halubang' }, { id: 229, level: 47 }]),
       expPool: 1100,
     },
     {
       key: 'jeju-suri-2', name: 'Team Suri Grunt', col: 5, row: 28, color: 0x161616, label: 'Team\nSuri',
       line: "Grunt: You climb fast for a tourist. It ends here!",
-      pokemon: JSON.stringify([{ id: 461, level: 47 }, { id: 0, level: 48, custom: 'martbadger' }]),  // Weavile, Martbadger
+      pokemon: JSON.stringify([{ id: 0, level: 47, custom: 'scorpent' }, { id: 0, level: 47, custom: 'komodread' }, { id: 0, level: 48, custom: 'martbadger' }]),
       expPool: 1200,
     },
   ] as const;

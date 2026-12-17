@@ -67,22 +67,29 @@ export interface EncounterEntry {
 }
 
 export const OUTDOOR_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'disguijar', weight: 32, minLevel: 4, maxLevel: 8, isCustom: true,  catchRate: 204 }, // ~80% catch rate
-  { id: 'gawlhawk',  weight: 18, minLevel: 4, maxLevel: 8, isCustom: true,  catchRate: 200 }, // Rock/Flying
-  { id: 74,          weight: 22, minLevel: 3, maxLevel: 7, isCustom: false, catchRate: 255 }, // Geodude
-  { id: 66,          weight: 12, minLevel: 4, maxLevel: 7, isCustom: false, catchRate: 180 }, // Machop
-  { id: 21,          weight: 10, minLevel: 3, maxLevel: 6, isCustom: false, catchRate: 255 }, // Spearow
-  { id: 25,          weight: 14, minLevel: 3, maxLevel: 7, isCustom: false, catchRate: 190 }, // Pikachu
-  { id: 246,         weight:  6, minLevel: 4, maxLevel: 6, isCustom: false, catchRate: 45  }, // Larvitar
+  { id: 'disguijar',  weight: 28, minLevel: 4, maxLevel: 8, isCustom: true,  catchRate: 204 }, // Rock/Flying
+  { id: 'gawlhawk',   weight: 18, minLevel: 4, maxLevel: 8, isCustom: true,  catchRate: 200 }, // Rock/Flying
+  { id: 'layone',     weight: 16, minLevel: 3, maxLevel: 7, isCustom: true,  catchRate: 220 }, // Normal roadside companion
+  { id: 'dundunguri', weight: 16, minLevel: 4, maxLevel: 8, isCustom: true,  catchRate: 210 }, // Normal town outskirts
+  { id: 'jakdangsae', weight: 15, minLevel: 4, maxLevel: 8, isCustom: true,  catchRate: 210 }, // Flying/Dark rooftop magpie
+  { id: 'gatnannu',   weight: 14, minLevel: 3, maxLevel: 7, isCustom: true,  catchRate: 235 }, // Bug hedgerow larva
+  { id: 'ratouille',  weight: 12, minLevel: 4, maxLevel: 8, isCustom: true,  catchRate: 200 }, // Electric alley mouse
+  { id: 'plumpypu',   weight: 12, minLevel: 4, maxLevel: 8, isCustom: true,  catchRate: 210 }, // Ground meadow burrower
+  { id: 74,           weight: 12, minLevel: 3, maxLevel: 7, isCustom: false, catchRate: 255 }, // Geodude
+  { id: 66,           weight:  8, minLevel: 4, maxLevel: 7, isCustom: false, catchRate: 180 }, // Machop
+  { id: 25,           weight: 10, minLevel: 3, maxLevel: 7, isCustom: false, catchRate: 190 }, // Pikachu
+  { id: 246,          weight:  4, minLevel: 4, maxLevel: 6, isCustom: false, catchRate: 45  }, // Larvitar
 ];
 
 export const CAVE_ENCOUNTERS: EncounterEntry[] = [
-  { id: 41,          weight: 32, minLevel: 4, maxLevel: 7, isCustom: false, catchRate: 255 }, // Zubat
-  { id: 'nosepassx', weight: 18, minLevel: 4, maxLevel: 7, isCustom: true,  catchRate: 200 }, // Nosepass (Rock/Psychic)
-  { id: 'crystbeetle', weight: 14, minLevel: 5, maxLevel: 8, isCustom: true, catchRate: 190 }, // Crystbeetle
-  { id: 95,          weight: 14, minLevel: 5, maxLevel: 7, isCustom: false, catchRate: 45  }, // Onix
-  { id: 246,         weight: 12, minLevel: 4, maxLevel: 6, isCustom: false, catchRate: 45  }, // Larvitar
-  { id: 74,          weight: 10, minLevel: 4, maxLevel: 7, isCustom: false, catchRate: 255 }, // Geodude
+  { id: 'nosepassx',    weight: 24, minLevel: 4, maxLevel: 7, isCustom: true,  catchRate: 200 }, // Rock/Psychic
+  { id: 'crystbeetle',  weight: 20, minLevel: 5, maxLevel: 8, isCustom: true,  catchRate: 190 }, // Bug/Rock
+  { id: 'silicutis',    weight: 16, minLevel: 5, maxLevel: 8, isCustom: true,  catchRate: 180 }, // Steel/Bug quarry carapace
+  { id: 'honupup',      weight: 14, minLevel: 5, maxLevel: 8, isCustom: true,  catchRate: 190 }, // Ghost/Fire candle pup
+  { id: 'chattyscream', weight: 10, minLevel: 5, maxLevel: 8, isCustom: true,  catchRate: 160 }, // Normal/Dark ancient relic
+  { id: 41,             weight: 14, minLevel: 4, maxLevel: 7, isCustom: false, catchRate: 255 }, // Zubat
+  { id: 95,             weight:  8, minLevel: 5, maxLevel: 7, isCustom: false, catchRate: 45  }, // Onix
+  { id: 246,            weight:  6, minLevel: 4, maxLevel: 6, isCustom: false, catchRate: 45  }, // Larvitar
 ];
 
 export function pickEncounter(table: EncounterEntry[]): EncounterEntry {

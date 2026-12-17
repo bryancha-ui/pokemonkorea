@@ -36,7 +36,9 @@ interface RgConfig {
   build: () => Tile[][]; darkCave?: boolean; decorate?: (s: RangrimBaseScene) => void;
 }
 
-const team = (...t: [number, number][]) => JSON.stringify(t.map(([id, level]) => ({ id, level })));
+const team = (...t: [number | string, number][]) => JSON.stringify(
+  t.map(([id, level]) => (typeof id === 'string' ? { id: 0, level, custom: id } : { id, level })),
+);
 const grid = (): { m: Tile[][]; fill: (r1: number, r2: number, c1: number, c2: number, t: Tile) => void } => {
   const m: Tile[][] = Array.from({ length: ROWS }, () => Array(COLS).fill(T.GROUND) as Tile[]);
   const fill = (r1: number, r2: number, c1: number, c2: number, t: Tile) => {
@@ -463,16 +465,19 @@ const FOOTHILLS: RgConfig = {
   key: 'RangrimFoothillsScene', returnKey: 'rgFoot', title: '⛰ 온성산 기슭 (Onseong Foothills)', bgm: 'rangrimfoothills',
   southLabel: '↓ Binghagwan', northLabel: '↑ 하부 동굴 (Lower Cavern)',
   encTiles: [T.TALLGRASS], enc: [
-    { id: 75, weight: 14, minLevel: 73, maxLevel: 74, isCustom: false, catchRate: 120 },
-    { id: 67, weight: 12, minLevel: 73, maxLevel: 74, isCustom: false, catchRate: 90 },
-    { id: 42, weight: 12, minLevel: 73, maxLevel: 74, isCustom: false, catchRate: 120 },
-    { id: 436, weight: 10, minLevel: 73, maxLevel: 74, isCustom: false, catchRate: 90 },
-    { id: 217, weight: 9, minLevel: 73, maxLevel: 74, isCustom: false, catchRate: 90 },
+    { id: 'prowlnox',     weight: 12, minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 85  },
+    { id: 'falcrush',     weight: 11, minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 90  },
+    { id: 'gorcobat',     weight: 11, minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 100 },
+    { id: 'longroffe',    weight: 10, minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 95  },
+    { id: 'sotori',       weight: 9,  minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 105 },
+    { id: 'daejangseung', weight: 8,  minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 65  },
+    { id: 'pipetiger',    weight: 8,  minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 65  },
+    { id: 217, weight: 6, minLevel: 73, maxLevel: 74, isCustom: false, catchRate: 90 },
     { id: 359, weight: 4, minLevel: 74, maxLevel: 75, isCustom: false, catchRate: 60 },
   ],
   trainers: [
-    { key: 'rg-daljae', name: 'Hiker Daljae', col: 6, row: 13, color: 0x8a6a3a, label: 'Hiker', line: "Forty years I've climbed the Onseong spine. The mountain keeps its counsel — and so do my Pokémon!", pokemon: team([75, 73], [42, 73], [76, 74]), expPool: 2600 },
-    { key: 'rg-boksun', name: 'Camper Boksun', col: 16, row: 18, color: 0x6a8a3a, label: 'Camper', line: "Base camp's just here. The wild things get bolder the higher you climb — better toughen up now!", pokemon: team([217, 73], [67, 74]), expPool: 2400 },
+    { key: 'rg-daljae', name: 'Hiker Daljae', col: 6, row: 13, color: 0x8a6a3a, label: 'Hiker', line: "Forty years I've climbed the Onseong spine. The mountain keeps its counsel — and so do my Pokémon!", pokemon: team(['prowlnox', 73], ['oribioass', 73], ['daejangseung', 74]), expPool: 2600 },
+    { key: 'rg-boksun', name: 'Camper Boksun', col: 16, row: 18, color: 0x6a8a3a, label: 'Camper', line: "Base camp's just here. The wild things get bolder the higher you climb — better toughen up now!", pokemon: team(['gorcobat', 73], ['pipetiger', 74], ['longroffe', 74]), expPool: 2400 },
   ],
   prev: rgExit('SinuijuCityScene', 'SinuijuCityScene', { x: 13.5 * 32, y: 2 * 32 + 16 }),
   next: rgExit('RangrimCavernScene', 'rgCave', SOUTH_END),
@@ -483,17 +488,20 @@ const CAVERN: RgConfig = {
   key: 'RangrimCavernScene', returnKey: 'rgCave', title: '⛰ 온성 하부 동굴 (Lower Cavern)', bgm: 'rangrimcavern',
   southLabel: '↓ 기슭 (Foothills)', northLabel: '↑ 제단의 방 (Altar Hall)',
   encTiles: [T.CAVE], enc: [
-    { id: 42, weight: 15, minLevel: 73, maxLevel: 75, isCustom: false, catchRate: 120 },
-    { id: 75, weight: 12, minLevel: 73, maxLevel: 75, isCustom: false, catchRate: 120 },
-    { id: 67, weight: 11, minLevel: 73, maxLevel: 75, isCustom: false, catchRate: 90 },
-    { id: 436, weight: 11, minLevel: 73, maxLevel: 75, isCustom: false, catchRate: 90 },
-    { id: 527, weight: 10, minLevel: 73, maxLevel: 75, isCustom: false, catchRate: 120 },
-    { id: 35, weight: 9, minLevel: 73, maxLevel: 75, isCustom: false, catchRate: 120 },
-    { id: 359, weight: 4, minLevel: 74, maxLevel: 76, isCustom: false, catchRate: 60 },
+    { id: 'oribioass',    weight: 13, minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 105 },
+    { id: 'silicutis',    weight: 12, minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 100 },
+    { id: 'bonejoillion', weight: 10, minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 75  },
+    { id: 'groundzomber', weight: 10, minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 105 },
+    { id: 'dracoelido',   weight: 10, minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 85  },
+    { id: 'supiryeong',   weight: 9,  minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 85  },
+    { id: 'bookmoth',     weight: 9,  minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 95  },
+    { id: 'cheonjisin',   weight: 1,  minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 3   }, // subterranean Cheonji waterfall echo
+    { id: 42,  weight: 7, minLevel: 73, maxLevel: 75, isCustom: false, catchRate: 120 },
+    { id: 359, weight: 5, minLevel: 74, maxLevel: 76, isCustom: false, catchRate: 60  },
   ],
   trainers: [
-    { key: 'rg-museon', name: 'Black Belt Museon', col: 14, row: 16, color: 0x6a3a2a, label: 'Black\nBelt', line: "In the dark you fight by sound and instinct. My fists have never needed the light. Come!", pokemon: team([67, 73], [308, 74], [68, 75]), expPool: 2700 },
-    { key: 'rg-cheol', name: 'Hiker Cheol', col: 7, row: 9, color: 0x8a6a3a, label: 'Hiker', line: "Careful of the drop by the falls. Lost a good pack down there once. Battle me while you're here!", pokemon: team([75, 74], [476, 74]), expPool: 2600 },
+    { key: 'rg-museon', name: 'Black Belt Museon', col: 14, row: 16, color: 0x6a3a2a, label: 'Black\nBelt', line: "In the dark you fight by sound and instinct. My fists have never needed the light. Come!", pokemon: team(['balchataek', 73], ['daejangseung', 74], [68, 75]), expPool: 2700 },
+    { key: 'rg-cheol', name: 'Hiker Cheol', col: 7, row: 9, color: 0x8a6a3a, label: 'Hiker', line: "Careful of the drop by the falls. Lost a good pack down there once. Battle me while you're here!", pokemon: team(['oribioass', 74], ['dracoelido', 74], ['silicutis', 75]), expPool: 2600 },
   ],
   prev: rgExit('RangrimFoothillsScene', 'rgFoot', NORTH_END),
   next: rgExit('RangrimAltarScene', 'rgAltar', SOUTH_END),
@@ -504,16 +512,22 @@ const ALTAR: RgConfig = {
   key: 'RangrimAltarScene', returnKey: 'rgAltar', title: '⛰ 온성 제단의 방 (Altar Hall)', bgm: 'sacredpeak', darkCave: true,
   southLabel: '↓ 하부 동굴 (Cavern)', northLabel: '↑ 설원 능선 (Snow Ridge)',
   encTiles: [T.CAVE], enc: [
-    { id: 35, weight: 14, minLevel: 74, maxLevel: 75, isCustom: false, catchRate: 120 },
-    { id: 437, weight: 10, minLevel: 74, maxLevel: 75, isCustom: false, catchRate: 90 },
-    { id: 308, weight: 10, minLevel: 74, maxLevel: 75, isCustom: false, catchRate: 90 },
-    { id: 302, weight: 9, minLevel: 74, maxLevel: 75, isCustom: false, catchRate: 120 },
-    { id: 358, weight: 8, minLevel: 74, maxLevel: 75, isCustom: false, catchRate: 90 },
-    { id: 359, weight: 6, minLevel: 74, maxLevel: 76, isCustom: false, catchRate: 60 },
+    { id: 'supiryeong',   weight: 12, minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 85 },
+    { id: 'unsilgami',    weight: 11, minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 80 },
+    { id: 'bonejoillion', weight: 11, minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 75 },
+    { id: 'corrpanda',    weight: 9,  minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 110 },
+    { id: 'tokkigongju',  weight: 9,  minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 80 },
+    { id: 'moktakgwi',    weight: 6,  minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 45 },
+    { id: 'nabicocoon',   weight: 5,  minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 45 },
+    { id: 'noeryong',     weight: 2,  minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 3  }, // Onseong Altar thunder-dragon
+    { id: 'cheonjisin',   weight: 2,  minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 3  }, // Cheonji stair guardian
+    { id: 'hwanwoong',    weight: 1,  minLevel: 76, maxLevel: 76, isCustom: true,  catchRate: 3  }, // Sacred Peak stair avatar
+    { id: 437, weight: 6, minLevel: 74, maxLevel: 75, isCustom: false, catchRate: 90 },
+    { id: 358, weight: 5, minLevel: 74, maxLevel: 75, isCustom: false, catchRate: 90 },
   ],
   trainers: [
-    { key: 'rg-hakryun', name: 'Ace Trainer Hakryun', col: 6, row: 9, color: 0x3a5a9a, label: 'Ace\nTrainer', line: "They say the altar chose this mountain, not the other way round. Prove your spirit before it!", pokemon: team([437, 74], [36, 75]), expPool: 2800 },
-    { key: 'rg-myoja', name: 'Psychic Myoja', col: 17, row: 10, color: 0x7a3a8a, label: 'Psychic', line: "The stone hums to those who listen. My Pokémon and I have listened a long, long time.", pokemon: team([308, 74], [358, 74], [437, 75]), expPool: 2800 },
+    { key: 'rg-hakryun', name: 'Ace Trainer Hakryun', col: 6, row: 9, color: 0x3a5a9a, label: 'Ace\nTrainer', line: "They say the altar chose this mountain, not the other way round. Prove your spirit before it!", pokemon: team(['nabicocoon', 74], ['nabihalmang', 75], ['cheonjisin', 75]), expPool: 2800 },
+    { key: 'rg-myoja', name: 'Psychic Myoja', col: 17, row: 10, color: 0x7a3a8a, label: 'Psychic', line: "The stone hums to those who listen. My Pokémon and I have listened a long, long time.", pokemon: team(['poongbaek', 74], ['woosa', 74], ['woonsa', 75], ['hwanwoong', 76]), expPool: 2800 },
   ],
   prev: rgExit('RangrimCavernScene', 'rgCave', NORTH_END),
   next: rgExit('RangrimSnowfieldScene', 'rgSnow', SOUTH_END),
@@ -539,16 +553,21 @@ const SNOWFIELD: RgConfig = {
   key: 'RangrimSnowfieldScene', returnKey: 'rgSnow', title: '⛰ 온성 설원 능선 (Snow Ridge)', bgm: 'rangrimsnow',
   southLabel: '↓ 제단의 방 (Altar Hall)', northLabel: '↑ 정상 (Summit)',
   encTiles: [T.SNOW], enc: [
-    { id: 461, weight: 13, minLevel: 74, maxLevel: 76, isCustom: false, catchRate: 90 },
-    { id: 362, weight: 11, minLevel: 74, maxLevel: 76, isCustom: false, catchRate: 90 },
-    { id: 221, weight: 12, minLevel: 74, maxLevel: 76, isCustom: false, catchRate: 90 },
-    { id: 459, weight: 11, minLevel: 74, maxLevel: 76, isCustom: false, catchRate: 120 },
-    { id: 215, weight: 10, minLevel: 74, maxLevel: 76, isCustom: false, catchRate: 120 },
+    { id: 'onnuriarcanine', weight: 12, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 85 },
+    { id: 'snoqueen',       weight: 11, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 80 },
+    { id: 'luninari',       weight: 11, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 95 },
+    { id: 'arctorodon',     weight: 10, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 80 },
+    { id: 'babymammoth',    weight: 10, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 120 },
+    { id: 'bosongnun',      weight: 9,  minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 110 },
+    { id: 'glacewing',      weight: 9,  minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 110 },
+    { id: 'poongbaek',      weight: 2,  minLevel: 76, maxLevel: 77, isCustom: true,  catchRate: 3  }, // Wind Lord on the windswept ridge
+    { id: 'woosa',          weight: 2,  minLevel: 76, maxLevel: 77, isCustom: true,  catchRate: 3  }, // Rain/Sleet Lord
+    { id: 461, weight: 6, minLevel: 74, maxLevel: 76, isCustom: false, catchRate: 90 },
     { id: 473, weight: 6, minLevel: 75, maxLevel: 77, isCustom: false, catchRate: 60 },
   ],
   trainers: [
-    { key: 'rg-seolla', name: 'Veteran Seolla', col: 7, row: 15, color: 0x7a3a6a, label: 'Veteran', line: "I've wintered on this ridge more times than I can count. The cold sharpens a team. Battle me.", pokemon: team([362, 75], [461, 75], [473, 76]), expPool: 2900 },
-    { key: 'rg-nunbyeol', name: 'Skier Nunbyeol', col: 16, row: 9, color: 0x3a8ab0, label: 'Skier', line: "I carve these slopes at dawn before the wind picks up. Race you? No — battle you!", pokemon: team([459, 74], [221, 75]), expPool: 2700 },
+    { key: 'rg-seolla', name: 'Veteran Seolla', col: 7, row: 15, color: 0x7a3a6a, label: 'Veteran', line: "I've wintered on this ridge more times than I can count. The cold sharpens a team. Battle me.", pokemon: team(['onnuriarcanine', 75], ['arctorodon', 75], ['snoqueen', 76]), expPool: 2900 },
+    { key: 'rg-nunbyeol', name: 'Skier Nunbyeol', col: 16, row: 9, color: 0x3a8ab0, label: 'Skier', line: "I carve these slopes at dawn before the wind picks up. Race you? No — battle you!", pokemon: team(['glacewing', 74], ['bosongnun', 75], ['luninari', 75]), expPool: 2700 },
   ],
   prev: rgExit('RangrimAltarScene', 'rgAltar', NORTH_END),
   next: rgExit('RangrimSummitScene', 'rgPeak', SOUTH_END),
@@ -559,15 +578,21 @@ const SUMMIT: RgConfig = {
   key: 'RangrimSummitScene', returnKey: 'rgPeak', title: '⛰ 온성산 정상 (Onseong Summit)', bgm: 'sacredpeak',
   southLabel: '↓ 설원 능선 (Snow Ridge)', northLabel: '↑ Samho',
   encTiles: [T.SNOW], enc: [
-    { id: 461, weight: 12, minLevel: 75, maxLevel: 77, isCustom: false, catchRate: 90 },
-    { id: 362, weight: 11, minLevel: 75, maxLevel: 77, isCustom: false, catchRate: 90 },
-    { id: 473, weight: 9, minLevel: 75, maxLevel: 77, isCustom: false, catchRate: 60 },
-    { id: 478, weight: 8, minLevel: 75, maxLevel: 77, isCustom: false, catchRate: 90 },
-    { id: 615, weight: 7, minLevel: 75, maxLevel: 77, isCustom: false, catchRate: 60 },
-    { id: 359, weight: 7, minLevel: 76, maxLevel: 77, isCustom: false, catchRate: 60 },
+    { id: 'snoqueen',       weight: 12, minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 80 },
+    { id: 'arctorodon',     weight: 11, minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 80 },
+    { id: 'onnuriarcanine', weight: 10, minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 85 },
+    { id: 'mperodactyl',    weight: 9,  minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 75 },
+    { id: 'halubang',       weight: 9,  minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 95 },
+    { id: 'kkaakdang',      weight: 9,  minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 75 },
+    { id: 'bonejoillion',   weight: 9,  minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 75 },
+    { id: 'woonsa',         weight: 2,  minLevel: 76, maxLevel: 77, isCustom: true,  catchRate: 3  }, // Cloud Lord at the summit
+    { id: 'noeryong',       weight: 1,  minLevel: 77, maxLevel: 77, isCustom: true,  catchRate: 3  },
+    { id: 'hwanwoong',      weight: 1,  minLevel: 77, maxLevel: 77, isCustom: true,  catchRate: 3  },
+    { id: 478, weight: 6, minLevel: 75, maxLevel: 77, isCustom: false, catchRate: 90 },
+    { id: 359, weight: 5, minLevel: 76, maxLevel: 77, isCustom: false, catchRate: 60 },
   ],
   trainers: [
-    { key: 'rg-hyeol', name: '노스단 Scout Hyeol', col: 11, row: 6, color: 0x24242e, label: '노스단\nScout', line: "So the Inspectorate's dog reaches the very peak. Beyond lies Samho — and 노스단's road to the sacred mountain. You go no further!", pokemon: team([430, 75], [452, 76], [461, 76]), expPool: 2900 },
+    { key: 'rg-hyeol', name: '노스단 Scout Hyeol', col: 11, row: 6, color: 0x24242e, label: '노스단\nScout', line: "So the Inspectorate's dog reaches the very peak. Beyond lies Samho — and 노스단's road to the sacred mountain. You go no further!", pokemon: team(['kkaakdang', 75], ['halubang', 76], ['komodread', 76], [461, 76]), expPool: 2900 },
   ],
   prev: rgExit('RangrimSnowfieldScene', 'rgSnow', NORTH_END),
   next: rgExit('SamjiyonCityScene', 'SamjiyonCityScene', { x: 13.5 * 32, y: 17 * 32 + 16 }),

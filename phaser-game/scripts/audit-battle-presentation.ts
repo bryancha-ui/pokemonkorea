@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import {
-  battle2DSpriteScale, battle3DSizeScale, companion3DTargetHeight, GARCHOMP_BATTLE_MULTIPLIER, spriteScale,
+  battle2DSpriteScale, battle3DHoverAltitude, battle3DSizeScale, companion3DTargetHeight, GARCHOMP_BATTLE_MULTIPLIER, spriteScale,
   MAX_BATTLE_3D_SIZE_SCALE, MAX_COMPANION_3D_HEIGHT,
 } from '../src/data/SpriteScale';
 
@@ -31,7 +31,7 @@ const hwangeumIntro2D = readFileSync('src/systems/HwangeumIntro2D.ts', 'utf8');
 const championChoreo = readFileSync('src/engine3d/ChampionChoreo.ts', 'utf8');
 const main = readFileSync('src/main.ts', 'utf8');
 const modelManifest = JSON.parse(readFileSync('public/assets/models3d/manifest.json', 'utf8')) as {
-  models?: Array<string | { key: string; rotY?: number }>;
+  models?: Array<string | { key: string; rotX?: number; rotY?: number }>;
 };
 
 const arenaThemes = readFileSync('src/engine3d/BattleArenaThemes.ts', 'utf8');
@@ -167,16 +167,27 @@ expect(typeof balchataek !== 'string' && balchataek?.rotY === 270,
 const doribi = modelManifest.models?.find(entry => typeof entry !== 'string' && entry.key === 'doribi');
 expect(typeof doribi !== 'string' && doribi?.rotY === 180,
   'Doribi no longer faces the shared +Z/front axis');
-expect(glbModels.includes("const MANIFEST_VERSION = '2026-11-23a'"),
+expect(glbModels.includes("const MANIFEST_VERSION = '2026-12-17a'"),
   'the corrected creature orientations can be hidden by a stale browser manifest');
+const pikachuEntry = modelManifest.models?.find(item => typeof item !== 'string' && item.key === '25');
+expect(typeof pikachuEntry !== 'string' && pikachuEntry?.rotX === -90,
+  'Pikachu (#25) lost its upright rotX=-90 orientation fix');
 for (const [key, rotY] of [
   ['squirrel2', 230], ['trumpetcreeper', 50],
-  ['halubang', 90], ['mperodactyl', 90],
+  ['halubang', 90], ['mperodactyl', 90], ['munklift', 80],
 ] as const) {
   const entry = modelManifest.models?.find(item => typeof item !== 'string' && item.key === key);
   expect(typeof entry !== 'string' && entry?.rotY === rotY,
     `${key} lost its requested presentation-axis correction`);
 }
+for (const groundedKey of ['prowlnox', 'prowlrock', 'samdumae', 'thunderon', 'gawlhawk', 'jakdangsae'] as const) {
+  expect(battle3DHoverAltitude(groundedKey) === 0,
+    `${groundedKey} is still hovering instead of standing grounded on the arena floor`);
+}
+expect(battleMirror.includes("'350': -34") && battleMirror.includes("'384': -28")
+  && battleMirror.includes('squirrel2: 52') && battleMirror.includes('mperodactyl: 28')
+  && glbModels.includes('sculptAndCoilRayquaza(scene)'),
+  'Milotic/Rayquaza/Soarrel/Mperodactyl 3D presentation fixes regressed');
 expect(glbModels.includes("key === 'gorcobat'")
   && glbModels.includes('__gorcobatEyeRepair')
   && glbModels.includes('[-0.1689, 0.3450, 0.7305]')

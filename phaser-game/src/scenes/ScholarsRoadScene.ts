@@ -39,16 +39,20 @@ const BADGES: { flag: string; name: string }[] = [
   { flag: 'sunriseGymDefeated', name: 'Stormwatcher Badge (Sunrise)' },
 ];
 
-// High-level wild Pokémon (Lv 58-62) — a grinding spot before the League.
+// High-level wild Pokémon (Lv 53-57) — a grinding spot before the League.
 const ROAD_ENCOUNTERS: EncounterEntry[] = [
   { id: 'dracopaia',     weight: 12, minLevel: 53, maxLevel: 56, isCustom: true, catchRate: 90 },  // Water/Dragon
   { id: 'beardiedragon', weight: 12, minLevel: 53, maxLevel: 56, isCustom: true, catchRate: 90 },  // Fire/Dragon
+  { id: 'seuphaisin',    weight: 9,  minLevel: 54, maxLevel: 57, isCustom: true, catchRate: 70 },  // Grass/Dragon
   { id: 'unsilgami',     weight: 10, minLevel: 53, maxLevel: 56, isCustom: true, catchRate: 80 },  // Psychic/Bug
-  { id: 'sotori',        weight: 10, minLevel: 53, maxLevel: 56, isCustom: true, catchRate: 80 },  // Ghost/Fighting
-  { id: 'gorcobat',      weight: 12, minLevel: 53, maxLevel: 56, isCustom: true, catchRate: 110 }, // Grass/Fighting
-  { id: 'prowlrock',     weight: 12, minLevel: 53, maxLevel: 56, isCustom: true, catchRate: 110 }, // Rock/Flying
-  { id: 248, weight: 8, minLevel: 55, maxLevel: 57, isCustom: false, catchRate: 45 },              // Tyranitar
-  { id: 445, weight: 8, minLevel: 55, maxLevel: 57, isCustom: false, catchRate: 45 },              // Garchomp
+  { id: 'sotori',        weight: 9,  minLevel: 53, maxLevel: 55, isCustom: true, catchRate: 80 },  // Ghost/Fighting
+  { id: 'daejangseung',  weight: 7,  minLevel: 55, maxLevel: 57, isCustom: true, catchRate: 60 },  // Ghost/Fighting
+  { id: 'gorcobat',      weight: 11, minLevel: 53, maxLevel: 56, isCustom: true, catchRate: 110 }, // Grass/Fighting
+  { id: 'prowlnox',      weight: 10, minLevel: 54, maxLevel: 57, isCustom: true, catchRate: 75 },  // Rock/Flying
+  { id: 'pipetiger',     weight: 8,  minLevel: 54, maxLevel: 57, isCustom: true, catchRate: 65 },  // Fire/Steel
+  { id: 'hallowknight',  weight: 8,  minLevel: 54, maxLevel: 57, isCustom: true, catchRate: 65 },  // Bug/Steel
+  { id: 248, weight: 7, minLevel: 55, maxLevel: 57, isCustom: false, catchRate: 45 },              // Tyranitar
+  { id: 445, weight: 7, minLevel: 55, maxLevel: 57, isCustom: false, catchRate: 45 },              // Garchomp
 ];
 
 interface RoadTrainer {
@@ -149,19 +153,19 @@ export class ScholarsRoadScene extends Phaser.Scene {
     {
       key: 'road-hyeonu', name: 'Scholar-Trainer Hyeonu', col: 6, row: 45, label: 'Scholar\nHyeonu',
       line: "Hyeonu: The road tests the prepared. Recite your answer in battle.",
-      pokemon: [{ id: 0, level: 55, custom: 'unsilgami' }, { id: 437, level: 56 }], // Psychic/Bug, Bronzong (Steel/Psychic)
+      pokemon: [{ id: 0, level: 55, custom: 'unsilgami' }, { id: 0, level: 55, custom: 'sotori' }, { id: 0, level: 56, custom: 'daejangseung' }],
       expPool: 3200,
     },
     {
       key: 'road-dawon', name: 'Ace Trainer Dawon', col: 18, row: 33, label: 'Ace\nDawon',
       line: "Dawon: I've climbed this road three times. The dragons and I know every stone.",
-      pokemon: [{ id: 0, level: 56, custom: 'dracopaia' }, { id: 445, level: 57 }], // Water/Dragon, Garchomp (Dragon/Ground)
+      pokemon: [{ id: 0, level: 56, custom: 'dracopaia' }, { id: 0, level: 56, custom: 'seuphaisin' }, { id: 445, level: 57 }],
       expPool: 3400,
     },
     {
       key: 'road-munseok', name: 'Veteran Munseok', col: 6, row: 20, label: 'Veteran\nMunseok',
       line: "Munseok: Forty years a trainer. The League gate is just over my shoulder — earn your way past me.",
-      pokemon: [{ id: 0, level: 56, custom: 'gorcobat' }, { id: 464, level: 57 }, { id: 448, level: 57 }], // Grass/Fighting, Rhyperior (Rock/Ground), Lucario (Steel/Fighting)
+      pokemon: [{ id: 0, level: 56, custom: 'gorcobat' }, { id: 0, level: 56, custom: 'prowlnox' }, { id: 0, level: 57, custom: 'pipetiger' }, { id: 448, level: 57 }],
       expPool: 3800,
     },
   ];

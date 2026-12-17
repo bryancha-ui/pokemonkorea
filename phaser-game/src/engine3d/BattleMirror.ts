@@ -138,6 +138,11 @@ const BATTLE_YAW_OVERRIDES_DEG: Readonly<Record<string, number>> = {
   // Onix's rig runs tail→head primarily along -X, so without this correction
   // its head points screen-left when the enemy-facing camera yaw is applied.
   '95': 90,
+  // Milotic's coiled body read too straight-on; angle to a 3/4 diagonal pose
+  // so its face, eyebrow fins, and serpentine coils are clearly readable.
+  '350': -34,
+  // Rayquaza's coiled sky-dragon silhouette reads with far more mass at a 3/4 turn.
+  '384': -28,
   // Primarina's broad mane and seal-like silhouette read flat head-on. Turn it
   // toward a three-quarter profile while retaining eye contact with the arena.
   '730': 35,
@@ -155,6 +160,14 @@ const BATTLE_YAW_OVERRIDES_DEG: Readonly<Record<string, number>> = {
   // 풍백's 2D art is a side-profile swallow; a three-quarter turn keeps the
   // regenerated model's wings and forked tail reading like that artwork.
   poongbaek: -45,
+};
+
+/** Player-side yaw adjustments for side-profile / broad-wingspan GLBs whose
+ *  default player→enemy heading otherwise aligns their thin plane edge-on with
+ *  the foreground battle camera. */
+const BATTLE_PLAYER_YAW_OVERRIDES_DEG: Readonly<Record<string, number>> = {
+  squirrel2: 52,
+  mperodactyl: 28,
 };
 
 // Borrowed Pokémon-3D-API models are authored large and read oversized in the
@@ -206,7 +219,7 @@ function battleBaseHeight(side: 'player' | 'enemy', obj: GO | undefined, texture
 // hovering dragons always keep full head/crest clearance inside the 16:9 / mobile
 // battle frame — including during idle bobbing and attack camera punch-ins.
 const MAX_ENEMY_TOP_WORLD_Y = 2.68;
-const MAX_PLAYER_TOP_WORLD_Y = 2.18;
+const MAX_PLAYER_TOP_WORLD_Y = 2.56;
 
 function clampBattleHeadroom(
   side: 'player' | 'enemy',
@@ -254,6 +267,9 @@ function noteBattleExtent(textureKey: string, extent: ModelExtent | undefined): 
 
 function battleYawOffset(textureKey: string, side: 'player' | 'enemy' = 'enemy'): number {
   const k = normalizeKey(textureKey);
+  if (side === 'player' && BATTLE_PLAYER_YAW_OVERRIDES_DEG[k] !== undefined) {
+    return THREE.MathUtils.degToRad(BATTLE_PLAYER_YAW_OVERRIDES_DEG[k]);
+  }
   // The automatic turn is a presentation of the opponent toward the camera;
   // the player's own Pokémon keeps squarely facing its target.
   const auto = side === 'enemy' ? autoYawDeg.get(k) : undefined;

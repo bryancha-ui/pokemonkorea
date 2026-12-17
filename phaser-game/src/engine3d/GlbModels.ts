@@ -274,7 +274,6 @@ function buildRepairEye(spec: RepairEyeSpec): THREE.Group {
 const SERPENT_REST_POSES: Readonly<Record<string, ReadonlyArray<readonly [string, number]>>> = {
   '147': [['Tail1', 28], ['Tail2', 28], ['Tail3', 25], ['Tail5', -15], ['Tail6', -15], ['Spine1', 10], ['Spine3', -8]],
   '148': [['Tail1', 25], ['Tail2', 25], ['Tail3', 25], ['Tail4', 20], ['Tail6', -15], ['Tail8', -20], ['Spine1', 10], ['Spine4', -8]],
-  '384': [['Tail1', 22], ['Tail2', 22], ['Tail3', 20], ['Tail4', 16], ['Tail6', -14], ['Tail7', -18], ['Tail9', -16], ['Tail11', 14], ['Tail12', 16], ['Spine1', 10], ['Spine2', -8]],
   // Aurorus (아마루르가) ships in a horizontal T-tail bind pose (Tail01..08 stretched
   // straight back at y≈2.66), inflating its Z-span and shrinking its normalized height.
   // Drape the tail downward in a natural sauropod S-curve above the ground plane.
@@ -443,7 +442,85 @@ function deformSteelixRearedPose(scene: THREE.Object3D): void {
   });
 }
 
+/** Rayquaza (384.glb) ships as a 24.5-unit straight rod with a 0.22-radius
+ *  noodle torso. Radially thicken its serpentine trunk and ring fins while
+ *  keeping head/horns/arms crisp, then coil its spine and 15-segment tail in a
+ *  3D sky-dragon S-spiral so it towers with true legendary presence. */
+function sculptAndCoilRayquaza(scene: THREE.Object3D): void {
+  if (scene.userData.__rayquazaCoiled) return;
+  scene.userData.__rayquazaCoiled = true;
+
+  scene.traverse(obj => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
+    if (!pos) return;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const bodyBlend = smoothStep01(-5.45, -4.35, y);
+      if (bodyBlend <= 0) continue;
+      const tailTaper = 1 - 0.28 * smoothStep01(1.65, 3.28, y);
+      const girth = 1 + 0.85 * bodyBlend * tailTaper;
+      pos.setXYZ(i, x * girth, y, z * girth);
+    }
+    pos.needsUpdate = true;
+    mesh.geometry.computeBoundingBox();
+    mesh.geometry.computeBoundingSphere();
+  });
+
+  scene.updateMatrixWorld(true);
+  const bones = new Map<string, THREE.Bone>();
+  scene.traverse(o => { if ((o as THREE.Bone).isBone) bones.set(o.name, o as THREE.Bone); });
+  const axisX = new THREE.Vector3(1, 0, 0);
+  const axisY = new THREE.Vector3(0, 1, 0);
+  const parentWorld = new THREE.Quaternion();
+  const bendX = new THREE.Quaternion();
+  const bendY = new THREE.Quaternion();
+  const bendWorld = new THREE.Quaternion();
+
+  const plan3D: ReadonlyArray<readonly [string, number, number]> = [
+    // Rear chest & arms proudly skyward, then arch neck so head glares forward
+    ['Spine1', -30, 6],
+    ['Spine2', -26, 6],
+    ['Neck1', 16, -5],
+    ['Neck2', 22, -4],
+    ['Head', 22, -3],
+    // Sweep 15-bone tail into a compact, wide 3D S-coil behind the torso
+    ['Tail1', -14, 24],
+    ['Tail2', -14, 26],
+    ['Tail3', -10, 26],
+    ['Tail4', 6, 22],
+    ['Tail5', 16, 14],
+    ['Tail6', 22, -16],
+    ['Tail7', 22, -26],
+    ['Tail8', 16, -28],
+    ['Tail9', 8, -26],
+    ['Tail10', -10, -18],
+    ['Tail11', -16, 14],
+    ['Tail12', -16, 22],
+    ['Tail13', -10, 22],
+    ['Tail14', 8, 16],
+  ];
+  for (const [name, degX, degY] of plan3D) {
+    const bone = bones.get(name);
+    if (!bone?.parent) continue;
+    bone.parent.getWorldQuaternion(parentWorld);
+    bendX.setFromAxisAngle(axisX, THREE.MathUtils.degToRad(degX));
+    bendY.setFromAxisAngle(axisY, THREE.MathUtils.degToRad(degY));
+    bendWorld.copy(bendY).multiply(bendX);
+    const local = parentWorld.clone().invert().multiply(bendWorld).multiply(parentWorld);
+    bone.quaternion.premultiply(local);
+    bone.updateMatrixWorld(true);
+  }
+}
+
 function applySerpentRestPose(scene: THREE.Object3D, key: string): void {
+  if (key === '384') {
+    sculptAndCoilRayquaza(scene);
+    return;
+  }
   const plan = SERPENT_REST_POSES[key];
   if (!plan) return;
   scene.updateMatrixWorld(true);
@@ -469,6 +546,22 @@ function applySerpentRestPose(scene: THREE.Object3D, key: string): void {
  * views share the same corrected face. */
 function repairSpeciesModel(scene: THREE.Object3D, key: string): void {
   applySerpentRestPose(scene, key);
+  if (key === 'squirrel2') {
+    if (!scene.userData.__squirrel2Volumized) {
+      scene.userData.__squirrel2Volumized = true;
+      scene.traverse(obj => {
+        const mesh = obj as THREE.Mesh;
+        if (!mesh.isMesh || !mesh.geometry) return;
+        const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
+        if (!pos) return;
+        for (let i = 0; i < pos.count; i++) pos.setX(i, pos.getX(i) * 1.48);
+        pos.needsUpdate = true;
+        mesh.geometry.computeBoundingBox();
+        mesh.geometry.computeBoundingSphere();
+      });
+    }
+    return;
+  }
   if (key === 'gorcobat') {
     if (scene.getObjectByName('__gorcobatEyeRepair')) return;
     // 곡예산양: Hyper3D painted a bold dark-charcoal oval eye with a bright white
@@ -715,7 +808,7 @@ export function normalizeKey(key: string): string {
 
 /** Bumped whenever per-species manifest corrections change, so no browser can
  *  keep serving a stale copy of the registry. */
-const MANIFEST_VERSION = '2026-11-23a';
+const MANIFEST_VERSION = '2026-12-17a';
 
 /** Cache-busting tag appended to every local model file URL. GitHub Pages lets
  *  browsers reuse an asset for 10 minutes without revalidating, so a GLB that is

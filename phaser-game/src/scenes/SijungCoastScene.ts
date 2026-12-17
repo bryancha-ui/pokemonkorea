@@ -26,17 +26,20 @@ const COLORS: Record<Tile, number> = {
 const SOLID = new Set<Tile>([T.PINE, T.SEA, T.ROCK]);
 const ENCOUNTER = new Set<Tile>([T.TALLGRASS]);
 
-// Wild coast & plain Pokémon.
+// Wild coast, lagoon, plain & steelworks-outskirt Pokémon.
 const SJ_ENCOUNTERS: EncounterEntry[] = [
-  { id: 279, weight: 14, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Pelipper
-  { id: 226, weight: 12, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 90  }, // Mantine
-  { id: 320, weight: 12, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Wailmer
-  { id: 224, weight: 10, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Octillery
-  { id: 626, weight: 12, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 100 }, // Bouffalant (plain)
-  { id: 234, weight: 12, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Stantler (plain)
-  { id: 195, weight: 10, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 140 }, // Quagsire (lagoon)
-  { id: 83,  weight: 10, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Farfetch'd
-  { id: 319, weight: 5,  minLevel: 67, maxLevel: 69, isCustom: false, catchRate: 60  }, // Sharpedo (rare, offshore)
+  { id: 'thunderon',   weight: 12, minLevel: 66, maxLevel: 68, isCustom: true,  catchRate: 95  }, // Water/Electric (lagoon heron)
+  { id: 'hambillet',   weight: 12, minLevel: 66, maxLevel: 68, isCustom: true,  catchRate: 110 }, // Steel/Normal (steelworks)
+  { id: 'waterdeer',   weight: 11, minLevel: 66, maxLevel: 68, isCustom: true,  catchRate: 130 }, // Normal/Electric (plain)
+  { id: 'rideer',      weight: 11, minLevel: 66, maxLevel: 68, isCustom: true,  catchRate: 95  }, // Normal/Electric (coast road)
+  { id: 'samdumae',    weight: 10, minLevel: 66, maxLevel: 68, isCustom: true,  catchRate: 90  }, // Flying/Electric
+  { id: 'martbadger',  weight: 10, minLevel: 66, maxLevel: 68, isCustom: true,  catchRate: 105 }, // Dark/Steel
+  { id: 'strawtle',    weight: 10, minLevel: 66, maxLevel: 68, isCustom: true,  catchRate: 130 }, // Water/Grass (plain paddies)
+  { id: 'thanatoat',   weight: 9,  minLevel: 67, maxLevel: 69, isCustom: true,  catchRate: 65  }, // Water/Ghost (lagoon crane)
+  { id: 'camerghoost', weight: 8,  minLevel: 66, maxLevel: 68, isCustom: true,  catchRate: 100 }, // Ghost/Steel
+  { id: 226, weight: 7, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 90  }, // Mantine
+  { id: 279, weight: 6, minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Pelipper
+  { id: 319, weight: 5, minLevel: 67, maxLevel: 69, isCustom: false, catchRate: 60  }, // Sharpedo
 ];
 
 function buildMap(): Tile[][] {
@@ -99,27 +102,27 @@ export class SijungCoastScene extends Phaser.Scene {
     {
       key: 'sj-bora', name: 'Fisher Bora', col: 9, row: 45, color: 0x2f6f9a, label: 'Fisher',
       line: "Best mullet on the whole East Sea coast comes from these waters. Reel in a battle with me!",
-      pokemon: JSON.stringify([{ id: 119, level: 66 }, { id: 211, level: 66 }, { id: 340, level: 67 }]), expPool: 2000,
+      pokemon: JSON.stringify([{ id: 0, level: 66, custom: 'thunderon' }, { id: 0, level: 66, custom: 'nootillunar' }, { id: 0, level: 67, custom: 'thanatoat' }]), expPool: 2000,
     },
     {
       key: 'sj-sora', name: 'Bird Keeper Sora', col: 12, row: 31, color: 0x3a8a6a, label: 'Bird\nKeeper',
       line: "Waterfowl gather at the lagoon by the thousand. My flock rules these skies — care to test them?",
-      pokemon: JSON.stringify([{ id: 279, level: 66 }, { id: 227, level: 67 }, { id: 398, level: 67 }]), expPool: 2000,
+      pokemon: JSON.stringify([{ id: 0, level: 66, custom: 'samdumae' }, { id: 0, level: 67, custom: 'falcrush' }, { id: 0, level: 67, custom: 'kkaakdang' }]), expPool: 2000,
     },
     {
       key: 'sj-deok', name: 'Paddy Farmer Deok', col: 8, row: 22, color: 0x6a8a3a, label: 'Farmer',
       line: "The Gangcheoldo plain feeds the whole northeast. My beasts work these paddies — and they don't back down!",
-      pokemon: JSON.stringify([{ id: 626, level: 66 }, { id: 241, level: 67 }, { id: 465, level: 67 }]), expPool: 2100,
+      pokemon: JSON.stringify([{ id: 0, level: 66, custom: 'rideer' }, { id: 0, level: 67, custom: 'secommamma' }, { id: 0, level: 67, custom: 'mugungmama' }]), expPool: 2100,
     },
     {
       key: 'sj-haruki', name: 'Swimmer Haruki', col: 13, row: 17, color: 0x2a8ab0, label: 'Swimmer',
       line: "Cold water, warm heart! Swam the whole bay this morning. Let's see if you can keep pace on land!",
-      pokemon: JSON.stringify([{ id: 226, level: 67 }, { id: 91, level: 67 }]), expPool: 1900,
+      pokemon: JSON.stringify([{ id: 0, level: 67, custom: 'strawtle' }, { id: 0, level: 67, custom: 'twinkluppy' }, { id: 226, level: 67 }]), expPool: 1900,
     },
     {
       key: 'sj-cheolsu', name: 'Steelworker Cheolsu', col: 10, row: 8, color: 0x6a6f7a, label: 'Steel\nWorker',
       line: "Off-shift from the Gangcheoldo works. You'll want to be tough before you reach the steel city — try me first!",
-      pokemon: JSON.stringify([{ id: 208, level: 68 }, { id: 462, level: 69 }]), expPool: 2100,
+      pokemon: JSON.stringify([{ id: 0, level: 68, custom: 'hambillet' }, { id: 0, level: 68, custom: 'camerghoost' }, { id: 0, level: 69, custom: 'bonejoillion' }]), expPool: 2100,
     },
   ];
 

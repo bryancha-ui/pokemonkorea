@@ -27,6 +27,7 @@
     },
     {
       "key": "25",
+      "rotX": -90,
       "lightweight": true,
       "source": "pokemon-3d-api"
     },
@@ -1448,6 +1449,7 @@
     },
     {
       "key": "munklift",
+      "rotY": 80,
       "lightweight": true,
       "optimized": true,
       "source": "hyper3d-rodin",

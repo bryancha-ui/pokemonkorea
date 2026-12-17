@@ -60,8 +60,8 @@ const MEMBERS: Member[] = [
       'Hanseol: Freeze, southerner — or prove you can weather the cold.',
     ],
     pokemon: [
-      { id: 0, level: 77, custom: 'snoqueen' }, { id: 478, level: 77 },
-      { id: 91, level: 78 }, { id: 0, level: 78, custom: 'luninari' }, { id: 0, level: 80, custom: 'snoqueen' },
+      { id: 0, level: 77, custom: 'onnuriarcanine' }, { id: 478, level: 77 },
+      { id: 0, level: 78, custom: 'arctorodon' }, { id: 0, level: 78, custom: 'luninari' }, { id: 0, level: 80, custom: 'snoqueen' },
     ],
     expPool: 6500,
   },
@@ -73,7 +73,7 @@ const MEMBERS: Member[] = [
     ],
     pokemon: [
       { id: 0, level: 78, custom: 'silicutis' }, { id: 0, level: 78, custom: 'turtleship' },
-      { id: 208, level: 79 }, { id: 0, level: 79, custom: 'hallowknight' }, { id: 0, level: 81, custom: 'martbadger' },
+      { id: 0, level: 79, custom: 'bonejoillion' }, { id: 0, level: 79, custom: 'hallowknight' }, { id: 0, level: 81, custom: 'pipetiger' },
     ],
     expPool: 6800,
   },
@@ -84,8 +84,8 @@ const MEMBERS: Member[] = [
       'Baekho: My storm-dragons have thrown down every challenger before you. Rise — or fall.',
     ],
     pokemon: [
-      { id: 0, level: 79, custom: 'beardiedragon' }, { id: 612, level: 79 },
-      { id: 330, level: 80 }, { id: 706, level: 80 }, { id: 0, level: 82, custom: 'dracopaia' },
+      { id: 0, level: 79, custom: 'beardiedragon' }, { id: 0, level: 79, custom: 'seuphaisin' },
+      { id: 0, level: 80, custom: 'komodread' }, { id: 706, level: 80 }, { id: 0, level: 82, custom: 'dracopaia' },
     ],
     expPool: 7200,
   },

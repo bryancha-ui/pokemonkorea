@@ -37,7 +37,7 @@ const FLOORS: FloorDef[] = [
     foes: [
       { key: 'nosdan-ajit-1a', name: '노스단 Grunt', col: 3, row: 3, label: '노스단',
         line: "Far as you climb, runt. 노스단 owns this tower now — and soon all of Samho!",
-        pokemon: JSON.stringify([{ id: 461, level: 72 }, { id: 553, level: 72 }]), expPool: 2400 },
+        pokemon: JSON.stringify([{ id: 0, level: 72, custom: 'corrpanda' }, { id: 0, level: 72, custom: 'balchataek' }, { id: 553, level: 72 }]), expPool: 2400 },
     ],
   },
   // ── 2F ── the centre pad is the way up; both side pads dump you back down.
@@ -52,10 +52,10 @@ const FLOORS: FloorDef[] = [
     foes: [
       { key: 'nosdan-ajit-2a', name: '노스단 Grunt', col: 5, row: 10, label: '노스단',
         line: "You slipped past the first floor? The warps here'll spin your head — but I'll stop you first!",
-        pokemon: JSON.stringify([{ id: 430, level: 72 }, { id: 302, level: 73 }]), expPool: 2500 },
+        pokemon: JSON.stringify([{ id: 0, level: 72, custom: 'jakdangchi' }, { id: 0, level: 73, custom: 'kkaakdang' }]), expPool: 2500 },
       { key: 'nosdan-ajit-2b', name: '노스단 Grunt', col: 9, row: 3, label: '노스단',
         line: "Nobody reaches the stairs. Those are the 간부's orders. Back down with you!",
-        pokemon: JSON.stringify([{ id: 227, level: 73 }, { id: 452, level: 73 }]), expPool: 2500 },
+        pokemon: JSON.stringify([{ id: 0, level: 73, custom: 'martbadger' }, { id: 0, level: 73, custom: 'doksalsa' }, { id: 452, level: 73 }]), expPool: 2500 },
     ],
   },
   // ── 3F ── a split wall funnels you through a warp; two grunts hold the choke.
@@ -70,10 +70,10 @@ const FLOORS: FloorDef[] = [
     foes: [
       { key: 'nosdan-ajit-3a', name: '노스단 Grunt', col: 6, row: 9, label: '노스단',
         line: "The gap's mine to guard. Beat me or wander these warps till you starve!",
-        pokemon: JSON.stringify([{ id: 454, level: 73 }, { id: 560, level: 73 }]), expPool: 2600 },
+        pokemon: JSON.stringify([{ id: 0, level: 73, custom: 'blazekunk' }, { id: 0, level: 73, custom: 'komodread' }]), expPool: 2600 },
       { key: 'nosdan-ajit-3b', name: '노스단 Grunt', col: 6, row: 3, label: '노스단',
         line: "One floor from the 간부. You'll go no further — 노스단 rises here!",
-        pokemon: JSON.stringify([{ id: 625, level: 73 }, { id: 614, level: 74 }]), expPool: 2600 },
+        pokemon: JSON.stringify([{ id: 0, level: 73, custom: 'halubang' }, { id: 0, level: 74, custom: 'arctorodon' }, { id: 625, level: 74 }]), expPool: 2600 },
     ],
   },
   // ── 4F ── the top. One last grunt, then the 노스단 간부 blocking the stairs to the roof.
@@ -87,10 +87,10 @@ const FLOORS: FloorDef[] = [
     foes: [
       { key: 'nosdan-ajit-4a', name: '노스단 Grunt', col: 6, row: 8, label: '노스단',
         line: "The 간부 is just above. Over my body — that's the only way up!",
-        pokemon: JSON.stringify([{ id: 584, level: 74 }, { id: 615, level: 74 }]), expPool: 2700 },
+        pokemon: JSON.stringify([{ id: 0, level: 74, custom: 'tokkigongju' }, { id: 0, level: 74, custom: 'snoqueen' }]), expPool: 2700 },
       { key: BOSS_KEY, name: 'Sovereign Clemont', col: 6, row: 3, label: 'Sovereign', boss: true,
         line: "So the 어사대's little champion crawls to the top. I am Clemont — Sovereign of 노스단. We will take Samho, the peak, and everything beyond it. You end HERE.",
-        pokemon: JSON.stringify([{ id: 461, level: 75 }, { id: 473, level: 75 }, { id: 452, level: 76 }, { id: 625, level: 76 }, { id: 614, level: 77 }]), expPool: 4800 },
+        pokemon: JSON.stringify([{ id: 0, level: 75, custom: 'halubang' }, { id: 0, level: 75, custom: 'banderado' }, { id: 0, level: 76, custom: 'kkaakdang' }, { id: 0, level: 76, custom: 'komodread' }, { id: 0, level: 77, custom: 'snoqueen' }]), expPool: 4800 },
     ],
   },
 ];
