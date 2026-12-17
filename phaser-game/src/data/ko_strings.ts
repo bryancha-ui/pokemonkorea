@@ -2883,6 +2883,14 @@ export const KO_STRINGS: Record<string, string> = {
   "어사대장 Jinnok: The wards on the three shrines are lifted. 풍백 the Wind, 우사 the Rain, 운사 the Clouds — gather them before 노스단 does, and Hwanung himself will answer.": "어사대장 진녹: 세 사당의 봉인이 풀렸다. 바람의 풍백, 비의 우사, 구름의 운사 — 노스단보다 먼저 그들을 모으면, 환웅께서 친히 응답하실 것이다.",
   "어사대장 Jinnok: I ride with you from here. The woods are behind you. Climb, Champion.": "어사대장 진녹: 여기서부턴 나도 함께 간다. 숲은 이제 네 뒤에 있다. 올라라, 챔피언.",
   // Ancient Altar (Altar Hall) → Cheonji / Sacred Peak lines.
+  // Sacred Peak shrine encounters (풍백 / 우사 / 운사).
+  "A 노스단 squad has forced the ward, nets and cables trained on the thrashing spirit of Poongbaek.": "노스단 부대가 결계를 뚫고 들어와, 몸부림치는 풍백의 영에게 그물과 케이블을 겨누고 있다.",
+  "The 어사대 sweep the 노스단 aside. 풍백 · 갈바람 능선 stills, turns, and regards you. It will let you try.": "어사대가 노스단을 몰아낸다. 갈바람 능선의 풍백이 잠잠해지더니, 몸을 돌려 당신을 바라본다. 도전을 허락하려는 듯하다.",
+  "A 노스단 squad has forced the ward, nets and cables trained on the thrashing spirit of Woosa.": "노스단 부대가 결계를 뚫고 들어와, 몸부림치는 우사의 영에게 그물과 케이블을 겨누고 있다.",
+  "The 어사대 sweep the 노스단 aside. 우사 · 눈물 골짜기 stills, turns, and regards you. It will let you try.": "어사대가 노스단을 몰아낸다. 눈물 골짜기의 우사가 잠잠해지더니, 몸을 돌려 당신을 바라본다. 도전을 허락하려는 듯하다.",
+  "A 노스단 squad has forced the ward, nets and cables trained on the thrashing spirit of Woonsa.": "노스단 부대가 결계를 뚫고 들어와, 몸부림치는 운사의 영에게 그물과 케이블을 겨누고 있다.",
+  "The 어사대 sweep the 노스단 aside. 운사 · 운해 정상 stills, turns, and regards you. It will let you try.": "어사대가 노스단을 몰아낸다. 운해 정상의 운사가 잠잠해지더니, 몸을 돌려 당신을 바라본다. 도전을 허락하려는 듯하다.",
+  "어사대장 Jinnok (over comms): They're here. My ward team will scatter them — you reach the spirit! Prove yourself its worthy keeper!": "어사대장 진녹 (통신): 놈들이 왔다. 내 결계대가 흩어 놓을 테니, 넌 영에게 가라! 그 영의 주인이 될 자격을 증명해라!",
   // Cheonji region access: 어사대 trial → Sacred Peak directly; elsewhere only via the Ancient Altar.
   "You lay your hand on the 고대 제단 (Ancient Altar). It hums faintly, but the hidden stairs stay closed.": "고대 제단에 손을 얹자 희미하게 울리지만, 숨겨진 계단은 열리지 않는다.",
   "Professor Song and your friends are waiting in Capitol City for the Northern League victory gathering. Return there first.": "송 박사와 친구들이 북방 리그 우승 축하연을 위해 수도시티에서 기다리고 있다. 먼저 그곳으로 돌아가자.",

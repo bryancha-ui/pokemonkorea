@@ -200,7 +200,7 @@ export class SacredPeakScene extends Phaser.Scene {
       // A stone shrine gate; glows if its spirit is still inside.
       g.fillStyle(0x2a2a34); g.fillRect(-14, -6, 6, 20); g.fillRect(8, -6, 6, 20); g.fillRect(-16, -10, 32, 6);
       if (!caught) { g.fillStyle(s.color, 0.5); g.fillEllipse(0, 2, 20, 22); }
-      this.add.text(s.col * TILE + 16, s.row * TILE - 18, caught ? `✓ ${s.name}` : s.kr, {
+      this.add.text(s.col * TILE + 16, s.row * TILE - 18, caught ? `✓ ${tr(s.name)}` : s.kr, {
         fontSize: '8px', color: caught ? '#9fe' : '#fff', backgroundColor: '#00000099', padding: { x: 2, y: 1 }, align: 'center',
       }).setOrigin(0.5).setDepth(7);
     }

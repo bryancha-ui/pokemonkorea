@@ -327,12 +327,12 @@
     "woonsa": {
       "sourceFile": "woonsa/woonsa.glb",
       "beforeBytes": 21397952,
-      "afterBytes": 252832,
+      "afterBytes": 177360,
       "reductionPercent": 98.82,
       "beforeVertices": 273001,
       "afterVertices": 108847,
       "beforeSha256": "a3138428f96afe1e5d32cff20a4092f6e8daf4e8c1e7a125607c95ef1028d852",
-      "afterSha256": "174c4f2f523aee3adfabab9b5aea733541af1ae094333ba0f61194c9a58d89b4",
+      "afterSha256": "2492f1d1f32aff9d98782ace9a568b1bc1e690f4df630205b24c8006902cd4fe",
       "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)"
     },
     "woosa": {

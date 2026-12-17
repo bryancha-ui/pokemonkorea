@@ -721,7 +721,7 @@ const MANIFEST_VERSION = '2026-11-23a';
  *  browsers reuse an asset for 10 minutes without revalidating, so a GLB that is
  *  replaced under the same file name kept showing the old model. Bump this
  *  whenever a shipped .glb is regenerated in place. */
-export const MODEL_ASSET_VERSION = '2026-12-17a';
+export const MODEL_ASSET_VERSION = '2026-12-17b';
 
 function parseManifestEntries(entries: readonly Entry[]): Map<string, ModelSpec> {
   const m = new Map<string, ModelSpec>();
