@@ -229,7 +229,9 @@ function clampBattleHeadroom(
 ): number {
   const hover = glbKey ? battle3DHoverAltitude(glbKey) : 0;
   const extentY = extent && Number.isFinite(extent.y) && extent.y > 0.05 ? extent.y : 1;
-  const maxTop = side === 'enemy' ? MAX_ENEMY_TOP_WORLD_Y : MAX_PLAYER_TOP_WORLD_Y;
+  const maxTop = side === 'enemy'
+    ? (glbKey === 'hwanwoong' ? 2.86 : MAX_ENEMY_TOP_WORLD_Y)
+    : MAX_PLAYER_TOP_WORLD_Y;
   const bobMargin = hover > 0.05 ? 0.09 : 0.03;
   const maxAllowedH = Math.max(0.5, (maxTop - hover - bobMargin) / (extentY * 1.02));
   return Math.min(targetH, maxAllowedH);

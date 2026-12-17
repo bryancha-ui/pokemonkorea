@@ -69,7 +69,7 @@ export class WildBattleScene extends Phaser.Scene {
   private actionPanel!: Phaser.GameObjects.Container;
   private movePanel!: Phaser.GameObjects.Container;
   private bagPanel!: Phaser.GameObjects.Container;
-  private ballGraphic!: Phaser.GameObjects.Graphics;
+  private ballGraphic?: Phaser.GameObjects.Graphics;
   private spaceKey!: Phaser.Input.Keyboard.Key;
   private aKey!: Phaser.Input.Keyboard.Key;
 
@@ -101,6 +101,7 @@ export class WildBattleScene extends Phaser.Scene {
     this.lastWildMove = '';
     this.bagPage = 0;
     this.awaitingForcedSwitch = false;
+    this.ballGraphic = undefined;
     Inventory.ensureInit(this.registry);   // sync legacy Pokéballs into the item system
     this.registry.set('wildOutcome', 'none');   // set to won/caught/fled on exit (callers may gate on it)
 
@@ -112,7 +113,13 @@ export class WildBattleScene extends Phaser.Scene {
     };
     pushBgm(this, LEGEND[wid] ?? 'wild');
     deckSetBattleMode(true);   // battle is touch-only: hide the walking stick + A/B
-    this.events.once('shutdown', () => { deckSetBattleMode(false); popBgm(this); deckHideBattleActions(); deckHideMoves(); });
+    this.events.once('shutdown', () => {
+      this.ballGraphic = undefined;
+      deckSetBattleMode(false);
+      popBgm(this);
+      deckHideBattleActions();
+      deckHideMoves();
+    });
 
     this.drawBackground();
     this.createDialogBox();
@@ -542,6 +549,20 @@ export class WildBattleScene extends Phaser.Scene {
 
   // ── Pokéball throw ────────────────────────────────────────────────────────
 
+  /** Return a live foreground Graphics layer for thrown Poké Balls.
+   *  WildBattleScene is a singleton Phaser scene reused across encounters, so
+   *  scene shutdown destroys its children while leaving field references set. */
+  private ensureBallGraphic(): Phaser.GameObjects.Graphics {
+    if (!this.ballGraphic || !this.ballGraphic.scene || !this.ballGraphic.active) {
+      this.ballGraphic = this.add.graphics()
+        .setDepth(28)
+        .setScrollFactor(0)
+        .setData('no3d', true);
+    }
+    this.ballGraphic.setVisible(true).setAlpha(1);
+    return this.ballGraphic;
+  }
+
   private throwBall(ballKey = 'pokeball') {
     if (this.state !== 'bag' && this.state !== 'playerAction') return;
     if (Inventory.count(this.registry, ballKey) <= 0) {
@@ -563,11 +584,9 @@ export class WildBattleScene extends Phaser.Scene {
     this.hideAllPanels();
 
     // Ball animation
-    if (!this.ballGraphic) {
-      this.ballGraphic = this.add.graphics().setDepth(20);
-    }
-    const ballG = this.ballGraphic;
-    const startX = 200, startY = 260;
+    const ballG = this.ensureBallGraphic();
+    const startX = this.W * 0.14;
+    const startY = this.H * 0.62;
     // In 3D mode the visible Pokémon no longer occupies the hidden 2D sprite's
     // coordinates. BattleMirror replaces these fallbacks with the live screen
     // projection of the 3D model's torso.
@@ -577,7 +596,7 @@ export class WildBattleScene extends Phaser.Scene {
     const endY = target.y;
 
     const drawBall = (x: number, y: number, tilt = 0) =>
-      drawBattleBall(ballG, x, y, this.activeBallKey, 10, 0, tilt);
+      drawBattleBall(ballG, x, y, this.activeBallKey, 12, 0, tilt);
     drawBall(startX, startY);
 
     this.typeDialog(`${pokeNameEn(this.player.name).toUpperCase()} threw a ${itemDef(ballKey)?.name ?? 'Poké Ball'}!`);
@@ -586,12 +605,12 @@ export class WildBattleScene extends Phaser.Scene {
     this.tweens.add({
       targets: { t: 0 },
       t: 1,
-      duration: 500,
-      ease: 'Power1',
+      duration: 520,
+      ease: 'Cubic.easeOut',
       onUpdate: (_, obj: { t: number }) => {
         const t = obj.t;
         const bx = startX + (endX - startX) * t;
-        const by = startY + (endY - startY) * t - Math.sin(t * Math.PI) * 80;
+        const by = startY + (endY - startY) * t - Math.sin(t * Math.PI) * 95;
         drawBall(bx, by, t * Math.PI * 6);
       },
       onComplete: () => {
@@ -617,12 +636,13 @@ export class WildBattleScene extends Phaser.Scene {
 
     let s = 0;
     const doShake = () => {
+      const ballG = this.ensureBallGraphic();
       if (s >= shakes) {
         this.time.delayedCall(400, () => {
           if (caught) {
             this.onCaught(bx, by);
           } else {
-            this.ballGraphic.clear();
+            this.ballGraphic?.clear();
             this.wildSprite.setVisible(true);
             // A failed catch costs your turn — the wild Pokémon now attacks.
             this.typeDialog(`Oh no! ${pokeNameEn(this.wild.name).toUpperCase()} broke free!`, () => this.enemyTurn(null));
@@ -634,7 +654,7 @@ export class WildBattleScene extends Phaser.Scene {
         targets: { t: 0 }, t: 1, duration: 350,
         onUpdate: (_, obj: { t: number }) => {
           const offset = Math.sin(obj.t * Math.PI * 2) * 8;
-          drawBattleBall(this.ballGraphic, bx + offset, by, this.activeBallKey, 10, 0, obj.t * Math.PI * 2);
+          drawBattleBall(ballG, bx + offset, by, this.activeBallKey, 12, 0, obj.t * Math.PI * 2);
         },
         onComplete: () => { s++; this.time.delayedCall(200, doShake); },
       });
@@ -647,7 +667,7 @@ export class WildBattleScene extends Phaser.Scene {
     // Sparkle effect
     for (let i = 0; i < 8; i++) {
       const angle = (i / 8) * Math.PI * 2;
-      const star = this.add.text(bx, by, '✨', { fontSize: '14px' }).setDepth(25);
+      const star = this.add.text(bx, by, '✨', { fontSize: '14px' }).setDepth(29).setData('no3d', true);
       this.tweens.add({
         targets: star,
         x: bx + Math.cos(angle) * 40,
@@ -656,7 +676,7 @@ export class WildBattleScene extends Phaser.Scene {
         onComplete: () => star.destroy(),
       });
     }
-    this.ballGraphic.clear();
+    this.ballGraphic?.clear();
 
     // Add to party
     const wildId  = this.registry.get('wildId') as string | number;
@@ -895,6 +915,10 @@ export class WildBattleScene extends Phaser.Scene {
   update(): void {
     this.wildStatusBadge?.sync(this.wild?.status);
     this.playerStatusBadge?.sync(this.player?.status);
+    if (this.state === 'playerAction' && this.aKey && Phaser.Input.Keyboard.JustDown(this.aKey)) {
+      if (Inventory.count(this.registry, 'pokeball') > 0) this.throwBall('pokeball');
+      else this.onBag();
+    }
   }
 
   private get px() { return (this.registry.get('routeReturnX') as number) ?? 0; }

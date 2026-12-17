@@ -373,7 +373,7 @@ export class SacredPeakScene extends Phaser.Scene {
           `A 노스단 squad has forced the ward, nets and cables trained on the thrashing spirit of ${s.name.split(' — ')[0]}.`,
           '어사대장 Jinnok (over comms): They\'re here. My ward team will scatter them — you reach the spirit! Prove yourself its worthy keeper!',
           `The 어사대 sweep the 노스단 aside. ${s.kr} stills, turns, and regards you. It will let you try.`,
-        ], () => this.launchCatch(s.key, s.level, 3));
+        ], () => this.launchCatch(s.key, s.level, 8));
         return;
       }
     }
@@ -457,7 +457,7 @@ export class SacredPeakScene extends Phaser.Scene {
     // OverworldMirror promotes it to the shipped hwanwoong.glb in 3D mode.
     const altar = this.altarCenter();
     const hwan = this.build3DCreature('hwanwoong', 'hwanwoong',
-      altar.x, altar.y, 2.8, 96)
+      altar.x, altar.y, 3.25, 110)
       .setDepth(25).setAlpha(0)
       // The mobile 2D fallback has a wide golden aura on its right, leaving
       // Hwanung's body visibly left of the object's midpoint. Moving only the
@@ -486,7 +486,7 @@ export class SacredPeakScene extends Phaser.Scene {
         '환웅 lowers his head and regards you at last — not as prey, but as the one worthy to summon him. It steadies itself to test your strength.',
       ], () => {
         nabi.destroy();
-        this.launchCatch('hwanwoong', 80, 2);
+        this.launchCatch('hwanwoong', 80, 6);
       });
     });
   }

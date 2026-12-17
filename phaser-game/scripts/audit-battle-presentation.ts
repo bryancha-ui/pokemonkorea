@@ -227,13 +227,26 @@ expect(glbModels.includes("key === '35'")
   && glbModels.includes('[-0.067, 0.390, 0.199]')
   && glbModels.includes('[0.067, 0.390, 0.199]'),
   'Clefairy is missing its symmetric paired-eye repair');
-expect(battle3DSizeScale('hwanwoong', 2) === MAX_BATTLE_3D_SIZE_SCALE,
+const sacredPeak = readFileSync('src/scenes/SacredPeakScene.ts', 'utf8');
+expect(battle3DSizeScale('daejangseung', 2) === MAX_BATTLE_3D_SIZE_SCALE,
   'oversized 3D battlers are not capped');
+expect(battle3DSizeScale('hwanwoong', 2) === 1.44
+  && battle2DSpriteScale('hwanwoong') >= 2.05 * 1.1
+  && battleMirror.includes("glbKey === 'hwanwoong' ? 2.86 : MAX_ENEMY_TOP_WORLD_Y"),
+  'Hwanwoong lost its enlarged divine 3D/2D battle stature');
 expect(companion3DTargetHeight('hwanwoong', 2) === MAX_COMPANION_3D_HEIGHT,
   'oversized 3D companions are not capped');
 expect(battle3DSizeScale('ordinary-species', 1) === 1
   && companion3DTargetHeight('ordinary-species', 0.7) === 0.7,
   'ordinary Pokémon sizes are changed by the oversize guard');
+expect(wildBattle.includes('this.ballGraphic = undefined;')
+  && wildBattle.includes('!this.ballGraphic || !this.ballGraphic.scene || !this.ballGraphic.active')
+  && wildBattle.includes(".setDepth(28)")
+  && wildBattle.includes(".setData('no3d', true)"),
+  'WildBattleScene can reuse a destroyed ballGraphic across consecutive catches (e.g. Sacred Peak → Hwanwoong)');
+expect(sacredPeak.includes('this.launchCatch(s.key, s.level, 8)')
+  && sacredPeak.includes("this.launchCatch('hwanwoong', 80, 6)"),
+  'Sacred Peak Hwanwoong / Poongbaek / Woosa / Woonsa catch rates regressed');
 
 // getModel() clones scene nodes but shares the cached geometry, materials and
 // textures. Mobile keeps only two decoded models, so loading a switch-in used

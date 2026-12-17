@@ -13,7 +13,7 @@ export const SPRITE_SCALE: Record<string, number> = {
   arctorodon:   1.75,   // Rock/Ice leviathan
   daejangseung: 1.55,   // towering totem-of-totems
   // ── Legendaries / very large ──
-  hwanwoong:    1.8,
+  hwanwoong:    2.05,
   nabihalmang:  1.45,
   cheonjisin:   1.45,
   'nosdan-sovereign': 1.4,
@@ -264,6 +264,7 @@ const BATTLE_2D_OVERRIDES: Readonly<Record<string, number>> = {
   // their flat art must read at roughly the same on-screen size as the 3D model
   // it stands in for, not the small stage-fit the raw sprite scale produced.
   yeomtaeja:  1.55,   // 염태자 — 3D scale is 0.78, but the 2D fit reads far smaller
+  hwanwoong:  2.05,   // 환웅 — towering divine sovereign stature
   nabihalmang: 2.0,   // 나비할망 — legendary moth; the 1.45 fit looked tiny on phones
   // Final-stage designs whose 2D art was reading undersized in battle.
   pipetiger:  1.6,    // 염흥왕 — flame king; its GLB often falls back to 2D, which was small
@@ -485,6 +486,7 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   bookbug: 1.02,
   cerrapin: 1.00,
   dracopaia: 1.30,
+  hwanwoong: 1.44,   // 환웅 — noticeably taller divine stature above the generic 1.25 cap
   mperodactyl: 1.56, // 해남익룡 — commanding pterosaur stature on player and enemy sides
   longroffe: 1.24,   // 길어프 — enlarged tall giraffe stature (> ssaktrin)
   waterdeer: 0.68, // 고라니 — compact deer (tall ears previously inflated stage-4 height)

@@ -521,7 +521,7 @@ const ALTAR: RgConfig = {
     { id: 'nabicocoon',   weight: 5,  minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 45 },
     { id: 'noeryong',     weight: 2,  minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 3  }, // Onseong Altar thunder-dragon
     { id: 'cheonjisin',   weight: 2,  minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 3  }, // Cheonji stair guardian
-    { id: 'hwanwoong',    weight: 1,  minLevel: 76, maxLevel: 76, isCustom: true,  catchRate: 3  }, // Sacred Peak stair avatar
+    { id: 'hwanwoong',    weight: 1,  minLevel: 76, maxLevel: 76, isCustom: true,  catchRate: 6  }, // Sacred Peak stair avatar
     { id: 437, weight: 6, minLevel: 74, maxLevel: 75, isCustom: false, catchRate: 90 },
     { id: 358, weight: 5, minLevel: 74, maxLevel: 75, isCustom: false, catchRate: 90 },
   ],
@@ -560,8 +560,8 @@ const SNOWFIELD: RgConfig = {
     { id: 'babymammoth',    weight: 10, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 120 },
     { id: 'bosongnun',      weight: 9,  minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 110 },
     { id: 'glacewing',      weight: 9,  minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 110 },
-    { id: 'poongbaek',      weight: 2,  minLevel: 76, maxLevel: 77, isCustom: true,  catchRate: 3  }, // Wind Lord on the windswept ridge
-    { id: 'woosa',          weight: 2,  minLevel: 76, maxLevel: 77, isCustom: true,  catchRate: 3  }, // Rain/Sleet Lord
+    { id: 'poongbaek',      weight: 2,  minLevel: 76, maxLevel: 77, isCustom: true,  catchRate: 8  }, // Wind Lord on the windswept ridge
+    { id: 'woosa',          weight: 2,  minLevel: 76, maxLevel: 77, isCustom: true,  catchRate: 8  }, // Rain/Sleet Lord
     { id: 461, weight: 6, minLevel: 74, maxLevel: 76, isCustom: false, catchRate: 90 },
     { id: 473, weight: 6, minLevel: 75, maxLevel: 77, isCustom: false, catchRate: 60 },
   ],
@@ -585,9 +585,9 @@ const SUMMIT: RgConfig = {
     { id: 'halubang',       weight: 9,  minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 95 },
     { id: 'kkaakdang',      weight: 9,  minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 75 },
     { id: 'bonejoillion',   weight: 9,  minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 75 },
-    { id: 'woonsa',         weight: 2,  minLevel: 76, maxLevel: 77, isCustom: true,  catchRate: 3  }, // Cloud Lord at the summit
+    { id: 'woonsa',         weight: 2,  minLevel: 76, maxLevel: 77, isCustom: true,  catchRate: 8  }, // Cloud Lord at the summit
     { id: 'noeryong',       weight: 1,  minLevel: 77, maxLevel: 77, isCustom: true,  catchRate: 3  },
-    { id: 'hwanwoong',      weight: 1,  minLevel: 77, maxLevel: 77, isCustom: true,  catchRate: 3  },
+    { id: 'hwanwoong',      weight: 1,  minLevel: 77, maxLevel: 77, isCustom: true,  catchRate: 6  },
     { id: 478, weight: 6, minLevel: 75, maxLevel: 77, isCustom: false, catchRate: 90 },
     { id: 359, weight: 5, minLevel: 76, maxLevel: 77, isCustom: false, catchRate: 60 },
   ],
