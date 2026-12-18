@@ -9,6 +9,7 @@ export function hpAfterMaxHpIncrease(
   nextMaxHp: number,
 ): number {
   const hp = Number.isFinite(currentHp) ? currentHp : 0;
+  if (hp <= 0) return 0;
   const previous = Number.isFinite(previousMaxHp) ? previousMaxHp : nextMaxHp;
   return Math.min(nextMaxHp, Math.max(0, hp + (nextMaxHp - previous)));
 }

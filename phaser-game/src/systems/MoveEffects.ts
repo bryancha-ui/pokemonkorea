@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { BattleStat, Move, MoveData, MoveStatChange, Pokemon } from '../battle/Pokemon';
+import { BattleStat, createStruggleMove, Move, MoveData, MoveStatChange, Pokemon, STRUGGLE_MOVE_DATA } from '../battle/Pokemon';
+export { createStruggleMove, STRUGGLE_MOVE_DATA };
 import { playChargeFX, playDrainFX, playMoveFX, playStatusFX } from './BattleFX';
 import {
   abilityEvasionMultiplier, activateEntryAbilities, blocksPowderMove,
@@ -47,6 +48,7 @@ const EFFECTS: Record<string, EffectSpec> = {
   // Recoil attacks. Brave Bird is authored locally as well as obtainable from
   // PokeAPI, so this fallback also repairs existing cached/local move records.
   'brave bird': { recoil: 33 },
+  struggle: { recoil: 25 },
 
   // Field weather. These moves now affect battle calculations and emit the
   // matching volumetric 3D field presentation.

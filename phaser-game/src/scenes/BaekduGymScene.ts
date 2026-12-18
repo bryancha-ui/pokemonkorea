@@ -62,7 +62,7 @@ export class BaekduGymScene extends Phaser.Scene {
       key: 'baekdu-nari', name: 'Gym Trainer Nari',
       line: 'Nari: Speed is more important than strength. Let me prove it!',
       col: 10, row: 5,
-      pokemon: [{ id: 106, level: 19 }, { id: 107, level: 20 }],   // Hitmonlee, Hitmonchan
+      pokemon: [{ id: 106, level: 19 }, { id: 67, level: 20 }],    // Hitmonlee, Machoke
       expPool: 560, defeated: false,
     },
   ];

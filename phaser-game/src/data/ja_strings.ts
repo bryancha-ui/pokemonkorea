@@ -265,7 +265,7 @@ export const JA_STRINGS: Record<string, string> = {
   'Poison Jab': 'どくづき', 'Earth Power': 'だいちのちから', 'Brave Bird': 'ブレイブバード',
   'Bug Buzz': 'むしのさざめき', 'Stone Edge': 'ストーンエッジ', 'Rock Slide': 'いわなだれ',
   'Shadow Claw': 'シャドークロー', 'Draco Meteor': 'りゅうせいぐん', 'Dark Pulse': 'あくのはどう',
-  'Flash Cannon': 'ラスターカノン', 'Focus Blast': 'きあいだま', 'Wood Hammer': 'ウッドハンマー',
+  'Flash Cannon': 'ラスターカノン', 'Focus Blast': 'きあいだま', 'Wood Hammer': 'ウッドハンマー', 'Struggle': 'わるあがき',
   'Dazzling Gleam': 'マジカルシャイン', 'Aurora Veil': 'オーロラベール',
   'Glacial Crush': 'グレイシャルクラッシュ', 'Grave Bloom': 'グレイブブルーム',
   'Monsoon Deluge': 'モンスーンデリュージ', 'Night Slash': 'つじぎり',

@@ -1,3 +1,4 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { access } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Pokemon, type MoveData, type PokemonData } from '../src/battle/Pokemon';
@@ -143,6 +144,29 @@ const cloudNine = weatherAbility('Cloud Nine Source', 'Cloud Nine');
 const sandStream = weatherAbility('Sand Stream Source', 'Sand Stream');
 setBattleWeather(sandStream, cloudNine, 'sand');
 if (battleWeather(sandStream, cloudNine) !== 'clear') fail('Cloud Nine did not suppress active field weather');
+
+// Every Pokédex evolution target and every numeric species ID referenced across
+// scenes/systems must exist in POKEDEX, pokemon-offline.json, official PNGs, and 3D GLBs.
+const offlineAll = JSON.parse(readFileSync('src/data/pokemon-offline.json', 'utf8')) as { pokemon: Record<string, { id: number }> };
+const dexKeysAll = new Set(POKEDEX.map(e => e.key));
+for (const entry of POKEDEX) {
+  if (entry.evolvesTo && !dexKeysAll.has(entry.evolvesTo)) {
+    fail(`${entry.key} evolvesTo unregistered species ${entry.evolvesTo}`);
+  }
+}
+for (const dir of ['src/scenes', 'src/systems', 'src/data']) {
+  for (const file of readdirSync(dir).filter(f => f.endsWith('.ts'))) {
+    const src = readFileSync(`${dir}/${file}`, 'utf8');
+    for (const m of src.matchAll(/\{\s*id:\s*(\d+)\s*,\s*(?:weight:\s*\d+\s*,\s*minLevel:|level:)\s*(\d+)/g)) {
+      const numId = Number(m[1]);
+      if (numId > 0) {
+        if (!offlineAll.pokemon[String(numId)]) fail(`${dir}/${file} references unbundled official species #${numId}`);
+        if (!existsSync(`public/assets/pokemon-official/${numId}.png`)) fail(`missing 2D sprite public/assets/pokemon-official/${numId}.png`);
+        if (!existsSync(`public/assets/models3d/${numId}.glb`)) fail(`missing 3D GLB public/assets/models3d/${numId}.glb`);
+      }
+    }
+  }
+}
 
 console.log(JSON.stringify({
   species: POKEDEX.length,

@@ -35,6 +35,20 @@ export interface Move {
   pp: number;
 }
 
+export const STRUGGLE_MOVE_DATA: MoveData = {
+  name: 'Struggle',
+  type: 'normal',
+  category: 'physical',
+  power: 50,
+  accuracy: 100,
+  pp: 999,
+  recoil: 25,
+};
+
+export function createStruggleMove(): Move {
+  return { data: STRUGGLE_MOVE_DATA, pp: STRUGGLE_MOVE_DATA.pp };
+}
+
 export interface PokemonData {
   id: number;
   name: string;
@@ -370,18 +384,19 @@ export class Pokemon {
 
   takeDamage(move: Move, attacker: Pokemon, weather: BattleWeather = 'clear'): { dmg: number; critical: boolean; effectiveness: number; abilityMessages: string[] } {
     const messages: string[] = [];
+    const isStruggle = move.data.name.toLowerCase() === 'struggle';
     let moveType = move.data.type;
     let abilityPower = 1;
-    if (attacker.hasAbility('Protean') && moveType !== attacker.data.type1) {
+    if (!isStruggle && attacker.hasAbility('Protean') && moveType !== attacker.data.type1) {
       attacker.data.type1 = moveType; attacker.data.type2 = undefined;
       messages.push(`${attacker.name}'s Protean changed it to ${moveType} type!`);
     }
-    if (attacker.hasAbility('Pixilate') && moveType === 'normal') {
+    if (!isStruggle && attacker.hasAbility('Pixilate') && moveType === 'normal') {
       moveType = 'fairy'; abilityPower *= 1.2;
       messages.push(`${attacker.name}'s Pixilate turned the move into Fairy type!`);
     }
 
-    let effectiveness = getEffectiveness(moveType, this.data.type1, this.data.type2);
+    let effectiveness = isStruggle ? 1 : getEffectiveness(moveType, this.data.type1, this.data.type2);
     // Exact type immunities and absorbing abilities resolve before damage.
     // Flying types are categorically immune to Ground moves — enforce it explicitly
     // (belt-and-suspenders over the type chart) so nothing, e.g. a mis-built form or
@@ -393,7 +408,8 @@ export class Pokemon {
     // Ghost types are categorically immune to Normal and Fighting moves — enforce it
     // explicitly (belt-and-suspenders over the type chart) so nothing, e.g. a stray
     // effectiveness path, can ever let a Tackle chip a Ghost like Onnurian (학동자).
-    if ((moveType === 'normal' || moveType === 'fighting')
+    if (!isStruggle
+      && (moveType === 'normal' || moveType === 'fighting')
       && !attacker.hasAbility('Scrappy')
       && (this.data.type1 === 'ghost' || this.data.type2 === 'ghost')) {
       return { dmg: 0, critical: false, effectiveness: 0, abilityMessages: messages };
@@ -434,7 +450,7 @@ export class Pokemon {
     const critical = isCritical ? 1.5 : 1;
     const atk = move.data.category === 'special' ? attacker.battleStat('spAtk') : attacker.battleStat('atk');
     const def = move.data.category === 'special' ? this.battleStat('spDef') : this.battleStat('def');
-    const hasStab = moveType === attacker.data.type1 || moveType === attacker.data.type2;
+    const hasStab = !isStruggle && (moveType === attacker.data.type1 || moveType === attacker.data.type2);
     const stab = hasStab ? (attacker.hasAbility('Adaptability') ? 2 : 1.5) : 1;
 
     const lowHp = attacker.hp <= Math.floor(attacker.maxHp / 3);

@@ -4,7 +4,7 @@ import { expMultiplierFor } from '../data/NorthernRegion';
 import {
   deckShowBattleActions, deckHideBattleActions, deckShowMoves, deckHideMoves, deckSetBattleMode,
 } from '../systems/TouchControls';
-import { executeBattleMove, pendingMoveFor } from '../systems/MoveEffects';
+import { createStruggleMove, executeBattleMove, pendingMoveFor } from '../systems/MoveEffects';
 import { battle2DSpriteScale } from '../data/SpriteScale';
 import { runLevelUpLearning, runBenchLevelUpLearning } from '../systems/MoveLearning';
 import type { BenchLevelUp } from '../systems/BattleExp';
@@ -506,6 +506,13 @@ export class WildBattleScene extends Phaser.Scene {
 
   private onFight() {
     if (this.state !== 'playerAction') return;
+    if (this.player.moves.every(m => m.pp <= 0)) {
+      this.state = 'busy';
+      deckHideMoves();
+      this.hideAllPanels();
+      this.typeDialog('No PP left!', () => this.runTurn(createStruggleMove()));
+      return;
+    }
     this.state = 'playerMove';
     this.refreshMovePanel();   // rebuild so PP counts reflect moves used this battle
     this.showMovePanel();
@@ -804,8 +811,9 @@ export class WildBattleScene extends Phaser.Scene {
     this.state = 'busy';
     const available = this.wild.moves.filter(m => m.pp > 0);
     const wildMove = pendingMoveFor(this.wild)
-      ?? chooseBattleMove(this.wild, this.player, available.length ? available : this.wild.moves,
-        'wild', this.battleTurn, this.lastWildMove);
+      ?? (available.length
+        ? chooseBattleMove(this.wild, this.player, available, 'wild', this.battleTurn, this.lastWildMove)
+        : createStruggleMove());
     this.lastWildMove = wildMove.data.name;
     // Two-turn moves span two FULL turns — the opponent acts on both the charge and
     // release turns (its charge-turn move misses a dug-in/airborne target).
@@ -855,8 +863,9 @@ export class WildBattleScene extends Phaser.Scene {
   private doWildMove(onDone: () => void, selectedMove?: Move) {
     const available = this.wild.moves.filter(m => m.pp > 0);
     const move = selectedMove ?? pendingMoveFor(this.wild)
-      ?? chooseBattleMove(this.wild, this.player, available.length ? available : this.wild.moves,
-        'wild', this.battleTurn, this.lastWildMove);
+      ?? (available.length
+        ? chooseBattleMove(this.wild, this.player, available, 'wild', this.battleTurn, this.lastWildMove)
+        : createStruggleMove());
     this.lastWildMove = move.data.name;
     executeBattleMove({
       scene: this,
@@ -953,9 +962,13 @@ export class WildBattleScene extends Phaser.Scene {
   }
 
   protected showExpAndLevelUp(expGained: number, onDone: () => void) {
+    if (this.player.isKO && !PartySystem.firstHealthy(this.registry)) {
+      this.typeDialog(`${pokeNameEn(this.player.name).toUpperCase()} fainted!`, () => this.sendNextOrLose());
+      return;
+    }
     // this.player.exp already carries the active Pokémon's EXP (from buildFromEntry)
     const levelsGained: number[] = [];
-    let levelled = this.player.gainExp(expGained);
+    let levelled = this.player.isKO ? false : this.player.gainExp(expGained);
     while (levelled) {
       levelsGained.push(this.player.level);
       levelled = this.player.gainExp(0);  // check overflow

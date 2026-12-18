@@ -4,7 +4,7 @@ import { expMultiplierFor } from '../data/NorthernRegion';
 import {
   deckShowBattleActions, deckHideBattleActions, deckShowMoves, deckHideMoves, deckSetBattleMode,
 } from '../systems/TouchControls';
-import { executeBattleMove, pendingMoveFor } from '../systems/MoveEffects';
+import { createStruggleMove, executeBattleMove, pendingMoveFor } from '../systems/MoveEffects';
 import { battle2DSpriteScale } from '../data/SpriteScale';
 import { performanceProfile } from '../engine3d/PerformanceProfile';
 import { HWANGEUM_FRAMES, hwangeumFramesReady, playHwangeumIntro, preloadHwangeumFrames, throwChampionBall } from '../systems/HwangeumIntro2D';
@@ -883,6 +883,13 @@ export class TrainerBattleScene extends Phaser.Scene {
 
   private onFight() {
     if (this.state !== 'playerAction') return;
+    if (this.player.moves.every(m => m.pp <= 0)) {
+      this.state = 'busy';
+      deckHideMoves();
+      this.hideAllPanels();
+      this.typeDialog('No PP left!', () => this.runTurn(createStruggleMove()));
+      return;
+    }
     this.state = 'playerMove';
     this.refreshMovePanel();   // rebuild so PP counts reflect moves used this battle
     this.showMovePanel();
@@ -908,7 +915,7 @@ export class TrainerBattleScene extends Phaser.Scene {
       this.doPlayerMove(playerMove, () => this.finishTurn(() => this.playerAction())))) return;
     const enemyMoves = this.enemy.moves.filter(m => m.pp > 0);
     const enemyMove = pendingMoveFor(this.enemy)
-      ?? this.pickEnemyMove(enemyMoves.length ? enemyMoves : this.enemy.moves);
+      ?? (enemyMoves.length ? this.pickEnemyMove(enemyMoves) : createStruggleMove());
     // Two-turn moves (Dig/Fly/Solar Beam) span two FULL turns — the opponent acts on
     // BOTH the charge turn and the release turn (its charge-turn move simply misses a
     // dug-in / airborne target via semi-invulnerability). The release auto-runs on the
@@ -1005,7 +1012,7 @@ export class TrainerBattleScene extends Phaser.Scene {
   private doEnemyMove(onDone: () => void, selectedMove?: Move) {
     const moves = this.enemy.moves.filter(m => m.pp > 0);
     const move = selectedMove ?? pendingMoveFor(this.enemy)
-      ?? this.pickEnemyMove(moves.length ? moves : this.enemy.moves);
+      ?? (moves.length ? this.pickEnemyMove(moves) : createStruggleMove());
     executeBattleMove({
       scene: this,
       user: this.enemy,
@@ -1059,6 +1066,11 @@ export class TrainerBattleScene extends Phaser.Scene {
 
     // Award EXP to the active Pokémon for this defeated enemy, mid-battle.
     // Northern (Phase 2) battles award extra EXP to keep up with the steep level curve.
+    if (this.player.isKO && !PartySystem.firstHealthy(this.registry)) {
+      this.advancingEnemy = false;
+      this.typeDialog(`${pokeNameEn(this.player.name).toUpperCase()} fainted!`, () => this.sendNextOrLose());
+      return;
+    }
     this.awardExp(Math.round(this.enemy.level * 24 * expMultiplierFor(this.registry)), () => {
       const nextIdx = this.enemyIdx + 1;
       if (nextIdx >= this.enemyQueue.length) {
@@ -1159,7 +1171,7 @@ export class TrainerBattleScene extends Phaser.Scene {
   /** Grant EXP to the active Pokémon, persist it, and show the message + level-up. */
   private awardExp(amount: number, onDone: () => void) {
     const oldLevel = this.player.level;
-    const levelled = this.player.gainExp(amount);
+    const levelled = this.player.isKO ? false : this.player.gainExp(amount);
     PartySystem.updateSlotProgress(
       this.registry, this.activeSlot,
       this.player.level, this.player.exp, this.player.hp, this.player.maxHp,

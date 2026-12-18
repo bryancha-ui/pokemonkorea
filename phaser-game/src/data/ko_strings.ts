@@ -384,6 +384,7 @@ export const KO_STRINGS: Record<string, string> = {
   'Water Pulse': '물의파동',
   'Will-O-Wisp': '도깨비불',
   'Wing Attack': '날개치기',
+  'Struggle': '발버둥',
   'Wood Hammer': '우드해머',
   'X-Scissor': '시저크로스',
 

@@ -3,7 +3,7 @@ import { pushBgm, popBgm, stopBgm, playJingle, warmBgm } from '../systems/Music'
 import {
   deckShowBattleActions, deckHideBattleActions, deckShowMoves, deckHideMoves, deckSetBattleMode,
 } from '../systems/TouchControls';
-import { executeBattleMove, pendingMoveFor } from '../systems/MoveEffects';
+import { createStruggleMove, executeBattleMove, pendingMoveFor } from '../systems/MoveEffects';
 import { battle2DSpriteScale } from '../data/SpriteScale';
 import { Pokemon, Move } from '../battle/Pokemon';
 import { STARTERS, findForm } from '../data/StarterData';
@@ -448,6 +448,13 @@ export class RivalBattleScene extends Phaser.Scene {
 
   private onFight() {
     if (this.state !== 'playerAction') return;
+    if (this.player.moves.every(m => m.pp <= 0)) {
+      this.state = 'busy';
+      deckHideMoves();
+      this.hideAllPanels();
+      this.typeDialog('No PP left!', () => this.runTurn(createStruggleMove()));
+      return;
+    }
     this.state = 'playerMove';
     this.refreshMovePP();
     this.showMovePanel();
@@ -469,7 +476,7 @@ export class RivalBattleScene extends Phaser.Scene {
     this.state = 'busy';
     const availableMoves = this.rival.moves.filter(m => m.pp > 0);
     const rivalMove = pendingMoveFor(this.rival) ?? (availableMoves.length > 0
-      ? this.pickRivalMove(availableMoves) : this.rival.moves[0]);
+      ? this.pickRivalMove(availableMoves) : createStruggleMove());
     // Two-turn moves span two FULL turns — the opponent acts on both the charge and
     // release turns (its charge-turn move misses a dug-in/airborne target).
     const playerFirst = actsBefore(this.player, playerMove, this.rival, rivalMove);
@@ -535,7 +542,7 @@ export class RivalBattleScene extends Phaser.Scene {
     const availableMoves = this.rival.moves.filter(m => m.pp > 0);
     const rivalMove = selectedMove ?? pendingMoveFor(this.rival) ?? (availableMoves.length > 0
       ? this.pickRivalMove(availableMoves)
-      : this.rival.moves[0]);
+      : createStruggleMove());
 
     executeBattleMove({
       scene: this,
@@ -676,6 +683,10 @@ export class RivalBattleScene extends Phaser.Scene {
   // ── Win / Loss ────────────────────────────────────────────────────────────
 
   private handleWin() {
+    if (this.player.isKO && !PartySystem.firstHealthy(this.registry)) {
+      this.rivalSendNextOrLose();
+      return;
+    }
     this.state = 'over';
     stopBgm(this);               // silence the rival theme so only the victory jingle plays
     playJingle(this, 'victory');

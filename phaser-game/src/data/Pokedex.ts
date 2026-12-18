@@ -532,8 +532,8 @@ export const POKEDEX: DexEntry[] = [
     spriteUrl: D + 'butlerawn.png', dist: 'Wild', where: 'Tide pools & harbor stones' },
 
   // ── Notable PokéAPI wild Pokémon (existing encounters) ───────────────────
-  { num: 101, key: 'api-10',  name: 'Caterpie',  type1: 'bug',                 dexText: 'A small larva that munches leaves all day.',           spriteUrl: api(10),  evolvesTo: 'api-11', evolvesAtLevel: 7,  dist: 'Wild', where: 'Route 2' },
-  { num: 102, key: 'api-13',  name: 'Weedle',    type1: 'bug',  type2: 'poison', dexText: 'Beware the venomous barb on its head.',               spriteUrl: api(13),  evolvesTo: 'api-14', evolvesAtLevel: 7,  dist: 'Wild', where: 'Route 2' },
+  { num: 101, key: 'api-10',  name: 'Caterpie',  type1: 'bug',                 dexText: 'A small larva that munches leaves all day.',           spriteUrl: api(10),  dist: 'Wild', where: 'Route 2' },
+  { num: 102, key: 'api-13',  name: 'Weedle',    type1: 'bug',  type2: 'poison', dexText: 'Beware the venomous barb on its head.',               spriteUrl: api(13),  dist: 'Wild', where: 'Route 2' },
   { num: 103, key: 'api-16',  name: 'Pidgey',    type1: 'normal', type2: 'flying', dexText: 'A docile bird that avoids conflict.',                spriteUrl: api(16),  dist: 'Wild', where: 'Route 2' },
   { num: 104, key: 'api-19',  name: 'Rattata',   type1: 'normal',              dexText: 'It nibbles on anything it can find.',                 spriteUrl: api(19),  dist: 'Trainer', where: 'Youngsters' },
   { num: 105, key: 'api-21',  name: 'Spearow',   type1: 'normal', type2: 'flying', dexText: 'A short-tempered bird with a loud cry.',             spriteUrl: api(21),  dist: 'Wild', where: 'Route 1' },

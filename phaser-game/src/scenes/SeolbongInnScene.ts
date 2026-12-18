@@ -13,6 +13,7 @@ export class SeolbongInnScene extends BaseInteriorScene {
   constructor() { super({ key: 'SeolbongInnScene' }); }
 
   create() {
+    this.healed = false;
     this.returnSceneKey = 'BaekduCityScene';
     this.bgmKey = 'baekdu';
     super.create();

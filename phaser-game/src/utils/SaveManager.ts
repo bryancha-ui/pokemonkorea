@@ -272,9 +272,11 @@ export const SaveManager = {
   },
 
   restore(registry: Phaser.Data.DataManager, data: SaveData): void {
-    // Prevent a run id left in the live registry from attaching itself to an
-    // older backup that predates leaderboard tracking.
-    if (!(LeaderboardProgress.registryKey in data.data)) registry.remove(LeaderboardProgress.registryKey);
+    // Reset any dirty in-memory session flags first so returning to TitleScene
+    // or restoring a backup never leaks unsaved progress into the loaded save.
+    const wasMuted = !!registry.get('bgmMuted');
+    registry.reset();
+    if (wasMuted && !('bgmMuted' in data.data)) registry.set('bgmMuted', true);
     // Write back every saved key — restores party, box, inventory, money, dex, flags…
     for (const k of Object.keys(data.data)) {
       registry.set(k, data.data[k]);

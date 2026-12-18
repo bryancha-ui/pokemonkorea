@@ -16,7 +16,7 @@ import { ITEMS, Inventory, formatMoney, itemDef, itemName, useItemOnSlot } from 
 import { SaveManager } from '../utils/SaveManager';
 import { portraitFor, fitPortrait } from '../data/BattlePortraits';
 import { pushBgm, popBgm, stopBgm } from '../systems/Music';
-import { executeBattleMove, pendingMoveFor } from '../systems/MoveEffects';
+import { createStruggleMove, executeBattleMove, pendingMoveFor } from '../systems/MoveEffects';
 import { battle2DSpriteScale } from '../data/SpriteScale';
 import { runLevelUpLearning, runBenchLevelUpLearning } from '../systems/MoveLearning';
 import type { BenchLevelUp } from '../systems/BattleExp';
@@ -558,6 +558,13 @@ export class GymLeaderBattleScene extends Phaser.Scene {
 
   private onFight() {
     if (this.state !== 'playerAction') return;
+    if (this.player.moves.every(m => m.pp <= 0)) {
+      this.state = 'busy';
+      deckHideMoves();
+      this.hideAllPanels();
+      this.typeDialog('No PP left!', () => this.runTurn(createStruggleMove()));
+      return;
+    }
     this.state = 'playerMove';
     this.showMovePanel();
     this.typeDialog('Choose a move!');
@@ -580,7 +587,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
       this.doPlayerMove(move, () => this.finishTurn(() => this.playerAction())))) return;
     const avail = this.enemy.moves.filter(m => m.pp > 0);
     const enemyMove = pendingMoveFor(this.enemy)
-      ?? this.pickEnemyMove(avail.length ? avail : this.enemy.moves);
+      ?? (avail.length ? this.pickEnemyMove(avail) : createStruggleMove());
     // Two-turn moves span two FULL turns — the opponent acts on both the charge and
     // release turns (its charge-turn move misses a dug-in/airborne target).
     const playerFirst = actsBefore(this.player, move, this.enemy, enemyMove);
@@ -643,7 +650,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
   private doEnemyMove(onDone: () => void, selectedMove?: Move) {
     const avail = this.enemy.moves.filter(m => m.pp > 0);
     const move = selectedMove ?? pendingMoveFor(this.enemy)
-      ?? this.pickEnemyMove(avail.length ? avail : this.enemy.moves);
+      ?? (avail.length ? this.pickEnemyMove(avail) : createStruggleMove());
     executeBattleMove({
       scene: this,
       user: this.enemy,
@@ -699,6 +706,10 @@ export class GymLeaderBattleScene extends Phaser.Scene {
   }
 
   private leaderSendNext() {
+    if (this.player.isKO && !PartySystem.firstHealthy(this.registry)) {
+      this.typeDialog(`${pokeNameEn(this.player.name).toUpperCase()} fainted!`, () => this.playerFainted());
+      return;
+    }
     this.leaderSlot++;
     if (this.leaderSlot >= this.leaderTeam.length) { this.handleWin(); return; }
     this.enemy = transferReplacementState(this.enemy, this.leaderTeam[this.leaderSlot]);
@@ -887,7 +898,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
   /** Grant EXP to the active Pokémon mid-battle and show the message + level-up. */
   private awardExp(amount: number, onDone: () => void) {
     const oldLevel = this.player.level;
-    const levelled = this.player.gainExp(amount);
+    const levelled = this.player.isKO ? false : this.player.gainExp(amount);
     PartySystem.updateSlotProgress(
       this.registry, this.activeSlot,
       this.player.level, this.player.exp, this.player.hp, this.player.maxHp,

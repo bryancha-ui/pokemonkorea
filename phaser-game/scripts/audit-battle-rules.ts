@@ -4,6 +4,8 @@ import {
   battleWeather, setBattleWeather, statusBeforeMove, transferBattleWeather,
 } from '../src/systems/AbilitySystem';
 import { chooseBattleMove } from '../src/systems/BattleAI';
+import { hpAfterMaxHpIncrease } from '../src/battle/LevelUpHp';
+import { createStruggleMove } from '../src/battle/Pokemon';
 import { resolveBattleEndTurn } from '../src/systems/BattleEndTurn';
 
 const failures: string[] = [];
@@ -110,6 +112,14 @@ aiUser.hp = Math.floor(aiUser.maxHp * 0.2);
 const aiChoice = chooseBattleMove(aiUser, neutral, aiUser.moves, 'boss', 4);
 expect(aiChoice.data.name === 'Recover', 'boss AI ignored critical recovery opportunity');
 
+// Fainted (0 HP) Pokémon must never be resurrected by a max-HP increase, and
+// 0-PP Struggle must deal typeless damage even against Ghost-type targets.
+expect(hpAfterMaxHpIncrease(0, 35, 39) === 0, 'fainted 0-HP Pokémon resurrected on max-HP increase');
+const struggleAttacker = mon('Struggler', 'normal', [TACKLE]);
+const ghostTarget = mon('GhostTarget', 'ghost', [TACKLE]);
+const struggleHit = ghostTarget.takeDamage(createStruggleMove(), struggleAttacker);
+expect(struggleHit.effectiveness === 1 && struggleHit.dmg > 0, 'Struggle failed to deal typeless damage to Ghost target');
+
 Math.random = oldRandom;
-console.log(JSON.stringify({ rulesChecked: 17, failures }, null, 2));
+console.log(JSON.stringify({ rulesChecked: 19, failures }, null, 2));
 if (failures.length) process.exitCode = 1;
