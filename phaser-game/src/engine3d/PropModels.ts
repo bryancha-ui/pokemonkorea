@@ -196,8 +196,14 @@ export function getProp(def: PropDef): THREE.Group | null {
       const c = new THREE.Vector3();
       b2.getCenter(c);
       if (b2.isEmpty() || ![c.x, c.y, c.z, b2.min.y].every(Number.isFinite)) { fail(); return; }
-      root.position.x -= c.x; root.position.z -= c.z; root.position.y -= b2.min.y;
-      root.updateMatrixWorld(true);
+      // Re-centre the inner model (in root-local, pre-scale units) rather than
+      // offsetting the root: callers rescale the returned root to fit a plot, and
+      // an offset stored on the root would not scale with it — origin-centred
+      // GLBs (all the Higgsfield buildings) then sank half their height below
+      // the ground, hiding their ground-floor doors.
+      const s = root.scale.y;
+      model.position.x -= c.x / s; model.position.z -= c.z / s; model.position.y -= b2.min.y / s;
+            root.updateMatrixWorld(true);
       if (!isRenderableModel(root)) { fail(); return; }
       cache.set(def.id, root);
       retryAt.delete(def.id);

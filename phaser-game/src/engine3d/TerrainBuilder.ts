@@ -1393,11 +1393,21 @@ export function buildTerrain(
       const safeW = Math.max(1, b.w - 0.7);
       const safeD = Math.max(1, b.d - 0.7);
       const doorOffsetX = b.doorCol !== undefined ? (b.doorCol + 0.5) - (b.x + b.w / 2) : 0;
-      holder.add(b.model.startsWith('pokecenter')
+      const isCenter = b.model.startsWith('pokecenter');
+      const procedural = isCenter
         ? makePokemonCenter(safeW, safeD, doorOffsetX)
-        : makePokeMart(safeW, safeD, doorOffsetX));
+        : makePokeMart(safeW, safeD, doorOffsetX);
+      holder.add(procedural);
       group.add(holder);
       blockers.push({ node: holder, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
+      // Higgsfield Center / Mart GLBs (door centred on the +z facade) replace the
+      // procedural shell once loaded; the shell stays as the loading/offline fallback.
+      const hq = propById(isCenter ? 'pokecenter' : 'mart');
+      if (hq) {
+        holder.name = `building:${hq.id}`;
+        b.holder = holder;
+        pendingProps.push({ group: holder, fallback: procedural, def: hq, b: { ...b, w: safeW + 0.3, d: safeD + 0.3 }, h: plotHeight(b.w, b.d), rot: 0 });
+      }
       continue;
     }
     const def = b.model ? propById(b.model) : null;

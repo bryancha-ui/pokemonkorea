@@ -59,6 +59,7 @@ import { PokemonFxPlugin } from './systems/PokemonFx';
 import { SaveManager } from './utils/SaveManager';
 import { PartySystem } from './systems/PartySystem';
 import { standaloneTestMode } from './systems/StandaloneTestMode';
+import { installBattleGallery } from './systems/BattleGalleryTest';
 import { LeaderboardProgress } from './systems/LeaderboardProgress';
 import { LeaderboardApi, type LeaderboardEntry } from './systems/LeaderboardApi';
 import { showRewardCeremony } from './systems/RewardCeremony';
@@ -797,6 +798,13 @@ if (testMode === 'leaderboard') {
 } else if (testMode === 'starter-select') {
   game.events.once(Phaser.Core.Events.READY, () => {
     window.setTimeout(() => launchStarterSelectTest(game), 350);
+  });
+} else if (testMode === 'battle-gallery') {
+  // Every species as both wild opponent and player lead, for size/yaw review.
+  game.events.once(Phaser.Core.Events.READY, () => {
+    installBattleGallery(game);
+    const first = new URLSearchParams(location.search).get('species');
+    if (first) window.setTimeout(() => { void (window as unknown as { __battleGallery: (k: string) => Promise<void> }).__battleGallery(first); }, 350);
   });
 } else if (testMode === 'starter-rival-vipour') {
   game.events.once(Phaser.Core.Events.READY, () => {

@@ -5,6 +5,7 @@ export const STANDALONE_TEST_MODES = [
   'reward-ceremony', 'hall-of-fame',
   'leaderboard', 'leaderboard-live',
   'finale-party', 'finale-night-boy', 'finale-night-girl', 'finale-logo',
+  'battle-gallery',
 ] as const;
 export type StandaloneTestMode = typeof STANDALONE_TEST_MODES[number];
 
