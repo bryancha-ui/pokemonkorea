@@ -650,8 +650,8 @@ export const JA_STRINGS: Record<string, string> = {
     'ソン博士: もうひとつある。北の国境の向こう、北部リーグと そこへ続く道を守る8つの王室監察領から知らせが来た。彼らも きみのことを知っている。',
   'Professor Song: They say a coach runs from Waterfall City now, all the way up to Songhyeon — first of the eight. If you mean to go north, that bus is how you\'ll get there. Go — see the region you saved, and the one beyond it.':
     'ソン博士: ウォーターフォールシティから 8領の最初ソンヒョンまで長距離バスが出ているそうだ。北へ行くなら それに乗りなさい。きみが救った地方と、その先を見ておいで。',
-  'Prof. Song: Something is stirring in the sealed northern reaches. 노스단 is moving again — and this time they reach for something far older than the Spirit of Cheonji.':
-    'ソン博士: 封鎖された北方で 何かが動き始めている。ノス団が再び動いた――今度の狙いは 天池の精霊より はるかに古い存在だ。',
+  'Prof. Song: Something is stirring in the sealed northern reaches. 노스단 is moving again — and this time they reach for something far older than 나비할망.':
+    'ソン博士: 封鎖された北方で 何かが動き始めている。ノス団が再び動いた――今度の狙いは ナビハルマンより はるかに古い存在だ。',
   'Prof. Song: If 노스단 captures Hwanung, they command the very force that shaped the region — north and south, in a single stroke.':
     'ソン博士: ノス団がファヌンを捕らえれば、この地方を形作った力そのものを支配する。南も北も 一撃でだ。',
   'Prof. Song: But the Sovereign only descends for one who has gathered his three attendants — 풍백 the Wind, 우사 the Rain, 운사 the Clouds. Find and catch them before 노스단 does.':
@@ -931,7 +931,7 @@ export const JA_POKEMON: Record<string, string> = {
   onnurian: 'オンヌリアン', onnujang: 'オンヌジャン', thanatoat: 'タナトート',
   hwanwoong: 'ファヌン', poongbaek: 'プンベク', woosa: 'ウサ', woonsa: 'ウンサ',
   turtleship: 'タートルシップ', daejangseung: 'テジャンスン', nabihalmang: 'ナビハルマン',
-  cheonjisin: 'チョンジシン', disguijar: 'トルジェビ', saekomaga: 'セコムサク',
+  disguijar: 'トルジェビ', saekomaga: 'セコムサク',
   saekomassi: 'チャリッセコム', secommamma: 'セコムママ', cerrapin: 'チョヤクゴブク',
 };
 

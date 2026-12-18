@@ -136,7 +136,6 @@ const CUSTOM: CB[] = [
   { key: 'rideer',        name: 'Rideer',        t1: 'normal',   t2: 'electric',stage: 2 },
   { key: 'feldaconda',    name: 'Feldaconda',    t1: 'fire',     t2: 'fairy',   stage: 4 },
   { key: 'thanatoat',     name: 'Thanatoat',     t1: 'water',    t2: 'ghost',   stage: 4 },
-  { key: 'cheonjisin',    name: 'Spirit of Cheonji', t1: 'dragon', t2: 'water', stage: 4 },
   { key: 'jakdangsae',    name: 'Jakdangsae',    t1: 'flying',   t2: 'dark',    stage: 1 },
   { key: 'jakdangchi',    name: 'Jakdangchi',    t1: 'flying',   t2: 'dark',    stage: 2 },
   { key: 'kkaakdang',     name: 'Kkaakdang',     t1: 'flying',   t2: 'dark',    stage: 3 },

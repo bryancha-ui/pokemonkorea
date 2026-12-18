@@ -33,21 +33,21 @@ const GATES: Record<number, string> = {
 
 // Northern wild field — the Maewoyong line lives here, among hardy ice/dragon wilds.
 const NORTH_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'maewoyong',       weight: 11, minLevel: 44, maxLevel: 48, isCustom: true,  catchRate: 110 },
-  { id: 'seuphaisin',      weight: 6,  minLevel: 46, maxLevel: 48, isCustom: true,  catchRate: 65 },
-  { id: 'ssaktrin',        weight: 12, minLevel: 44, maxLevel: 47, isCustom: true,  catchRate: 190 }, // Grass fawn → Longroffe
-  { id: 'longroffe',       weight: 9,  minLevel: 46, maxLevel: 48, isCustom: true,  catchRate: 150 }, // Grass/Rock
-  { id: 'onnurigrowlithe', weight: 12, minLevel: 44, maxLevel: 47, isCustom: true,  catchRate: 180 }, // Onnurian Growlithe (Ice)
-  { id: 'onnuriarcanine',  weight: 7,  minLevel: 46, maxLevel: 48, isCustom: true,  catchRate: 85 },  // Ice/Fairy
-  { id: 'onnurismoochum',  weight: 10, minLevel: 44, maxLevel: 47, isCustom: true,  catchRate: 180 }, // Fairy → Idolena
-  { id: 'idolena',         weight: 7,  minLevel: 46, maxLevel: 48, isCustom: true,  catchRate: 150 }, // Fire/Fairy (rarer)
-  { id: 'zoltile',         weight: 9,  minLevel: 45, maxLevel: 48, isCustom: true,  catchRate: 130 }, // Electric/Rock
-  { id: 'corrpanda',       weight: 8,  minLevel: 44, maxLevel: 47, isCustom: true,  catchRate: 140 }, // Dark
-  { id: 'tokkigongju',     weight: 6,  minLevel: 46, maxLevel: 48, isCustom: true,  catchRate: 85 },  // Dark/Fairy
-  { id: 'snoqueen',        weight: 6,  minLevel: 46, maxLevel: 48, isCustom: true,  catchRate: 80 },  // Ice/Fairy
-  { id: 215, weight: 6, minLevel: 44, maxLevel: 48, isCustom: false, catchRate: 180 }, // Sneasel
-  { id: 361, weight: 6, minLevel: 44, maxLevel: 48, isCustom: false, catchRate: 190 }, // Snorunt
-  { id: 613, weight: 6, minLevel: 44, maxLevel: 48, isCustom: false, catchRate: 190 }, // Cubchoo
+  { id: 'maewoyong',       weight: 11, minLevel: 78, maxLevel: 81, isCustom: true,  catchRate: 110 },
+  { id: 'seuphaisin',      weight: 6,  minLevel: 80, maxLevel: 82, isCustom: true,  catchRate: 65 },
+  { id: 'ssaktrin',        weight: 12, minLevel: 78, maxLevel: 80, isCustom: true,  catchRate: 190 }, // Grass fawn → Longroffe
+  { id: 'longroffe',       weight: 9,  minLevel: 80, maxLevel: 82, isCustom: true,  catchRate: 150 }, // Grass/Rock
+  { id: 'onnurigrowlithe', weight: 12, minLevel: 78, maxLevel: 80, isCustom: true,  catchRate: 180 }, // Onnurian Growlithe (Ice)
+  { id: 'onnuriarcanine',  weight: 7,  minLevel: 80, maxLevel: 82, isCustom: true,  catchRate: 85 },  // Ice/Fairy
+  { id: 'onnurismoochum',  weight: 10, minLevel: 78, maxLevel: 80, isCustom: true,  catchRate: 180 }, // Fairy → Idolena
+  { id: 'idolena',         weight: 7,  minLevel: 80, maxLevel: 82, isCustom: true,  catchRate: 150 }, // Fire/Fairy (rarer)
+  { id: 'zoltile',         weight: 9,  minLevel: 79, maxLevel: 82, isCustom: true,  catchRate: 130 }, // Electric/Rock
+  { id: 'corrpanda',       weight: 8,  minLevel: 78, maxLevel: 80, isCustom: true,  catchRate: 140 }, // Dark
+  { id: 'tokkigongju',     weight: 6,  minLevel: 80, maxLevel: 82, isCustom: true,  catchRate: 85 },  // Dark/Fairy
+  { id: 'snoqueen',        weight: 6,  minLevel: 80, maxLevel: 82, isCustom: true,  catchRate: 80 },  // Ice/Fairy
+  { id: 215, weight: 6, minLevel: 78, maxLevel: 81, isCustom: false, catchRate: 180 }, // Sneasel
+  { id: 361, weight: 6, minLevel: 78, maxLevel: 81, isCustom: false, catchRate: 190 }, // Snorunt
+  { id: 613, weight: 6, minLevel: 78, maxLevel: 81, isCustom: false, catchRate: 190 }, // Cubchoo
 ];
 
 interface Member {
@@ -65,12 +65,12 @@ const MEMBERS: Member[] = [
       '어사대장 Jito: But the shrines lie beyond me, and I do not move for reputation. Prove your intent — or turn back the way you came.',
     ],
     pokemon: [
-      { id: 0, level: 78, custom: 'onnuriarcanine' },
-      { id: 0, level: 79, custom: 'arctorodon' },
-      { id: 0, level: 80, custom: 'snoqueen' },
-      { id: 461, level: 81 },
+      { id: 0, level: 83, custom: 'onnuriarcanine' },
+      { id: 0, level: 84, custom: 'arctorodon' },
+      { id: 0, level: 84, custom: 'snoqueen' },
+      { id: 461, level: 85 },
     ],
-    expPool: 6800,
+    expPool: 7800,
   },
   {
     key: 'nosdan-admin', name: '노스단 Admin', type: '노스단', col: 15, row: 26, color: 0x2a2c34,
@@ -79,12 +79,12 @@ const MEMBERS: Member[] = [
       '노스단 Admin: We charted the shrines from the stars already. You\'re too late — but I\'ll enjoy slowing you down among the trees.',
     ],
     pokemon: [
-      { id: 0, level: 79, custom: 'halubang' },
-      { id: 0, level: 80, custom: 'banderado' },
-      { id: 0, level: 80, custom: 'kkaakdang' },
-      { id: 452, level: 81 },
+      { id: 0, level: 84, custom: 'halubang' },
+      { id: 0, level: 84, custom: 'banderado' },
+      { id: 0, level: 85, custom: 'kkaakdang' },
+      { id: 452, level: 85 },
     ],
-    expPool: 7000,
+    expPool: 8000,
   },
   {
     key: 'inspector-salmu', name: '어사대장 Salmu', type: '어사대 · Poison', col: 14, row: 18, color: 0xb08ad0,
@@ -93,12 +93,12 @@ const MEMBERS: Member[] = [
       '어사대장 Salmu: Charming. But the 어사대 do not run on rumor. Show me the trainer beneath the legend.',
     ],
     pokemon: [
-      { id: 0, level: 80, custom: 'doksalsa' },
-      { id: 0, level: 80, custom: 'blazekunk' },
-      { id: 0, level: 81, custom: 'komodread' },
-      { id: 454, level: 82 },
+      { id: 0, level: 84, custom: 'doksalsa' },
+      { id: 0, level: 85, custom: 'blazekunk' },
+      { id: 0, level: 85, custom: 'komodread' },
+      { id: 454, level: 86 },
     ],
-    expPool: 7300,
+    expPool: 8300,
   },
   {
     key: 'inspector-gapcheol', name: '어사대장 Gapcheol', type: '어사대 · Steel', col: 13, row: 10, color: 0xced4de,
@@ -107,12 +107,12 @@ const MEMBERS: Member[] = [
       '어사대장 Gapcheol: Iron does not bend for sentiment. Come.',
     ],
     pokemon: [
-      { id: 0, level: 80, custom: 'hallowknight' },
-      { id: 0, level: 81, custom: 'pipetiger' },
-      { id: 0, level: 81, custom: 'bonejoillion' },
-      { id: 306, level: 83 },
+      { id: 0, level: 85, custom: 'hallowknight' },
+      { id: 0, level: 85, custom: 'pipetiger' },
+      { id: 0, level: 86, custom: 'bonejoillion' },
+      { id: 306, level: 87 },
     ],
-    expPool: 7600,
+    expPool: 8600,
   },
 ];
 
@@ -124,13 +124,13 @@ const JINNOK: Member = {
     '어사대장 Jinnok: One last measure. Then the wards open, and we climb to the shrines together.',
   ],
   pokemon: [
-    { id: 0, level: 82, custom: 'mugungmama' },
-    { id: 0, level: 83, custom: 'longroffe' },
-    { id: 0, level: 83, custom: 'seuphaisin' },
-    { id: 0, level: 84, custom: 'moktakgwi' },
-    { id: 0, level: 85, custom: 'nabiguni' },
+    { id: 0, level: 86, custom: 'mugungmama' },
+    { id: 0, level: 86, custom: 'longroffe' },
+    { id: 0, level: 87, custom: 'seuphaisin' },
+    { id: 0, level: 87, custom: 'moktakgwi' },
+    { id: 0, level: 88, custom: 'nabiguni' },
   ],
-  expPool: 9000,
+  expPool: 10000,
 };
 
 interface Quiz { key: string; col: number; row: number; q: string[]; correctYes: boolean; }
@@ -447,7 +447,7 @@ export class NorthernReachesScene extends Phaser.Scene {
       '어사대장 Jinnok bows — the deep, formal bow of the order. The gathered inspectors follow.',
       '어사대장 Jinnok: The 어사대 stand with the south\'s Champion — for the first time in four hundred years.',
       '어사대장 Jinnok: The wards on the three shrines are lifted. 풍백 the Wind, 우사 the Rain, 운사 the Clouds — gather them before 노스단 does, and Hwanung himself will answer.',
-      '어사대장 Jinnok: The north pass now runs straight up to the Sacred Peak. From anywhere else, only the Ancient Altar in the Onseong Mountains opens the stair to Cheonji.',
+      '어사대장 Jinnok: The north pass now runs straight up to the Sacred Peak. From anywhere else, only the Ancient Altar in the Onseong Mountains opens the hidden stair to the Sacred Peak.',
       '어사대장 Jinnok: I ride with you from here. The woods are behind you. Climb, Champion.',
     ], () => {
       jinnokActor.walkAway(10 * TILE + 16, 2 * TILE + 16, () => {

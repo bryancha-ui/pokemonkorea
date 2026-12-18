@@ -28,22 +28,22 @@ const BARRIER_COLS = [9, 10, 11, 12, 13, 14];
 
 // Ancient-forest encounters — bug & grass (mostly new customs)
 const R5_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'crystbeetle',    weight: 12, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 170 },
-  { id: 'bookbug',        weight: 12, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 200 },
-  { id: 'bookmoth',       weight:  8, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 140 }, // Bug/Psychic library moth
-  { id: 'kudzu',          weight: 12, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 200 },
-  { id: 'trumpetcreeper', weight: 12, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 200 },
-  { id: 'ghograss',       weight: 10, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 180 },
-  { id: 'peacockrose',    weight: 10, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 180 },
-  { id: 'palmcockatoo',   weight: 10, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 145 }, // Dark/Flying ancient forest
-  { id: 'saekomassi',     weight: 10, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 155 }, // Grass/Electric orchard
-  { id: 'norigung',       weight: 10, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 155 }, // Grass/Normal blossom
-  { id: 'capaludar',      weight:  8, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 145 }, // Ground/Fairy mushroom grove
-  { id: 'munklift',       weight:  5, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 90  }, // Grass/Dark forest canopy
-  { id: 'yeomtaeja',      weight: 10, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 120 },
-  { id: 'groundzoome',    weight: 10, minLevel: 31, maxLevel: 32, isCustom: true,  catchRate: 180 },
-  { id: 43, weight: 6, minLevel: 31, maxLevel: 32, isCustom: false, catchRate: 200 }, // Oddish
-  { id: 69, weight: 6, minLevel: 31, maxLevel: 32, isCustom: false, catchRate: 200 }, // Bellsprout
+  { id: 'crystbeetle',    weight: 12, minLevel: 32, maxLevel: 35, isCustom: true,  catchRate: 170 },
+  { id: 'bookbug',        weight: 12, minLevel: 32, maxLevel: 35, isCustom: true,  catchRate: 200 },
+  { id: 'bookmoth',       weight:  8, minLevel: 33, maxLevel: 35, isCustom: true,  catchRate: 140 }, // Bug/Psychic library moth
+  { id: 'kudzu',          weight: 12, minLevel: 32, maxLevel: 35, isCustom: true,  catchRate: 200 },
+  { id: 'trumpetcreeper', weight: 12, minLevel: 32, maxLevel: 35, isCustom: true,  catchRate: 200 },
+  { id: 'ghograss',       weight: 10, minLevel: 32, maxLevel: 35, isCustom: true,  catchRate: 180 },
+  { id: 'peacockrose',    weight: 10, minLevel: 32, maxLevel: 35, isCustom: true,  catchRate: 180 },
+  { id: 'palmcockatoo',   weight: 10, minLevel: 32, maxLevel: 35, isCustom: true,  catchRate: 145 }, // Dark/Flying ancient forest
+  { id: 'saekomassi',     weight: 10, minLevel: 32, maxLevel: 35, isCustom: true,  catchRate: 155 }, // Grass/Electric orchard
+  { id: 'norigung',       weight: 10, minLevel: 32, maxLevel: 35, isCustom: true,  catchRate: 155 }, // Grass/Normal blossom
+  { id: 'capaludar',      weight:  8, minLevel: 33, maxLevel: 35, isCustom: true,  catchRate: 145 }, // Ground/Fairy mushroom grove
+  { id: 'munklift',       weight:  5, minLevel: 33, maxLevel: 35, isCustom: true,  catchRate: 90  }, // Grass/Dark forest canopy
+  { id: 'yeomtaeja',      weight: 10, minLevel: 33, maxLevel: 35, isCustom: true,  catchRate: 120 },
+  { id: 'groundzoome',    weight: 10, minLevel: 32, maxLevel: 35, isCustom: true,  catchRate: 180 },
+  { id: 43, weight: 6, minLevel: 32, maxLevel: 35, isCustom: false, catchRate: 200 }, // Oddish
+  { id: 69, weight: 6, minLevel: 32, maxLevel: 35, isCustom: false, catchRate: 200 }, // Bellsprout
 ];
 
 function buildMap(): Tile[][] {
@@ -118,14 +118,14 @@ export class Route5Scene extends Phaser.Scene {
     {
       key: 'r5-beomseok', name: 'Bug Catcher Beomseok', col: 6, row: 44, color: 0x6a8a2a, label: 'Bug\nCatcher',
       line: "These old trees are crawling with my favourites! Wanna see my best ones? They bite!",
-      pokemon: JSON.stringify([{ id: 0, level: 33, custom: 'venombee' }, { id: 0, level: 34, custom: 'danachungi' }, { id: 0, level: 34, custom: 'bookmoth' }, { id: 0, level: 35, custom: 'dynabeetle' }]),
-      expPool: 980,
+      pokemon: JSON.stringify([{ id: 0, level: 34, custom: 'venombee' }, { id: 0, level: 35, custom: 'danachungi' }, { id: 0, level: 35, custom: 'bookmoth' }, { id: 0, level: 36, custom: 'dynabeetle' }]),
+      expPool: 1050,
     },
     {
       key: 'r5-jiyeon', name: 'Aroma Lady Jiyeon', col: 17, row: 12, color: 0xcf6fae, label: 'Aroma\nLady',
       line: "Breathe in. The forest's scent calms the heart — and sharpens my Pokémon. Shall we?",
-      pokemon: JSON.stringify([{ id: 0, level: 33, custom: 'ssaktrin' }, { id: 0, level: 34, custom: 'norigung' }, { id: 0, level: 34, custom: 'saekomassi' }, { id: 0, level: 35, custom: 'peacockrose' }]),
-      expPool: 1020,
+      pokemon: JSON.stringify([{ id: 0, level: 34, custom: 'ssaktrin' }, { id: 0, level: 35, custom: 'norigung' }, { id: 0, level: 35, custom: 'saekomassi' }, { id: 0, level: 36, custom: 'peacockrose' }]),
+      expPool: 1080,
     },
   ] as const;
 
@@ -397,11 +397,11 @@ export class Route5Scene extends Phaser.Scene {
       this.registry.set('trainerName', 'Admin Chaeyeon');
       this.registry.set('trainerKey', 'suri-chaeyeon-2');
       this.registry.set('trainerPokemon', JSON.stringify([
-        { id: 461, level: 33 },                       // Weavile
-        { id: 0,   level: 34, custom: 'martbadger' },  // Steel/Dark
-        { id: 635, level: 36 },                        // Hydreigon (Dragon/Dark ace)
+        { id: 461, level: 35 },                       // Weavile
+        { id: 0,   level: 36, custom: 'martbadger' },  // Steel/Dark
+        { id: 635, level: 37 },                        // Hydreigon (Dragon/Dark ace)
       ]));
-      this.registry.set('trainerExpPool', 1700);
+      this.registry.set('trainerExpPool', 1500);
       this.registry.set('trainerReturnScene', 'Route5Scene');
       this.registry.set('route5ReturnX', 12 * TILE + 16);
       this.registry.set('route5ReturnY', 29 * TILE + 16);

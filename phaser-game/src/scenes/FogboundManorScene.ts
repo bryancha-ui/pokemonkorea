@@ -34,22 +34,22 @@ const GATE_ROW = 13, GATE_C1 = 9, GATE_C2 = 13;  // the séance-vault door acros
 
 // Wild ghosts of the manor (wild Gengar excluded until the Fog-Wraith boss is defeated).
 const FM_BASE_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'honupup',     weight: 12, minLevel: 68, maxLevel: 70, isCustom: true,  catchRate: 135 }, // Ghost/Fire (candle pup)
-  { id: 'honutomb',    weight: 11, minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 85  }, // Grass/Ghost
-  { id: 'kkorisagwi',  weight: 11, minLevel: 68, maxLevel: 70, isCustom: true,  catchRate: 135 }, // Ghost/Psychic
-  { id: 'supiryeong',  weight: 11, minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 85  }, // Ghost/Psychic
-  { id: 'merrloween',  weight: 12, minLevel: 68, maxLevel: 70, isCustom: true,  catchRate: 110 }, // Ghost/Fairy
-  { id: 'camerghoost', weight: 11, minLevel: 68, maxLevel: 70, isCustom: true,  catchRate: 105 }, // Ghost/Steel
-  { id: 'burinao',     weight: 11, minLevel: 68, maxLevel: 70, isCustom: true,  catchRate: 105 }, // Ghost
-  { id: 'bookmoth',    weight: 10, minLevel: 68, maxLevel: 70, isCustom: true,  catchRate: 100 }, // Bug/Ghost (dusty shelves)
-  { id: 'moktakgwi',   weight: 5,  minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 45  }, // Ghost/Grass (ancient grief spirit)
-  { id: 93,  weight: 7, minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 90  }, // Haunter
-  { id: 354, weight: 6, minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 90  }, // Banette
-  { id: 356, weight: 5, minLevel: 68, maxLevel: 70, isCustom: false, catchRate: 60  }, // Dusclops
+  { id: 'honupup',     weight: 12, minLevel: 72, maxLevel: 73, isCustom: true,  catchRate: 135 }, // Ghost/Fire (candle pup)
+  { id: 'honutomb',    weight: 11, minLevel: 72, maxLevel: 74, isCustom: true,  catchRate: 85  }, // Grass/Ghost
+  { id: 'kkorisagwi',  weight: 11, minLevel: 72, maxLevel: 73, isCustom: true,  catchRate: 135 }, // Ghost/Psychic
+  { id: 'supiryeong',  weight: 11, minLevel: 72, maxLevel: 74, isCustom: true,  catchRate: 85  }, // Ghost/Psychic
+  { id: 'merrloween',  weight: 12, minLevel: 72, maxLevel: 74, isCustom: true,  catchRate: 110 }, // Ghost/Fairy
+  { id: 'camerghoost', weight: 11, minLevel: 72, maxLevel: 74, isCustom: true,  catchRate: 105 }, // Ghost/Steel
+  { id: 'burinao',     weight: 11, minLevel: 72, maxLevel: 73, isCustom: true,  catchRate: 105 }, // Ghost
+  { id: 'bookmoth',    weight: 10, minLevel: 72, maxLevel: 73, isCustom: true,  catchRate: 100 }, // Bug/Ghost (dusty shelves)
+  { id: 'moktakgwi',   weight: 5,  minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 45  }, // Ghost/Grass (ancient grief spirit)
+  { id: 93,  weight: 7, minLevel: 72, maxLevel: 73, isCustom: false, catchRate: 90  }, // Haunter
+  { id: 354, weight: 6, minLevel: 72, maxLevel: 73, isCustom: false, catchRate: 90  }, // Banette
+  { id: 356, weight: 5, minLevel: 72, maxLevel: 74, isCustom: false, catchRate: 60  }, // Dusclops
 ];
 const FM_CLEARED_ENCOUNTERS: EncounterEntry[] = [
   ...FM_BASE_ENCOUNTERS,
-  { id: 94, weight: 4, minLevel: 69, maxLevel: 71, isCustom: false, catchRate: 45 }, // Gengar (post-boss)
+  { id: 94, weight: 4, minLevel: 73, maxLevel: 74, isCustom: false, catchRate: 45 }, // Gengar (post-boss)
 ];
 
 function buildMap(): Tile[][] {
@@ -104,10 +104,10 @@ export class FogboundManorScene extends Phaser.Scene {
   private readonly TRAINERS: Trainer[] = [
     { key: 'manor-boryeong', name: 'Hex Maniac Boryeong', col: 5, row: 10, color: 0x5a2a6a, label: 'Hex\nManiac',
       line: "Heeheehee... the manor whispered you'd come. It so wants to keep you. Won't you play with my spirits first?",
-      pokemon: JSON.stringify([{ id: 0, level: 68, custom: 'honupup' }, { id: 0, level: 69, custom: 'honutomb' }, { id: 0, level: 69, custom: 'merrloween' }, { id: 0, level: 70, custom: 'burinao' }]), expPool: 2100 },
+      pokemon: JSON.stringify([{ id: 0, level: 72, custom: 'honupup' }, { id: 0, level: 73, custom: 'honutomb' }, { id: 0, level: 73, custom: 'merrloween' }, { id: 0, level: 74, custom: 'burinao' }]), expPool: 2650 },
     { key: 'manor-yeong', name: 'Medium Yeong', col: 16, row: 11, color: 0x3a4a6a, label: 'Keeper\n🔑',
       line: "So — you seek the thing that grins in the séance hall? Heh heh... its door is locked, and I keep the only key.\nBest me, if you dare, and the 보석함 key is yours.",
-      pokemon: JSON.stringify([{ id: 0, level: 68, custom: 'kkorisagwi' }, { id: 0, level: 69, custom: 'supiryeong' }, { id: 0, level: 69, custom: 'camerghoost' }, { id: 0, level: 70, custom: 'moktakgwi' }]), expPool: 2100 },
+      pokemon: JSON.stringify([{ id: 0, level: 72, custom: 'kkorisagwi' }, { id: 0, level: 73, custom: 'supiryeong' }, { id: 0, level: 73, custom: 'camerghoost' }, { id: 0, level: 74, custom: 'moktakgwi' }]), expPool: 2650 },
   ];
 
   constructor() { super('FogboundManorScene'); }
@@ -402,8 +402,8 @@ export class FogboundManorScene extends Phaser.Scene {
     ], () => {
       this.registry.set('trainerName', 'Fog-Wraith Gengar (안개 팬텀)');
       this.registry.set('trainerKey', THREAT_KEY);
-      this.registry.set('trainerPokemon', JSON.stringify([{ id: 94, level: 73 }]));
-      this.registry.set('trainerExpPool', 1900);
+      this.registry.set('trainerPokemon', JSON.stringify([{ id: 94, level: 74 }]));
+      this.registry.set('trainerExpPool', 3100);
       this.registry.set('trainerReturnScene', 'FogboundManorScene');
       this.registry.set('FogboundManorSceneReturnX', tx);
       this.registry.set('FogboundManorSceneReturnY', ty + TILE);

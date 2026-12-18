@@ -28,18 +28,18 @@ const ENCOUNTER = new Set<Tile>([T.TALLGRASS]);
 
 // Wild highland Pokémon — rock, fighting, forest flame and mountain fliers.
 const AB_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'prowlrock',  weight: 12, minLevel: 63, maxLevel: 66, isCustom: true,  catchRate: 125 }, // Rock/Flying
-  { id: 'prowlnox',   weight: 11, minLevel: 64, maxLevel: 67, isCustom: true,  catchRate: 85  }, // Rock/Flying
-  { id: 'falcrush',   weight: 12, minLevel: 64, maxLevel: 67, isCustom: true,  catchRate: 95  }, // Flying/Fighting
-  { id: 'gawlhawk',   weight: 11, minLevel: 63, maxLevel: 66, isCustom: true,  catchRate: 120 }, // Rock/Flying
-  { id: 'gorcobat',   weight: 11, minLevel: 63, maxLevel: 66, isCustom: true,  catchRate: 110 }, // Grass/Fighting
-  { id: 'balchataek', weight: 10, minLevel: 64, maxLevel: 66, isCustom: true,  catchRate: 105 }, // Dark/Fighting
-  { id: 'yeomtaeja',  weight: 10, minLevel: 63, maxLevel: 66, isCustom: true,  catchRate: 120 }, // Fire/Steel
-  { id: 'blazekunk',  weight: 10, minLevel: 63, maxLevel: 66, isCustom: true,  catchRate: 115 }, // Fire/Poison
-  { id: 'jakdangchi', weight: 10, minLevel: 64, maxLevel: 66, isCustom: true,  catchRate: 110 }, // Flying/Dark
-  { id: 227, weight: 6, minLevel: 64, maxLevel: 67, isCustom: false, catchRate: 90  }, // Skarmory
-  { id: 217, weight: 6, minLevel: 64, maxLevel: 67, isCustom: false, catchRate: 90  }, // Ursaring
-  { id: 359, weight: 5, minLevel: 65, maxLevel: 67, isCustom: false, catchRate: 60  }, // Absol
+  { id: 'prowlrock',  weight: 12, minLevel: 68, maxLevel: 70, isCustom: true,  catchRate: 125 }, // Rock/Flying
+  { id: 'prowlnox',   weight: 11, minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 85  }, // Rock/Flying
+  { id: 'falcrush',   weight: 12, minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 95  }, // Flying/Fighting
+  { id: 'gawlhawk',   weight: 11, minLevel: 68, maxLevel: 70, isCustom: true,  catchRate: 120 }, // Rock/Flying
+  { id: 'gorcobat',   weight: 11, minLevel: 68, maxLevel: 70, isCustom: true,  catchRate: 110 }, // Grass/Fighting
+  { id: 'balchataek', weight: 10, minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 105 }, // Dark/Fighting
+  { id: 'yeomtaeja',  weight: 10, minLevel: 68, maxLevel: 70, isCustom: true,  catchRate: 120 }, // Fire/Steel
+  { id: 'blazekunk',  weight: 10, minLevel: 68, maxLevel: 70, isCustom: true,  catchRate: 115 }, // Fire/Poison
+  { id: 'jakdangchi', weight: 10, minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 110 }, // Flying/Dark
+  { id: 227, weight: 6, minLevel: 69, maxLevel: 71, isCustom: false, catchRate: 90  }, // Skarmory
+  { id: 217, weight: 6, minLevel: 69, maxLevel: 71, isCustom: false, catchRate: 90  }, // Ursaring
+  { id: 359, weight: 5, minLevel: 69, maxLevel: 71, isCustom: false, catchRate: 60  }, // Absol
 ];
 
 function buildMap(): Tile[][] {
@@ -104,27 +104,27 @@ export class AhobiryongPassScene extends Phaser.Scene {
     {
       key: 'ab-cheolho', name: 'Hiker Cheolho', col: 9, row: 44, color: 0x8a6a3a, label: 'Hiker',
       line: "I've climbed this pass a hundred times. My team's as hard as the granite up here — let's go!",
-      pokemon: JSON.stringify([{ id: 0, level: 64, custom: 'prowlnox' }, { id: 0, level: 65, custom: 'longroffe' }, { id: 208, level: 65 }]), expPool: 2000,
+      pokemon: JSON.stringify([{ id: 0, level: 69, custom: 'prowlnox' }, { id: 0, level: 70, custom: 'longroffe' }, { id: 208, level: 70 }]), expPool: 2250,
     },
     {
       key: 'ab-muljin', name: 'Black Belt Muljin', col: 12, row: 34, color: 0xaa5533, label: 'Black\nBelt',
       line: "The thin mountain air separates the strong from the weak. Which are you? Let's find out!",
-      pokemon: JSON.stringify([{ id: 0, level: 64, custom: 'balchataek' }, { id: 0, level: 65, custom: 'neogulgamyeon' }, { id: 0, level: 66, custom: 'hwidoribi' }]), expPool: 2100,
+      pokemon: JSON.stringify([{ id: 0, level: 69, custom: 'balchataek' }, { id: 0, level: 70, custom: 'neogulgamyeon' }, { id: 0, level: 71, custom: 'hwidoribi' }]), expPool: 2350,
     },
     {
       key: 'ab-sora', name: 'Bird Keeper Sora', col: 9, row: 20, color: 0x3a8a6a, label: 'Bird\nKeeper',
       line: "My birds ride the updrafts off these cliffs. You'll not clip their wings easily!",
-      pokemon: JSON.stringify([{ id: 0, level: 64, custom: 'gawlhawk' }, { id: 0, level: 64, custom: 'jakdangchi' }, { id: 0, level: 65, custom: 'falcrush' }]), expPool: 2000,
+      pokemon: JSON.stringify([{ id: 0, level: 69, custom: 'gawlhawk' }, { id: 0, level: 69, custom: 'jakdangchi' }, { id: 0, level: 70, custom: 'falcrush' }]), expPool: 2250,
     },
     {
       key: 'ab-yena', name: 'Picnicker Yena', col: 9, row: 23, color: 0xcc6a9a, label: 'Picnicker',
       line: "What a view from up here! Oh — you want to battle? By the cairn, then. For luck!",
-      pokemon: JSON.stringify([{ id: 0, level: 64, custom: 'onnurismoochum' }, { id: 0, level: 64, custom: 'trumpetcreeper' }, { id: 0, level: 65, custom: 'idolena' }]), expPool: 1800,
+      pokemon: JSON.stringify([{ id: 0, level: 69, custom: 'onnurismoochum' }, { id: 0, level: 69, custom: 'trumpetcreeper' }, { id: 0, level: 70, custom: 'idolena' }]), expPool: 2250,
     },
     {
       key: 'ab-dohyeon', name: 'Camper Dohyeon', col: 12, row: 10, color: 0x6a8a3a, label: 'Camper',
       line: "Camped by the summit all week. The wild Pokémon here are no joke — and neither am I!",
-      pokemon: JSON.stringify([{ id: 0, level: 65, custom: 'yeomtaeja' }, { id: 0, level: 65, custom: 'blazekunk' }, { id: 0, level: 66, custom: 'pipetiger' }]), expPool: 2000,
+      pokemon: JSON.stringify([{ id: 0, level: 70, custom: 'yeomtaeja' }, { id: 0, level: 70, custom: 'blazekunk' }, { id: 0, level: 71, custom: 'pipetiger' }]), expPool: 2350,
     },
   ];
 

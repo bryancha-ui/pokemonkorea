@@ -41,18 +41,18 @@ const BADGES: { flag: string; name: string }[] = [
 
 // High-level wild Pokémon (Lv 53-57) — a grinding spot before the League.
 const ROAD_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'dracopaia',     weight: 12, minLevel: 53, maxLevel: 56, isCustom: true, catchRate: 90 },  // Water/Dragon
-  { id: 'beardiedragon', weight: 12, minLevel: 53, maxLevel: 56, isCustom: true, catchRate: 90 },  // Fire/Dragon
-  { id: 'seuphaisin',    weight: 9,  minLevel: 54, maxLevel: 57, isCustom: true, catchRate: 70 },  // Grass/Dragon
-  { id: 'unsilgami',     weight: 10, minLevel: 53, maxLevel: 56, isCustom: true, catchRate: 80 },  // Psychic/Bug
-  { id: 'sotori',        weight: 9,  minLevel: 53, maxLevel: 55, isCustom: true, catchRate: 80 },  // Ghost/Fighting
-  { id: 'daejangseung',  weight: 7,  minLevel: 55, maxLevel: 57, isCustom: true, catchRate: 60 },  // Ghost/Fighting
-  { id: 'gorcobat',      weight: 11, minLevel: 53, maxLevel: 56, isCustom: true, catchRate: 110 }, // Grass/Fighting
-  { id: 'prowlnox',      weight: 10, minLevel: 54, maxLevel: 57, isCustom: true, catchRate: 75 },  // Rock/Flying
-  { id: 'pipetiger',     weight: 8,  minLevel: 54, maxLevel: 57, isCustom: true, catchRate: 65 },  // Fire/Steel
-  { id: 'hallowknight',  weight: 8,  minLevel: 54, maxLevel: 57, isCustom: true, catchRate: 65 },  // Bug/Steel
-  { id: 248, weight: 7, minLevel: 55, maxLevel: 57, isCustom: false, catchRate: 45 },              // Tyranitar
-  { id: 445, weight: 7, minLevel: 55, maxLevel: 57, isCustom: false, catchRate: 45 },              // Garchomp
+  { id: 'dracopaia',     weight: 12, minLevel: 55, maxLevel: 57, isCustom: true, catchRate: 90 },  // Water/Dragon
+  { id: 'beardiedragon', weight: 12, minLevel: 55, maxLevel: 57, isCustom: true, catchRate: 90 },  // Fire/Dragon
+  { id: 'seuphaisin',    weight: 9,  minLevel: 56, maxLevel: 58, isCustom: true, catchRate: 70 },  // Grass/Dragon
+  { id: 'unsilgami',     weight: 10, minLevel: 55, maxLevel: 57, isCustom: true, catchRate: 80 },  // Psychic/Bug
+  { id: 'sotori',        weight: 9,  minLevel: 55, maxLevel: 57, isCustom: true, catchRate: 80 },  // Ghost/Fighting
+  { id: 'daejangseung',  weight: 7,  minLevel: 56, maxLevel: 58, isCustom: true, catchRate: 60 },  // Ghost/Fighting
+  { id: 'gorcobat',      weight: 11, minLevel: 55, maxLevel: 57, isCustom: true, catchRate: 110 }, // Grass/Fighting
+  { id: 'prowlnox',      weight: 10, minLevel: 56, maxLevel: 58, isCustom: true, catchRate: 75 },  // Rock/Flying
+  { id: 'pipetiger',     weight: 8,  minLevel: 56, maxLevel: 58, isCustom: true, catchRate: 65 },  // Fire/Steel
+  { id: 'hallowknight',  weight: 8,  minLevel: 56, maxLevel: 58, isCustom: true, catchRate: 65 },  // Bug/Steel
+  { id: 248, weight: 7, minLevel: 56, maxLevel: 58, isCustom: false, catchRate: 45 },              // Tyranitar
+  { id: 445, weight: 7, minLevel: 56, maxLevel: 58, isCustom: false, catchRate: 45 },              // Garchomp
 ];
 
 interface RoadTrainer {
@@ -153,19 +153,19 @@ export class ScholarsRoadScene extends Phaser.Scene {
     {
       key: 'road-hyeonu', name: 'Scholar-Trainer Hyeonu', col: 6, row: 45, label: 'Scholar\nHyeonu',
       line: "Hyeonu: The road tests the prepared. Recite your answer in battle.",
-      pokemon: [{ id: 0, level: 55, custom: 'unsilgami' }, { id: 0, level: 55, custom: 'sotori' }, { id: 0, level: 56, custom: 'daejangseung' }],
+      pokemon: [{ id: 0, level: 56, custom: 'unsilgami' }, { id: 0, level: 56, custom: 'sotori' }, { id: 0, level: 57, custom: 'daejangseung' }],
       expPool: 3200,
     },
     {
       key: 'road-dawon', name: 'Ace Trainer Dawon', col: 18, row: 33, label: 'Ace\nDawon',
       line: "Dawon: I've climbed this road three times. The dragons and I know every stone.",
-      pokemon: [{ id: 0, level: 56, custom: 'dracopaia' }, { id: 0, level: 56, custom: 'seuphaisin' }, { id: 445, level: 57 }],
+      pokemon: [{ id: 0, level: 57, custom: 'dracopaia' }, { id: 0, level: 57, custom: 'seuphaisin' }, { id: 445, level: 58 }],
       expPool: 3400,
     },
     {
       key: 'road-munseok', name: 'Veteran Munseok', col: 6, row: 20, label: 'Veteran\nMunseok',
       line: "Munseok: Forty years a trainer. The League gate is just over my shoulder — earn your way past me.",
-      pokemon: [{ id: 0, level: 56, custom: 'gorcobat' }, { id: 0, level: 56, custom: 'prowlnox' }, { id: 0, level: 57, custom: 'pipetiger' }, { id: 448, level: 57 }],
+      pokemon: [{ id: 0, level: 57, custom: 'gorcobat' }, { id: 0, level: 57, custom: 'prowlnox' }, { id: 0, level: 58, custom: 'pipetiger' }, { id: 448, level: 58 }],
       expPool: 3800,
     },
   ];
@@ -501,14 +501,14 @@ export class ScholarsRoadScene extends Phaser.Scene {
       this.registry.set('trainerName', 'Rival');
       this.registry.set('trainerKey', 'rival-4');
       this.registry.set('trainerPokemon', JSON.stringify([
-        { id: 0, level: 55, custom: 'corrpanda' },     // Dark — Haze / screens lead
-        { id: 0, level: 56, custom: 'squirrel2' },      // Soarrel — Normal/Flying pivot
-        { id: 0, level: 56, custom: 'martbadger' },     // Dark/Steel — Sucker Punch
-        { id: 0, level: 57, custom: 'chattyscream' },   // Normal/Dark — Nasty Plot
-        { id: 0, level: 57, custom: 'tokkigongju' },    // Baengmadam — Dark/Fairy longtime ace
-        { id: 0, level: 59, custom: rivalFinal },       // Starter FINAL evo — signature closer
+        { id: 0, level: 56, custom: 'corrpanda' },     // Dark — Haze / screens lead
+        { id: 0, level: 57, custom: 'squirrel2' },      // Soarrel — Normal/Flying pivot
+        { id: 0, level: 57, custom: 'martbadger' },     // Dark/Steel — Sucker Punch
+        { id: 0, level: 58, custom: 'chattyscream' },   // Normal/Dark — Nasty Plot
+        { id: 0, level: 58, custom: 'tokkigongju' },    // Baengmadam — Dark/Fairy longtime ace
+        { id: 0, level: 60, custom: rivalFinal },       // Starter FINAL evo — signature closer
       ]));
-      this.registry.set('trainerExpPool', 5200);
+      this.registry.set('trainerExpPool', 5600);
       this.registry.set('trainerReturnScene', 'ScholarsRoadScene');
       this.registry.set('scholarsRoadReturnX', 12 * TILE + 16);
       this.registry.set('scholarsRoadReturnY', 6 * TILE + 16);

@@ -22,19 +22,19 @@ const SOLID = new Set<Tile>([T.ROCK]);
 const ENCOUNTER = new Set<Tile>([T.WATER, T.DEEP]);
 
 const SEA_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'roundtailor', weight: 15, minLevel: 36, maxLevel: 43, isCustom: true,  catchRate: 200 },
-  { id: 'odamryul',    weight: 13, minLevel: 36, maxLevel: 43, isCustom: true,  catchRate: 200 },
-  { id: 'ottershaman', weight: 11, minLevel: 36, maxLevel: 41, isCustom: true,  catchRate: 190 },
-  { id: 'ottermudang', weight:  8, minLevel: 40, maxLevel: 44, isCustom: true,  catchRate: 130 },
-  { id: 'cerrapin',    weight: 11, minLevel: 36, maxLevel: 41, isCustom: true,  catchRate: 180 },
-  { id: 'booktoise',   weight:  8, minLevel: 40, maxLevel: 44, isCustom: true,  catchRate: 125 },
-  { id: 'nootillunar', weight:  8, minLevel: 40, maxLevel: 44, isCustom: true,  catchRate: 125 },
-  { id: 'turtleship',  weight:  7, minLevel: 41, maxLevel: 45, isCustom: true,  catchRate: 95  },
-  { id: 'kelpoxin',    weight: 10, minLevel: 38, maxLevel: 43, isCustom: true,  catchRate: 180 },
-  { id: 'aroryong',    weight:  7, minLevel: 41, maxLevel: 45, isCustom: true,  catchRate: 90  },
-  { id: 72,  weight: 7, minLevel: 36, maxLevel: 41, isCustom: false, catchRate: 220 }, // Tentacool
-  { id: 129, weight: 6, minLevel: 36, maxLevel: 40, isCustom: false, catchRate: 255 }, // Magikarp
-  { id: 320, weight: 6, minLevel: 40, maxLevel: 43, isCustom: false, catchRate: 200 }, // Wailmer
+  { id: 'roundtailor', weight: 15, minLevel: 42, maxLevel: 45, isCustom: true,  catchRate: 200 },
+  { id: 'odamryul',    weight: 13, minLevel: 42, maxLevel: 45, isCustom: true,  catchRate: 200 },
+  { id: 'ottershaman', weight: 11, minLevel: 42, maxLevel: 44, isCustom: true,  catchRate: 190 },
+  { id: 'ottermudang', weight:  8, minLevel: 43, maxLevel: 46, isCustom: true,  catchRate: 130 },
+  { id: 'cerrapin',    weight: 11, minLevel: 42, maxLevel: 44, isCustom: true,  catchRate: 180 },
+  { id: 'booktoise',   weight:  8, minLevel: 43, maxLevel: 46, isCustom: true,  catchRate: 125 },
+  { id: 'nootillunar', weight:  8, minLevel: 43, maxLevel: 46, isCustom: true,  catchRate: 125 },
+  { id: 'turtleship',  weight:  7, minLevel: 44, maxLevel: 46, isCustom: true,  catchRate: 95  },
+  { id: 'kelpoxin',    weight: 10, minLevel: 42, maxLevel: 45, isCustom: true,  catchRate: 180 },
+  { id: 'aroryong',    weight:  7, minLevel: 44, maxLevel: 46, isCustom: true,  catchRate: 90  },
+  { id: 72,  weight: 7, minLevel: 42, maxLevel: 44, isCustom: false, catchRate: 220 }, // Tentacool
+  { id: 129, weight: 6, minLevel: 42, maxLevel: 44, isCustom: false, catchRate: 255 }, // Magikarp
+  { id: 320, weight: 6, minLevel: 43, maxLevel: 45, isCustom: false, catchRate: 200 }, // Wailmer
 ];
 
 function buildMap(): Tile[][] {

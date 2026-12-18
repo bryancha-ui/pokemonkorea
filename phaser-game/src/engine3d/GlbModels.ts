@@ -715,6 +715,39 @@ function repairSpeciesModel(scene: THREE.Object3D, key: string): void {
     return;
   }
 
+  if (key === '83') {
+    // Farfetch'd (83.glb) exported all three materials (Body, Eye, Iris) with
+    // alphaMode: BLEND and doubleSided: true, disabling depthWrite and making
+    // its plumage render translucent/hollow. Restore solid opaque rendering on
+    // Body and crisp alpha-cutout decals on the eyes/irises.
+    scene.traverse(obj => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.material) return;
+      const isEyePart = /eye|iris/i.test(`${mesh.name} ${(Array.isArray(mesh.material) ? mesh.material[0]?.name : mesh.material.name) ?? ''}`);
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const m of mats) {
+        const mat = m as THREE.MeshStandardMaterial;
+        mat.transparent = false;
+        mat.opacity = 1;
+        mat.depthWrite = true;
+        if (isEyePart) {
+          mat.alphaTest = 0.25;
+          mat.side = THREE.DoubleSide;
+          mat.polygonOffset = true;
+          mat.polygonOffsetFactor = -1;
+          mat.polygonOffsetUnits = -1;
+        } else {
+          mat.alphaTest = 0;
+          mat.side = THREE.FrontSide;
+        }
+        mat.needsUpdate = true;
+      }
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+    });
+    return;
+  }
+
   // Kingfisher's atlas contains two eyes, but one side is recessed deeply
   // enough that it disappears at normal mobile resolution.
   if (key !== 'kingfisher' || scene.getObjectByName('__kingfisherEyeRepair')) return;
@@ -808,7 +841,7 @@ export function normalizeKey(key: string): string {
 
 /** Bumped whenever per-species manifest corrections change, so no browser can
  *  keep serving a stale copy of the registry. */
-const MANIFEST_VERSION = '2026-12-17a';
+const MANIFEST_VERSION = '2026-12-18a';
 
 /** Cache-busting tag appended to every local model file URL. GitHub Pages lets
  *  browsers reuse an asset for 10 minutes without revalidating, so a GLB that is

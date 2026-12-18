@@ -30,16 +30,16 @@ const ENCOUNTER = new Set<Tile>([T.SAND, T.DUNE, T.WET_SAND]);
 
 // Beach, dunes & shallows wild Pokémon.
 const KB_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'sandfox',     weight: 15, minLevel: 64, maxLevel: 67, isCustom: true,  catchRate: 135 }, // Ground (dune fox)
-  { id: 'sandygastx',  weight: 14, minLevel: 64, maxLevel: 66, isCustom: true,  catchRate: 140 }, // Ground/Fairy (sandcastle)
-  { id: 'palossandx',  weight: 12, minLevel: 65, maxLevel: 67, isCustom: true,  catchRate: 85  }, // Ground/Fairy (cursed sandcastle)
-  { id: 'butlerawn',   weight: 12, minLevel: 64, maxLevel: 67, isCustom: true,  catchRate: 120 }, // Water/Steel
-  { id: 'twinkluppy',  weight: 11, minLevel: 64, maxLevel: 67, isCustom: true,  catchRate: 130 }, // Water/Fairy
-  { id: 'nootillunar', weight: 10, minLevel: 65, maxLevel: 67, isCustom: true,  catchRate: 95  }, // Water/Psychic
-  { id: 'metdoyaroe',  weight: 10, minLevel: 64, maxLevel: 67, isCustom: true,  catchRate: 110 }, // Water/Ground
-  { id: 'mperodactyl', weight: 6,  minLevel: 65, maxLevel: 67, isCustom: true,  catchRate: 75  }, // Rock/Dragon (coastal pterosaur)
-  { id: 279, weight: 7, minLevel: 65, maxLevel: 67, isCustom: false, catchRate: 120 }, // Pelipper
-  { id: 222, weight: 7, minLevel: 65, maxLevel: 67, isCustom: false, catchRate: 120 }, // Corsola
+  { id: 'sandfox',     weight: 15, minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 135 }, // Ground (dune fox)
+  { id: 'sandygastx',  weight: 14, minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 140 }, // Ground/Fairy (sandcastle)
+  { id: 'palossandx',  weight: 12, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 85  }, // Ground/Fairy (cursed sandcastle)
+  { id: 'butlerawn',   weight: 12, minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 120 }, // Water/Steel
+  { id: 'twinkluppy',  weight: 11, minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 130 }, // Water/Fairy
+  { id: 'nootillunar', weight: 10, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 95  }, // Water/Psychic
+  { id: 'metdoyaroe',  weight: 10, minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 110 }, // Water/Ground
+  { id: 'mperodactyl', weight: 6,  minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 75  }, // Rock/Dragon (coastal pterosaur)
+  { id: 279, weight: 7, minLevel: 69, maxLevel: 71, isCustom: false, catchRate: 120 }, // Pelipper
+  { id: 222, weight: 7, minLevel: 69, maxLevel: 71, isCustom: false, catchRate: 120 }, // Corsola
 ];
 
 function buildMap(): Tile[][] {
@@ -95,13 +95,13 @@ export class WonsanBeachScene extends Phaser.Scene {
   private readonly TRAINERS: Trainer[] = [
     { key: 'wonsan-disciple-3', name: 'Disciple Cheon', col: 11, row: 11, color: 0x9a4a3a, label: 'Disciple\n③ Beach',
       line: "Two down, and you've reached the water's edge — the last of us. No rest now. Bring everything!",
-      pokemon: JSON.stringify([{ id: 0, level: 68, custom: 'falcrush' }, { id: 0, level: 68, custom: 'neogulgamyeon' }, { id: 0, level: 69, custom: 'hwidoribi' }, { id: 62, level: 69 }]), expPool: 2200 },
+      pokemon: JSON.stringify([{ id: 0, level: 70, custom: 'falcrush' }, { id: 0, level: 71, custom: 'neogulgamyeon' }, { id: 0, level: 71, custom: 'hwidoribi' }, { id: 62, level: 72 }]), expPool: 2500 },
     { key: 'kalma-swimmer', name: 'Swimmer Haram', col: 4, row: 12, color: 0x2a8ab0, label: 'Swimmer',
       line: "The East Sea's cold but it keeps you sharp! Care for a match on the sand?",
-      pokemon: JSON.stringify([{ id: 0, level: 66, custom: 'palossandx' }, { id: 0, level: 66, custom: 'twinkluppy' }, { id: 0, level: 67, custom: 'nootillunar' }]), expPool: 1900 },
+      pokemon: JSON.stringify([{ id: 0, level: 70, custom: 'palossandx' }, { id: 0, level: 70, custom: 'twinkluppy' }, { id: 0, level: 71, custom: 'nootillunar' }]), expPool: 2300 },
     { key: 'kalma-fisher', name: 'Fisher Baram', col: 16, row: 11, color: 0x4a7a5a, label: 'Fisher',
       line: "Been casting off this jetty since dawn. Reel in a battle with me!",
-      pokemon: JSON.stringify([{ id: 0, level: 66, custom: 'sandfox' }, { id: 0, level: 66, custom: 'butlerawn' }, { id: 0, level: 67, custom: 'metdoyaroe' }]), expPool: 1900 },
+      pokemon: JSON.stringify([{ id: 0, level: 70, custom: 'sandfox' }, { id: 0, level: 70, custom: 'butlerawn' }, { id: 0, level: 71, custom: 'metdoyaroe' }]), expPool: 2300 },
   ];
 
   constructor() { super('WonsanBeachScene'); }

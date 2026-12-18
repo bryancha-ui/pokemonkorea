@@ -55,15 +55,15 @@ export class BaekduGymScene extends Phaser.Scene {
       key: 'baekdu-taeguk', name: 'Gym Trainer Taeguk',
       line: 'Taeguk: The mountain does not move for anyone. Neither do I!',
       col: 5, row: 9,
-      pokemon: [{ id: 56, level: 15 }, { id: 57, level: 16 }],   // Mankey, Primeape
-      expPool: 440, defeated: false,
+      pokemon: [{ id: 56, level: 18 }, { id: 57, level: 19 }],   // Mankey, Primeape
+      expPool: 540, defeated: false,
     },
     {
       key: 'baekdu-nari', name: 'Gym Trainer Nari',
       line: 'Nari: Speed is more important than strength. Let me prove it!',
       col: 10, row: 5,
-      pokemon: [{ id: 106, level: 16 }],   // Hitmonlee
-      expPool: 320, defeated: false,
+      pokemon: [{ id: 106, level: 19 }, { id: 107, level: 20 }],   // Hitmonlee, Hitmonchan
+      expPool: 560, defeated: false,
     },
   ];
 
@@ -445,13 +445,13 @@ export class BaekduGymScene extends Phaser.Scene {
         this.registry.set('trainerName',        'Leader Byeoksan');
         this.registry.set('trainerKey',         'baekdu-byeoksan');
         this.registry.set('trainerPokemon', JSON.stringify([
-          { id: 297, level: 17 },                          // Hariyama
-          { id: 0,   level: 18, custom: 'kidstrel' },       // Flying/Fighting
-          { id: 0,   level: 18, custom: 'gorcobat' },       // Grass/Fighting
-          { id: 0,   level: 18, custom: 'balchataek' },     // Balchataek (Dark/Fighting) — replaces Lucario
-          { id: 701, level: 19 },                          // Hawlucha (ace)
+          { id: 297, level: 19 },                          // Hariyama
+          { id: 0,   level: 20, custom: 'kidstrel' },       // Flying/Fighting
+          { id: 0,   level: 20, custom: 'gorcobat' },       // Grass/Fighting
+          { id: 0,   level: 21, custom: 'balchataek' },     // Balchataek (Dark/Fighting)
+          { id: 701, level: 22 },                          // Hawlucha (ace)
         ]));
-        this.registry.set('trainerExpPool',     900);
+        this.registry.set('trainerExpPool',     1150);
         this.registry.set('trainerReturnScene', 'BaekduGymScene');
         this.registry.set('gymPosX', this.px); this.registry.set('gymPosY', this.py);
         this.registry.set('trainerBadgeFlag',   'baekduGymDefeated');

@@ -221,7 +221,6 @@ const EN_HANGUL_PHRASE_MAP: ReadonlyArray<readonly [string, string]> = [
   ['노스단', 'Team North'],
   ['나비할망', 'Nabihalmang'],
   ['대장승', 'Daejangseung'],
-  ['천지신', 'Cheonjisin'],
   ['목탁귀', 'Moktakgwi'],
   ['파치랩터', 'Zoltile'],
   ['싹트린', 'Ssaktrin'],

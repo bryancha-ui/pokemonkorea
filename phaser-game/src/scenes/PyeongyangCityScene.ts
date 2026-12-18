@@ -66,11 +66,11 @@ const PYEONGSEONG_CHIEF = {
   row: 29.2,
   color: 0x1a1a2e,
   team: [
-    { id: 0, level: 75, custom: 'poongbaek' }, { id: 0, level: 75, custom: 'woosa' },
-    { id: 0, level: 76, custom: 'woonsa' }, { id: 0, level: 76, custom: 'cheonjisin' },
-    { id: 384, level: 77 }, { id: 0, level: 78, custom: 'noeryong' },
+    { id: 0, level: 77, custom: 'poongbaek' }, { id: 0, level: 77, custom: 'woosa' },
+    { id: 0, level: 78, custom: 'woonsa' }, { id: 0, level: 78, custom: 'dracopaia' },
+    { id: 384, level: 79 }, { id: 0, level: 80, custom: 'noeryong' },
   ],
-  expPool: 12000,
+  expPool: 9500,
   intro: [
     'Supreme Gwang: You have come far, southern Champion. Seven 마패 adorn your belt — each a testament to your worth.',
     'Supreme Gwang: But Gwanmunseong demands more. The north demands perfection. Only those who can defeat the Supreme Commander may claim the final 마패.',

@@ -183,12 +183,12 @@ export class SudoLabScene extends Phaser.Scene {
     this.registry.set('trainerName', 'Rival');
     this.registry.set('trainerKey', 'rival-3');
     this.registry.set('trainerPokemon', JSON.stringify([
-      { id: 0, level: 35, custom: 'martbadger' },   // Dark/Steel (evolved)
-      { id: 0, level: 36, custom: 'squirrel2' },     // Soarrel — Normal/Flying (evolved)
-      { id: 0, level: 37, custom: 'tokkigongju' },   // Dark/Fairy ace support
-      { id: 0, level: 39, custom: rivalFinal },       // Starter FINAL evo (opposite type)
+      { id: 0, level: 39, custom: 'martbadger' },   // Dark/Steel (evolved)
+      { id: 0, level: 40, custom: 'squirrel2' },     // Soarrel — Normal/Flying (evolved)
+      { id: 0, level: 40, custom: 'tokkigongju' },   // Dark/Fairy ace support
+      { id: 0, level: 42, custom: rivalFinal },       // Starter FINAL evo (opposite type)
     ]));
-    this.registry.set('trainerExpPool', 1500);
+    this.registry.set('trainerExpPool', 1850);
     this.registry.set('trainerReturnScene', 'SudoLabScene');
     SaveManager.save(this.registry, 0, 0, 'SudoLabScene');
     this.cameras.main.fadeOut(500, 0, 0, 0, () => this.scene.start('TrainerBattleScene'));

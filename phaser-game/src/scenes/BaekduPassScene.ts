@@ -38,29 +38,29 @@ const BARRIER_COLS = [9, 10, 11, 12, 13, 14];
 
 // Wild encounters — Ice & Rock highland Pokémon (crane / mountain-goat / bear motifs)
 const PASS_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'bosongnun',       weight: 16, minLevel: 17, maxLevel: 18, isCustom: true,  catchRate: 190 }, // Ice/Fairy
-  { id: 'gawlhawk',        weight: 12, minLevel: 17, maxLevel: 18, isCustom: true,  catchRate: 200 }, // Rock/Flying
-  { id: 'crystbeetle',     weight: 10, minLevel: 18, maxLevel: 18, isCustom: true,  catchRate: 180 }, // Bug/Rock
-  { id: 'babymammoth',     weight: 12, minLevel: 17, maxLevel: 19, isCustom: true,  catchRate: 200 }, // Ice calf
-  { id: 'glacewing',       weight: 12, minLevel: 17, maxLevel: 19, isCustom: true,  catchRate: 200 }, // Ice/Bug
-  { id: 'luninari',        weight: 10, minLevel: 17, maxLevel: 19, isCustom: true,  catchRate: 180 }, // Ice/Fairy snowfields
-  { id: 'onnurigrowlithe', weight: 10, minLevel: 17, maxLevel: 19, isCustom: true,  catchRate: 185 }, // Ice Onnuri snowfields
-  { id: 'kidstrel',        weight: 10, minLevel: 17, maxLevel: 19, isCustom: true,  catchRate: 190 }, // Flying/Fighting cliffs
-  { id: 'hambillet',       weight:  8, minLevel: 18, maxLevel: 19, isCustom: true,  catchRate: 165 }, // Steel/Flying highland duck
-  { id: 'arctorodon',      weight:  4, minLevel: 18, maxLevel: 19, isCustom: true,  catchRate: 55  }, // Rock/Ice leviathan (rare)
-  { id: 220, weight: 9, minLevel: 17, maxLevel: 18, isCustom: false, catchRate: 225 }, // Swinub
-  { id: 613, weight: 8, minLevel: 17, maxLevel: 18, isCustom: false, catchRate: 120 }, // Cubchoo
-  { id: 459, weight: 7, minLevel: 17, maxLevel: 18, isCustom: false, catchRate: 120 }, // Snover
-  { id: 361, weight: 6, minLevel: 17, maxLevel: 18, isCustom: false, catchRate: 190 }, // Snorunt
+  { id: 'bosongnun',       weight: 16, minLevel: 16, maxLevel: 18, isCustom: true,  catchRate: 190 }, // Ice/Fairy
+  { id: 'gawlhawk',        weight: 12, minLevel: 16, maxLevel: 18, isCustom: true,  catchRate: 200 }, // Rock/Flying
+  { id: 'crystbeetle',     weight: 10, minLevel: 17, maxLevel: 18, isCustom: true,  catchRate: 180 }, // Bug/Rock
+  { id: 'babymammoth',     weight: 12, minLevel: 16, maxLevel: 18, isCustom: true,  catchRate: 200 }, // Ice calf
+  { id: 'glacewing',       weight: 12, minLevel: 16, maxLevel: 18, isCustom: true,  catchRate: 200 }, // Ice/Bug
+  { id: 'luninari',        weight: 10, minLevel: 16, maxLevel: 18, isCustom: true,  catchRate: 180 }, // Ice/Fairy snowfields
+  { id: 'onnurigrowlithe', weight: 10, minLevel: 16, maxLevel: 18, isCustom: true,  catchRate: 185 }, // Ice Onnuri snowfields
+  { id: 'kidstrel',        weight: 10, minLevel: 16, maxLevel: 18, isCustom: true,  catchRate: 190 }, // Flying/Fighting cliffs
+  { id: 'hambillet',       weight:  8, minLevel: 17, maxLevel: 18, isCustom: true,  catchRate: 165 }, // Steel/Flying highland duck
+  { id: 'arctorodon',      weight:  4, minLevel: 17, maxLevel: 18, isCustom: true,  catchRate: 55  }, // Rock/Ice leviathan (rare)
+  { id: 220, weight: 9, minLevel: 16, maxLevel: 18, isCustom: false, catchRate: 225 }, // Swinub
+  { id: 613, weight: 8, minLevel: 16, maxLevel: 18, isCustom: false, catchRate: 120 }, // Cubchoo
+  { id: 459, weight: 7, minLevel: 16, maxLevel: 18, isCustom: false, catchRate: 120 }, // Snover
+  { id: 361, weight: 6, minLevel: 16, maxLevel: 18, isCustom: false, catchRate: 190 }, // Snorunt
 ];
 
 // Team Suri — the four Pokémon the two grunts field together (sequential).
 const SURI_KEY = 'suri-grunts';
 const SURI_TEAM = JSON.stringify([
-  { id: 0, level: 19, custom: 'corrpanda' },
-  { id: 0, level: 20, custom: 'jakdangchi' },
-  { id: 215, level: 20 }, // Sneasel
-  { id: 0, level: 21, custom: 'balchataek' },
+  { id: 0, level: 17, custom: 'corrpanda' },
+  { id: 0, level: 18, custom: 'jakdangchi' },
+  { id: 215, level: 18 }, // Sneasel
+  { id: 0, level: 19, custom: 'balchataek' },
 ]);
 
 function buildMap(): Tile[][] {
@@ -369,7 +369,7 @@ export class BaekduPassScene extends Phaser.Scene {
       this.registry.set('trainerName', 'Team Suri Grunts');
       this.registry.set('trainerKey', SURI_KEY);
       this.registry.set('trainerPokemon', SURI_TEAM);
-      this.registry.set('trainerExpPool', 600);
+      this.registry.set('trainerExpPool', 680);
       this.registry.set('trainerReturnScene', 'BaekduPassScene');
       this.registry.set('baekduPassReturnX', 12 * TILE + 16);
       this.registry.set('baekduPassReturnY', 30 * TILE + 16);

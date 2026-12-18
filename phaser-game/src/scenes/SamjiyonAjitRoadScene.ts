@@ -79,12 +79,12 @@ export class SamjiyonAjitRoadScene extends Phaser.Scene {
     {
       key: 'nosdan-ajit-road-1', name: '노스단 Sentry', col: 14, row: 24,
       line: "Halt! This road belongs to 노스단 now. Turn back to your little plateau — the ajit is off-limits!",
-      pokemon: JSON.stringify([{ id: 0, level: 72, custom: 'banderado' }, { id: 0, level: 72, custom: 'kkaakdang' }, { id: 553, level: 72 }]), expPool: 2400,
+      pokemon: JSON.stringify([{ id: 0, level: 74, custom: 'banderado' }, { id: 0, level: 75, custom: 'kkaakdang' }, { id: 553, level: 75 }]), expPool: 2850,
     },
     {
       key: 'nosdan-ajit-road-2', name: '노스단 Sentry', col: 14, row: 16,
       line: "You got past the first post? The 간부 said to let no 어사대 dog near the gate. So you'll have to go through me!",
-      pokemon: JSON.stringify([{ id: 0, level: 72, custom: 'martbadger' }, { id: 0, level: 73, custom: 'halubang' }, { id: 625, level: 73 }]), expPool: 2500,
+      pokemon: JSON.stringify([{ id: 0, level: 75, custom: 'martbadger' }, { id: 0, level: 75, custom: 'halubang' }, { id: 625, level: 76 }]), expPool: 2950,
     },
   ];
 

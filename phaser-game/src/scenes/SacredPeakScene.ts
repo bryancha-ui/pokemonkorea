@@ -10,7 +10,7 @@ import { drawTrainerBody, drawNpcBody, playerDesign, rivalDesign, rivalTrainerNa
 import { markRivalPortrait, markTrainerPortrait } from '../data/BattlePortraits';
 import { HWANUNG_ENTRANCE_VIDEO_KEY, playHwanungEntranceVideo, preloadHwanungEntranceVideo } from '../systems/HwanungEntranceVideo';
 import { warmEndingCreditsMedia } from '../systems/EndingCreditsVideo';
-import { migrateLegacyCheonjiCapture } from '../systems/StoryMigrations';
+import { purgeLegacyRemovedSpecies } from '../systems/StoryMigrations';
 import { spawnStoryActor } from '../systems/StoryActor';
 
 // ── POST-GAME II — The Sacred Northern Peak (finale) ─────────────────────────────
@@ -36,17 +36,17 @@ const GATES: Record<number, string> = { 28: 'poongbaek', 20: 'woosa', 12: 'woons
 
 interface Shrine { key: string; name: string; kr: string; level: number; col: number; row: number; color: number; }
 const SHRINES: Shrine[] = [
-  { key: 'poongbaek', name: 'Poongbaek — The Wind',  kr: '풍백 · 갈바람 능선', level: 80, col: 9, row: 30, color: 0x8fd8ff },
-  { key: 'woosa',     name: 'Woosa — The Rain',      kr: '우사 · 눈물 골짜기', level: 80, col: 9, row: 22, color: 0x4a9ad8 },
-  { key: 'woonsa',    name: 'Woonsa — The Clouds',   kr: '운사 · 운해 정상',   level: 80, col: 9, row: 14, color: 0xd0d8f0 },
+  { key: 'poongbaek', name: 'Poongbaek — The Wind',  kr: '풍백 · 갈바람 능선', level: 85, col: 9, row: 30, color: 0x8fd8ff },
+  { key: 'woosa',     name: 'Woosa — The Rain',      kr: '우사 · 눈물 골짜기', level: 85, col: 9, row: 22, color: 0x4a9ad8 },
+  { key: 'woonsa',    name: 'Woonsa — The Clouds',   kr: '운사 · 운해 정상',   level: 85, col: 9, row: 14, color: 0xd0d8f0 },
 ];
 
 const SOVEREIGN = {
-  key: 'nosdan-sovereign', name: 'Sovereign Clemont', expPool: 11000,
+  key: 'nosdan-sovereign', name: 'Sovereign Clemont', expPool: 12000,
   pokemon: [
-    { id: 0, level: 82, custom: 'halubang' }, { id: 0, level: 83, custom: 'snoqueen' },
-    { id: 0, level: 83, custom: 'kkaakdang' }, { id: 0, level: 84, custom: 'komodread' },
-    { id: 0, level: 85, custom: 'mperodactyl' }, { id: 0, level: 86, custom: 'noeryong' },
+    { id: 0, level: 87, custom: 'halubang' }, { id: 0, level: 87, custom: 'snoqueen' },
+    { id: 0, level: 88, custom: 'kkaakdang' }, { id: 0, level: 88, custom: 'komodread' },
+    { id: 0, level: 89, custom: 'mperodactyl' }, { id: 0, level: 90, custom: 'noeryong' },
   ],
 };
 
@@ -116,7 +116,7 @@ export class SacredPeakScene extends Phaser.Scene {
   private get hwanungCaught() { return this.got('hwanwoong'); }
 
   create() {
-    migrateLegacyCheonjiCapture(this.registry);
+    purgeLegacyRemovedSpecies(this.registry);
     this.cutsceneActive = false; this.walkFrame = 0; this.walkTimer = 0;
     this.entranceVideoAction = undefined;
     playBgm(this, 'sacredpeak');
@@ -487,7 +487,7 @@ export class SacredPeakScene extends Phaser.Scene {
         '환웅 lowers his head and regards you at last — not as prey, but as the one worthy to summon him. It steadies itself to test your strength.',
       ], () => {
         nabi.destroy();
-        this.launchCatch('hwanwoong', 80, 6);
+        this.launchCatch('hwanwoong', 88, 6);
       });
     });
   }

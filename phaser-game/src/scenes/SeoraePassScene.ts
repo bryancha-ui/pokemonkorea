@@ -23,17 +23,17 @@ const SOLID = new Set<Tile>([T.PINE, T.ROCK]);
 const ENCOUNTER = new Set<Tile>([T.SNOWGRASS]);
 
 const PASS_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'babymammoth',     weight: 16, minLevel: 42, maxLevel: 46, isCustom: true,  catchRate: 200 }, // Ice
-  { id: 'glacewing',       weight: 14, minLevel: 42, maxLevel: 46, isCustom: true,  catchRate: 190 }, // Ice/Bug
-  { id: 'bosongnun',       weight: 14, minLevel: 42, maxLevel: 46, isCustom: true,  catchRate: 190 }, // Ice/Fairy
-  { id: 'onnurigrowlithe', weight: 12, minLevel: 42, maxLevel: 45, isCustom: true,  catchRate: 180 }, // Ice
-  { id: 'luninari',        weight: 10, minLevel: 43, maxLevel: 46, isCustom: true,  catchRate: 150 }, // Ice/Psychic
-  { id: 'arctorodon',      weight: 7,  minLevel: 44, maxLevel: 47, isCustom: true,  catchRate: 95 },  // Rock/Ice
+  { id: 'babymammoth',     weight: 16, minLevel: 44, maxLevel: 46, isCustom: true,  catchRate: 200 }, // Ice
+  { id: 'glacewing',       weight: 14, minLevel: 44, maxLevel: 46, isCustom: true,  catchRate: 190 }, // Ice/Bug
+  { id: 'bosongnun',       weight: 14, minLevel: 44, maxLevel: 46, isCustom: true,  catchRate: 190 }, // Ice/Fairy
+  { id: 'onnurigrowlithe', weight: 12, minLevel: 44, maxLevel: 46, isCustom: true,  catchRate: 180 }, // Ice
+  { id: 'luninari',        weight: 10, minLevel: 44, maxLevel: 47, isCustom: true,  catchRate: 150 }, // Ice/Psychic
+  { id: 'arctorodon',      weight: 7,  minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 95 },  // Rock/Ice
   { id: 'onnuriarcanine',  weight: 6,  minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 85 },  // Ice/Fairy
   { id: 'snoqueen',        weight: 5,  minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 80 },  // Ice/Fairy
-  { id: 220, weight: 7, minLevel: 42, maxLevel: 45, isCustom: false, catchRate: 220 }, // Swinub
-  { id: 361, weight: 6, minLevel: 42, maxLevel: 45, isCustom: false, catchRate: 200 }, // Snorunt
-  { id: 215, weight: 5, minLevel: 44, maxLevel: 46, isCustom: false, catchRate: 120 }, // Sneasel
+  { id: 220, weight: 7, minLevel: 44, maxLevel: 46, isCustom: false, catchRate: 220 }, // Swinub
+  { id: 361, weight: 6, minLevel: 44, maxLevel: 46, isCustom: false, catchRate: 200 }, // Snorunt
+  { id: 215, weight: 5, minLevel: 45, maxLevel: 47, isCustom: false, catchRate: 120 }, // Sneasel
 ];
 
 function buildMap(): Tile[][] {

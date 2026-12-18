@@ -129,7 +129,6 @@ export const POKE_KR: Record<string, string> = {
   ssangdungori: '쌍둥오리',
   ampere: '뇌폭오리',
   rideer: '배달록',
-  cheonjisin: '천지신',
   jakdangsae: '작당새',
   jakdangchi: '작당치',
   mugunga: '무궁아',

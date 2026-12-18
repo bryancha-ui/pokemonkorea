@@ -3,7 +3,7 @@
 //   • Phase 1 (before 1st Champion Hwangeum clear): South Korea + Jeju + Ulleungdo/Dokdo
 //     (`region_map_south.png`, using `southNx` / `southNy`).
 //   • Phase 2 (after 1st Champion Hwangeum clear / Northern story unlocked): Full Korean
-//     Peninsula including the Northern 어사대 circuit, Baekdusan/Cheonji and Northern League
+//     Peninsula including the Northern 어사대 circuit, Onseong Sacred Peak and Northern League
 //     (`region_map.png`, using `nx` / `ny`), projected from real-world Korean Peninsula
 //     latitude & longitude coordinates.
 
@@ -41,9 +41,9 @@ export interface RegionNode {
 
 export const REGION_NODES: RegionNode[] = [
   // ── Northern region (revealed after 1st Champion Hwangeum clear) ──────────
-  { id: 'summit', scene: 'RangrimAltarScene', name: 'Cheonji · Baekdu', kr: '천지 · 백두산', ja: '天池・白頭山',
+  { id: 'summit', scene: 'RangrimAltarScene', name: 'Onseong · Sacred Peak', kr: '온성산 · 성봉', ja: '穏城山・聖峰',
     nx: 0.5350, ny: 0.0950, labelDir: 'top', kind: 'city', fly: true, region: 'north', returnKey: 'rgAltar',
-    scenes: ['RangrimAltarScene', 'CheonjiScene', 'SacredPeakScene'] },
+    scenes: ['RangrimAltarScene', 'SacredPeakScene'] },
 
   { id: 'samjiyon', scene: 'SamjiyonCityScene', name: 'Samho', kr: '삼호', ja: 'サムホ',
     nx: 0.5900, ny: 0.1850, labelDir: 'right', kind: 'city', fly: true, region: 'north', returnKey: 'SamjiyonCityScene',

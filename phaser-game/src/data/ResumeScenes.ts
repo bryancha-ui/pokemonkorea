@@ -32,7 +32,7 @@ export const SAFE_RESUME_SCENES = [
   'RangrimFoothillsScene', 'RangrimCavernScene', 'RangrimAltarScene',
   'RangrimSnowfieldScene', 'RangrimSummitScene',
   'NampoBeachScene', 'WonsanBeachScene', 'HamhungMineScene', 'FogboundManorScene',
-  'SamjiyonAjitRoadScene', 'NosdanHideoutScene', 'SinuijuIceCaveScene', 'CheonjiScene',
+  'SamjiyonAjitRoadScene', 'NosdanHideoutScene', 'SinuijuIceCaveScene',
   'NorthernBuildingScene', 'HamhungNaengmyeonScene',
   'BikeShopScene', 'ConvenienceStoreScene',
   // These cinematic scenes own explicit phase-resume logic. Excluding them

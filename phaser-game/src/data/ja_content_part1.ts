@@ -22,8 +22,8 @@ export const JA_CONTENT_PART1: Record<string, string> = {
     "アルム: 完璧なフィナーレは 恐れを知らない一歩から始まるの。あなたの一歩を見せて！",
   "Professor Song walks across the plaza to meet you. In the weeks after Baekdu Peak, the region steadies. Director Suri turns herself in with full documentation; her late repentance is noted in her case.":
     "ソン博士が広場を横切って歩み寄ってくる。白頭峰の決戦から数週間で地方は落ち着きを取り戻した。スリ局長は全資料を携えて自首し、遅ればせながらの悔悟が情状に酌量された。",
-  "Prof. Song (over the Pokédex): Something is stirring in the sealed northern reaches. 노스단 is moving again — and this time they reach for something far older than the Spirit of Cheonji.":
-    "ソン博士（図鑑通信）: 封鎖された北方辺境で 何かが蠢いている。ノス団が再び動き出した――今回狙っているのは 天池の精霊よりもはるかに古い存在だ。",
+  "Prof. Song (over the Pokédex): Something is stirring in the sealed northern reaches. 노스단 is moving again — and this time they reach for something far older than 나비할망.":
+    "ソン博士（図鑑通信）: 封鎖された北方辺境で 何かが蠢いている。ノス団が再び動き出した――今回狙っているのは ナビハルマンよりもはるかに古い存在だ。",
   "Prof. Song (over the Pokédex): Stay where you are. I'm sending the full briefing to your Pokédex now.":
     "ソン博士（図鑑通信）: その場で待っていて。いま図鑑へ詳しいブリーフィングを送るよ。",
   "Prof. Song (over the Pokédex): One more thing. The northern reaches are guarded by the 어사대 — the Royal Inspectorate. They trust outsiders even less than 노스단 does. You'll have to earn them, city by city.":

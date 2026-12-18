@@ -326,7 +326,7 @@ export class DolmoeRuinsScene extends Phaser.Scene {
         'Daejangseung: (It fixes its blazing gaze on you — soothe it in battle, or catch it with a Poké Ball!)',
       ], () => {
         this.registry.set('wildId', 'daejangseung');
-        this.registry.set('wildLevel', 45);
+        this.registry.set('wildLevel', 44);
         this.registry.set('wildCustom', true);
         this.registry.set('wildCatchRate', 50);
         this.registry.set('wildReturnScene', 'DolmoeRuinsScene');

@@ -109,7 +109,7 @@ export class WildBattleScene extends Phaser.Scene {
     // Battle theme: the roaming legendaries get their own encounter music; else the wild theme.
     const wid = String(this.registry.get('wildId') ?? '');
     const LEGEND: Record<string, string> = {
-      nabihalmang: 'nabihalmang', hwanwoong: 'hwanung', cheonjisin: 'cheonji',
+      nabihalmang: 'nabihalmang', hwanwoong: 'hwanung',
       poongbaek: 'poongbaek', woosa: 'woosa', woonsa: 'woonsa',
     };
     pushBgm(this, LEGEND[wid] ?? 'wild');
@@ -167,7 +167,7 @@ export class WildBattleScene extends Phaser.Scene {
     // scene because the registry survives scene changes and old sessions can
     // otherwise carry a late-game wild level into this early road.
     const wildLevel = this.registry.get('wildReturnScene') === 'Route2Scene'
-      ? Phaser.Math.Clamp(requestedWildLevel, 13, 16)
+      ? Phaser.Math.Clamp(requestedWildLevel, 12, 15)
       : requestedWildLevel;
     if (wildLevel !== requestedWildLevel) this.registry.set('wildLevel', wildLevel);
     const wildCustom = !!(this.registry.get('wildCustom'));

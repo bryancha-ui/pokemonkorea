@@ -533,7 +533,7 @@ export abstract class EosaCityScene extends Phaser.Scene {
       this.registry.set('trainerName', m.threatName);
       this.registry.set('trainerKey', m.threatKey);
       this.registry.set('trainerPokemon', JSON.stringify([m.threatMon]));
-      this.registry.set('trainerExpPool', 1900);
+      this.registry.set('trainerExpPool', Math.max(2600, Math.round(m.threatMon.level * 40)));
       this.registry.set('trainerReturnScene', this.cfg.key);
       this.registry.set(this.cfg.key + 'ReturnX', m.col * TILE + 16);
       this.registry.set(this.cfg.key + 'ReturnY', (m.row + 1) * TILE + 16);

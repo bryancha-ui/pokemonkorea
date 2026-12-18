@@ -29,7 +29,7 @@ export const WAVE_POOL_COURSES: readonly WavePoolCourse[] = [
     minRow: 11.42, maxRow: 14.55,
     durationMs: 3600, waveForce: 1.08, controlForce: 3.25, frequency: 2.35,
     destinationTrainerKey: 'haean-haedo',
-    encounter: { custom: 'ottershaman', level: 26, catchRate: 110 },
+    encounter: { custom: 'ottershaman', level: 29, catchRate: 110 },
   },
   {
     id: 'cross-current', index: 1,
@@ -37,7 +37,7 @@ export const WAVE_POOL_COURSES: readonly WavePoolCourse[] = [
     minRow: 7.12, maxRow: 10.08,
     durationMs: 4200, waveForce: 1.44, controlForce: 3.35, frequency: 2.85,
     unlockTrainerKey: 'haean-haedo', destinationTrainerKey: 'haean-byungchan',
-    encounter: { custom: 'paratoxin', level: 28, catchRate: 95 },
+    encounter: { custom: 'paratoxin', level: 30, catchRate: 95 },
   },
   {
     id: 'storm-swell', index: 2,
@@ -45,7 +45,7 @@ export const WAVE_POOL_COURSES: readonly WavePoolCourse[] = [
     minRow: 2.84, maxRow: 5.68,
     durationMs: 4800, waveForce: 1.82, controlForce: 3.5, frequency: 3.35,
     unlockTrainerKey: 'haean-byungchan',
-    encounter: { custom: 'frysm', level: 30, catchRate: 80 },
+    encounter: { custom: 'frysm', level: 31, catchRate: 80 },
   },
 ] as const;
 

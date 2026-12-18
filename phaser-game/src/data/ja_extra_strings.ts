@@ -299,7 +299,6 @@ export const JA_CUSTOM_POKEMON: Record<string, string> = {
   daejangseung: 'テジャンスン',
   nabihalmang: 'ナビハルマン',
   nabicocoon: 'チョンニョンゴチ',
-  cheonjisin: 'チョンジシン',
   disguijar: 'トルジェビ',
   corrpanda: 'クリムサク',
   gawlhawk: 'パウィメ',

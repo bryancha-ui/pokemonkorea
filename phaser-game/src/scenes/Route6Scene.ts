@@ -28,19 +28,19 @@ const R6_LANTERNS: Array<[number, number]> = Array.from({ length: 7 }, (_, i) =>
 
 // East-coast encounters lean Electric & Dragon (Korean 용 dragon mythology)
 const R6_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'ssangdungori', weight: 14, minLevel: 36, maxLevel: 40, isCustom: true,  catchRate: 170 }, // Electric/Flying
-  { id: 'ampere',       weight:  7, minLevel: 39, maxLevel: 41, isCustom: true,  catchRate: 100 }, // Electric/Flying storm-rider
-  { id: 'ureunggul',    weight: 13, minLevel: 36, maxLevel: 40, isCustom: true,  catchRate: 180 }, // Electric
-  { id: 'metdoyaroe',   weight: 11, minLevel: 37, maxLevel: 40, isCustom: true,  catchRate: 150 }, // Electric eastern shore
-  { id: 'kingfisher',   weight: 11, minLevel: 36, maxLevel: 40, isCustom: true,  catchRate: 180 }, // Flying/Electric
-  { id: 'thunderon',    weight:  7, minLevel: 38, maxLevel: 41, isCustom: true,  catchRate: 110 }, // Electric/Flying egret
-  { id: 'wildcat',      weight: 10, minLevel: 36, maxLevel: 40, isCustom: true,  catchRate: 170 }, // Grass/Electric
-  { id: 'waterdeer',    weight:  9, minLevel: 36, maxLevel: 40, isCustom: true,  catchRate: 145 }, // Electric/Normal night deer
-  { id: 'aroryong',     weight: 10, minLevel: 36, maxLevel: 40, isCustom: true,  catchRate: 120 }, // Water/Dragon
-  { id: 'redheadagama', weight: 10, minLevel: 36, maxLevel: 40, isCustom: true,  catchRate: 130 }, // Fire/Dragon
-  { id: 179, weight: 7, minLevel: 36, maxLevel: 40, isCustom: false, catchRate: 200 }, // Mareep
-  { id: 81,  weight: 7, minLevel: 36, maxLevel: 40, isCustom: false, catchRate: 200 }, // Magnemite
-  { id: 147, weight: 5, minLevel: 36, maxLevel: 40, isCustom: false, catchRate: 45  }, // Dratini (rare)
+  { id: 'ssangdungori', weight: 14, minLevel: 38, maxLevel: 41, isCustom: true,  catchRate: 170 }, // Electric/Flying
+  { id: 'ampere',       weight:  7, minLevel: 40, maxLevel: 41, isCustom: true,  catchRate: 100 }, // Electric/Flying storm-rider
+  { id: 'ureunggul',    weight: 13, minLevel: 38, maxLevel: 41, isCustom: true,  catchRate: 180 }, // Electric
+  { id: 'metdoyaroe',   weight: 11, minLevel: 38, maxLevel: 41, isCustom: true,  catchRate: 150 }, // Electric eastern shore
+  { id: 'kingfisher',   weight: 11, minLevel: 38, maxLevel: 41, isCustom: true,  catchRate: 180 }, // Flying/Electric
+  { id: 'thunderon',    weight:  7, minLevel: 39, maxLevel: 41, isCustom: true,  catchRate: 110 }, // Electric/Flying egret
+  { id: 'wildcat',      weight: 10, minLevel: 38, maxLevel: 41, isCustom: true,  catchRate: 170 }, // Grass/Electric
+  { id: 'waterdeer',    weight:  9, minLevel: 38, maxLevel: 41, isCustom: true,  catchRate: 145 }, // Electric/Normal night deer
+  { id: 'aroryong',     weight: 10, minLevel: 38, maxLevel: 41, isCustom: true,  catchRate: 120 }, // Water/Dragon
+  { id: 'redheadagama', weight: 10, minLevel: 38, maxLevel: 41, isCustom: true,  catchRate: 130 }, // Fire/Dragon
+  { id: 179, weight: 7, minLevel: 38, maxLevel: 41, isCustom: false, catchRate: 200 }, // Mareep
+  { id: 81,  weight: 7, minLevel: 38, maxLevel: 41, isCustom: false, catchRate: 200 }, // Magnemite
+  { id: 147, weight: 5, minLevel: 38, maxLevel: 41, isCustom: false, catchRate: 45  }, // Dratini (rare)
 ];
 
 function buildMap(): Tile[][] {
@@ -104,14 +104,14 @@ export class Route6Scene extends Phaser.Scene {
     {
       key: 'r6-sora', name: 'Bird Keeper Sora', col: 8, row: 44, color: 0x44aacc, label: 'Bird\nKeeper',
       line: "My birds ride the sea wind off these cliffs. Catch them if you can!",
-      pokemon: JSON.stringify([{ id: 0, level: 39, custom: 'ssangdungori' }, { id: 0, level: 40, custom: 'falcrush' }, { id: 0, level: 40, custom: 'kingfisher' }, { id: 0, level: 41, custom: 'squirrel2' }]),
-      expPool: 1180,
+      pokemon: JSON.stringify([{ id: 0, level: 40, custom: 'ssangdungori' }, { id: 0, level: 40, custom: 'falcrush' }, { id: 0, level: 41, custom: 'kingfisher' }, { id: 0, level: 41, custom: 'squirrel2' }]),
+      expPool: 1280,
     },
     {
       key: 'r6-yunho', name: 'Dragon Tamer Yunho', col: 16, row: 12, color: 0x6633bb, label: 'Dragon\nTamer',
       line: "The old 용 dragons sleep beneath this coast. My partners carry their blood. Face them!",
-      pokemon: JSON.stringify([{ id: 0, level: 39, custom: 'redheadagama' }, { id: 0, level: 40, custom: 'maewoyong' }, { id: 0, level: 40, custom: 'aroryong' }, { id: 0, level: 41, custom: 'dracopaia' }]),
-      expPool: 1280,
+      pokemon: JSON.stringify([{ id: 0, level: 40, custom: 'redheadagama' }, { id: 0, level: 40, custom: 'maewoyong' }, { id: 0, level: 41, custom: 'aroryong' }, { id: 0, level: 41, custom: 'dracopaia' }]),
+      expPool: 1320,
     },
   ] as const;
 

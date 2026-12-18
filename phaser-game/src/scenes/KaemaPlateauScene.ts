@@ -28,19 +28,19 @@ const ENCOUNTER = new Set<Tile>([T.TALLGRASS]);
 
 // Wild cold-highland Pokémon — grazers of the meadows, ice guardians of the frozen north.
 const KM_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'waterdeer',       weight: 11, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 130 }, // Normal/Electric (meadow deer)
-  { id: 'rideer',          weight: 11, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 95  }, // Normal/Electric
-  { id: 'ssaktrin',        weight: 10, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 140 }, // Grass (fawn)
-  { id: 'longroffe',       weight: 11, minLevel: 70, maxLevel: 73, isCustom: true,  catchRate: 95  }, // Grass/Rock (larch grazer)
-  { id: 'onnurigrowlithe', weight: 10, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 135 }, // Ice
-  { id: 'onnuriarcanine',  weight: 10, minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 85  }, // Ice/Fairy
-  { id: 'luninari',        weight: 10, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 105 }, // Ice/Psychic (frost mist)
-  { id: 'snoqueen',        weight: 9,  minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 80  }, // Ice/Fairy
-  { id: 'arctorodon',      weight: 9,  minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 80  }, // Rock/Ice
-  { id: 'idolena',         weight: 8,  minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 100 }, // Fire/Fairy
-  { id: 586, weight: 6, minLevel: 70, maxLevel: 72, isCustom: false, catchRate: 90  }, // Sawsbuck
-  { id: 473, weight: 6, minLevel: 71, maxLevel: 73, isCustom: false, catchRate: 60  }, // Mamoswine
-  { id: 614, weight: 5, minLevel: 70, maxLevel: 72, isCustom: false, catchRate: 60  }, // Beartic
+  { id: 'waterdeer',       weight: 11, minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 130 }, // Normal/Electric (meadow deer)
+  { id: 'rideer',          weight: 11, minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 95  }, // Normal/Electric
+  { id: 'ssaktrin',        weight: 10, minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 140 }, // Grass (fawn)
+  { id: 'longroffe',       weight: 11, minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 95  }, // Grass/Rock (larch grazer)
+  { id: 'onnurigrowlithe', weight: 10, minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 135 }, // Ice
+  { id: 'onnuriarcanine',  weight: 10, minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 85  }, // Ice/Fairy
+  { id: 'luninari',        weight: 10, minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 105 }, // Ice/Psychic (frost mist)
+  { id: 'snoqueen',        weight: 9,  minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 80  }, // Ice/Fairy
+  { id: 'arctorodon',      weight: 9,  minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 80  }, // Rock/Ice
+  { id: 'idolena',         weight: 8,  minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 100 }, // Fire/Fairy
+  { id: 586, weight: 6, minLevel: 73, maxLevel: 74, isCustom: false, catchRate: 90  }, // Sawsbuck
+  { id: 473, weight: 6, minLevel: 73, maxLevel: 75, isCustom: false, catchRate: 60  }, // Mamoswine
+  { id: 614, weight: 5, minLevel: 73, maxLevel: 75, isCustom: false, catchRate: 60  }, // Beartic
 ];
 
 function buildMap(): Tile[][] {
@@ -113,27 +113,27 @@ export class KaemaPlateauScene extends Phaser.Scene {
     {
       key: 'km-poksil', name: 'Herder Poksil', col: 11, row: 44, color: 0x6a7a3a, label: 'Highland\nHerder',
       line: "My deer graze this whole plateau, from lake to larch. They fear neither cold nor stranger — let's see if you do!",
-      pokemon: JSON.stringify([{ id: 0, level: 70, custom: 'waterdeer' }, { id: 0, level: 71, custom: 'rideer' }, { id: 0, level: 71, custom: 'longroffe' }]), expPool: 2400,
+      pokemon: JSON.stringify([{ id: 0, level: 73, custom: 'waterdeer' }, { id: 0, level: 74, custom: 'rideer' }, { id: 0, level: 74, custom: 'longroffe' }]), expPool: 2700,
     },
     {
       key: 'km-doam', name: 'Hiker Doam', col: 6, row: 38, color: 0x8a6a3a, label: 'Hiker',
       line: "Camped by 장진호 all season. The lake freezes so hard you can walk clear across it. My team's just as cold and hard!",
-      pokemon: JSON.stringify([{ id: 0, level: 70, custom: 'babymammoth' }, { id: 0, level: 71, custom: 'arctorodon' }, { id: 473, level: 72 }]), expPool: 2500,
+      pokemon: JSON.stringify([{ id: 0, level: 73, custom: 'babymammoth' }, { id: 0, level: 74, custom: 'arctorodon' }, { id: 473, level: 75 }]), expPool: 2750,
     },
     {
       key: 'km-seorin', name: 'Ace Trainer Seorin', col: 13, row: 25, color: 0x3a5a9a, label: 'Ace\nTrainer',
       line: "This is the roof of the whole country — 1,300 metres up. The air's thin, but my resolve is not. Battle me!",
-      pokemon: JSON.stringify([{ id: 0, level: 71, custom: 'onnuriarcanine' }, { id: 0, level: 72, custom: 'snoqueen' }, { id: 0, level: 72, custom: 'feldaconda' }]), expPool: 2600,
+      pokemon: JSON.stringify([{ id: 0, level: 74, custom: 'onnuriarcanine' }, { id: 0, level: 74, custom: 'snoqueen' }, { id: 0, level: 75, custom: 'feldaconda' }]), expPool: 2800,
     },
     {
       key: 'km-boram', name: 'Ranger Boram', col: 17, row: 15, color: 0x3a8a5a, label: 'Ranger',
       line: "I patrol the highland fields for poachers. The frost mist rolls in fast up here — travellers get lost. But you? You battle first.",
-      pokemon: JSON.stringify([{ id: 0, level: 70, custom: 'onnurigrowlithe' }, { id: 0, level: 71, custom: 'luninari' }, { id: 0, level: 71, custom: 'idolena' }]), expPool: 2400,
+      pokemon: JSON.stringify([{ id: 0, level: 73, custom: 'onnurigrowlithe' }, { id: 0, level: 74, custom: 'luninari' }, { id: 0, level: 74, custom: 'idolena' }]), expPool: 2700,
     },
     {
       key: 'km-cheol', name: '노스단 Courier Cheol', col: 11, row: 9, color: 0x24242e, label: '노스단\nCourier',
       line: "You crossed the whole plateau to sniff after us? 노스단 hauls its cargo over Seolun by night — bound for the peak. You've seen too much. Fall here!",
-      pokemon: JSON.stringify([{ id: 0, level: 71, custom: 'corrpanda' }, { id: 0, level: 72, custom: 'tokkigongju' }, { id: 461, level: 72 }]), expPool: 2700,
+      pokemon: JSON.stringify([{ id: 0, level: 74, custom: 'corrpanda' }, { id: 0, level: 75, custom: 'tokkigongju' }, { id: 461, level: 75 }]), expPool: 2850,
     },
   ];
 

@@ -395,7 +395,7 @@ export class OverworldCompanion {
     // holds the card square to the lens from every approach.
     if (this.visual.relief) this.visual.relief.rotation.y = -this.holder.rotation.y;
     const shadowScale = Math.max(0.72, 1 - (hover + Math.max(0, stepBob)) * 0.18);
-    const footprint = THREE.MathUtils.clamp(0.34 + this.companionHeight * 0.32, 0.46, 0.76);
+    const footprint = THREE.MathUtils.clamp(0.34 + this.companionHeight * 0.32, 0.42, 1.08);
     this.shadow.scale.set(footprint * shadowScale, footprint * shadowScale, footprint * shadowScale);
 
     this.visual.mixer?.update(dt * (1 - this.gait));
@@ -404,7 +404,7 @@ export class OverworldCompanion {
   /** Larger partners trail slightly farther back so their body does not overlap
    * the trainer; small Pokémon remain close enough to feel companionable. */
   private currentFollowDistance(): number {
-    return this.baseFollowDistance + Math.max(0, this.companionHeight - 0.72) * 0.62;
+    return this.baseFollowDistance + Math.max(0, this.companionHeight - 0.72) * 0.68;
   }
 
   private removeRelief(): void {

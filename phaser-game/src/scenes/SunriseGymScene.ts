@@ -119,8 +119,8 @@ export class SunriseGymScene extends Phaser.Scene {
       col: 15,
       row: 21.3,
       elevation: 0,
-      pokemon: [{ id: 0, level: 51, custom: 'ureunggul' }, { id: 0, level: 52, custom: 'thunderon' }],
-      expPool: 1300,
+      pokemon: [{ id: 0, level: 52, custom: 'ureunggul' }, { id: 0, level: 53, custom: 'thunderon' }],
+      expPool: 1580,
       defeated: false,
     },
     {
@@ -134,8 +134,8 @@ export class SunriseGymScene extends Phaser.Scene {
       col: 5,
       row: 13.2,
       elevation: 0.65,
-      pokemon: [{ id: 0, level: 52, custom: 'wildcat' }, { id: 0, level: 53, custom: 'kingfisher' }],
-      expPool: 1340,
+      pokemon: [{ id: 0, level: 53, custom: 'wildcat' }, { id: 0, level: 54, custom: 'kingfisher' }],
+      expPool: 1640,
       defeated: false,
     },
   ];
@@ -889,13 +889,13 @@ export class SunriseGymScene extends Phaser.Scene {
     this.registry.set('trainerName', t('Leader Beonge', '관장 번개', 'ジムリーダー・ポンゲ'));
     this.registry.set('trainerKey', 'sunrise-beonge');
     this.registry.set('trainerPokemon', JSON.stringify([
-      { id: 0, level: 53, custom: 'metdoyaroe' },
-      { id: 0, level: 53, custom: 'ampere' },
-      { id: 0, level: 54, custom: 'waterdeer' },
-      { id: 0, level: 54, custom: 'bonejoillion' },
-      { id: 479, level: 56 },
+      { id: 0, level: 54, custom: 'metdoyaroe' },
+      { id: 0, level: 54, custom: 'ampere' },
+      { id: 0, level: 55, custom: 'waterdeer' },
+      { id: 0, level: 55, custom: 'bonejoillion' },
+      { id: 479, level: 57 },
     ]));
-    this.registry.set('trainerExpPool', 2400);
+    this.registry.set('trainerExpPool', 3800);
     this.registry.set('trainerReturnScene', 'SunriseGymScene');
     this.registry.set('gymPosX', this.px);
     this.registry.set('gymPosY', this.py);

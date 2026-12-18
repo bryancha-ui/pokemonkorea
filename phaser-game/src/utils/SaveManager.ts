@@ -279,14 +279,25 @@ export const SaveManager = {
     for (const k of Object.keys(data.data)) {
       registry.set(k, data.data[k]);
     }
+    const retiredCheonji = data.scene === 'CheonjiScene' || data.data['lastScene'] === 'CheonjiScene';
+    const sceneKey = retiredCheonji ? 'RangrimAltarScene' : data.scene;
+    const px = retiredCheonji ? 11 * 32 + 16 : data.px;
+    const py = retiredCheonji ? 17 * 32 + 16 : data.py;
+    if (retiredCheonji) {
+      registry.set('lastScene', 'RangrimAltarScene');
+      registry.set('lastX', px);
+      registry.set('lastY', py);
+      registry.set('rgAltarReturnX', px);
+      registry.set('rgAltarReturnY', py);
+    }
     // Position for the target scene to pick up. WorldMap reads the generic returnX/Y;
     // the 어사대 cities / beaches / mine read '<SceneKey>ReturnX/Y', so set both so the
     // player resumes exactly where they saved rather than at the scene's default spawn.
-    registry.set('returnX', data.px);
-    registry.set('returnY', data.py);
-    if (data.scene) {
-      registry.set(data.scene + 'ReturnX', data.px);
-      registry.set(data.scene + 'ReturnY', data.py);
+    registry.set('returnX', px);
+    registry.set('returnY', py);
+    if (sceneKey) {
+      registry.set(sceneKey + 'ReturnX', px);
+      registry.set(sceneKey + 'ReturnY', py);
     }
     this.beginPlaySession(registry);
   },

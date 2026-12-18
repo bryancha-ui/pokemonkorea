@@ -440,13 +440,13 @@ export class KaesongCityScene extends Phaser.Scene {
       this.registry.set('trainerName', '어사대장 Hyeon');
       this.registry.set('trainerKey', 'eosa-kaesong');
       this.registry.set('trainerPokemon', JSON.stringify([
-        { id: 80,  level: 67 },   // Slowbro (Water/Psychic)
-        { id: 437, level: 67 },   // Bronzong (Steel/Psychic)
-        { id: 196, level: 68 },   // Espeon (Psychic)
-        { id: 475, level: 69 },   // Gallade (Psychic/Fighting)
-        { id: 376, level: 70 },   // Metagross (Steel/Psychic) — ace
+        { id: 80,  level: 68 },   // Slowbro (Water/Psychic)
+        { id: 437, level: 68 },   // Bronzong (Steel/Psychic)
+        { id: 196, level: 69 },   // Espeon (Psychic)
+        { id: 475, level: 70 },   // Gallade (Psychic/Fighting)
+        { id: 376, level: 71 },   // Metagross (Steel/Psychic) — ace
       ]));
-      this.registry.set('trainerExpPool', 3900);
+      this.registry.set('trainerExpPool', 4200);
       this.registry.set('trainerReturnScene', 'KaesongCityScene');
       this.registry.set('kaesongReturnX', CHIEF.col * TILE + 16);
       this.registry.set('kaesongReturnY', (CHIEF.row + 1) * TILE + 16);

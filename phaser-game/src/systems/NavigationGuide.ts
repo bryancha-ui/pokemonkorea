@@ -139,7 +139,6 @@ const SCENE_NAMES: Record<string, [string, string, string]> = {
   NorthernColiseumScene: ['Northern League Coliseum', '북방 리그 콜로세움', '北方リーグ・コロシアム'],
   NorthernReachesScene: ['Northern Reaches', '북방 변경', '北方辺境'],
   SacredPeakScene: ['Sacred Peak', '성스러운 봉우리', '聖なる峰'],
-  CheonjiScene: ['Cheonji Crater Lake', '천지', '天池'],
 };
 
 function sceneLabel(key: string): string {
@@ -400,10 +399,8 @@ const WORLD_GRAPH: Record<string, NavEdge[]> = {
   RangrimAltarScene: [
     edge('RangrimCavernScene', '↓', 'South passage to Lower Cavern', '남쪽 통로 (온성 하부 동굴)', '南の通路（下部洞窟）'),
     edge('RangrimSnowfieldScene', '↑', 'North climb to Snow Ridge', '북쪽 출구 (온성 설원 능선)', '北出口（雪原稜線）'),
-    edge('SacredPeakScene', '★', 'Touch the Ancient Altar (SPACE) and choose the upper stair to Sacred Peak', '고대 제단(SPACE)을 조사해 성스러운 봉우리로 오르기', '古代祭壇（SPACE）で上の階段を選び聖なる峰へ'),
-    edge('CheonjiScene', '★', 'Touch the Ancient Altar (SPACE) and choose the lower stair to Cheonji', '고대 제단(SPACE)을 조사해 천지로 내려가기', '古代祭壇（SPACE）で下の階段を選び天池へ'),
+    edge('SacredPeakScene', '★', 'Touch the Ancient Altar (SPACE) to ascend to Sacred Peak', '고대 제단(SPACE)을 조사해 성스러운 봉우리로 오르기', '古代祭壇（SPACE）を調べて聖なる峰へ登る'),
   ],
-  CheonjiScene: [edge('RangrimAltarScene', '↑', 'Return to Altar Hall', '제단의 방으로 복귀', '祭壇の間へ戻る')],
   RangrimSnowfieldScene: [
     edge('RangrimAltarScene', '↓', 'South descent to Altar Hall', '남쪽 길 (온성 제단의 방)', '南の道（祭壇の間）'),
     edge('RangrimSummitScene', '↑', 'Climb north to Onseong Summit', '북쪽 등반로 (온성산 정상)', '北の登山道（穏城山頂上）'),

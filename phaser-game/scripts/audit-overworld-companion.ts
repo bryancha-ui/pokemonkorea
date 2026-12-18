@@ -47,8 +47,8 @@ for (const key of expectedModels) {
   expect(Number.isFinite(height) && height > 0 && height <= MAX_COMPANION_3D_HEIGHT,
     `Pokémon has an invalid companion height: ${key} (${height})`);
 }
-expect(close(companion3DTargetHeight('owned-disguijar', 1), 0.13),
-  '돌제비 companion lost its compact 0.13 readability size');
+expect(close(companion3DTargetHeight('owned-disguijar', 1), 0.26),
+  '돌제비 companion lost its requested 2× (0.26) readability size');
 expect(close(companion3DTargetHeight('owned-ottermudang', 1), 0.70),
   '수달무당 companion lost its enlarged 0.70 readability size');
 expect(companion3DTargetHeight('api-10', Number.NaN)
@@ -113,10 +113,8 @@ for (const key of expectedModels) {
   }
 }
 const generatedCount = [...registered.values()].filter(entry => typeof entry !== 'string' && entry.generated).length;
-expect(generatedCount > 0, 'generated lightweight companion GLBs were not registered');
-expect([...registered.values()].filter(entry => typeof entry !== 'string' && entry.generated)
-  .every(entry => typeof entry !== 'string' && entry.lightweight === true && entry.proceduralVolumetric === true),
-  'a generated GLB is not marked mobile-lightweight and volumetric');
+expect(generatedCount === 0 && !registered.has('cheonjisin') && !expectedModels.has('cheonjisin'),
+  'retired Spirit of Cheonji or a legacy generated procedural shell remained registered');
 
 // Hyper3D conversions are production models, not the old procedural companion
 // shells. Keep their provenance, mobile compression and battle eligibility under

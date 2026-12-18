@@ -54,13 +54,13 @@ const MEMBERS: Member[] = [
       'Gyeoul: This time it is I who challenge YOU. Show me the winter has not been wasted.',
     ],
     pokemon: [
-      { id: 0, level: 58, custom: 'bosongnun' },  // Ice/Fairy
-      { id: 478, level: 58 },                      // Froslass (Ice/Ghost)
-      { id: 0, level: 59, custom: 'luninari' },    // Ice/Fairy
-      { id: 699, level: 59 },                      // Aurorus (Rock/Ice)
-      { id: 473, level: 62 },                      // Mamoswine (Ice/Ground) ace
+      { id: 0, level: 60, custom: 'bosongnun' },  // Ice/Fairy
+      { id: 478, level: 60 },                      // Froslass (Ice/Ghost)
+      { id: 0, level: 61, custom: 'luninari' },    // Ice/Fairy
+      { id: 699, level: 61 },                      // Aurorus (Rock/Ice)
+      { id: 473, level: 63 },                      // Mamoswine (Ice/Ground) ace
     ],
-    expPool: 4600,
+    expPool: 4800,
   },
   {
     key: 'e4-hwageum', name: 'Hwageum', type: 'Steel', color: 0xcfd6e0,
@@ -73,13 +73,13 @@ const MEMBERS: Member[] = [
       'Hwageum: I challenge you now — let us see whose edge has truly sharpened.',
     ],
     pokemon: [
-      { id: 0, level: 59, custom: 'camerghoost' },  // Ghost/Steel
-      { id: 0, level: 59, custom: 'hallowknight' }, // Bug/Steel — the insect-knight
-      { id: 0, level: 60, custom: 'silicutis' },    // Steel/Bug
-      { id: 395, level: 60 },                      // Empoleon (Water/Steel)
-      { id: 0, level: 63, custom: 'hambillet' },   // Steel/Flying ace
+      { id: 0, level: 61, custom: 'camerghoost' },  // Ghost/Steel
+      { id: 0, level: 61, custom: 'hallowknight' }, // Bug/Steel — the insect-knight
+      { id: 0, level: 62, custom: 'silicutis' },    // Steel/Bug
+      { id: 395, level: 62 },                      // Empoleon (Water/Steel)
+      { id: 0, level: 64, custom: 'hambillet' },   // Steel/Flying ace
     ],
-    expPool: 4900,
+    expPool: 5100,
   },
   {
     key: 'e4-baram', name: 'Baram', type: 'Flying', color: 0xa8e6c8,
@@ -92,13 +92,13 @@ const MEMBERS: Member[] = [
       'Baram: This time the challenge is mine. Rise to meet me once more!',
     ],
     pokemon: [
-      { id: 279, level: 60 },                      // Pelipper (Water/Flying)
-      { id: 0, level: 60, custom: 'samdumae' },    // Flying/Fairy
-      { id: 227, level: 62 },                      // Skarmory (Steel/Flying)
-      { id: 334, level: 62 },                      // Altaria (Dragon/Flying)
-      { id: 149, level: 64 },                      // Dragonite (Dragon/Flying) ace
+      { id: 279, level: 62 },                      // Pelipper (Water/Flying)
+      { id: 0, level: 62, custom: 'samdumae' },    // Flying/Fairy
+      { id: 227, level: 63 },                      // Skarmory (Steel/Flying)
+      { id: 334, level: 63 },                      // Altaria (Dragon/Flying)
+      { id: 149, level: 65 },                      // Dragonite (Dragon/Flying) ace
     ],
-    expPool: 5200,
+    expPool: 5400,
   },
   {
     key: 'e4-saleum', name: 'Saleum', type: 'Psychic', color: 0xe0b0ff,
@@ -111,13 +111,13 @@ const MEMBERS: Member[] = [
       'Saleum: And this time it is I who challenge you. Let us see if my sight has sharpened.',
     ],
     pokemon: [
-      { id: 282, level: 62 },                      // Gardevoir (Psychic/Fairy)
-      { id: 0, level: 62, custom: 'unsilgami' },   // Psychic/Bug
-      { id: 376, level: 63 },                      // Metagross (Steel/Psychic)
-      { id: 0, level: 63, custom: 'frysm' },       // Water/Psychic
-      { id: 0, level: 65, custom: 'supiryeong' },  // Ghost/Psychic ace
+      { id: 282, level: 63 },                      // Gardevoir (Psychic/Fairy)
+      { id: 0, level: 64, custom: 'unsilgami' },   // Psychic/Bug
+      { id: 376, level: 64 },                      // Metagross (Steel/Psychic)
+      { id: 0, level: 65, custom: 'frysm' },       // Water/Psychic
+      { id: 0, level: 66, custom: 'supiryeong' },  // Ghost/Psychic ace
     ],
-    expPool: 5500,
+    expPool: 5800,
   },
 ];
 
@@ -135,14 +135,14 @@ const CHAMPION: Member = {
   ],
   // The Golden One fields the region's own apex Pokémon — almost all new species.
   pokemon: [
-    { id: 0,   level: 65, custom: 'thanatoat' },    // Water/Ghost — grim-reaper crane
-    { id: 0,   level: 66, custom: 'snoqueen' },     // Ice/Fairy — the frost sovereign
-    { id: 0,   level: 66, custom: 'turtleship' },   // Steel/Dragon — armoured turtle-ship dragon
+    { id: 0,   level: 66, custom: 'thanatoat' },    // Water/Ghost — grim-reaper crane
+    { id: 0,   level: 67, custom: 'snoqueen' },     // Ice/Fairy — the frost sovereign
+    { id: 0,   level: 67, custom: 'turtleship' },   // Steel/Dragon — armoured turtle-ship dragon
     { id: 0,   level: 68, custom: 'daejangseung' }, // Ghost/Fighting — risen totem (Sotori's evolution)
     { id: 0,   level: 69, custom: 'kkaakdang' },    // Flying/Dark — the sharp-suited crow boss
     { id: 0,   level: 70, custom: 'bonejoillion' }, // Electric/Steel — the golden ace
   ],
-  expPool: 8200,
+  expPool: 8400,
 };
 
 export class PokemonLeagueScene extends Phaser.Scene {
@@ -168,7 +168,7 @@ export class PokemonLeagueScene extends Phaser.Scene {
   constructor() { super('PokemonLeagueScene'); }
 
   preload() {
-    for (const key of ['nabihalmang', 'cheonjisin']) {
+    for (const key of ['nabihalmang']) {
       if (!this.textures.exists(key)) this.load.image(key, customForm(key)?.data.spriteUrl ?? `assets/dex/${key}.png`);
     }
     // Party sprites for the Hall of Fame line-up.

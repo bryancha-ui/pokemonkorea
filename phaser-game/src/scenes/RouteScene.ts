@@ -524,8 +524,8 @@ export class RouteScene extends Phaser.Scene {
       col:    9, row: 65,
       color:  0x3355cc,
       label:  'Youngster',
-      pokemon:  JSON.stringify([{ id: 0, level: 7, custom: 'munkain' }, { id: 0, level: 7, custom: 'vipour' }, { id: 0, level: 8, custom: 'layone' }, { id: 0, level: 8, custom: 'dundunguri' }, { id: 0, level: 8, custom: 'jakdangsae' }]),
-      expPool:  180,
+      pokemon:  JSON.stringify([{ id: 0, level: 6, custom: 'munkain' }, { id: 0, level: 7, custom: 'vipour' }, { id: 0, level: 7, custom: 'layone' }, { id: 0, level: 7, custom: 'dundunguri' }, { id: 0, level: 8, custom: 'jakdangsae' }]),
+      expPool:  300,
     },
   ] as const;
 

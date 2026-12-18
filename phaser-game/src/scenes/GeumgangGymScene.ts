@@ -88,8 +88,8 @@ export class GeumgangGymScene extends Phaser.Scene {
       lineKo: '보람: 꽃빛 등불이 앞으로 나아갈 사람을 고르지. 오늘 밤에는 나를 골랐어!',
       lineJa: 'ボラム：花の灯籠が先へ進む者を選ぶ。今夜は私を選んだ！',
       col: 4, row: 9,
-      pokemon: [{ id: 0, level: 21, custom: 'bookkuddoong' }, { id: 0, level: 22, custom: 'samdumae' }],
-      expPool: 560, defeated: false,
+      pokemon: [{ id: 0, level: 24, custom: 'bookkuddoong' }, { id: 0, level: 25, custom: 'samdumae' }],
+      expPool: 680, defeated: false,
     },
     {
       key: 'geum-junho', name: 'Gym Trainer Junho',
@@ -97,8 +97,8 @@ export class GeumgangGymScene extends Phaser.Scene {
       lineKo: '준호: 페어리의 매력 속에는 강철 같은 의지가 숨어 있지. 반짝임 속의 힘을 조심해.',
       lineJa: 'ジュノ：フェアリーの魅力には鋼の意志が隠れている。輝きの奥の強さに気をつけろ。',
       col: 11, row: 8,
-      pokemon: [{ id: 0, level: 21, custom: 'bookkuddoong' }, { id: 282, level: 22 }],
-      expPool: 580, defeated: false,
+      pokemon: [{ id: 0, level: 24, custom: 'bookkuddoong' }, { id: 282, level: 25 }],
+      expPool: 700, defeated: false,
     },
     {
       key: 'geum-areum', name: 'Gym Trainer Areum',
@@ -106,8 +106,8 @@ export class GeumgangGymScene extends Phaser.Scene {
       lineKo: '아름: 완벽한 피날레는 두려움 없는 한 걸음에서 시작돼. 네 걸음을 보여 줘!',
       lineJa: 'アルム：完璧なフィナーレは、恐れない一歩から始まる。君の一歩を見せて！',
       col: 5, row: 5.3,
-      pokemon: [{ id: 35, level: 22 }, { id: 0, level: 22, custom: 'idolena' }],
-      expPool: 600, defeated: false,
+      pokemon: [{ id: 35, level: 25 }, { id: 0, level: 25, custom: 'idolena' }],
+      expPool: 720, defeated: false,
     },
   ];
 
@@ -819,13 +819,13 @@ export class GeumgangGymScene extends Phaser.Scene {
       this.registry.set('trainerName', 'Leader Namsun');
       this.registry.set('trainerKey', 'geumgang-namsun');
       this.registry.set('trainerPokemon', JSON.stringify([
-        { id: 0, level: 22, custom: 'bookkuddoong' },
-        { id: 0, level: 23, custom: 'luninari' },
-        { id: 0, level: 23, custom: 'samdumae' },
-        { id: 0, level: 23, custom: 'capaludar' },
-        { id: 730, level: 25 },
+        { id: 0, level: 25, custom: 'bookkuddoong' },
+        { id: 0, level: 26, custom: 'luninari' },
+        { id: 0, level: 26, custom: 'samdumae' },
+        { id: 0, level: 27, custom: 'capaludar' },
+        { id: 730, level: 28 },
       ]));
-      this.registry.set('trainerExpPool', 1100);
+      this.registry.set('trainerExpPool', 1500);
       this.registry.set('trainerReturnScene', 'GeumgangGymScene');
       this.registry.set('gymPosX', this.px);
       this.registry.set('gymPosY', this.py);

@@ -328,11 +328,11 @@ export class GeumgangCityScene extends Phaser.Scene {
       this.registry.set('trainerName', 'Admin Chaeyeon');
       this.registry.set('trainerKey', 'suri-chaeyeon-1');
       this.registry.set('trainerPokemon', JSON.stringify([
-        { id: 461, level: 25 },  // Weavile
-        { id: 319, level: 26 },  // Sharpedo (Water/Dark)
+        { id: 461, level: 26 },  // Weavile
+        { id: 319, level: 27 },  // Sharpedo (Water/Dark)
         { id: 625, level: 28 },  // Bisharp (Steel/Dark ace, Iron Head)
       ]));
-      this.registry.set('trainerExpPool', 900);
+      this.registry.set('trainerExpPool', 1050);
       this.registry.set('trainerReturnScene', 'GeumgangCityScene');
       this.registry.set('geumgangCityReturnX', this.px); this.registry.set('geumgangCityReturnY', this.py);
       this.dialog.show([
@@ -453,12 +453,12 @@ export class GeumgangCityScene extends Phaser.Scene {
       : rivalKey === 'vipour' ? 'scorpent'
       : 'onnujang';
     this.registry.set('trainerPokemon', JSON.stringify([
-      { id: 0, level: 26, custom: 'chattyscream' },   // Normal/Dark
-      { id: 0, level: 27, custom: 'squirrel2' },       // Soarrel (Normal/Flying)
-      { id: 0, level: 29, custom: 'palmcockatoo' },    // Dark/Flying
+      { id: 0, level: 27, custom: 'chattyscream' },   // Normal/Dark
+      { id: 0, level: 28, custom: 'squirrel2' },       // Soarrel (Normal/Flying)
+      { id: 0, level: 28, custom: 'palmcockatoo' },    // Dark/Flying
       { id: 0, level: 29, custom: rivalEvoKey },        // Rival's evolved starter (opposite type)
     ]));
-    this.registry.set('trainerExpPool', 1000);
+    this.registry.set('trainerExpPool', 1200);
     this.registry.set('trainerReturnScene', 'GeumgangCityScene');
     this.registry.set('geumgangCityReturnX', 15 * TILE); this.registry.set('geumgangCityReturnY', 2 * TILE);
     this.dialog.show([

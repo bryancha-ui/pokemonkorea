@@ -75,7 +75,7 @@ export const TRACKS: Record<string, string> = {
   route5:     BASE + 'bgm_route5.mp3',
   route6:     BASE + 'bgm_route6.mp3',
   baekdupass: BASE + 'bgm_baekdupass.mp3',  // Seolbong Highland Pass
-  baekdupeak: BASE + 'bgm_baekdupeak.mp3',  // Baekdu Peak climb / Cheonji gate
+  baekdupeak: BASE + 'bgm_baekdupeak.mp3',  // Baekdu Peak climb
   scholarsroad: BASE + 'bgm_scholarsroad.mp3', // Scholar's Road (victory road)
   seoraepass: BASE + 'bgm_seoraepass.mp3',  // Seorae Pass
   // ── Jeju sea-voyage suite (ferry chapter) ──
@@ -100,7 +100,6 @@ export const TRACKS: Record<string, string> = {
   // ── Legendary / boss encounters ──
   nabihalmang: BASE + 'bgm_nabihalmang.mp3',
   hwanung:    BASE + 'bgm_hwanung.mp3',
-  cheonji:    BASE + 'bgm_cheonji.mp3',     // Spirit of Cheonji
   dancheong:  BASE + 'bgm_dancheong.mp3',   // The Dancheong Shield
   poongbaek:  BASE + 'bgm_poongbaek.mp3',   // 풍백 (Wind)
   woosa:      BASE + 'bgm_woosa.mp3',       // 우사 (Rain)

@@ -15,7 +15,6 @@ export const SPRITE_SCALE: Record<string, number> = {
   // ── Legendaries / very large ──
   hwanwoong:    2.05,
   nabihalmang:  1.45,
-  cheonjisin:   1.45,
   'nosdan-sovereign': 1.4,
   poongbaek:    1.35,
   woosa:        1.35,
@@ -33,10 +32,13 @@ export const SPRITE_SCALE: Record<string, number> = {
   seuphaisin:   1.3,
   honutomb:     1.25,
   banderado:    1.30,
+  beardiedragon: 1.32,
+  liondance:    1.24,
   moransae:     1.25,
   mperodactyl:  1.52,
   longroffe:    1.34,
-  noeryong:     1.3,
+  noeryong:     1.36,
+  palossandx:   1.36,
   komodread:    1.25,
   yeomtaeja:    0.78,  // mid-stage flame prince was oversized at 1.5×
   namsoon:      1.4,
@@ -252,6 +254,7 @@ const BATTLE_2D_OVERRIDES: Readonly<Record<string, number>> = {
   // The high-resolution fallback has a tall, narrow silhouette and read too
   // small beside the final-stage starter models.
   banderado: 1.44,
+  beardiedragon: 1.38,
   feldaconda: 1.40,
   thanatoat: 1.40,
   // Orchard matriarch: preserve her broad crown/robe at final-stage scale.
@@ -473,9 +476,15 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   munklift: 1.00,
   scorpent: 1.00,
   onnujang: 1.00,
+  banderado: 1.24,
   feldaconda: 1.20,
   arctorodon: 1.22,
-  palossandx: 1.08,
+  beardiedragon: 1.18,
+  daejangseung: 1.32,
+  liondance: 1.08,
+  moransae: 1.08,
+  noeryong: 1.26,
+  palossandx: 1.26,
   snoqueen: 1.10,
   ssangdungori: 0.76,
   ampere: 1.04,
@@ -492,12 +501,9 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   waterdeer: 0.68, // 고라니 — compact deer (tall ears previously inflated stage-4 height)
 };
 const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
-  // 돌제비: the former 0.10 follower was hard to see beside the trainer.
-  // Keep this first-form bird compact, but give it a small readability lift.
-  // Shape correction is bypassed for explicit overrides, so the final model
-  // really is 0.13 world units tall regardless of its long body proportions.
-  disguijar: 0.13,
-  kingfisher: 0.52,
+  // 돌제비(기존 0.13 -> 2배 0.26) & 물총새(기존 0.52 -> 50% 축소 0.26): explicit world-unit follower heights.
+  disguijar: 0.26,
+  kingfisher: 0.26,
   // 수달무당's robes and tail made the generic middle-stage height read like
   // a small first form beside the trainer.
   ottermudang: 0.70,
@@ -505,66 +511,112 @@ const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
   // table, so state their follower ladder here explicitly.
   munkain: 0.44,
   munklift: 0.58,
-  banderado: 0.76,
+  banderado: 1.24,
   vipour: 0.44,
   scorpent: 0.58,
   feldaconda: 0.78,
   onnurian: 0.44,
   onnujang: 0.58,
-  thanatoat: 0.78,
-  // Exceptional silhouettes. These remain imposing while respecting
-  // MAX_COMPANION_3D_HEIGHT (1.08).
+  thanatoat: 1.02,
+  pipetiger: 1.66,
+  // Official species 3D companion height calibrations (protagonist ≈ 1.10).
   '62': 0.52,
-  '67': 0.80,
-  '68': 0.88,
-  '76': 0.66,
-  '82': 0.60,
+  '67': 0.96,
+  '68': 1.08,
+  '74': 0.17,
+  '75': 0.50,
+  '76': 0.88,
+  '81': 0.34,
+  '82': 0.90,
+  '112': 1.06,
   '120': 0.60,
   '121': 0.66,
-  '128': 0.82,
+  '126': 0.78,
+  '128': 0.98,
+  '130': 1.48,
   '131': 0.74,
   '147': 0.56,
   '148': 0.76,
-  '149': 0.90,
+  '149': 1.14,
   '184': 0.64,
-  '208': 0.96,
-  '217': 0.68,
-  '226': 0.68,
+  '208': 1.24,
+  '215': 0.40,
+  '217': 0.88,
+  '226': 0.34,
   '230': 0.84,
+  '248': 1.08,
+  '278': 0.12,
   '297': 0.68,
-  '350': 0.92,
+  '306': 1.12,
+  '330': 1.32,
+  '350': 1.34,
+  '356': 0.94,
+  '359': 0.86,
   '373': 0.72,
-  '376': 0.56,
-  '395': 0.86,
+  '376': 0.78,
+  '384': 2.50,
+  '389': 1.04,
+  '395': 1.26,
   '398': 0.46,
   '407': 0.60,
+  '411': 1.40,
   '429': 0.62,
-  '430': 0.56,
-  '437': 0.70,
-  '452': 0.58,
-  '215': 0.40,
+  '430': 0.28,
+  '435': 0.58,
+  '437': 0.86,
   '448': 0.50,
-  '460': 0.76,
+  '452': 0.58,
+  '460': 1.06,
   '461': 0.46,
-  '462': 0.64,
+  '462': 0.96,
+  '464': 1.12,
   '469': 0.54,
-  '903': 0.52,
-  '464': 1.00,
-  '473': 0.78,
+  '473': 1.08,
+  '475': 0.96,
+  '479': 1.16,
+  '508': 0.88,
+  '526': 1.04,
   '530': 0.78,
   '534': 0.86,
+  '553': 1.04,
+  '612': 1.28,
   '614': 0.78,
-  '628': 0.58,
-  '699': 0.96,
-  longroffe: 0.84,
-  mperodactyl: 0.88,
-  waterdeer: 0.52,
+  '628': 0.29,
+  '630': 0.62,
+  '635': 1.28,
+  '699': 1.38,
+  '706': 1.32,
+  '730': 1.08,
+  '770': 1.28,
+  '901': 1.32,
+  '903': 0.52,
+  '911': 1.26,
+  '914': 1.28,
+  // Custom species 3D companion height calibrations.
+  aroryong: 1.26,
+  beardiedragon: 0.96,
+  dracoelido: 1.30,
+  dracopaia: 1.55,
+  liondance: 1.04,
+  longroffe: 1.38,
+  moransae: 1.08,
+  mperodactyl: 1.42,
+  mugunga: 0.72,
+  noeryong: 1.38,
+  palossandx: 1.32,
+  rideer: 0.74,
+  silicutis: 1.24,
+  snoqueen: 1.28,
+  supiryeong: 0.78,
+  thunderon: 0.78,
+  tokkigongju: 1.06,
+  turtleship: 1.34,
+  waterdeer: 0.68,
   arctorodon: 1.02,
-  daejangseung: 0.98,
-  hwanwoong: 1.08,
-  nabihalmang: 1.08, // follower: raised to the companion max (user: too small)
-  cheonjisin: 1.00,
-  poongbaek: 0.92,
+  daejangseung: 1.30,
+  hwanwoong: 2.16,
+  nabihalmang: 1.08,
+  poongbaek: 0.78,
   woosa: 0.92,
   woonsa: 0.92,
 };
@@ -585,7 +637,8 @@ const COMPANION_3D_YAW_OVERRIDES_DEG: Readonly<Record<string, number>> = {
   doribi: 180,
 };
 export const MAX_BATTLE_3D_SIZE_SCALE = 1.25;
-export const MAX_COMPANION_3D_HEIGHT = 1.08;
+const DEFAULT_OFFICIAL_COMPANION_CAP = 1.08;
+export const MAX_COMPANION_3D_HEIGHT = 2.60;
 
 /** Official species have Pokédex heights. Compress those measurements so
  * Caterpie and Wailord remain recognisably different without either vanishing
@@ -597,7 +650,7 @@ function officialCompanionHeight(heightDm: number): number {
     const t = 1 - Math.min(1, Math.abs(heightM - 1.05) / 0.35);
     target *= (1 - 0.26 * t);
   }
-  return Math.max(0.36, Math.min(MAX_COMPANION_3D_HEIGHT, target));
+  return Math.max(0.36, Math.min(DEFAULT_OFFICIAL_COMPANION_CAP, target));
 }
 
 /** Posed bounding size of a height-normalized GLB (y ≈ 1). */

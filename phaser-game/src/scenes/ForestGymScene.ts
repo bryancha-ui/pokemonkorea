@@ -82,10 +82,10 @@ export class ForestGymScene extends Phaser.Scene {
         'チョンハ：触れた葉の一枚まで試練の一部。どれほど確かに着地できるか見せて！',
       ],
       pokemon: [
-        { id: 0, level: 33, custom: 'kudzu' },
-        { id: 0, level: 34, custom: 'strawtle' },
+        { id: 0, level: 35, custom: 'kudzu' },
+        { id: 0, level: 36, custom: 'strawtle' },
       ],
-      expPool: 1100,
+      expPool: 1120,
       defeated: false,
     },
     {
@@ -97,10 +97,10 @@ export class ForestGymScene extends Phaser.Scene {
         'ミノ：最も高い枝ほど強い風に揺れる。足元に気をつけろ！',
       ],
       pokemon: [
-        { id: 0, level: 34, custom: 'ivelon' },
-        { id: 0, level: 35, custom: 'moransae' },
+        { id: 0, level: 36, custom: 'ivelon' },
+        { id: 0, level: 37, custom: 'moransae' },
       ],
-      expPool: 1140,
+      expPool: 1160,
       defeated: false,
     },
   ];
@@ -634,13 +634,13 @@ export class ForestGymScene extends Phaser.Scene {
     this.registry.set('trainerName', t('Leader Noksaek', '관장 녹색', 'ジムリーダー・ノクセク'));
     this.registry.set('trainerKey', 'forest-noksaek');
     this.registry.set('trainerPokemon', JSON.stringify([
-      { id: 0, level: 35, custom: 'gorcobat' },
-      { id: 0, level: 35, custom: 'kudzu' },
-      { id: 0, level: 36, custom: 'strawtle' },
-      { id: 0, level: 37, custom: 'ghograss' },
-      { id: 407, level: 38 },
+      { id: 0, level: 37, custom: 'gorcobat' },
+      { id: 0, level: 37, custom: 'kudzu' },
+      { id: 0, level: 38, custom: 'strawtle' },
+      { id: 0, level: 38, custom: 'ghograss' },
+      { id: 407, level: 39 },
     ]));
-    this.registry.set('trainerExpPool', 2000);
+    this.registry.set('trainerExpPool', 2300);
     this.registry.set('trainerReturnScene', 'ForestGymScene');
     this.registry.set('gymPosX', this.px);
     this.registry.set('gymPosY', this.py);

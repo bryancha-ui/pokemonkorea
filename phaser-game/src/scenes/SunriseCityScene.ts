@@ -594,7 +594,7 @@ export class SunriseCityScene extends Phaser.Scene {
     const rn = rivalTrainerName(this.registry);
 
     // Phase 1 ends at the Onnuri League — no more pre-League flight to Baekdu Peak.
-    // (Baekdu / the Cheonji spirit is now a post-League, northern-region destination.)
+    // (The northern region and Sacred Peak are post-League destinations.)
     if (this.registry.get('sunriseGymDefeated')) {
       this.dialog.show([
         `${rn}: Eight badges — you did it. The Onnuri League is waiting; the Scholars' Road opens from the Capitol now.`,

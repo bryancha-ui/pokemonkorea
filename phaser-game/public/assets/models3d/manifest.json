@@ -1138,13 +1138,6 @@
       "source": "local-pokemon3dmodels"
     },
     {
-      "key": "cheonjisin",
-      "lightweight": true,
-      "generated": true,
-      "proceduralVolumetric": true,
-      "companionOnly": true
-    },
-    {
       "key": "corrpanda",
       "lightweight": true,
       "optimized": true,

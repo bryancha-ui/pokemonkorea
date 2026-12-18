@@ -12,8 +12,8 @@ const NAMPO: EosaCity = {
   key: 'NampoCityScene', name: 'Parangpo (파랑포)', mapaeKey: 'nampo', bgm: 'nampo',
   chiefKey: 'eosa-nampo', chiefName: '어사대장 Haemin',
   ground: 0xcabfa2, accent: 0x2f78b4, hallRoof: 0x2a6a9a, robe: 0x2a6a8a,   // coastal sand/stone (was green 0x5a8a6a that read as grass/tree cover)
-  team: [{ id: 0, level: 68, custom: 'turtleship' }, { id: 0, level: 68, custom: 'ottermudang' }, { id: 0, level: 69, custom: 'thunderon' }, { id: 0, level: 69, custom: 'thanatoat' }, { id: 350, level: 70 }],
-  expPool: 4000,
+  team: [{ id: 0, level: 69, custom: 'turtleship' }, { id: 0, level: 69, custom: 'ottermudang' }, { id: 0, level: 70, custom: 'thunderon' }, { id: 0, level: 71, custom: 'thanatoat' }, { id: 350, level: 72 }],
+  expPool: 4400,
   intro: ['Parangpo (파랑포) — the great West-Sea barrage holds back the tide beyond the quay, its sluice-gates gleaming with salt.',
           '어사대장 Haemin waits by the water, patient as the turning tide.'],
   examLead: '어사대장 Haemin: Power without patience drowns itself. Read the tide, and read me. Begin.',
@@ -67,8 +67,8 @@ const WONSAN: EosaCity = {
   // Haesol is a beach capital, so its open lots use pale sand-stone paving
   // instead of the former saturated green ground that became grass in 3D.
   ground: 0xcbbfa8, accent: 0xf0c040, hallRoof: 0xd8873a, robe: 0xaa5533,
-  team: [{ id: 0, level: 69, custom: 'neogulgamyeon' }, { id: 0, level: 69, custom: 'hwidoribi' }, { id: 0, level: 70, custom: 'balchataek' }, { id: 0, level: 70, custom: 'falcrush' }, { id: 448, level: 71 }],
-  expPool: 4100,
+  team: [{ id: 0, level: 70, custom: 'neogulgamyeon' }, { id: 0, level: 71, custom: 'hwidoribi' }, { id: 0, level: 71, custom: 'balchataek' }, { id: 0, level: 72, custom: 'falcrush' }, { id: 448, level: 73 }],
+  expPool: 4600,
   intro: ['Haesol (해솔) — sunlight off Kalma Beach, the blue shoulder of Mt. Kumgang on the horizon, sand still warm from dawn training.',
           '어사대장 Haegang cracks his knuckles and grins.'],
   examLead: '어사대장 Haegang: No tricks on my sand — just conviction and clean technique. Show me. Begin!',
@@ -115,10 +115,10 @@ const WONSAN: EosaCity = {
   trainers: [
     { key: 'wonsan-disciple-1', name: 'Disciple Baekho', col: 5, row: 13, color: 0xcc7a3a, label: 'Disciple\n① Pier',
       line: 'Master Haegang sent you? Then you\'ll start with me — down here by the pier. Come on!',
-      pokemon: JSON.stringify([{ id: 0, level: 67, custom: 'gorcobat' }, { id: 0, level: 68, custom: 'neogulgamyeon' }, { id: 297, level: 68 }]), expPool: 2000 },
+      pokemon: JSON.stringify([{ id: 0, level: 70, custom: 'gorcobat' }, { id: 0, level: 71, custom: 'neogulgamyeon' }, { id: 297, level: 71 }]), expPool: 2400 },
     { key: 'wonsan-disciple-2', name: 'Disciple Miru', col: 22, row: 13, color: 0xba5a3a, label: 'Disciple\n② Ground',
       line: 'Still on your feet after Baekho? Good. The training ground is MY dojo. Show me your stance!',
-      pokemon: JSON.stringify([{ id: 0, level: 68, custom: 'balchataek' }, { id: 0, level: 68, custom: 'daejangseung' }]), expPool: 2100 },
+      pokemon: JSON.stringify([{ id: 0, level: 71, custom: 'balchataek' }, { id: 0, level: 72, custom: 'daejangseung' }]), expPool: 2450 },
     // Disciple ③ waits at the far end of the gauntlet — down at Kalma Beach (WonsanBeachScene).
   ],
   prev: { scene: 'AhobiryongPassScene', returnKey: 'ahobiryong', x: 11 * 32 + 16, y: 4 * 32 + 16 },
@@ -129,15 +129,15 @@ const HAMHUNG: EosaCity = {
   key: 'HamhungCityScene', name: 'Gangcheoldo (강철도)', mapaeKey: 'hamhung', bgm: 'hamhung',
   chiefKey: 'eosa-hamhung', chiefName: '어사대장 Cheolju',
   ground: 0x6a655c, accent: 0x8a8a95, hallRoof: 0x6a6a72, robe: 0x556066,
-  team: [{ id: 0, level: 71, custom: 'silicutis' }, { id: 0, level: 71, custom: 'hallowknight' }, { id: 0, level: 72, custom: 'bonejoillion' }, { id: 0, level: 72, custom: 'pipetiger' }, { id: 376, level: 73 }],
-  expPool: 4300,
+  team: [{ id: 0, level: 71, custom: 'silicutis' }, { id: 0, level: 72, custom: 'hallowknight' }, { id: 0, level: 72, custom: 'bonejoillion' }, { id: 0, level: 73, custom: 'pipetiger' }, { id: 376, level: 74 }],
+  expPool: 4800,
   intro: ['Gangcheoldo (강철도) — furnace-light and clanging steel, the great works pouring iron day and night.',
           '어사대장 Cheolju stands like a girder, arms folded.'],
   examLead: '어사대장 Cheolju: The forge rewards only endurance. Outlast my steel, if you can. Begin.',
   award: ['어사대장 Cheolju: ...Unbent. Hm. You\'ll do.', '🐎 You received the Gangcheoldo 마패!'],
   mission: {
     threatKey: 'eosa-hamhung-threat', threatName: 'Berserk Steelix (폭주 강철톤)',
-    threatMon: { id: 208, level: 72 }, col: 0, row: 0, remote: true,   // confronted deep in the ore mine
+    threatMon: { id: 208, level: 73 }, col: 0, row: 0, remote: true,   // confronted deep in the ore mine
     blurb: ['어사대장 Cheolju: ...You want the exam. First, the works.',
             'A Steelix has burrowed up from the ore mine that feeds our furnaces and gone berserk in the tunnels. It thrashes when the miners come near — and if it collapses the main gallery, the whole steelworks goes cold.',
             'Take the pit road at the south edge of town down to the mine, and subdue it. No forge runs while it rages. See to it.'],
@@ -178,8 +178,8 @@ const CHONGJIN: EosaCity = {
   key: 'ChongjinCityScene', name: 'Muyeonhang (무연항)', mapaeKey: 'chongjin', bgm: 'chongjin',
   chiefKey: 'eosa-chongjin', chiefName: '어사대장 Mukyeong',
   ground: 0x4a5058, accent: 0x2a2f3a, hallRoof: 0x3a3a44, robe: 0x2a2f3a,
-  team: [{ id: 0, level: 72, custom: 'halubang' }, { id: 0, level: 72, custom: 'banderado' }, { id: 0, level: 73, custom: 'kkaakdang' }, { id: 0, level: 73, custom: 'tokkigongju' }, { id: 635, level: 74 }],
-  expPool: 4500,
+  team: [{ id: 0, level: 72, custom: 'halubang' }, { id: 0, level: 73, custom: 'banderado' }, { id: 0, level: 73, custom: 'kkaakdang' }, { id: 0, level: 74, custom: 'tokkigongju' }, { id: 635, level: 75 }],
+  expPool: 5000,
   intro: ['Muyeonhang (무연항) — the last northern harbor, cranes looming out of a cold sea-fog, gulls unseen but heard.',
           'From the mist, 어사대장 Mukyeong watches without a word.'],
   examLead: '어사대장 Mukyeong: In fog, you cannot see what comes. Only adapt. ...Begin.',
@@ -187,7 +187,7 @@ const CHONGJIN: EosaCity = {
           '🐎 You received the Muyeonhang 마패!'],
   mission: {
     threatKey: 'eosa-chongjin-threat', threatName: 'Fog-Wraith Gengar (안개 팬텀)',
-    threatMon: { id: 94, level: 72 }, col: 0, row: 0, remote: true,   // confronted deep in the Fogbound Manor
+    threatMon: { id: 94, level: 74 }, col: 0, row: 0, remote: true,   // confronted deep in the Fogbound Manor
     blurb: ['어사대장 Mukyeong: ...You came for the exam. But something else came first.',
             'On the fog road at the town\'s edge stands the old Fogbound Manor — abandoned for years. Lately a Gengar has nested inside, and from its windows the fog spills out to lead our night crews off the pier. Two boats are lost.',
             'Take the fog road and go into the manor. End its game. What you cannot see can still be faced... if you keep your nerve. Go.'],
@@ -239,15 +239,15 @@ const SINUIJU: EosaCity = {
   // The frozen border city reuses the snowy Seorae Town building models.
   buildingModels: ['frostbell', 'alpinelodge', 'snowmeltbaths', 'skateshop'],
   ground: 0x8aa0b0, accent: 0xbfe0f0, hallRoof: 0x3a6a9a, robe: 0x3a5a8a,
-  team: [{ id: 0, level: 73, custom: 'dracopaia' }, { id: 0, level: 73, custom: 'seuphaisin' }, { id: 0, level: 74, custom: 'arctorodon' }, { id: 0, level: 74, custom: 'mperodactyl' }, { id: 149, level: 75 }],
-  expPool: 4700,
+  team: [{ id: 0, level: 73, custom: 'dracopaia' }, { id: 0, level: 74, custom: 'seuphaisin' }, { id: 0, level: 74, custom: 'arctorodon' }, { id: 0, level: 75, custom: 'mperodactyl' }, { id: 149, level: 76 }],
+  expPool: 5200,
   intro: ['Binghagwan (빙하관) — the Amrok river locked in blue ice, a broken bridge-span reaching toward the far bank.',
           '어사대장 Amrok bars the crossing, breath fogging in the still cold.'],
   examLead: '어사대장 Amrok: The coldest gate. Cross it before the ice cracks beneath you. Begin.',
   award: ['어사대장 Amrok: ...You crossed. Few do.', '🐎 You received the Binghagwan 마패!'],
   mission: {
     threatKey: 'eosa-sinuiju-threat', threatName: 'Ice-Bound Beartic (얼음 툰베어)',
-    threatMon: { id: 614, level: 74 }, col: 0, row: 0, remote: true,   // confronted deep in the ice cave
+    threatMon: { id: 614, level: 75 }, col: 0, row: 0, remote: true,   // confronted deep in the ice cave
     blurb: ['어사대장 Amrok: You wish to cross. But no one crosses while the ice is unsafe.',
             'Below the frozen Amrok lies an ice cave, and in its heart a Beartic has woken. Its roars crack the whole sheet — every hour the split creeps closer to the town side. If it reaches us, the crossing is gone until spring.',
             'Take the frozen path to the cave mouth and go DEEP. But mind your footing — the cavern floor is sheer ice; step onto it and you will slide until a boulder stops you. Reach the heart, drive the beast out, then we speak of your exam.'],
@@ -295,8 +295,8 @@ const SAMJIYON: EosaCity = {
   key: 'SamjiyonCityScene', name: 'Samho (삼호)', mapaeKey: 'samjiyon', bgm: 'samjiyon',
   chiefKey: 'eosa-samjiyon', chiefName: '어사대장 Seolwon',
   ground: 0xd8e4ec, accent: 0xaef0ff, hallRoof: 0x8a9aca, robe: 0xaab0d0,
-  team: [{ id: 0, level: 75, custom: 'bosongnun' }, { id: 0, level: 75, custom: 'luninari' }, { id: 0, level: 76, custom: 'onnuriarcanine' }, { id: 0, level: 76, custom: 'arctorodon' }, { id: 0, level: 78, custom: 'snoqueen' }],
-  expPool: 5000,
+  team: [{ id: 0, level: 76, custom: 'bosongnun' }, { id: 0, level: 76, custom: 'luninari' }, { id: 0, level: 77, custom: 'onnuriarcanine' }, { id: 0, level: 77, custom: 'arctorodon' }, { id: 0, level: 78, custom: 'snoqueen' }],
+  expPool: 5500,
   intro: ['Samho (삼호) — the three-lake plateau under Baekdu, larch forests deep in snow, an aurora ghosting the sky.',
           '어사대장 Seolwon, last of the eight, stands serene where the world turns white.'],
   examLead: '어사대장 Seolwon: Pass me, and the road to the sacred peak — and the Northern League — is yours. Begin.',
@@ -304,7 +304,7 @@ const SAMJIYON: EosaCity = {
           '🐎 You received the Samho 마패!  (Present all eight at the Northern League.)'],
   mission: {
     threatKey: 'nosdan-samjiyon-boss', threatName: 'Sovereign Clemont',
-    threatMon: { id: 461, level: 77 }, col: 0, row: 0, remote: true,   // confronted atop the 노스단 아지트
+    threatMon: { id: 461, level: 78 }, col: 0, row: 0, remote: true,   // confronted atop the 노스단 아지트
     blurb: ['어사대장 Seolwon: The last of the eight. Steady your breath, Champion — begin—',
             '💥 The Hall doors burst open in a gust of snow! The 노스단 Sovereign strides in, grunts fanning out behind him.',
             'Sovereign Clemont: The exam is cancelled, Inspector. 노스단 has raised its 아지트 at the head of your mountain road — Samho is OURS now, the gateway to the sacred peak.',

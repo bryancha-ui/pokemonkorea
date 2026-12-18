@@ -75,7 +75,7 @@ const TM_COMPATIBILITY: Record<string, TmCompatRule> = {
       'aroryong', 'dracopaia', 'maewoyong', 'seuphaisin', 'noeryong',
       'turtleship', 'cerrapin', 'booktoise', 'ottershaman', 'ottermudang',
       'waterdeer', 'rideer', 'mperodactyl', 'sottori', 'sotori',
-      'woosa', 'hwanwoong', 'cheonjisin',
+      'woosa', 'hwanwoong',
     ),
   },
   'auroraveil': {
@@ -84,7 +84,7 @@ const TM_COMPATIBILITY: Record<string, TmCompatRule> = {
     extraSpecies: S(
       '35', '36', '350',
       'luninari', 'onnujang', 'thanatoat', 'nabihalmang', 'glacewing',
-      'woosa', 'woonsa', 'hwanwoong', 'cheonjisin',
+      'woosa', 'woonsa', 'hwanwoong',
     ),
   },
   'woodhammer': {
@@ -105,7 +105,7 @@ const TM_COMPATIBILITY: Record<string, TmCompatRule> = {
       '706', '901',
       'dynabeetle', 'blazekunk', 'redheadagama', 'beardiedragon', 'komodread',
       'pipetiger', 'yeomtaeja', 'tigerbabe', 'liondance', 'turtleship',
-      'hwanwoong', 'cheonjisin',
+      'hwanwoong',
     ),
   },
   'icebeam': {
@@ -117,7 +117,7 @@ const TM_COMPATIBILITY: Record<string, TmCompatRule> = {
       '384', '426', '464', '706', '901',
       'luninari', 'arctorodon', 'babymammoth', 'glacewing', 'aroryong',
       'dracopaia', 'maewoyong', 'seuphaisin', 'foxgeist', 'nootillunar',
-      'woosa', 'woonsa', 'hwanwoong', 'cheonjisin',
+      'woosa', 'woonsa', 'hwanwoong',
     ),
   },
   'thunderbolt': {
@@ -129,7 +129,7 @@ const TM_COMPATIBILITY: Record<string, TmCompatRule> = {
       '162', '171', '200', '241', '248', '264', '282', '306', '354', '359',
       '381', '384', '425', '426', '429', '462', '464', '475', '479', '706',
       'nosepassx', 'oribioass', 'foxgeist', 'camerghoost', 'moktakgwi',
-      'noeryong', 'poongbaek', 'woosa', 'woonsa', 'hwanwoong', 'cheonjisin',
+      'noeryong', 'poongbaek', 'woosa', 'woonsa', 'hwanwoong',
     ),
   },
   'darkpulse': {
@@ -153,7 +153,7 @@ const TM_COMPATIBILITY: Record<string, TmCompatRule> = {
       'nabihalmang', 'glacewing', 'luninari', 'twinkluppy', 'nootillunar',
       'foxgeist', 'moranlovebird', 'moransae', 'peacockrose', 'tokkigongju',
       'layone', 'mugunga', 'norigung', 'mugungmama', 'hwanwoong',
-      'cheonjisin', 'woonsa',
+      'woonsa',
     ),
   },
   'calmmind': {
@@ -164,7 +164,7 @@ const TM_COMPATIBILITY: Record<string, TmCompatRule> = {
       'onnurian', 'onnujang', 'thanatoat', 'feldaconda', 'nabihalmang',
       'luninari', 'bookmoth', 'booktoise', 'moktakgwi', 'ottershaman',
       'ottermudang', 'sandfox', 'foxgeist', 'odamryul', 'sotori', 'sottori',
-      'rideer', 'poongbaek', 'woosa', 'woonsa', 'hwanwoong', 'cheonjisin',
+      'rideer', 'poongbaek', 'woosa', 'woonsa', 'hwanwoong',
     ),
   },
   'closecombat': {
@@ -213,7 +213,7 @@ const TM_COMPATIBILITY: Record<string, TmCompatRule> = {
       'disguijar', 'munklift', 'banderado', 'scorpent', 'feldaconda',
       'corrpanda', 'gawlhawk', 'prowlrock', 'prowlnox', 'nosepassx',
       'oribioass', 'arctorodon', 'metdoyaroe', 'turtleship', 'daejangseung',
-      'halubang', 'dracoelido', 'mperodactyl', 'hwanwoong', 'cheonjisin',
+      'halubang', 'dracoelido', 'mperodactyl', 'hwanwoong',
     ),
   },
   'bodyslam': {

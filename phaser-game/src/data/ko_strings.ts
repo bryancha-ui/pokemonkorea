@@ -2030,7 +2030,6 @@ export const KO_STRINGS: Record<string, string> = {
     '고대 제단의 숨겨진 계단이 너를 구름 위의 세계로 데려간다. 능선을 따라 봉인된 세 사당이 성스러운 봉우리로 솟아 있고, 가장 오래된 신화는 이곳에서 하늘이 땅에 닿았다고 전한다.',
   "어사대장 Jinnok: 노스단 is already climbing. Reach the Wind, the Rain and the Clouds before they do. I'll hold the lower wards and heal you as you pass. Go, Champion.":
     '어사대장 진옥: 노스단이 이미 오르고 있어. 놈들보다 먼저 바람, 비, 구름에 다다르라. 아래쪽 결계는 내가 지키고, 지나갈 때 회복시켜 주마. 가라, 챔피언.',
-  '🌋 Cheonji — the summit lake': '🌋 천지 — 정상의 호수',
 
   // ── Northern Reaches (어사대 gauntlet) ──
   'Far enough, southerner. You crossed our woods without a guide — few outsiders manage even that.':
@@ -2529,8 +2528,8 @@ export const KO_STRINGS: Record<string, string> = {
     '📟 채 잠에서 깨기도 전에 도감이 울린다 — 송 박사의 전화다.',
   'Prof. Song (over the Pokédex, quietly): Champion. I let you have your night — you deserved a hundred of them. But those reports I mentioned...':
     '송 박사 (도감 너머로, 조용히): 챔피언. 너에게 그 밤을 누리게 했어 — 백 번은 누릴 자격이 있었으니까. 하지만 내가 말했던 그 보고들 말이야...',
-  'Prof. Song: Something is stirring in the sealed northern reaches. 노스단 is moving again — and this time they reach for something far older than the Spirit of Cheonji.':
-    '송 박사: 봉인된 북방 관문에서 무언가 꿈틀대고 있어. 노스단이 다시 움직이고 있어 — 이번엔 화산의 정령보다 훨씬 오래된 무언가를 노리고 있어.',
+  'Prof. Song: Something is stirring in the sealed northern reaches. 노스단 is moving again — and this time they reach for something far older than 나비할망.':
+    '송 박사: 봉인된 북방 관문에서 무언가 꿈틀대고 있어. 노스단이 다시 움직이고 있어 — 이번엔 나비할망보다 훨씬 오래된 무언가를 노리고 있어.',
   "Prof. Song: Rest today. Tomorrow, the last road begins. I'll call again when it's time.  (To be continued…)":
     '송 박사: 오늘은 쉬어. 내일, 마지막 길이 시작돼. 때가 되면 다시 연락할게.  (다음에 계속…)',
   'Prof. Song: Rest today. At first light, come to the lab. We will open the northern road together.':
@@ -2788,7 +2787,6 @@ export const KO_STRINGS: Record<string, string> = {
   '⛰ Route 2 — Scholar\'s Road (선비길)': '⛰ 2번 도로 — 선비길',
   '❄ Seorae Pass — 설령 고개': '❄ 설령 고개',
   '❄ 빙하관 얼음 동굴 — 5 stages to the heart': '❄ 빙하관 얼음 동굴 — 중심부까지 5단계',
-  '❄ 천지 (Cheonji Lake)': '❄ 천지',
   '설운고원\n한국의 지붕': '설운고원\n한국의 지붕',
   '동해\nEast Sea': '동해',
   '북방 리그 · NORTHERN LEAGUE': '북방 리그',
@@ -2797,7 +2795,6 @@ export const KO_STRINGS: Record<string, string> = {
   '얼음길 — 미끄러진다!\n(ice slides you until a rock stops you)': '얼음길 — 미끄러진다!\n(바위에 부딪힐 때까지 미끄러져)',
   '이깔나무 숲\nLarch Forest': '이깔나무 숲',
   '장진호\nJangjin Lake': '장진호',
-  '천지 (Cheonji) — the crater lake': '천지 — 백두산 정상의 화구호',
   '여명산\n(Mt. Yeomyeong)': '여명산',
   '관문성 · PYEONGSEONG': '관문 시티',
   '강철도 평야\nHamhung Plain': '강철도 평야',
@@ -2882,7 +2879,7 @@ export const KO_STRINGS: Record<string, string> = {
   "어사대장 Jinnok: The 어사대 stand with the south's Champion — for the first time in four hundred years.": "어사대장 진녹: 어사대가 남부의 챔피언과 함께 선다 — 사백 년 만에 처음으로.",
   "어사대장 Jinnok: The wards on the three shrines are lifted. 풍백 the Wind, 우사 the Rain, 운사 the Clouds — gather them before 노스단 does, and Hwanung himself will answer.": "어사대장 진녹: 세 사당의 봉인이 풀렸다. 바람의 풍백, 비의 우사, 구름의 운사 — 노스단보다 먼저 그들을 모으면, 환웅께서 친히 응답하실 것이다.",
   "어사대장 Jinnok: I ride with you from here. The woods are behind you. Climb, Champion.": "어사대장 진녹: 여기서부턴 나도 함께 간다. 숲은 이제 네 뒤에 있다. 올라라, 챔피언.",
-  // Ancient Altar (Altar Hall) → Cheonji / Sacred Peak lines.
+  // Ancient Altar (Altar Hall) → Sacred Peak lines.
   // Sacred Peak shrine encounters (풍백 / 우사 / 운사).
   "A 노스단 squad has forced the ward, nets and cables trained on the thrashing spirit of Poongbaek.": "노스단 부대가 결계를 뚫고 들어와, 몸부림치는 풍백의 영에게 그물과 케이블을 겨누고 있다.",
   "The 어사대 sweep the 노스단 aside. 풍백 · 갈바람 능선 stills, turns, and regards you. It will let you try.": "어사대가 노스단을 몰아낸다. 갈바람 능선의 풍백이 잠잠해지더니, 몸을 돌려 당신을 바라본다. 도전을 허락하려는 듯하다.",
@@ -2891,19 +2888,10 @@ export const KO_STRINGS: Record<string, string> = {
   "A 노스단 squad has forced the ward, nets and cables trained on the thrashing spirit of Woonsa.": "노스단 부대가 결계를 뚫고 들어와, 몸부림치는 운사의 영에게 그물과 케이블을 겨누고 있다.",
   "The 어사대 sweep the 노스단 aside. 운사 · 운해 정상 stills, turns, and regards you. It will let you try.": "어사대가 노스단을 몰아낸다. 운해 정상의 운사가 잠잠해지더니, 몸을 돌려 당신을 바라본다. 도전을 허락하려는 듯하다.",
   "어사대장 Jinnok (over comms): They're here. My ward team will scatter them — you reach the spirit! Prove yourself its worthy keeper!": "어사대장 진녹 (통신): 놈들이 왔다. 내 결계대가 흩어 놓을 테니, 넌 영에게 가라! 그 영의 주인이 될 자격을 증명해라!",
-  // Cheonji region access: 어사대 trial → Sacred Peak directly; elsewhere only via the Ancient Altar.
   "You lay your hand on the 고대 제단 (Ancient Altar). It hums faintly, but the hidden stairs stay closed.": "고대 제단에 손을 얹자 희미하게 울리지만, 숨겨진 계단은 열리지 않는다.",
   "Professor Song and your friends are waiting in Capitol City for the Northern League victory gathering. Return there first.": "송 박사와 친구들이 북방 리그 우승 축하연을 위해 수도시티에서 기다리고 있다. 먼저 그곳으로 돌아가자.",
-  "어사대장 Jinnok: The north pass now runs straight up to the Sacred Peak. From anywhere else, only the Ancient Altar in the Onseong Mountains opens the stair to Cheonji.": "어사대장 진녹: 이제 북쪽 고개는 성스러운 봉우리로 곧장 이어진다. 다른 곳에서 천지로 가는 계단을 여는 건 온성산맥의 고대 제단뿐이다.",
+  "어사대장 Jinnok: The north pass now runs straight up to the Sacred Peak. From anywhere else, only the Ancient Altar in the Onseong Mountains opens the hidden stair to the Sacred Peak.": "어사대장 진녹: 이제 북쪽 고개는 성스러운 봉우리로 곧장 이어진다. 다른 곳에서 성스러운 봉우리로 향하는 숨겨진 계단을 여는 건 온성산맥의 고대 제단뿐이다.",
   "Climb the upper stair to the Sacred Peak, where 환웅 (Hwanung) awaits?": "환웅이 기다리는 성스러운 봉우리로 위쪽 계단을 오를까?",
-  "Two hidden stairs open — one climbing to the Sacred Peak, one winding down to 천지 (Cheonji), the sacred crater lake.": "숨겨진 계단 두 개가 열린다. 하나는 성스러운 봉우리로 오르고, 하나는 신성한 화구호 천지로 내려간다.",
-  "Descend to Cheonji?": "천지로 내려갈까?",
-  "The Ancient Altar's lower stair winds up onto blinding white. You climb out onto the rim of 천지 (Cheonji), the sacred crater lake, frozen mirror-still under a gentle sky.": "고대 제단의 아래쪽 계단을 따라가자 눈부신 하얀 빛이 펼쳐진다. 신성한 화구호 천지의 가장자리로 올라서니, 잔잔한 하늘 아래 호수가 거울처럼 얼어붙어 있다.",
-  "The lake falls still. Where the Spirit of Cheonji rose, only a ring of calm blue water remains.": "호수가 고요해진다. 천지신이 솟아올랐던 자리에는 잔잔한 푸른 물결만 둥글게 남았다.",
-  "The guardian of the crater lake has chosen to travel with you.": "화구호의 수호신이 당신과 함께하기로 했다.",
-  "SPACE — Call to the lake": "SPACE — 호수를 부르기",
-  "You kneel at the edge of the ice and call out across 천지. The frozen surface cracks in a perfect ring.": "얼음 가장자리에 무릎을 꿇고 천지를 향해 외친다. 얼어붙은 수면이 완벽한 원을 그리며 갈라진다.",
-  "The Spirit of Cheonji rises from the depths of the crater lake, water streaming from its scales!": "천지신이 비늘에서 물을 흘리며 화구호 깊은 곳에서 솟아오른다!",
   "You were defeated. The League tower returns to its first floor and the stairways seal once more.": "패배했다. 리그 탑은 다시 1층으로 되돌아가고, 계단들은 또 한 번 봉인된다.",
   "The League is a single ascent — best all four masters again, in one unbroken run, to reach the Champion.": "리그는 단 한 번의 등정이다 — 네 명의 마스터를 다시, 한 번도 끊기지 않고 연달아 꺾어야 챔피언에게 이른다.",
   "Each master occupies a separate floor. Defeat one, climb the newly opened stairs, and continue upward.": "각 마스터는 서로 다른 층을 차지하고 있다. 하나를 이기고, 새로 열린 계단을 올라, 계속 위로 나아가라.",
@@ -2964,7 +2952,6 @@ export const KO_STRINGS: Record<string, string> = {
   "You slide onto the frozen floor of the Frostbell Gym (서리종 체육관)!": "서리종 체육관의 얼어붙은 바닥 위로 미끄러져 들어섰다!",
   " Road opens from the Capitol now.": " 이제 소올에서 그 길이 열려.",
   "목탁귀 Moktakgwi: ...tok... tok... tok...": "목탁귀: ...똑... 똑... 똑...",
-  "The statue's base grinds aside — and a hidden stair opens onto blinding white. You climb out onto the rim of 천지 (Cheonji), the sacred crater lake, frozen mirror-still under a gentle sky.": "석상 받침이 돌 긁는 소리를 내며 옆으로 밀리자 숨은 계단이 드러난다. 눈부신 빛을 따라 올라가니 고요한 하늘 아래 거울처럼 얼어붙은 천지가 펼쳐진다.",
   "Nursery Keeper: Welcome to Pine Needle Pokémon Nursery!": "키우미집 주인: 솔잎 포켓몬 키우미집에 온 걸 환영해요!",
   "Collector: Here — a 나비할망 charm, from my own collection. May it watch over your road.": "수집가: 자 — 내 소장품 중 나비할망 부적일세. 자네의 여정을 지켜 주기를.",
   "🦋 You received a 나비할망 Charm!": "🦋 나비할망 부적을 받았다!",
@@ -3067,21 +3054,6 @@ export const KO_STRINGS: Record<string, string> = {
   "Traveler: First crossing to Jeju? The vents glow at night — you can see them from the rail.": "여행자: 제주로 가는 첫 항해예요? 분화구는 밤에 빛나요 — 난간에서도 보인답니다.",
   "Deckhand: Storm cracked a crate loose last run. Watch your step around the lashings.": "갑판원: 지난번 항해 때 폭풍에 화물 상자 하나가 풀렸어요. 결박줄 근처에선 발밑 조심하세요.",
   "The path to the Sacred Peak opens before you, where 환웅 (Hwanung) awaits...": "신성한 봉우리로 향하는 길이 네 앞에 열린다. 그곳엔 환웅이 기다리고 있다...",
-  "With a grinding of rock, the base splits, revealing a hidden stair winding down toward 천지 (Cheonji), the sacred crater lake...": "바위가 갈리는 소리와 함께 받침이 갈라지며, 신성한 화구호 천지로 굽이쳐 내려가는 숨겨진 계단이 드러난다...",
-
-  // ── Full dialogue audit (2026-08-08) ──
-  "노스단 Admin: Commander Ryeo's last order still stands. The trio's power will wake the Spirit of Cheonji — and the south will kneel.": "노스단 간부: 려 사령관의 마지막 명령은 아직 유효하다. 삼신의 힘으로 천지신을 깨우면 남부는 무릎 꿇을 것이다.",
-  "Director Suri: If that machine runs to completion, it won't just wake the Spirit of Cheonji. It will trigger an eruption that takes the entire northern range with it.": "수리 국장: 저 장치가 완성되면 천지신만 깨우는 게 아니야. 북부 산맥 전체를 집어삼킬 분화가 일어나.",
-  "The Spirit of Cheonji, its borrowed agony lifted, slowly stills. Its corona fades from violent red to a calm, deep blue.": "억지로 떠안은 고통에서 풀려난 천지신이 서서히 진정한다. 사납게 붉던 광륜은 고요한 짙은 파랑으로 잦아든다.",
-  "Prof. Song (comms): Now — while it's calm. This is your chance. End its suffering, or make it yours.": "송 박사 (통신): 지금이야 — 천지신이 진정해 있을 때. 고통을 끝내 주거나, 네 동료로 만들어.",
-  "You steel yourself and weather another wave of the Spirit's fury...": "마음을 다잡고 천지신의 분노가 몰아치는 또 한 번의 파도를 견뎌낸다...",
-  "The Spirit of Cheonji rises, dragging the siphoned power of the captured trio in a thrashing red-and-purple corona around its body.": "천지신이 솟아오른다. 붙잡힌 삼신에게서 빼앗은 힘이 붉고 보랏빛인 격렬한 광륜으로 그 몸을 휘감는다.",
-  "It is not attacking out of malice. It is in agony — the matrix is wrenching at its waking mind, and the trio's chained energy feeds the overload.": "천지신은 악의로 공격하는 것이 아니다. 장치가 깨어나는 정신을 비틀고, 속박된 삼신의 힘이 폭주를 키워 고통받고 있다.",
-  "Prof. Song (comms): Listen to me — you can't DEFEAT it! That energy isn't its own; it's 풍백, 우사, and 운사's power forced through it! Every hit you land just feeds the matrix more!": "송 박사 (통신): 잘 들어 — 천지신을 쓰러뜨려선 안 돼! 저건 천지신의 힘이 아니라 풍백, 우사, 운사의 힘을 억지로 흘려보내는 거야! 공격할수록 장치만 더 강해져!",
-  "You burst onto the summit. At the center of the ring of towers, the volcanic lake churns as the matrix tears open the sky.": "단숨에 정상으로 달려 올라갔다. 탑들이 둘러싼 중심에서 장치가 하늘을 가르고, 화구호가 거세게 소용돌이친다.",
-  "Spirit of Cheonji — 천지신": "천지신",
-  "The Spirit of Cheonji is yours — its corona gone, the lake mirror-still beneath a clearing sky.": "천지신이 네 동료가 되었다. 광륜은 사라지고, 맑아지는 하늘 아래 호수는 거울처럼 잔잔하다.",
-  "Prof. Song: You've done something no one has in a thousand years. The south has its guardian in 나비할망, and the Spirit of Cheonji has restored balance to the northern range. You carry the trust of both now.": "송 박사: 넌 천 년 동안 아무도 못 한 일을 해냈어. 남부에는 나비할망이라는 수호자가 있고, 천지신은 북부 산맥의 균형을 되찾았지. 이제 두 존재 모두가 널 믿고 있어.",
 
   "Commander Ryeo studies a weathered statue of the Grandmother at the shrine gate, silhouetted against the rising sun.": "려 사령관이 떠오르는 해를 등진 채 사당 문 앞의 낡은 나비할망 석상을 살핀다.",
   "Commander Ryeo: So Dolmoe still remembers her. They say the Grandmother's wings can contain even a god's awakening.": "려 사령관: 돌뫼는 아직도 할망을 기억하는군. 그 날개는 신이 깨어날 때의 힘조차 품을 수 있다고 하지.",
@@ -3146,7 +3118,6 @@ export const KO_STRINGS: Record<string, string> = {
   "The next Pokémon is entering the battle…": "다음 포켓몬이 배틀에 나옵니다…",
   "Admin Chaeyeon: 노스단 isn't here for healing. They've followed our digs for months, waiting. I've filed reports — the Director calls them a myth. She's wrong. And I don't know what to do with that.": "간부 채연: 노스단은 치유를 위해 온 게 아니야. 몇 달 동안 우리 발굴을 뒤쫓으며 기다렸어. 보고서를 올렸지만 국장님은 전설일 뿐이라고 했지. 국장님이 틀렸어. 나도 이제 어떻게 해야 할지 모르겠어.",
   "your partner": "파트너",
-  "▶ Chapter 11 complete — the Cheonji crisis is over. ✓": "▶ 제11장 완료 — 천지의 위기는 끝났다. ✓",
   "The Onnuri League now awaits beyond Scholars' Road.": "이제 선비로 너머에서 온누리 리그가 기다린다.",
   "Stone Foundation Chamber": "암반의 방",
   "Frozen Sky Chamber": "빙설의 방",

@@ -80,13 +80,13 @@ export class NampoBeachScene extends Phaser.Scene {
   private readonly TRAINERS: Trainer[] = [
     { key: 'nampo-manho', name: 'Sailor Manho', col: 4, row: 18, color: 0x2f6f9a, label: 'Sailor',
       line: 'Ahoy! Headed out to that Gyarados? Not before you get past me, landlubber!',
-      pokemon: JSON.stringify([{ id: 0, level: 64, custom: 'turtleship' }, { id: 0, level: 65, custom: 'falcrush' }, { id: 593, level: 65 }]), expPool: 1800 },
+      pokemon: JSON.stringify([{ id: 0, level: 68, custom: 'turtleship' }, { id: 0, level: 69, custom: 'falcrush' }, { id: 593, level: 69 }]), expPool: 2150 },
     { key: 'nampo-dohun', name: 'Fisher Dohun', col: 15, row: 19, color: 0x4a7a5a, label: 'Fisher',
       line: 'That beast scared off every fish on the coast. Show me you\'re tough enough to face it!',
-      pokemon: JSON.stringify([{ id: 0, level: 64, custom: 'cerrapin' }, { id: 0, level: 64, custom: 'booktoise' }, { id: 0, level: 65, custom: 'kelpoxin' }]), expPool: 2000 },
+      pokemon: JSON.stringify([{ id: 0, level: 68, custom: 'cerrapin' }, { id: 0, level: 69, custom: 'booktoise' }, { id: 0, level: 69, custom: 'kelpoxin' }]), expPool: 2200 },
     { key: 'nampo-yura', name: 'Swimmer Yura', col: 10, row: 13, color: 0x2a8ab0, label: 'Swimmer',
       line: 'You surfed all the way out here past the whirlpools? Impressive — now battle me!',
-      pokemon: JSON.stringify([{ id: 0, level: 65, custom: 'ottermudang' }, { id: 0, level: 65, custom: 'thanatoat' }]), expPool: 1900 },
+      pokemon: JSON.stringify([{ id: 0, level: 69, custom: 'ottermudang' }, { id: 0, level: 70, custom: 'thanatoat' }]), expPool: 2150 },
   ];
 
   constructor() { super('NampoBeachScene'); }
@@ -326,7 +326,7 @@ export class NampoBeachScene extends Phaser.Scene {
       if (Math.hypot(this.px - wx, this.py - wy) < 18) {
         this.cutsceneActive = true; this.enterPrompt.setVisible(false);
         this.registry.set('wildId', 129);            // Magikarp — a weak 부하 of Gyarados
-        this.registry.set('wildLevel', 40);
+        this.registry.set('wildLevel', 65);
         this.registry.set('wildCustom', false);
         this.registry.set('wildCatchRate', 255);
         this.registry.set('wildReturnScene', 'NampoBeachScene');
@@ -361,7 +361,7 @@ export class NampoBeachScene extends Phaser.Scene {
       this.registry.set('trainerName', 'Rampaging Gyarados (난동 갸라도스)');
       this.registry.set('trainerKey', THREAT_KEY);
       this.registry.set('trainerPokemon', JSON.stringify([{ id: 130, level: 71 }]));
-      this.registry.set('trainerExpPool', 1900);
+      this.registry.set('trainerExpPool', 2600);
       this.registry.set('trainerReturnScene', 'NampoBeachScene');
       this.registry.set('NampoBeachSceneReturnX', tx);
       this.registry.set('NampoBeachSceneReturnY', ty + TILE);

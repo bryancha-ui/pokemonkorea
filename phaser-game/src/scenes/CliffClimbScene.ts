@@ -26,18 +26,18 @@ export interface CliffTrainer {
 
 // Shared cliff wild list (rock / flying / electric coastal), Lv 49-53
 export const CLIFF_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'gawlhawk',     weight: 14, minLevel: 49, maxLevel: 53, isCustom: true,  catchRate: 180 },
-  { id: 'prowlrock',    weight: 12, minLevel: 49, maxLevel: 52, isCustom: true,  catchRate: 170 },
-  { id: 'prowlnox',     weight: 9,  minLevel: 50, maxLevel: 53, isCustom: true,  catchRate: 90 },
-  { id: 'falcrush',     weight: 10, minLevel: 49, maxLevel: 53, isCustom: true,  catchRate: 110 },
-  { id: 'mperodactyl',  weight: 9,  minLevel: 50, maxLevel: 53, isCustom: true,  catchRate: 75 },
-  { id: 'disguijar',    weight: 10, minLevel: 49, maxLevel: 53, isCustom: true,  catchRate: 180 },
-  { id: 'crystbeetle',  weight: 9,  minLevel: 49, maxLevel: 53, isCustom: true,  catchRate: 160 },
-  { id: 'mushvenom',    weight: 9,  minLevel: 49, maxLevel: 53, isCustom: true,  catchRate: 160 },
-  { id: 'ssangdungori', weight: 9,  minLevel: 49, maxLevel: 53, isCustom: true,  catchRate: 170 },
-  { id: 'kingfisher',   weight: 9,  minLevel: 49, maxLevel: 53, isCustom: true,  catchRate: 180 },
-  { id: 278, weight: 8, minLevel: 49, maxLevel: 53, isCustom: false, catchRate: 200 }, // Wingull
-  { id: 74,  weight: 7, minLevel: 49, maxLevel: 53, isCustom: false, catchRate: 200 }, // Geodude
+  { id: 'gawlhawk',     weight: 14, minLevel: 50, maxLevel: 53, isCustom: true,  catchRate: 180 },
+  { id: 'prowlrock',    weight: 12, minLevel: 50, maxLevel: 52, isCustom: true,  catchRate: 170 },
+  { id: 'prowlnox',     weight: 9,  minLevel: 51, maxLevel: 53, isCustom: true,  catchRate: 90 },
+  { id: 'falcrush',     weight: 10, minLevel: 50, maxLevel: 53, isCustom: true,  catchRate: 110 },
+  { id: 'mperodactyl',  weight: 9,  minLevel: 51, maxLevel: 53, isCustom: true,  catchRate: 75 },
+  { id: 'disguijar',    weight: 10, minLevel: 50, maxLevel: 53, isCustom: true,  catchRate: 180 },
+  { id: 'crystbeetle',  weight: 9,  minLevel: 50, maxLevel: 53, isCustom: true,  catchRate: 160 },
+  { id: 'mushvenom',    weight: 9,  minLevel: 50, maxLevel: 53, isCustom: true,  catchRate: 160 },
+  { id: 'ssangdungori', weight: 9,  minLevel: 50, maxLevel: 53, isCustom: true,  catchRate: 170 },
+  { id: 'kingfisher',   weight: 9,  minLevel: 50, maxLevel: 53, isCustom: true,  catchRate: 180 },
+  { id: 278, weight: 8, minLevel: 50, maxLevel: 53, isCustom: false, catchRate: 200 }, // Wingull
+  { id: 74,  weight: 7, minLevel: 50, maxLevel: 53, isCustom: false, catchRate: 200 }, // Geodude
 ];
 
 /**

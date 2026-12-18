@@ -64,12 +64,12 @@ export class ForestShrineScene extends Phaser.Scene {
     {
       key: 'shrine-guardian-1', name: 'Unquiet Ghograss',
       line: '(A vine-wreathed spirit lurches awake, hissing without its lullaby.)',
-      col: 5, row: 8, species: 'ghograss', level: 40, catchRate: 120, defeated: false,
+      col: 5, row: 8, species: 'ghograss', level: 36, catchRate: 120, defeated: false,
     },
     {
       key: 'shrine-guardian-2', name: 'Restless Foxgeist',
       line: '(A fox-shadow bares its teeth, grieving and afraid.)',
-      col: 11, row: 8, species: 'foxgeist', level: 41, catchRate: 110, defeated: false,
+      col: 11, row: 8, species: 'foxgeist', level: 37, catchRate: 110, defeated: false,
     },
   ];
 
@@ -424,7 +424,7 @@ export class ForestShrineScene extends Phaser.Scene {
         PartySystem.healAll(this.registry);
         if (Inventory.count(this.registry, 'ultraball') < 5) Inventory.add(this.registry, 'ultraball', 5);
         this.registry.set('wildId', 'moktakgwi');
-        this.registry.set('wildLevel', 42);
+        this.registry.set('wildLevel', 38);
         this.registry.set('wildCustom', true);
         this.registry.set('wildCatchRate', 40);
         this.registry.set('wildReturnScene', 'ForestShrineScene');

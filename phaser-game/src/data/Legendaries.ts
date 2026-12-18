@@ -1,7 +1,7 @@
 // ── Legendary / mythical guard ──────────────────────────────────────────────
 // Ordinary trainers must never field a box-legendary. Any National-Dex legendary
 // that slips into a trainer team is swapped for a strong NON-legendary of similar
-// tier. (Custom creatures — nabihalmang, cheonjisin, etc. — are the game's own
+// tier. (Custom creatures — nabihalmang, hwanwoong, etc. — are the game's own
 // species, not National-Dex legendaries, and are handled via `custom` keys, so
 // they are unaffected.)
 

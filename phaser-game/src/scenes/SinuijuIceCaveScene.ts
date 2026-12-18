@@ -39,16 +39,16 @@ const STAGES: StageDef[] = [
 ];
 
 const IC_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'onnurigrowlithe', weight: 14, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 130 }, // Ice
-  { id: 'luninari',        weight: 13, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 105 }, // Ice/Psychic
-  { id: 'glacewing',       weight: 12, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 120 }, // Ice/Bug
-  { id: 'bosongnun',       weight: 12, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 120 }, // Ice/Fairy
-  { id: 'babymammoth',     weight: 11, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 125 }, // Ice
-  { id: 'onnuriarcanine',  weight: 10, minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 85  }, // Ice/Fairy
-  { id: 'snoqueen',        weight: 9,  minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 80  }, // Ice/Fairy
-  { id: 'arctorodon',      weight: 9,  minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 80  }, // Rock/Ice
-  { id: 215, weight: 8, minLevel: 70, maxLevel: 72, isCustom: false, catchRate: 90  }, // Sneasel
-  { id: 615, weight: 7, minLevel: 71, maxLevel: 73, isCustom: false, catchRate: 60  }, // Cryogonal
+  { id: 'onnurigrowlithe', weight: 14, minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 130 }, // Ice
+  { id: 'luninari',        weight: 13, minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 105 }, // Ice/Psychic
+  { id: 'glacewing',       weight: 12, minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 120 }, // Ice/Bug
+  { id: 'bosongnun',       weight: 12, minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 120 }, // Ice/Fairy
+  { id: 'babymammoth',     weight: 11, minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 125 }, // Ice
+  { id: 'onnuriarcanine',  weight: 10, minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 85  }, // Ice/Fairy
+  { id: 'snoqueen',        weight: 9,  minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 80  }, // Ice/Fairy
+  { id: 'arctorodon',      weight: 9,  minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 80  }, // Rock/Ice
+  { id: 215, weight: 8, minLevel: 73, maxLevel: 74, isCustom: false, catchRate: 90  }, // Sneasel
+  { id: 615, weight: 7, minLevel: 74, maxLevel: 75, isCustom: false, catchRate: 60  }, // Cryogonal
 ];
 
 function buildMap(): Tile[][] {
@@ -272,8 +272,8 @@ export class SinuijuIceCaveScene extends Phaser.Scene {
     ], () => {
       this.registry.set('trainerName', tr('얼음 툰베어 (Ice-Bound Beartic)'));
       this.registry.set('trainerKey', THREAT_KEY);
-      this.registry.set('trainerPokemon', JSON.stringify([{ id: 614, level: 74 }]));
-      this.registry.set('trainerExpPool', 3200);
+      this.registry.set('trainerPokemon', JSON.stringify([{ id: 614, level: 75 }]));
+      this.registry.set('trainerExpPool', 3400);
       this.registry.set('trainerReturnScene', 'SinuijuIceCaveScene');
       this.registry.set('iceCaveReturnCol', this.tc); this.registry.set('iceCaveReturnRow', this.tr);
       this.cameras.main.fadeOut(500, 0, 0, 0, () => this.scene.start('TrainerBattleScene'));

@@ -104,8 +104,7 @@ export const JA_CONTENT_PART2: Record<string, string> = {
     "スコーペントの最終進化形。花鱗のとぐろが妖しくも熱い炎に輝き、攻撃の前に魅惑の舞で相手を虜にする蛇霊。",
   "Onnujang's final form. A grim-reaper crane of the spirit world; it ferries drowned souls across still water and no tide it claims is ever given back.":
     "オンヌジャンの最終進化形。冥界の死神ツルとして沈んだ魂を静かな水面の向こうへ渡し、一度収めた潮流を決して返さない。",
-  "The slumbering guardian of Cheonji, the crater lake atop Baekdu. When its rest is undisturbed its scales run the deep blue of still water; roused, its corona burns a furious red. The whole peninsula breathes by its breathing.":
-    "白頭山頂のカルデラ湖・天池に眠る守護神。安らかな眠りの間は静水のような群青の鱗をたたえるが、怒りに目覚めれば光冠が紅蓮に燃え上がる。半島全体がその呼吸と共に息づいている。",
+  "Onseong Ancient Altar": "穏城・古代祭壇",
   "작당새. A fledgling magpie forever hatching little schemes. It chatters to rooftop flockmates, plotting which yard to raid next.":
     "チャクタンセ。いつも小さな悪巧みを巡らせるカササギの雛。屋根の上の仲間とさえずり合い、次に狙う庭を相談する。",
   "Town eaves & rooftops": "町の軒先と屋根",
@@ -217,15 +216,13 @@ export const JA_CONTENT_PART2: Record<string, string> = {
   "Moran Lovebird": "モランインコ",
   "Palm Cockatoo": "プクオウム",
   "Chatty Scream": "スダグェ",
-  "Spirit of Cheonji": "チョンジシン",
   "Onnurian Arcanine": "オンヌリ・ウインディ",
   "Route 2": "2番道路",
   "Route 3": "3番道路",
   "Route 4": "4番道路",
   "Route 5": "5番道路",
   "Route 6": "6番道路",
-  "천지 (Cheonji Lake) — Onseong altar": "天池 — オンソン祭壇",
-  "Cheonji · Baekdu": "天池 · 白頭",
+  "Onseong · Sacred Peak": "穏城山・聖峰",
   "Waterfall City": "ポッポシティ",
   "Pine Needle Town": "松葉タウン",
   "Seolbong Pass": "ソルボン峠",
@@ -344,8 +341,6 @@ export const JA_CONTENT_PART2: Record<string, string> = {
   "풍백 — Wind": "プンベク — 風",
   "우사 — Rain": "ウサ — 雨",
   "운사 — Clouds": "ウンサ — 雲",
-  "You've done something no one has in a thousand years. The south has its guardian in 나비할망, and the Spirit of Cheonji has restored balance to the northern range. You carry the trust of both now.":
-    "千年のあいだ誰ひとり成し遂げられなかった偉業だよ。南には守護者ナビハルマンが、北の山脈には天池の精霊が調和を取り戻し、きみはその双方の信頼を背負っている。",
   "연단\nRostrum": "演壇",
   "I'm sending an image now — an old scroll. A radiant figure descending, three spirits at its side. They reach for the one power above all others. 환웅 — Hwanung, the Sovereign Who Descended.":
     "いま古い巻物の画像を送るよ。三柱の精霊を従えて天より降り立つまばゆい姿――連中はすべての頂に立つ唯一無二の力、天降る君主ファヌンを狙っている。",

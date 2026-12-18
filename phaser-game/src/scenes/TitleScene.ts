@@ -7,6 +7,7 @@ import { fontScaleForScene } from '../systems/UiScale';
 import { standaloneTestMode } from '../systems/StandaloneTestMode';
 import { LeaderboardProgress } from '../systems/LeaderboardProgress';
 import { isSafeResumeScene } from '../data/ResumeScenes';
+import { purgeLegacyRemovedSpecies } from '../systems/StoryMigrations';
 
 const TITLE_BACKGROUNDS = {
   ko: { key: 'pokemon-string-opening-ko', url: 'assets/title/pokemon-string-opening-ko.png' },
@@ -632,8 +633,9 @@ export class TitleScene extends Phaser.Scene {
         let target = 'WorldMapScene';
         if (save) {
           SaveManager.restore(this.registry, save);
+          purgeLegacyRemovedSpecies(this.registry);
           const d = save.data ?? {};
-          const lastScene = d['lastScene'] as string | undefined;
+          const lastScene = (this.registry.get('lastScene') as string | undefined) ?? (d['lastScene'] as string | undefined);
           // A WorldMap save is only trusted if the player has NO mid/late progress —
           // otherwise it's a corrupted stamp, so recover from progress flags instead.
           const lateProgress = !!(d['gymLeaderDefeated'] || d['baekduGymDefeated']

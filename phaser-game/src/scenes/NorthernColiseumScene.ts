@@ -48,10 +48,10 @@ const MEMBERS: Member[] = [
       'Seorak: Let us see if a southerner can move stone. Begin.',
     ],
     pokemon: [
-      { id: 0, level: 76, custom: 'halubang' }, { id: 0, level: 76, custom: 'palossandx' },
-      { id: 306, level: 77 }, { id: 445, level: 77 }, { id: 0, level: 79, custom: 'dracoelido' },
+      { id: 0, level: 79, custom: 'halubang' }, { id: 0, level: 79, custom: 'palossandx' },
+      { id: 306, level: 80 }, { id: 445, level: 80 }, { id: 0, level: 81, custom: 'dracoelido' },
     ],
-    expPool: 6200,
+    expPool: 6800,
   },
   {
     key: 'north-hanseol', name: 'Hanseol', type: 'Ice', col: 9, row: 24, color: 0xbfe8ff, barrierRow: 22,
@@ -60,10 +60,10 @@ const MEMBERS: Member[] = [
       'Hanseol: Freeze, southerner — or prove you can weather the cold.',
     ],
     pokemon: [
-      { id: 0, level: 77, custom: 'onnuriarcanine' }, { id: 478, level: 77 },
-      { id: 0, level: 78, custom: 'arctorodon' }, { id: 0, level: 78, custom: 'luninari' }, { id: 0, level: 80, custom: 'snoqueen' },
+      { id: 0, level: 80, custom: 'onnuriarcanine' }, { id: 478, level: 80 },
+      { id: 0, level: 81, custom: 'arctorodon' }, { id: 0, level: 81, custom: 'luninari' }, { id: 0, level: 82, custom: 'snoqueen' },
     ],
-    expPool: 6500,
+    expPool: 7100,
   },
   {
     key: 'north-cheolgang', name: 'Cheolgang', type: 'Steel', col: 9, row: 19, color: 0xced4de, barrierRow: 17,
@@ -72,10 +72,10 @@ const MEMBERS: Member[] = [
       'Cheolgang: Strike it. See what breaks first.',
     ],
     pokemon: [
-      { id: 0, level: 78, custom: 'silicutis' }, { id: 0, level: 78, custom: 'turtleship' },
-      { id: 0, level: 79, custom: 'bonejoillion' }, { id: 0, level: 79, custom: 'hallowknight' }, { id: 0, level: 81, custom: 'pipetiger' },
+      { id: 0, level: 81, custom: 'silicutis' }, { id: 0, level: 81, custom: 'turtleship' },
+      { id: 0, level: 82, custom: 'bonejoillion' }, { id: 0, level: 82, custom: 'hallowknight' }, { id: 0, level: 83, custom: 'pipetiger' },
     ],
-    expPool: 6800,
+    expPool: 7400,
   },
   {
     key: 'north-baekho', name: 'Baekho', type: 'Dragon', col: 9, row: 14, color: 0xd8b0ff, barrierRow: 12,
@@ -84,10 +84,10 @@ const MEMBERS: Member[] = [
       'Baekho: My storm-dragons have thrown down every challenger before you. Rise — or fall.',
     ],
     pokemon: [
-      { id: 0, level: 79, custom: 'beardiedragon' }, { id: 0, level: 79, custom: 'seuphaisin' },
-      { id: 0, level: 80, custom: 'komodread' }, { id: 706, level: 80 }, { id: 0, level: 82, custom: 'dracopaia' },
+      { id: 0, level: 82, custom: 'beardiedragon' }, { id: 0, level: 82, custom: 'seuphaisin' },
+      { id: 0, level: 83, custom: 'komodread' }, { id: 706, level: 83 }, { id: 0, level: 84, custom: 'dracopaia' },
     ],
-    expPool: 7200,
+    expPool: 7800,
   },
 ];
 
@@ -101,9 +101,9 @@ const TAEWANG: Member = {
   pokemon: [
     { id: 0, level: 83, custom: 'mperodactyl' }, { id: 0, level: 84, custom: 'turtleship' },
     { id: 149, level: 84 }, { id: 445, level: 85 }, { id: 0, level: 85, custom: 'komodread' },
-    { id: 0, level: 87, custom: 'noeryong' },
+    { id: 0, level: 86, custom: 'noeryong' },
   ],
-  expPool: 10000,
+  expPool: 10500,
 };
 
 export class NorthernColiseumScene extends Phaser.Scene {

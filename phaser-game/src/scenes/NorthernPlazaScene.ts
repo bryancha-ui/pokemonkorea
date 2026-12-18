@@ -50,12 +50,12 @@ const INSPECTOR = { col: 17, row: 11 };
 
 const RIVAL_CLOSER = '__rivalFinal__';
 const RIVAL_TEAM = [
-  { id: 0, level: 72, custom: 'corrpanda' },
-  { id: 0, level: 73, custom: 'squirrel2' },
-  { id: 0, level: 74, custom: 'martbadger' },
-  { id: 0, level: 74, custom: 'chattyscream' },
-  { id: 0, level: 74, custom: 'tokkigongju' },
-  { id: 0, level: 75, custom: RIVAL_CLOSER },
+  { id: 0, level: 78, custom: 'corrpanda' },
+  { id: 0, level: 78, custom: 'squirrel2' },
+  { id: 0, level: 79, custom: 'martbadger' },
+  { id: 0, level: 79, custom: 'chattyscream' },
+  { id: 0, level: 80, custom: 'tokkigongju' },
+  { id: 0, level: 81, custom: RIVAL_CLOSER },
 ];
 
 export class NorthernPlazaScene extends Phaser.Scene {
@@ -420,7 +420,7 @@ export class NorthernPlazaScene extends Phaser.Scene {
           this.registry.set('trainerName', 'Rival');
           this.registry.set('trainerKey', 'rival-5');
           this.registry.set('trainerPokemon', JSON.stringify(team));
-          this.registry.set('trainerExpPool', 6000);
+          this.registry.set('trainerExpPool', 7800);
           this.registry.set('trainerReturnScene', 'NorthernPlazaScene');
           this.registry.set('northPlazaReturnX', (DOOR.col + 1) * TILE);
           this.registry.set('northPlazaReturnY', (DOOR.row + 2) * TILE + 16);

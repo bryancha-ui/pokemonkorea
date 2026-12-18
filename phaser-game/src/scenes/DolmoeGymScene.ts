@@ -104,8 +104,8 @@ export class DolmoeGymScene extends Phaser.Scene {
       ],
       col: 3,
       row: 10,
-      pokemon: [{ id: 75, level: 39 }, { id: 76, level: 40 }],
-      expPool: 900,
+      pokemon: [{ id: 75, level: 42 }, { id: 76, level: 43 }],
+      expPool: 1220,
       defeated: false,
     },
     {
@@ -118,8 +118,8 @@ export class DolmoeGymScene extends Phaser.Scene {
       ],
       col: 14,
       row: 10,
-      pokemon: [{ id: 306, level: 40 }, { id: 0, level: 41, custom: 'prowlrock' }],
-      expPool: 960,
+      pokemon: [{ id: 306, level: 42 }, { id: 0, level: 43, custom: 'prowlrock' }],
+      expPool: 1260,
       defeated: false,
     },
   ];
@@ -741,12 +741,12 @@ export class DolmoeGymScene extends Phaser.Scene {
     this.registry.set('trainerName', t('Leader Sandol', '관장 산돌', 'ジムリーダー・サンドル'));
     this.registry.set('trainerKey', 'dolmoe-sandol');
     this.registry.set('trainerPokemon', JSON.stringify([
-      { id: 464, level: 42 },
-      { id: 76, level: 42 },
-      { id: 0, level: 43, custom: 'halubang' },
-      { id: 0, level: 44, custom: 'mperodactyl' },
+      { id: 464, level: 43 },
+      { id: 76, level: 44 },
+      { id: 0, level: 44, custom: 'halubang' },
+      { id: 0, level: 45, custom: 'mperodactyl' },
     ]));
-    this.registry.set('trainerExpPool', 1400);
+    this.registry.set('trainerExpPool', 2700);
     this.registry.set('trainerReturnScene', 'DolmoeGymScene');
     this.registry.set('gymPosX', this.px);
     this.registry.set('gymPosY', this.py);

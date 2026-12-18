@@ -356,8 +356,8 @@ export class FerryCorridorScene extends ShipInteriorScene {
         {
           key: 'ferry-cor-sailor', name: 'Sailor Yeongho', col: 8, row: 5, color: 0x2a6abb, label: 'Sailor',
           line: tr("Night watch's boring till a challenger walks by. You'll do!"),
-          pokemon: JSON.stringify([{ id: 0, level: 44, custom: 'frysm' }, { id: 0, level: 45, custom: 'roundtailor' }]),
-          expPool: 1040,
+          pokemon: JSON.stringify([{ id: 0, level: 47, custom: 'frysm' }, { id: 0, level: 48, custom: 'roundtailor' }]),
+          expPool: 1320,
         },
       ],
       npcs: [
@@ -394,8 +394,8 @@ export class FerryRoomAScene extends ShipInteriorScene {
         {
           key: 'ferry-lounge-beauty', name: 'Beauty Sora', col: 6, row: 3, color: 0xd85a9a, label: 'Beauty',
           line: tr('The sea air is divine — and so is a good battle. Care to entertain me?'),
-          pokemon: JSON.stringify([{ id: 0, level: 45, custom: 'kingfisher' }, { id: 278, level: 45 }]),
-          expPool: 1080,
+          pokemon: JSON.stringify([{ id: 0, level: 47, custom: 'kingfisher' }, { id: 279, level: 48 }]),
+          expPool: 1350,
         },
       ],
       npcs: [
@@ -424,8 +424,8 @@ export class FerryRoomBScene extends ShipInteriorScene {
         {
           key: 'ferry-crew-boatswain', name: 'Boatswain Dukman', col: 6, row: 4, color: 0x3a6a3a, label: 'Boatswain',
           line: tr('Off-watch, but never off my guard. Show me the mainland trains its trainers right.'),
-          pokemon: JSON.stringify([{ id: 0, level: 46, custom: 'roundtailor' }, { id: 0, level: 46, custom: 'squirrel2' }, { id: 279, level: 45 }]),
-          expPool: 1160,
+          pokemon: JSON.stringify([{ id: 0, level: 48, custom: 'roundtailor' }, { id: 0, level: 48, custom: 'squirrel2' }, { id: 279, level: 49 }]),
+          expPool: 1400,
         },
       ],
     };
@@ -448,8 +448,8 @@ export class FerryRoomCScene extends ShipInteriorScene {
         {
           key: 'ferry-cargo-engineer', name: 'Engineer Cheolsu', col: 4, row: 5, color: 0xb5652a, label: 'Engineer',
           line: tr('Keep it down by the engine — she rattles enough. You want a bout? Quick, then.'),
-          pokemon: JSON.stringify([{ id: 0, level: 47, custom: 'frysm' }, { id: 0, level: 47, custom: 'kingfisher' }]),
-          expPool: 1200,
+          pokemon: JSON.stringify([{ id: 0, level: 48, custom: 'frysm' }, { id: 0, level: 49, custom: 'kingfisher' }]),
+          expPool: 1380,
         },
       ],
       npcs: [

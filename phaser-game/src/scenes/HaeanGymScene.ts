@@ -86,10 +86,10 @@ export class HaeanGymScene extends Phaser.Scene {
       col: 5,
       row: 10.72,
       pokemon: [
-        { id: 0, level: 27, custom: 'ottershaman' },
-        { id: 0, level: 28, custom: 'roundtailor' },
+        { id: 0, level: 30, custom: 'ottershaman' },
+        { id: 0, level: 31, custom: 'roundtailor' },
       ],
-      expPool: 800,
+      expPool: 880,
       defeated: false,
     },
     {
@@ -103,10 +103,10 @@ export class HaeanGymScene extends Phaser.Scene {
       col: 11,
       row: 6.42,
       pokemon: [
-        { id: 0, level: 28, custom: 'paratoxin' },
-        { id: 91, level: 29 },
+        { id: 0, level: 31, custom: 'paratoxin' },
+        { id: 91, level: 32 },
       ],
-      expPool: 840,
+      expPool: 920,
       defeated: false,
     },
   ];
@@ -708,13 +708,13 @@ export class HaeanGymScene extends Phaser.Scene {
     this.registry.set('trainerName', t('Leader Harang', '관장 하랑', 'ジムリーダー・ハラン'));
     this.registry.set('trainerKey', 'haean-harang');
     this.registry.set('trainerPokemon', JSON.stringify([
-      { id: 0, level: 29, custom: 'ottermudang' },
-      { id: 0, level: 29, custom: 'roundtailor' },
-      { id: 0, level: 29, custom: 'paratoxin' },
-      { id: 0, level: 30, custom: 'frysm' },
-      { id: 0, level: 31, custom: 'dracopaia' },
+      { id: 0, level: 32, custom: 'ottermudang' },
+      { id: 0, level: 32, custom: 'roundtailor' },
+      { id: 0, level: 33, custom: 'paratoxin' },
+      { id: 0, level: 33, custom: 'frysm' },
+      { id: 0, level: 34, custom: 'dracopaia' },
     ]));
-    this.registry.set('trainerExpPool', 1400);
+    this.registry.set('trainerExpPool', 1900);
     this.registry.set('trainerReturnScene', 'HaeanGymScene');
     this.registry.set('gymPosX', this.px);
     this.registry.set('gymPosY', this.py);

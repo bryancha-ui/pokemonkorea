@@ -125,8 +125,8 @@ export class SeoraeGymScene extends Phaser.Scene {
       ],
       col: 15,
       row: 21,
-      pokemon: [{ id: 460, level: 45 }, { id: 91, level: 46 }],
-      expPool: 940,
+      pokemon: [{ id: 460, level: 46 }, { id: 91, level: 47 }],
+      expPool: 1320,
       defeated: false,
     },
     {
@@ -139,8 +139,8 @@ export class SeoraeGymScene extends Phaser.Scene {
       ],
       col: 15,
       row: 12,
-      pokemon: [{ id: 615, level: 46 }, { id: 478, level: 48 }],
-      expPool: 1000,
+      pokemon: [{ id: 615, level: 47 }, { id: 478, level: 48 }],
+      expPool: 1380,
       defeated: false,
     },
   ];
@@ -916,11 +916,13 @@ export class SeoraeGymScene extends Phaser.Scene {
     this.registry.set('trainerName', t('Leader Yeona', '관장 연아', 'ジムリーダー・ヨナ'));
     this.registry.set('trainerKey', 'seorae-yeona');
     this.registry.set('trainerPokemon', JSON.stringify([
-      { id: 362, level: 46 },
-      { id: 699, level: 48 },
+      { id: 362, level: 47 },
+      { id: 478, level: 48 },
+      { id: 0, level: 48, custom: 'onnuriarcanine' },
+      { id: 699, level: 49 },
       { id: 0, level: 50, custom: 'snoqueen' },
     ]));
-    this.registry.set('trainerExpPool', 1450);
+    this.registry.set('trainerExpPool', 3200);
     this.registry.set('trainerReturnScene', 'SeoraeGymScene');
     this.registry.set('gymPosX', this.px);
     this.registry.set('gymPosY', this.py);

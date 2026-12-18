@@ -10,7 +10,7 @@ import { SaveManager } from '../utils/SaveManager';
 import { maybeLaunchEvolution } from '../systems/EvolutionSystem';
 import { PartySystem } from '../systems/PartySystem';
 import { Inventory } from '../systems/Items';
-import { migrateLegacyCheonjiCapture } from '../systems/StoryMigrations';
+import { purgeLegacyRemovedSpecies } from '../systems/StoryMigrations';
 
 // ── City tile types ────────────────────────────────────────────────────────────
 const C = {
@@ -398,7 +398,7 @@ export class CapitolCityScene extends Phaser.Scene {
 
   create() {
 
-    migrateLegacyCheonjiCapture(this.registry);
+    purgeLegacyRemovedSpecies(this.registry);
 
     playBgm(this, 'sudo');
     this.cutsceneActive = false;
@@ -786,7 +786,7 @@ export class CapitolCityScene extends Phaser.Scene {
           '— The next morning —',
           '📟 Your Pokédex buzzes before you\'re even fully awake — an incoming call from Professor Song.',
           'Prof. Song (over the Pokédex, quietly): Champion. I let you have your night — you deserved a hundred of them. But those reports I mentioned...',
-          'Prof. Song (over the Pokédex): Something is stirring in the sealed northern reaches. 노스단 is moving again — and this time they reach for something far older than the Spirit of Cheonji.',
+          'Prof. Song (over the Pokédex): Something is stirring in the sealed northern reaches. 노스단 is moving again — and this time they reach for something far older than 나비할망.',
           'Prof. Song (over the Pokédex): Stay where you are. I\'m sending the full briefing to your Pokédex now.',
         ], () => this.playPartIIBriefing());
       });

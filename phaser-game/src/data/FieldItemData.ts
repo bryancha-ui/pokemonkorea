@@ -65,8 +65,6 @@ export const FIELD_ITEM_PLACEMENTS: readonly FieldItemPlacement[] = [
   p('NampoBeachScene', 'beach-ball', 'ultraball', .70, .32, 2),
   p('NorthernReachesScene', 'reaches-max-potion', 'maxpotion', .29, .68, 2),
   p('RangrimSnowfieldScene', 'rangrim-elixir', 'elixir', .71, .25, 2),
-  p('CheonjiScene', 'cheonji-revive', 'maxrevive', .20, .82),
-  p('CheonjiScene', 'cheonji-lum', 'lumberry', .80, .32, 2),
   p('SacredPeakScene', 'sacred-max-potion', 'maxpotion', .36, .65, 2),
   p('HanRiverParkScene', 'park-soda', 'sodapop', .72, .34, 2),
   p('PyeongyangCityScene', 'city-full-heal', 'fullheal', .31, .59, 2),

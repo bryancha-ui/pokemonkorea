@@ -119,11 +119,11 @@ expect(battle3DSizeScale('enemy-437', 0.6) === 0.92
   'Bronzong lost its requested trimmed battle presentation');
 expect(battle3DSizeScale('enemy-395', 0.6) === 1.12
   && Math.abs(battle2DSpriteScale('enemy-395') - 1.50 * 1.1) < 0.0001
-  && companion3DTargetHeight('owned-395', 0.6) === 0.86,
-  'Empoleon lost its requested enlarged battle and companion presentation');
+  && companion3DTargetHeight('owned-395', 0.6) === 1.26,
+  'Empoleon lost its requested enlarged battle and human-taller companion presentation');
 expect(battle3DSizeScale('enemy-waterdeer', 1.18) === 0.68
-  && companion3DTargetHeight('owned-waterdeer', 0.92) === 0.52,
-  'Waterdeer lost its compact 3D battle and companion scale');
+  && companion3DTargetHeight('owned-waterdeer', 0.92) === 0.68,
+  'Waterdeer lost its calibrated 3D battle and enlarged companion scale');
 expect(battle3DSizeScale('enemy-635', 0.8) === 1.25
   && battle3DSizeScale('enemy-730', 0.8) === 1.18,
   'Hydreigon or Primarina lost its large-final-evolution battle size');
@@ -167,8 +167,10 @@ expect(typeof balchataek !== 'string' && balchataek?.rotY === 270,
 const doribi = modelManifest.models?.find(entry => typeof entry !== 'string' && entry.key === 'doribi');
 expect(typeof doribi !== 'string' && doribi?.rotY === 180,
   'Doribi no longer faces the shared +Z/front axis');
-expect(glbModels.includes("const MANIFEST_VERSION = '2026-12-17a'"),
+expect(glbModels.includes("const MANIFEST_VERSION = '2026-12-18a'"),
   'the corrected creature orientations can be hidden by a stale browser manifest');
+expect(glbModels.includes("key === '83'") && glbModels.includes('mat.alphaTest = 0.25'),
+  "Farfetch'd (#83) lost its opaque Body + alpha-cutout Eye/Iris material repair");
 const pikachuEntry = modelManifest.models?.find(item => typeof item !== 'string' && item.key === '25');
 expect(typeof pikachuEntry !== 'string' && pikachuEntry?.rotX === -90,
   'Pikachu (#25) lost its upright rotX=-90 orientation fix');
@@ -210,12 +212,22 @@ expect(/ELONGATED_DEPTH_RATIO = 1\.5/.test(battleMirror) && battleMirror.include
 // relative presence but are capped before they can cover the arena or trainer.
 expect(battle3DSizeScale('enemy-disguijar', 1.4) === 0.45,
   'Disguijar lost its small but readable 3D battle presentation');
-expect(companion3DTargetHeight('owned-disguijar', 1.2) === 0.13,
-  'Disguijar companion lost its compact 0.13 readability size');
+expect(companion3DTargetHeight('owned-disguijar', 1.2) === 0.26,
+  'Disguijar companion lost its requested 2× (0.26) readability size');
 expect(battle3DSizeScale('enemy-kingfisher', 1) === 0.68,
   'Kingfisher is still oversized in 3D battles');
-expect(companion3DTargetHeight('owned-kingfisher', 0.9) === 0.52,
-  'Kingfisher is still oversized as the lead companion');
+expect(companion3DTargetHeight('owned-kingfisher', 0.9) === 0.26,
+  'Kingfisher companion lost its requested 50% (0.26) reduction');
+expect(companion3DTargetHeight('banderado', 0.9) === 1.24
+  && companion3DTargetHeight('daejangseung', 1.2) === 1.30
+  && companion3DTargetHeight('liondance', 0.9) === 1.04
+  && companion3DTargetHeight('moransae', 0.9) === 1.08
+  && companion3DTargetHeight('mperodactyl', 1.2) === 1.42
+  && companion3DTargetHeight('noeryong', 1.2) === 1.38
+  && companion3DTargetHeight('palossandx', 1.1) === 1.32
+  && battle3DSizeScale('beardiedragon', 0.9) === 1.18
+  && companion3DTargetHeight('beardiedragon', 0.8) === 0.96,
+  '2D-proportional companion/battle calibration for banderado/daejangseung/liondance/moransae/mperodactyl/noeryong/palossandx/beardiedragon regressed');
 expect(companion3DTargetHeight('owned-ottermudang', 0.58) === 0.70,
   'Ottermudang companion lost its requested readability size');
 expect(battleMirror.includes('kingfisher: 24')
@@ -228,13 +240,14 @@ expect(glbModels.includes("key === '35'")
   && glbModels.includes('[0.067, 0.390, 0.199]'),
   'Clefairy is missing its symmetric paired-eye repair');
 const sacredPeak = readFileSync('src/scenes/SacredPeakScene.ts', 'utf8');
-expect(battle3DSizeScale('daejangseung', 2) === MAX_BATTLE_3D_SIZE_SCALE,
+expect(battle3DSizeScale('oversized-species', 3) === MAX_BATTLE_3D_SIZE_SCALE,
   'oversized 3D battlers are not capped');
 expect(battle3DSizeScale('hwanwoong', 2) === 1.44
   && battle2DSpriteScale('hwanwoong') >= 2.05 * 1.1
+  && companion3DTargetHeight('hwanwoong', 2) === 2.16
   && battleMirror.includes("glbKey === 'hwanwoong' ? 2.86 : MAX_ENEMY_TOP_WORLD_Y"),
-  'Hwanwoong lost its enlarged divine 3D/2D battle stature');
-expect(companion3DTargetHeight('hwanwoong', 2) === MAX_COMPANION_3D_HEIGHT,
+  'Hwanwoong lost its enlarged divine 3D/2D battle or 2× companion stature');
+expect(companion3DTargetHeight('oversized-species', 4) === MAX_COMPANION_3D_HEIGHT,
   'oversized 3D companions are not capped');
 expect(battle3DSizeScale('ordinary-species', 1) === 1
   && companion3DTargetHeight('ordinary-species', 0.7) === 0.7,
@@ -245,8 +258,8 @@ expect(wildBattle.includes('this.ballGraphic = undefined;')
   && wildBattle.includes(".setData('no3d', true)"),
   'WildBattleScene can reuse a destroyed ballGraphic across consecutive catches (e.g. Sacred Peak → Hwanwoong)');
 expect(sacredPeak.includes('this.launchCatch(s.key, s.level, 8)')
-  && sacredPeak.includes("this.launchCatch('hwanwoong', 80, 6)"),
-  'Sacred Peak Hwanwoong / Poongbaek / Woosa / Woonsa catch rates regressed');
+  && sacredPeak.includes("this.launchCatch('hwanwoong', 88, 6)"),
+  'Sacred Peak Hwanwoong / Poongbaek / Woosa / Woonsa catch rates or Lv 88 finale scale regressed');
 const sudoLab = readFileSync('src/scenes/SudoLabScene.ts', 'utf8');
 const endingCreditsVideo = readFileSync('src/systems/EndingCreditsVideo.ts', 'utf8');
 expect(sacredPeak.includes('warmEndingCreditsMedia()')

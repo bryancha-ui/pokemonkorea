@@ -93,7 +93,7 @@ export const STORY_SCENE_KEYS = [
   'HamhungMineScene', 'ChilboHighlandsScene', 'KaemaPlateauScene',
   'RangrimFoothillsScene', 'RangrimCavernScene', 'RangrimAltarScene',
   'RangrimSnowfieldScene', 'RangrimSummitScene', 'SamjiyonAjitRoadScene',
-  'NosdanHideoutScene', 'CheonjiScene', 'PyeongseongCheckpointScene',
+  'NosdanHideoutScene', 'PyeongseongCheckpointScene',
   'SinuijuIceCaveScene', 'FogboundManorScene', 'HamhungNaengmyeonScene',
   'NorthernBuildingScene', 'SeolbongInnScene', 'WaterfallFinaleScene',
   'LeaderboardScene',
