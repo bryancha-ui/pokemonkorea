@@ -69,6 +69,10 @@ export class MartScene extends BaseInteriorScene {
   protected setupNPCs() {
     const clerk = this.createNPCGraphic(7, 2, 0x33aa66, 0x223322, false, 0);
     (clerk as NPC & { role?: string }).role = 'clerk';
+    // Stand right at the (now waist-high) counter so the clerk's face reads
+    // clearly from the elevated interior camera.
+    clerk.y += 12;
+    clerk.graphic.setPosition(clerk.x, clerk.y);
     const counterFront = this.tile(7, 4);
     clerk.interactX = counterFront.x + 16;
     clerk.interactY = counterFront.y + 16;

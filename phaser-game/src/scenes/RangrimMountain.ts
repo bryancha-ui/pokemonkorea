@@ -5,6 +5,8 @@ import { playBgm } from '../systems/Music';
 import { drawTrainerBody, drawRiderBody, markProceduralCharacter3D, playerDesign } from '../data/CharacterSprite';
 import { hasBike, BIKE_SPEED, isBikeRiding, setBikeRiding } from '../data/Bike';
 import { DialogBox } from '../ui/DialogBox';
+import { DexTracker } from '../systems/DexTracker';
+import { PartySystem } from '../systems/PartySystem';
 import { SaveManager } from '../utils/SaveManager';
 import { maybeLaunchEvolution } from '../systems/EvolutionSystem';
 import { EncounterEntry, pickEncounter, randomLevel } from '../data/CustomPokemon';
@@ -290,10 +292,16 @@ export class RangrimBaseScene extends Phaser.Scene {
         this.scene.start(scene);
       });
     };
+    // Once 환웅 has been caught, nobody is waiting on the peak any more.
+    const hwanungCaught = DexTracker.isCaught(this.registry, 'hwanwoong')
+      || PartySystem.get(this.registry).some(e => e.spriteKey === 'hwanwoong')
+      || ((this.registry.get('box') as string) ?? '').includes('hwanwoong');
     this.cutsceneActive = true;
     this.dialog.show([
       'You lay your hand on the 고대 제단 (Ancient Altar). The stone hums with divine energy, and it responds to your presence.',
-      'Climb the upper stair to the Sacred Peak, where 환웅 (Hwanung) awaits?',
+      hwanungCaught
+        ? 'Climb the upper stair to the Sacred Peak?'
+        : 'Climb the upper stair to the Sacred Peak, where 환웅 (Hwanung) awaits?',
     ], () => this.dialog.showChoice(
       () => travel('SacredPeakScene', 'sacredPeak', 9 * 32 + 16, 37 * 32 + 16),
       () => { this.cutsceneActive = false; },

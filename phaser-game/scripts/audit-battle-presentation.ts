@@ -176,18 +176,23 @@ expect(typeof pikachuEntry !== 'string' && pikachuEntry?.rotX === -90,
   'Pikachu (#25) lost its upright rotX=-90 orientation fix');
 for (const [key, rotY] of [
   ['squirrel2', 230], ['trumpetcreeper', 50],
-  ['halubang', 90], ['mperodactyl', 90], ['munklift', 80],
+  ['halubang', 90], ['munklift', 80],
 ] as const) {
   const entry = modelManifest.models?.find(item => typeof item !== 'string' && item.key === key);
   expect(typeof entry !== 'string' && entry?.rotY === rotY,
     `${key} lost its requested presentation-axis correction`);
+}
+{
+  const mpero = modelManifest.models?.find(item => typeof item !== 'string' && item.key === 'mperodactyl');
+  expect(typeof mpero !== 'string' && mpero?.rotY === undefined,
+    'mperodactyl must keep its native +Z head (a manifest rotY turns it to face the camera / walk sideways)');
 }
 for (const groundedKey of ['prowlnox', 'prowlrock', 'samdumae', 'thunderon', 'gawlhawk', 'jakdangsae'] as const) {
   expect(battle3DHoverAltitude(groundedKey) === 0,
     `${groundedKey} is still hovering instead of standing grounded on the arena floor`);
 }
 expect(battleMirror.includes("'350': -34") && battleMirror.includes("'384': -28")
-  && battleMirror.includes('squirrel2: 52') && battleMirror.includes('mperodactyl: 28')
+  && battleMirror.includes('squirrel2: 52') && battleMirror.includes('mperodactyl: -40')
   && glbModels.includes('sculptAndCoilRayquaza(scene)'),
   'Milotic/Rayquaza/Soarrel/Mperodactyl 3D presentation fixes regressed');
 expect(glbModels.includes("key === 'gorcobat'")

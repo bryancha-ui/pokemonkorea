@@ -1477,9 +1477,11 @@ export function makeStoreFixture(
     box(w, 1.3, d, color, 0, 0.65, 0);
     box(w, 0.08, d + 0.04, 0xe1c77c, 0, 1.18, 0);
   } else if (kind === 'store-counter') {
-    box(w * 0.96, 0.78, d * 0.86, color, 0, 0.39, 0);
-    box(w, 0.12, d, 0xe5d4b0, 0, 0.84, 0);
-    box(w * 0.78, 0.08, 0.04, dark, 0, 0.48, d * 0.45);
+    // Waist-high (≈0.55) so the clerk's face stays visible over the counter
+    // from the elevated interior camera.
+    box(w * 0.96, 0.46, d * 0.86, color, 0, 0.23, 0);
+    box(w, 0.09, d, 0xe5d4b0, 0, 0.505, 0);
+    box(w * 0.78, 0.07, 0.04, dark, 0, 0.3, d * 0.45);
   } else if (kind === 'store-shelf') {
     for (const x of [-w * 0.46, w * 0.46]) box(0.08, 1.45, d * 0.84, dark, x, 0.73, 0);
     for (const y of [0.16, 0.62, 1.08, 1.46]) box(w, 0.08, d * 0.9, color, 0, y, 0);

@@ -79,7 +79,7 @@ function buildMap(): Tile[][] {
   // Rocks around the Songak foothills, wildflowers by the road. (The old flat
   // 2D tree tiles left green tree blobs painted on the ground — removed so the
   // city floor reads clean; ginseng fields and wildflowers remain.)
-  for (const [r,c] of [[7,13],[7,23],[21,5],[21,28]] as [number,number][]) set(r, c, T.ROCK);
+  for (const [r,c] of [[7,16],[7,23],[21,5],[21,28]] as [number,number][]) set(r, c, T.ROCK);
   for (const [r,c] of [[14,14],[14,22],[15,12],[15,24]] as [number,number][]) set(r, c, T.FLOWER);
 
   return m;
@@ -105,7 +105,10 @@ export class KaesongCityScene extends Phaser.Scene {
     // Songak Mountain, as real geometry along the north edge. It used to be a
     // translucent green wash painted onto the floor, which in 3D read as a stain
     // on the ground rather than a mountain behind the town.
-    { x: 0, y: 0, w: COLS, h: 3, model: 'mountainrange' },
+    // Split around the Songak north passage (cols 12–13) so the lane to Yeoul
+    // Valley stays visible and walkable instead of vanishing into the range.
+    { x: 0, y: 0, w: 11, h: 3, model: 'mountainrange' },
+    { x: 15, y: 0, w: COLS - 15, h: 3, model: 'mountainrange' },
   ];
   public onlyNamedBuildings = true;
 

@@ -78,6 +78,7 @@ const SYNCHRONOUS_PROP_CATALOG: PropDef[] = [
   localBuilding('nabihalmang', ['statue'], 'assets/models3d/nabistatue.glb'),
   localBuilding('dolmen', ['ruin']),
   localBuilding('sunrisegym', ['gym']),
+  localBuilding('frostgym', ['gym']),
   localBuilding('frostbell', ['shrine']),
   localBuilding('alpinelodge', ['home']),
   localBuilding('snowmeltbaths', ['bath']),

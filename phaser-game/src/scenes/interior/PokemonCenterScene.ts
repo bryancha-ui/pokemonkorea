@@ -116,13 +116,17 @@ export class PokemonCenterScene extends BaseInteriorScene {
     // reception counter, keeping Joy fully visible without moving interaction.
     const nurse = this.createNPCGraphic(7, 2, 0xffffff, 0xff88aa, true, 0, 'center_nurse');
     (nurse as NPC & { role?: string }).role = 'nurse';
+    // Step Joy forward to the front lip of the U-shaped desk so she greets the
+    // player across the counter instead of standing at its far back edge.
+    nurse.y += 22;
+    nurse.graphic.setPosition(nurse.x, nurse.y);
     // Nurse Joy stands behind the two-tile-deep reception desk. Interact from
     // its customer side so the player never has to find a path behind it.
     const nurseCounter = this.tile(7, 4);
     nurse.interactX = nurseCounter.x + 16;
     nurse.interactY = nurseCounter.y + 16;
     nurse.interactRadius = 44;
-    this.add.text(this.tile(7, 2).x + 16, this.tile(7, 2).y - 6, tr('Nurse Joy'),
+    this.add.text(this.tile(7, 2).x + 16, this.tile(7, 2).y + 16, tr('Nurse Joy'),
       { fontSize: '10px', color: '#fff', backgroundColor: '#00000088', padding: { x: 3, y: 1 } }
     ).setOrigin(0.5, 1).setDepth(16)
       .setData('characterLabel3D', true)

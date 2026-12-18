@@ -167,7 +167,9 @@ const BATTLE_YAW_OVERRIDES_DEG: Readonly<Record<string, number>> = {
  *  the foreground battle camera. */
 const BATTLE_PLAYER_YAW_OVERRIDES_DEG: Readonly<Record<string, number>> = {
   squirrel2: 52,
-  mperodactyl: 28,
+  // 해남익룡's GLB head is on +Z; turn the player side into a profile whose
+  // beak points toward the opponent instead of out at the camera.
+  mperodactyl: -40,
 };
 
 // Borrowed Pokémon-3D-API models are authored large and read oversized in the

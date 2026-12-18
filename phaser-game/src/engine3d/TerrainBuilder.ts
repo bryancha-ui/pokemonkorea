@@ -1354,9 +1354,18 @@ export function buildTerrain(
     if (b.model === 'frostgym') {
       const holder = new THREE.Group();
       holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
-      holder.add(makeFrostGym(b.w, b.d));
+      const procedural = makeFrostGym(b.w, b.d);
+      holder.add(procedural);
       group.add(holder);
       blockers.push({ node: holder, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
+      // Higgsfield Frostbell Gym GLB (door centred on +z) replaces the
+      // procedural hall once loaded; the hall stays as the offline fallback.
+      const hq = propById('frostgym');
+      if (hq) {
+        holder.name = `building:${hq.id}`;
+        b.holder = holder;
+        pendingProps.push({ group: holder, fallback: procedural, def: hq, b, h: plotHeight(b.w, b.d), rot: 0 });
+      }
       continue;
     }
     // A scenic 3D mountain range backdrop in place of flat painted 2D mountains.

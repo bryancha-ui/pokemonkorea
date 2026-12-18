@@ -2891,6 +2891,7 @@ export const KO_STRINGS: Record<string, string> = {
   "You lay your hand on the 고대 제단 (Ancient Altar). It hums faintly, but the hidden stairs stay closed.": "고대 제단에 손을 얹자 희미하게 울리지만, 숨겨진 계단은 열리지 않는다.",
   "Professor Song and your friends are waiting in Capitol City for the Northern League victory gathering. Return there first.": "송 박사와 친구들이 북방 리그 우승 축하연을 위해 수도시티에서 기다리고 있다. 먼저 그곳으로 돌아가자.",
   "어사대장 Jinnok: The north pass now runs straight up to the Sacred Peak. From anywhere else, only the Ancient Altar in the Onseong Mountains opens the hidden stair to the Sacred Peak.": "어사대장 진녹: 이제 북쪽 고개는 성스러운 봉우리로 곧장 이어진다. 다른 곳에서 성스러운 봉우리로 향하는 숨겨진 계단을 여는 건 온성산맥의 고대 제단뿐이다.",
+  'Climb the upper stair to the Sacred Peak?': '위쪽 계단을 올라 성스러운 봉우리로 갈까?',
   "Climb the upper stair to the Sacred Peak, where 환웅 (Hwanung) awaits?": "환웅이 기다리는 성스러운 봉우리로 위쪽 계단을 오를까?",
   "You were defeated. The League tower returns to its first floor and the stairways seal once more.": "패배했다. 리그 탑은 다시 1층으로 되돌아가고, 계단들은 또 한 번 봉인된다.",
   "The League is a single ascent — best all four masters again, in one unbroken run, to reach the Champion.": "리그는 단 한 번의 등정이다 — 네 명의 마스터를 다시, 한 번도 끊기지 않고 연달아 꺾어야 챔피언에게 이른다.",

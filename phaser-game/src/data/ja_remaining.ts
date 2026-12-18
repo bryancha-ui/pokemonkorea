@@ -189,6 +189,7 @@ export const JA_REMAINING_STRINGS: Record<string, string> = {
   "You lay your hand on the 고대 제단 (Ancient Altar). It hums faintly, but the hidden stairs stay closed.": "古代祭壇に手を置くとかすかに響くが、隠された階段は開かない。",
   "Professor Song and your friends are waiting in Capitol City for the Northern League victory gathering. Return there first.": "ソン博士と仲間たちが、北方リーグ優勝の祝賀会のためにスドシティで待っている。まずはそこへ戻ろう。",
   "어사대장 Jinnok: The north pass now runs straight up to the Sacred Peak. From anywhere else, only the Ancient Altar in the Onseong Mountains opens the hidden stair to the Sacred Peak.": "監察隊長ジンノク：北の峠は今、聖なる峰へまっすぐ続いている。ほかの場所から聖なる峰への隠し階段を開けるのは、穏城山脈の古代祭壇だけだ。",
+  'Climb the upper stair to the Sacred Peak?': '上の階段を登って聖なる峰へ向かいますか？',
   "Climb the upper stair to the Sacred Peak, where 환웅 (Hwanung) awaits?": "ファヌンが待つ聖なる峰へ、上の階段を登りますか？",
   'Each master occupies a separate floor. Defeat one, climb the newly opened stairs, and continue upward.': '各マスターは別の階にいる。一人を倒し、新たに開く階段で上へ進もう。',
   'The Champion awaits on the fifth-floor main stage. Each floor restores your team before its match.': 'チャンピオンは5階メインステージで待つ。各階で試合前にチームが回復する。',
