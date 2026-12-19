@@ -1565,8 +1565,7 @@ export function buildTerrain(
       switch (b.model) {
         case 'lab':         return 'lab';
         case 'gym':         return 'capitol-gym';
-        case 'tidalgym':    return 'tidal-gym';
-        // palace / deptstore / home / rival GLBs now ship a native front door (Higgsfield regen) — no procedural overlay.
+        // tidalgym / palace / deptstore / home / rival GLBs ship a native front door — no procedural overlay.
         case 'shrine':      return 'forest-shrine';
         case 'alpinelodge': return 'alpine-lodge';
         default:            return null;
