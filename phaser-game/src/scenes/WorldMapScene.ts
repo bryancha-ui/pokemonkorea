@@ -364,6 +364,21 @@ export class WorldMapScene extends Phaser.Scene {
     //  - east edge  (rows 0-19, cols 56-63)
     this.buildingPlots.push({ x: 2,  y: 0, w: 54, h: 6,  model: 'mountainrange' });
     this.buildingPlots.push({ x: 56, y: 0, w: 8,  h: 20, model: 'mountainrange' });
+    // The filler residential blocks are solid on the tile grid (BUILDING/ROOF),
+    // but with only the named landmarks rising in 3D they read as empty grey lots
+    // the player inexplicably can't walk onto. Give every block real houses and
+    // shops from the regional generic pool (model-less authored plots).
+    // One building per block keeps the triangle budget sane (each generic GLB is
+    // ~27k tris); the 9-row upper blocks get two, stacked north/south.
+    for (const y of [19, 25]) {
+      for (const [x, w] of [[23, 7], [31, 7], [39, 7], [47, 9]] as const) {
+        this.buildingPlots.push({ x, y, w, h: 5 });
+      }
+    }
+    for (const [x, w] of [[39, 7], [47, 9]] as const) {
+      this.buildingPlots.push({ x, y: 9, w, h: 4 });
+      this.buildingPlots.push({ x, y: 13, w, h: 5 });
+    }
     // Only those named landmarks should rise in 3D — the filler residential
     // blocks looked like stray red-brick boxes, so drop them from the 3D view.
     this.onlyNamedBuildings = true;

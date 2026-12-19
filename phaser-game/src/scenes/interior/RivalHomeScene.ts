@@ -5,6 +5,22 @@ import { markRivalPortrait } from '../../data/BattlePortraits';
 export class RivalHomeScene extends BaseInteriorScene {
   private minhyukTalked = false;
 
+  public clearSight3D = true;
+  // The bedroom model's right wall stops short; a soft sky-grey backdrop reads
+  // as the room beyond instead of a black void.
+  public backgroundColor3D = 0xd5dee6;
+  // A complete Higgsfield-built bedroom (floor, walls, furniture). The 2D room
+  // below stays authoritative for collision and the pure-2D renderer.
+  public flatTerrain3D = true;
+  public interiorModel3D = {
+    id: 'rival-home-interior',
+    url: 'assets/map3d/interiors/rival_home.glb',
+    x: 1, z: 1, width: 16, maxDepth: 11, entranceZ: 13,
+    replaceLegacyTerrain: true,
+    replacementGroundColor: 0xc9d3dc,
+    floorY: 0.31,
+  };
+
   constructor() { super({ key: 'RivalHomeScene' }); }
 
   protected drawRoom() {
@@ -24,58 +40,54 @@ export class RivalHomeScene extends BaseInteriorScene {
 
     // ── Window (top) ──
     this.drawRect(g, 6, 0, 4, 1, 0x88ccff, 0xffffff);
+    this.drawFloor(g, 0, 1, this.COLS - 1, 1, 0xb8cde0); // back wall face
 
-    // ── Bed (top-left) ──
-    this.drawRect(g, 1, 2, 4, 3, 0x2244aa, 0x112288);
-    this.drawRect(g, 1, 2, 4, 1, 0xffffff, 0xdddddd); // pillow
-    this.label('🛏️', 2, 3, 14);
-    this.addSolid(1, 2, 4, 4);
+    // Furniture footprints follow the Higgsfield bedroom model
+    // (assets/map3d/interiors/rival_home.glb) so collision matches the 3D room;
+    // the flat shapes are the pure-2D fallback.
+    // ── Bed (back-left) ──
+    this.drawRect(g, 1, 2, 5, 4, 0x2244aa, 0x112288);
+    this.drawRect(g, 1, 2, 5, 1, 0xffffff, 0xdddddd); // pillow
+    this.label('🛏️', 3, 3, 14);
+    this.addSolid(1, 2, 5, 5);
 
-    // ── Bookshelf (top-right) ──
-    this.drawRect(g, 11, 1, 4, 4, 0x5a3a1a, 0x3a2a0a);
-    const bookColors = [0xee3333, 0x3333ee, 0x33aa33, 0xeeaa22, 0xaa33ee, 0x33aaee];
-    for (let i = 0; i < 6; i++) {
-      const bp = this.tile(11, 1);
-      g.fillStyle(bookColors[i], 1);
-      g.fillRect(bp.x + 4 + i * 20, bp.y + 6, 16, 60);
-    }
-    this.addSolid(11, 1, 14, 4);
+    // ── Soccer-ball shelf under the window, bookshelf back-right ──
+    this.drawRect(g, 6, 2, 5, 1, 0x8a6030, 0x6a4020);
+    this.label('⚽', 7, 2, 12);
+    this.addSolid(6, 2, 10, 2);
+    this.drawRect(g, 11, 2, 4, 1, 0x5a3a1a, 0x3a2a0a);
+    this.addSolid(11, 2, 14, 2);
 
-    // ── Desk + computer (right side) ──
-    this.drawRect(g, 11, 5, 4, 2, 0x8a6030, 0x6a4020);
-    this.drawRect(g, 12, 5, 2, 1, 0x222222, 0x000000); // monitor
-    this.label('💻', 12, 5, 14);
-    this.addSolid(11, 5, 14, 6);
+    // ── Desk + laptop + gaming chair (right wall) ──
+    this.drawRect(g, 13, 4, 2, 3, 0x8a6030, 0x6a4020);
+    this.label('💻', 13, 5, 14);
+    this.addSolid(13, 4, 14, 6);
+    this.drawRect(g, 11, 5, 2, 2, 0x223366, 0x112244);
+    this.addSolid(11, 5, 12, 6);
+    this.addSolid(13, 7, 14, 7); // waste bin
 
-    // ── Trophy shelf ──
-    this.drawRect(g, 1, 6, 3, 2, 0xaa8833, 0x886622);
-    this.label('🏆', 1, 6, 14);
-    this.label('🥇', 2, 6, 14);
-    this.addSolid(1, 6, 3, 7);
+    // ── Trophy cabinet (left wall) ──
+    this.drawRect(g, 1, 6, 2, 6, 0xaa8833, 0x886622);
+    this.label('🏆', 1, 7, 14);
+    this.label('🥇', 1, 9, 14);
+    this.addSolid(1, 6, 2, 11);
 
-    // ── Pokéball collection on wall ──
-    this.drawRect(g, 6, 1, 4, 1, 0x888888, 0x555555);
-    this.label('⚽⚽⚽⚽', 6, 1, 9, '#ff4444');
+    // ── Round rug (centre) + punching bag ──
+    this.drawRect(g, 5, 4, 6, 5, 0x4466aa, 0x2244cc);
+    this.drawRect(g, 7, 10, 2, 1, 0x223366, 0x112244);
+    this.label('TRAIN\nHARD', 7, 10, 8, '#ffe44e');
+    this.addSolid(7, 10, 8, 10);
 
-    // ── Training poster ──
-    this.drawRect(g, 5, 8, 2, 2, 0x223366, 0x112244);
-    this.label('TRAIN\nHARD', 5, 8, 8, '#ffe44e');
-
-    // ── Rug ──
-    this.drawRect(g, 5, 5, 5, 3, 0x4466aa, 0x2244cc);
-    g.lineStyle(2, 0x6688cc, 0.6);
-    const rp = this.tile(6, 5);
-    g.strokeRect(rp.x, rp.y, 3 * 32, 2 * 32);
-
-    // ── Door ──
-    this.drawRect(g, 7, 12, 2, 1, 0x886622, 0x664400);
+    // ── Door: the model's front lip opens at columns 10-12 ──
+    const legacyDoor = this.add.graphics().setDepth(1).setData('no3d', true);
+    this.drawRect(legacyDoor, 10, 12, 3, 1, 0x886622, 0x664400);
 
     // Walls
-    this.addSolid(0, 0, this.COLS - 1, 0);
+    this.addSolid(0, 0, this.COLS - 1, 1);
     this.addSolid(0, 0, 0, this.ROWS - 1);
     this.addSolid(this.COLS - 1, 0, this.COLS - 1, this.ROWS - 1);
-    this.addSolid(0, this.ROWS - 1, 6, this.ROWS - 1);
-    this.addSolid(9, this.ROWS - 1, this.COLS - 1, this.ROWS - 1);
+    this.addSolid(0, this.ROWS - 1, 9, this.ROWS - 1);
+    this.addSolid(13, this.ROWS - 1, this.COLS - 1, this.ROWS - 1);
   }
 
   protected setupNPCs() {
@@ -91,7 +103,7 @@ export class RivalHomeScene extends BaseInteriorScene {
   }
 
   protected placePlayer() {
-    this.createPlayerGraphic(7, 11);
+    this.createPlayerGraphic(11, 11);
   }
 
   protected onInteract(_npc: NPC) {

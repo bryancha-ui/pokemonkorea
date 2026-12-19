@@ -131,6 +131,10 @@ interface InteriorModel3D {
   replaceLegacyTerrain?: boolean;
   /** Solid fallback floor kept around a full-room GLB so its open entrance never reveals black. */
   replacementGroundColor?: number;
+  /** Height (tiles, after fitting) of the model's walkable floor above its lowest
+   *  point. Image-to-3D dioramas stand on a thick base slab; sinking the slab
+   *  below ground keeps characters' feet on the floor instead of inside it. */
+  floorY?: number;
 }
 
 const WORLD_COVER = 0.42;      // graphics covering ≥42% of the world = part of the map painting
@@ -455,7 +459,7 @@ export class OverworldMirror {
     model.position.z += pending.spec.entranceZ === undefined
       ? pending.spec.z - fitted.min.z
       : pending.spec.entranceZ - fitted.max.z;
-    model.position.y += 0.035 - fitted.min.y; // avoid floor z-fighting
+    model.position.y += 0.035 - fitted.min.y - (pending.spec.floorY ?? 0); // avoid floor z-fighting
     pending.holder.add(model);
     this.stage.requestMeshPreparation();
 

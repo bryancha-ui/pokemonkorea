@@ -9,6 +9,19 @@ export class TownHallScene extends BaseInteriorScene {
   private clerkNpc!: NPC;
   private elderNpc!: NPC;
 
+  public clearSight3D = true;
+  // A complete Higgsfield-built civic hall (floor, walls, furniture). The 2D
+  // room stays authoritative for collision and the pure-2D renderer.
+  public flatTerrain3D = true;
+  public interiorModel3D = {
+    id: 'town-hall-interior',
+    url: 'assets/map3d/interiors/town_hall.glb',
+    x: 1, z: 1, width: 16, maxDepth: 11, entranceZ: 13,
+    replaceLegacyTerrain: true,
+    replacementGroundColor: 0xc9a77a,
+    floorY: 0.39,
+  };
+
   constructor() { super({ key: 'TownHallScene' }); }
 
   create() {
@@ -43,57 +56,54 @@ export class TownHallScene extends BaseInteriorScene {
       { fontSize: '12px', color: '#ffe89c', fontStyle: 'bold', backgroundColor: '#1b2824cc', padding: { x: 8, y: 2 } },
     ).setOrigin(0.5).setDepth(10);
 
-    // North Mayor's Dais & Civic Desk (cols 5..10, rows 2..3)
-    this.drawRect(g, 5, 1, 6, 1, 0x355c50, 0xd8b24c);
-    this.drawRect(g, 5, 3, 6, 1, 0x7c5130, 0x4d311b);
+    // Furniture footprints follow the Higgsfield town-hall model
+    // (assets/map3d/interiors/town_hall.glb) so collision matches the 3D room;
+    // the flat shapes are the pure-2D fallback.
+    this.drawFloor(g, 0, 1, this.COLS - 1, 1, 0xf3ead8); // back wall face
+
+    // North Mayor's dais & civic desk (cols 5..10, rows 2..4)
+    this.drawRect(g, 5, 2, 6, 3, 0x7c5130, 0x4d311b);
+    this.drawRect(g, 6, 3, 4, 1, 0x5a3820, 0x3a2412);
     this.label('📜', 6, 3, 13);
-    this.label('🏛️', 8, 1, 14);
     this.label('🖋️', 9, 3, 13);
-    this.addSolid(5, 1, 10, 3);
+    this.addSolid(5, 2, 10, 4);
 
-    // West wall: Town Chronicle Bookshelves & Heritage Showcase (cols 1..3, rows 2..4)
-    this.drawRect(g, 1, 2, 3, 2, 0x6d4527, 0x462b17);
-    const bookColors = [0xc83e32, 0x2f6cb0, 0x3a8f52, 0xd9a438, 0x7a4ba8];
-    for (let i = 0; i < 5; i++) {
-      const bp = this.tile(1, 2);
-      g.fillStyle(bookColors[i]!, 1);
-      g.fillRect(bp.x + 6 + i * 16, bp.y + 6, 12, 24);
-    }
-    this.addSolid(1, 2, 3, 3);
+    // West: reception counter + waiting bench
+    this.drawRect(g, 1, 3, 4, 1, 0x6d4527, 0x462b17);
+    this.addSolid(1, 3, 4, 3);
+    this.drawRect(g, 1, 4, 2, 2, 0x8a6038, 0x5a3a1a);
+    this.addSolid(1, 4, 2, 5);
 
-    // East wall: Civic Records & Hospitality Counter (cols 12..14, rows 2..4)
-    this.drawRect(g, 12, 2, 3, 3, 0x7c5130, 0x4d311b);
-    this.label('🍵', 12, 3, 13);
-    this.label('📋', 13, 2, 13);
-    this.addSolid(12, 2, 14, 4);
+    // East: clerk's records desk + stool
+    this.drawRect(g, 12, 3, 3, 1, 0x7c5130, 0x4d311b);
+    this.label('📋', 13, 3, 13);
+    this.addSolid(12, 3, 14, 3);
+    this.addSolid(12, 4, 13, 4);
 
-    // West & East Community Meeting Tables (cols 2..3, rows 6..8 and cols 12..13, rows 7..9)
-    this.drawRect(g, 2, 6, 2, 3, 0xb9915b, 0x7c5a32);
-    this.label('🗺️', 2, 6, 13);
-    this.label('🍵', 3, 7, 13);
-    this.addSolid(2, 6, 3, 8);
+    // Town-map table (west) and newspaper rack (east)
+    this.drawRect(g, 3, 8, 3, 2, 0xb9915b, 0x7c5a32);
+    this.label('🗺️', 4, 8, 13);
+    this.addSolid(3, 8, 5, 9);
+    this.drawRect(g, 11, 8, 3, 2, 0xb9915b, 0x7c5a32);
+    this.label('📰', 12, 8, 13);
+    this.addSolid(11, 8, 13, 9);
 
-    this.drawRect(g, 12, 7, 2, 3, 0xb9915b, 0x7c5a32);
-    this.label('📰', 12, 7, 13);
-    this.label('🪴', 13, 8, 13);
-    this.addSolid(12, 7, 13, 9);
-
-    // Corner potted trees
-    this.drawRect(g, 1, 10, 1, 1, 0x3f7b44, 0x274f2b);
+    // Corner potted plants
+    this.drawRect(g, 1, 10, 2, 2, 0x3f7b44, 0x274f2b);
     this.label('🌿', 1, 10, 15);
-    this.addSolid(1, 10, 1, 10);
-
-    this.drawRect(g, 14, 10, 1, 1, 0x3f7b44, 0x274f2b);
+    this.addSolid(1, 10, 2, 11);
+    this.drawRect(g, 13, 10, 2, 2, 0x3f7b44, 0x274f2b);
     this.label('🌿', 14, 10, 15);
-    this.addSolid(14, 10, 14, 10);
+    this.addSolid(13, 10, 14, 11);
 
-    // Entrance welcome mat (cols 7..8, row 12)
-    this.drawRect(g, 7, 12, 2, 1, 0x8b6914, 0x4a3a0a);
+    // Entrance welcome mat (cols 7..8, row 12) — 2D only; the model has its own
+    const legacyDoor = this.add.graphics().setDepth(1).setData('no3d', true);
+    this.drawRect(legacyDoor, 7, 12, 2, 1, 0x8b6914, 0x4a3a0a);
     this.label('▼', 7, 12, 11, '#ffe44e');
     this.label('▼', 8, 12, 11, '#ffe44e');
 
-    // Perimeter walls
-    this.addSolid(0, 0, this.COLS - 1, 0);
+    // Perimeter walls (the model's back wall stands on row 1)
+    this.addSolid(0, 0, this.COLS - 1, 1);
     this.addSolid(0, 0, 0, this.ROWS - 1);
     this.addSolid(this.COLS - 1, 0, this.COLS - 1, this.ROWS - 1);
     this.addSolid(0, this.ROWS - 1, 6, this.ROWS - 1);

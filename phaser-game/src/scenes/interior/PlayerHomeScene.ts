@@ -6,6 +6,18 @@ import { SaveManager } from '../../utils/SaveManager';
 
 export class PlayerHomeScene extends BaseInteriorScene {
   private momTalked = false;
+  public clearSight3D = true;
+  // A complete Higgsfield-built living room (floor, walls, furniture). The 2D
+  // room below stays authoritative for collision and the pure-2D renderer.
+  public flatTerrain3D = true;
+  public interiorModel3D = {
+    id: 'player-home-interior',
+    url: 'assets/map3d/interiors/player_home.glb',
+    x: 1, z: 1, width: 16, maxDepth: 11, entranceZ: 13,
+    replaceLegacyTerrain: true,
+    replacementGroundColor: 0xd9b98a,
+    floorY: 0.47,
+  };
 
   constructor() { super({ key: 'PlayerHomeScene' }); }
 
@@ -43,59 +55,55 @@ export class PlayerHomeScene extends BaseInteriorScene {
     }
 
     // ── Door (bottom center, rows 12, cols 7-8) ──
-    this.drawRect(g, 7, 12, 2, 1, 0x8b6914, 0x4a3a0a); // door mat
+    const legacyDoor = this.add.graphics().setDepth(1).setData('no3d', true);
+    this.drawRect(legacyDoor, 7, 12, 2, 1, 0x8b6914, 0x4a3a0a); // door mat (2D only; the model has its own)
 
     // ── Windows (top wall) ──
     this.drawRect(g, 3, 0, 2, 1, 0x88ccff, 0xffffff);
     this.drawRect(g, 11, 0, 2, 1, 0x88ccff, 0xffffff);
+    this.drawFloor(g, 0, 1, this.COLS - 1, 1, 0xefe3c8); // back wall face (wainscot)
 
-    // ── TV + stand (left side) ──
-    this.drawRect(g, 1, 2, 3, 2, 0x333333, 0x111111);
+    // Furniture footprints follow the Higgsfield living-room model
+    // (assets/map3d/interiors/player_home.glb) so collision matches what the
+    // player sees in 3D; the flat shapes are the pure-2D fallback.
+    // ── TV on a low cabinet (back-left corner) ──
+    this.drawRect(g, 1, 2, 4, 1, 0x5a4030, 0x3a2a20);
+    this.drawRect(g, 1, 2, 2, 1, 0x333333, 0x111111);
     this.label('TV', 2, 2, 12, '#44aaff');
-    this.drawRect(g, 1, 4, 3, 1, 0x5a4030, 0x3a2a20);
-    this.addSolid(1, 2, 3, 4);
+    this.addSolid(1, 2, 4, 2);
+    this.addSolid(1, 3, 2, 3);
 
-    // ── Bookshelf (right side) ──
-    this.drawRect(g, 12, 2, 3, 3, 0x7a5030, 0x5a3a1a);
-    // Books
-    const bookColors = [0xcc2222, 0x2255cc, 0x22aa44, 0xddaa22, 0xaa22cc];
-    for (let i = 0; i < 5; i++) {
-      const bp = this.tile(12, 2);
-      g.fillStyle(bookColors[i], 1);
-      g.fillRect(bp.x + 4 + i * 18, bp.y + 4, 14, 28);
-    }
-    this.addSolid(12, 2, 14, 4);
+    // ── Sideboard with plants (back-right) ──
+    this.drawRect(g, 13, 2, 2, 1, 0x7a5030, 0x5a3a1a);
+    this.addSolid(13, 2, 14, 2);
 
-    // ── Dining table (center) ──
-    this.drawRect(g, 5, 5, 4, 2, 0xc8a870, 0x9a7a50);
-    this.label('🍚', 6, 5, 14);
-    this.label('🍵', 7, 5, 14);
-    // Chairs
-    this.drawRect(g, 4, 5, 1, 2, 0x9a7040, 0x7a5020);
-    this.drawRect(g, 9, 5, 1, 2, 0x9a7040, 0x7a5020);
-    this.drawRect(g, 5, 4, 4, 1, 0x9a7040, 0x7a5020);
-    this.addSolid(4, 4, 9, 6);
+    // ── Dining table with chairs (centre) ──
+    this.drawRect(g, 6, 3, 5, 3, 0x9a7040, 0x7a5020);
+    this.drawRect(g, 7, 3, 3, 3, 0xc8a870, 0x9a7a50);
+    this.label('🍚', 8, 4, 14);
+    this.addSolid(6, 3, 10, 5);
 
-    // ── Plant (corner) ──
-    this.drawRect(g, 14, 10, 1, 1, 0x4a8040, 0x2a5a20);
-    this.add.text(this.tile(14, 10).x + 16, this.tile(14, 10).y + 16, '🌿', { fontSize: '16px' }).setOrigin(0.5).setDepth(5);
-
-    // ── Stairs to upper floor (right side) ──
-    this.drawRect(g, 13, 6, 2, 4, 0xb09070, 0x8a6a50);
+    // ── Stairs to the upper floor (right wall) ──
+    this.drawRect(g, 11, 6, 4, 4, 0xb09070, 0x8a6a50);
     for (let i = 0; i < 4; i++) {
       g.lineStyle(2, 0x8a6a50, 1);
-      const sp = this.tile(13, 6 + i);
-      g.lineBetween(sp.x, sp.y + 32, sp.x + 64, sp.y + 32);
+      const sp = this.tile(11, 6 + i);
+      g.lineBetween(sp.x, sp.y + 32, sp.x + 128, sp.y + 32);
     }
-    this.label('Upstairs', 13, 7, 8, '#6a4a2a');
-    this.addSolid(13, 6, 14, 9);
+    this.label('Upstairs', 12, 7, 8, '#6a4a2a');
+    this.addSolid(11, 6, 14, 9);
 
-    // ── Sofa (bottom area) ──
-    this.drawRect(g, 2, 9, 3, 2, 0x5566cc, 0x3344aa);
-    this.addSolid(2, 9, 4, 10);
+    // ── Sofa on a round rug (front-left) ──
+    this.drawRect(g, 1, 7, 3, 4, 0x5566cc, 0x3344aa);
+    this.addSolid(1, 7, 3, 10);
+
+    // ── Plant (front-right corner) ──
+    this.drawRect(g, 13, 10, 2, 2, 0x4a8040, 0x2a5a20);
+    this.add.text(this.tile(13, 10).x + 32, this.tile(13, 10).y + 32, '🌿', { fontSize: '16px' }).setOrigin(0.5).setDepth(5);
+    this.addSolid(13, 10, 14, 11);
 
     // ── Wall solids ──
-    this.addSolid(0, 0, this.COLS - 1, 0);           // top wall
+    this.addSolid(0, 0, this.COLS - 1, 1);           // top wall (the model's back wall stands on row 1)
     this.addSolid(0, 0, 0, this.ROWS - 1);           // left wall
     this.addSolid(this.COLS - 1, 0, this.COLS - 1, this.ROWS - 1); // right wall
     this.addSolid(0, this.ROWS - 1, 6, this.ROWS - 1);             // bottom wall left of door
