@@ -63,13 +63,14 @@
     "aroryong": {
       "sourceFile": "aroryong/aroryong.glb",
       "beforeBytes": 23562012,
-      "afterBytes": 336484,
+      "afterBytes": 169144,
       "reductionPercent": 98.57,
       "beforeVertices": 313118,
       "afterVertices": 143400,
       "beforeSha256": "5b4b43451e8b18445b53d2f812ac3accaf69e2660a43224802a64cf54d377ccc",
-      "afterSha256": "3dea1655fe891b086b2e2728b9079f7f8a68d74185f5aaae28d850d32bac8c86",
-      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)"
+      "afterSha256": "bd887142a1d90b30d5bb9c4d2c51c1b9fa487286f58b4aa7b579fe969098aed0",
+      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)",
+      "remodel": "2026-12-19 matte Higgsfield image->Meshy v7 remodel from the 2D art (old model read as chrome)"
     },
     "beardiedragon": {
       "sourceFile": "beardiedragon/beardiedragon.glb",
@@ -195,13 +196,14 @@
     "hwidoribi": {
       "sourceFile": "hwidoribi/hwidoribi.glb",
       "beforeBytes": 22920828,
-      "afterBytes": 302784,
+      "afterBytes": 179280,
       "reductionPercent": 98.68,
       "beforeVertices": 290430,
       "afterVertices": 124707,
       "beforeSha256": "2757d18b3a74f3107dd4dde8870c7b87dec825681400ede93b14d2e625dabbfb",
-      "afterSha256": "f2134dedca11bf146c1c67bee2f8328e032c8b5fc4a6b49f631c1979fe0e80d0",
-      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)"
+      "afterSha256": "02e467d5ef81279ff7b4ac69d0ade2a06538cb127602682559b84269d8f153ac",
+      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)",
+      "remodel": "2026-12-19 matte Higgsfield image->Meshy v7 remodel from the 2D art (old model read as chrome)"
     },
     "idolena": {
       "sourceFile": "idolena/idolena.glb",
