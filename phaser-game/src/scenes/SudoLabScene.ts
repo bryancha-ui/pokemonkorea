@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { tr, speakerName } from '../systems/i18n';
+import { t, tr, speakerName } from '../systems/i18n';
 import { playBgm, stopBgm } from '../systems/Music';
 import {
   createEndingCreditsBgmController,
@@ -275,7 +275,9 @@ export class SudoLabScene extends Phaser.Scene {
       fontSize: '11px', color: '#88ccff', backgroundColor: '#00000099', padding: { x: 4, y: 2 },
     }).setOrigin(0.5).setDepth(7);
 
-    this.add.text(W / 2, H - 12, tr('Arrows / WASD: move   ·   SPACE: exit'), {
+    this.add.text(W / 2, H - 12, t('Arrows / WASD: move   ·   SPACE: talk   ·   walk down: exit',
+      '방향키 / WASD: 이동   ·   SPACE: 말 걸기   ·   아래로 걸어가면 나가기',
+      '方向キー / WASD: 移動   ·   SPACE: 話す   ·   下へ歩くと外へ'), {
       fontSize: '11px', color: '#2a3f60', backgroundColor: '#ffffffaa', padding: { x: 4, y: 1 },
     }).setOrigin(0.5).setDepth(8);
 
@@ -314,9 +316,35 @@ export class SudoLabScene extends Phaser.Scene {
       if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) this.dialog.advance();
       return;
     }
-    // Free to walk the lab (arrows / WASD); SPACE leaves by the door.
+    // Free to walk the lab (arrows / WASD). SPACE talks to whoever is beside
+    // you; you leave by walking out of the doorway at the bottom. SPACE used to
+    // leave the building outright, so trying to talk to the Professor or the
+    // rival threw the player back out into the Capitol.
     this.walkLab(dt);
-    if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) this.leaveLab();
+    const W = this.scale.width, H = this.scale.height;
+    const downHeld = this.cursors.down.isDown || this.wasd.down.isDown;
+    if (downHeld && this.py >= H * 0.92 - 0.5 && Math.abs(this.px - W / 2) < W * 0.18) {
+      this.leaveLab();
+      return;
+    }
+    if (!Phaser.Input.Keyboard.JustDown(this.spaceKey)) return;
+    const near = (x: number, y: number) => Math.hypot(this.px - x, this.py - y) < 120;
+    if (near(W * 0.36, H * 0.6)) {
+      this.busy = true;
+      this.dialog.show([
+        'Prof. Song: Welcome back. The lab is always open when you need a place to review your journey.',
+        'Prof. Song: Keep your team healthy, and come see me whenever the Pokédex turns up something unusual.',
+      ], () => { this.busy = false; });
+    } else if (near(W * 0.6, H * 0.62)) {
+      this.busy = true;
+      this.dialog.show([
+        t("Rival: I'm going over the Professor's research notes. Go on ahead — I'll catch up!",
+          '라이벌: 박사님 연구 노트를 보는 중이야. 먼저 가 — 금방 따라갈게!',
+          'ライバル: 博士の研究ノートを見てるところ。先に行って — すぐ追いつくから!'),
+      ], () => { this.busy = false; });
+    } else if (this.py > H * 0.86) {
+      this.leaveLab();
+    }
   }
 
   private walkLab(dt: number) {
