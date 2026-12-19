@@ -55,12 +55,9 @@ const SYNCHRONOUS_PROP_CATALOG: PropDef[] = [
   localBuilding('house', [], 'assets/models3d/alpinelodge.glb'),
   localBuilding('deptstore', ['shop']),
   localBuilding('gym', ['gym']),
-  {
-    id: 'dolmoe-pokemon-gym', role: 'building', tags: ['gym', 'dolmoe'],
-    url: 'assets/bgm/DS%20_%20DSi%20-%20Pokemon%20Diamond%20_%20Pearl%20-%20Map%20Objects%20-%20Pokemon%20Gym/Pok%C3%A9mon%20Gym.obj',
-    mtl: 'assets/bgm/DS%20_%20DSi%20-%20Pokemon%20Diamond%20_%20Pearl%20-%20Map%20Objects%20-%20Pokemon%20Gym/Pok%C3%A9mon%20Gym.mtl',
-    invertTr: true,
-  },
+  // Dolmoe's Stonemason's Quarry gym: Higgsfield granite hall built into the
+  // quarry face (door on +Z), replacing the borrowed DS gym OBJ.
+  localBuilding('dolmoe-pokemon-gym', ['gym', 'dolmoe'], 'assets/models3d/quarrygym.glb'),
   localBuilding('palace', ['traditional']),
   localBuilding('mart', ['shop']),
   localBuilding('tower', ['landmark']),
