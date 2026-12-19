@@ -498,6 +498,13 @@ export function pushBgm(scene: Phaser.Scene, key: string): void {
   if (current && current !== key) {
     pushedAmbientKey = current;
     reg.set('bgmPrevKey', current);
+  } else if (current && !pushedAmbientKey) {
+    // Same track already playing: the Poké Mart room plays 'mart' and its shop
+    // overlay pushes 'mart' again. Recording nothing made popBgm() find no
+    // previous track and stopBgm() — the music died on "Back" in the shop.
+    // (A nested push keeps the original ambient track recorded above.)
+    pushedAmbientKey = current;
+    reg.set('bgmPrevKey', current);
   } else if (!pushedAmbientKey) {
     const existingPrev = (reg.get('bgmPrevKey') as string) || '';
     if (existingPrev && existingPrev !== key) pushedAmbientKey = existingPrev;
