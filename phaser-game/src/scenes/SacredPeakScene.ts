@@ -225,6 +225,10 @@ export class SacredPeakScene extends Phaser.Scene {
    * from it, and throughout the final capture dialogue.
    */
   private drawEscort() {
+    // Once the Sacred Peak finale has been cleared, everyone has descended from
+    // the mountain (Clemont imprisoned, the pantheon in the Champion's care).
+    if (this.registry.get('trueEndDone') || this.registry.get('partIIDone')) return;
+
     const { x: altarX, y: altarY } = this.altarCenter();
     const npc = (
       col: number, row: number, body: number, hair: number,
@@ -267,11 +271,9 @@ export class SacredPeakScene extends Phaser.Scene {
         .setData('characterLabelTarget3D', rival);
     }
 
-    // Once the three attendants have been gathered, keep their world-space
-    // forms around the altar as the living chorus that calls Hwanung down.
-    // Their authored sprites remain a clean 2D fallback and become raised
-    // reliefs in the 3D mirror even on devices without companion GLBs.
-    if (this.allThree) {
+    // While Hwanung has not yet been caught, the three gathered attendants
+    // take their places around the altar to call Hwanung down.
+    if (this.allThree && !this.hwanungCaught) {
       // Equilateral triangle centred on Hwanung's exact landing point.
       const radius = TILE * 2.25;
       const halfWidth = radius * Math.sqrt(3) / 2;
@@ -291,20 +293,20 @@ export class SacredPeakScene extends Phaser.Scene {
       }
     }
 
-    // Clemont remains on the map after his battle as a defeated but visible
-    // story actor. The previous condition removed him as soon as the battle
-    // flag was set, leaving only his post-battle dialogue.
-    const sovereignX = altarX - TILE * 3;
-    const sovereignY = altarY - TILE;
-    const sovereign = this.add.graphics().setPosition(sovereignX, sovereignY).setDepth(8);
-    drawNpcBody(sovereign, 0x141018, { hair: 0x552266 });
-    markTrainerPortrait(sovereign, SOVEREIGN.key);
-    sovereign.setData('characterLookAt3D', { x: altarX, y: altarY + TILE });
-    this.add.text(sovereignX, sovereignY - TILE, tr('Sovereign\nClemont'), {
-      fontSize: '8px', color: '#e0a0ff', backgroundColor: '#00000099', padding: { x: 2, y: 1 }, align: 'center',
-    }).setOrigin(0.5).setDepth(9)
-      .setData('characterLabel3D', true)
-      .setData('characterLabelTarget3D', sovereign);
+    // Clemont stands at the altar only until he is defeated and dragged away by the 어사대.
+    if (!this.defeated(SOVEREIGN.key)) {
+      const sovereignX = altarX - TILE * 3;
+      const sovereignY = altarY - TILE;
+      const sovereign = this.add.graphics().setPosition(sovereignX, sovereignY).setDepth(8);
+      drawNpcBody(sovereign, 0x141018, { hair: 0x552266 });
+      markTrainerPortrait(sovereign, SOVEREIGN.key);
+      sovereign.setData('characterLookAt3D', { x: altarX, y: altarY + TILE });
+      this.add.text(sovereignX, sovereignY - TILE, tr('Sovereign\nClemont'), {
+        fontSize: '8px', color: '#e0a0ff', backgroundColor: '#00000099', padding: { x: 2, y: 1 }, align: 'center',
+      }).setOrigin(0.5).setDepth(9)
+        .setData('characterLabel3D', true)
+        .setData('characterLabelTarget3D', sovereign);
+    }
   }
 
   // ── Player / camera / input ──────────────────────────────────────────────

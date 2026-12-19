@@ -228,7 +228,8 @@ expect(companion3DTargetHeight('banderado', 0.9) === 1.24
   && companion3DTargetHeight('liondance', 0.9) === 1.04
   && companion3DTargetHeight('moransae', 0.9) === 1.08
   && companion3DTargetHeight('mperodactyl', 1.2) === 1.42
-  && companion3DTargetHeight('noeryong', 1.2) === 1.38
+  && companion3DTargetHeight('noeryong', 1.2) === 1.10
+  && battle3DSizeScale('noeryong', 1.2) === 1.01
   && companion3DTargetHeight('palossandx', 1.1) === 1.32
   && battle3DSizeScale('beardiedragon', 0.9) === 1.18
   && companion3DTargetHeight('beardiedragon', 0.8) === 0.96,
