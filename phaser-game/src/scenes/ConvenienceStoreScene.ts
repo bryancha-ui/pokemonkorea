@@ -23,17 +23,38 @@ function buildMap(): Tile[][] {
   for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++) if ((r + c) % 2 === 0) m[r][c] = T.TILE2;
   fill(0, ROWS, 0, 1, T.WALL); fill(0, ROWS, COLS - 1, COLS, T.WALL); fill(0, 1, 0, COLS, T.WALL);
   fill(ROWS - 1, ROWS, 0, 8, T.WALL); fill(ROWS - 1, ROWS, 10, COLS, T.WALL);   // bottom wall w/ exit (cols 8-9)
-  fill(2, 4, 10, 16, T.COUNTER);        // checkout counter (right)
-  // Aisle shelves. The upper row must NOT run in front of the checkout (cols
-  // 10-15): a shelf there walled the clerk off so the player could never get
-  // within interaction range and the shop never opened. Leave that span open.
-  fill(4, 5, 3, 10, T.SHELF);           // upper aisle (stops before the counter)
-  fill(7, 8, 3, 15, T.SHELF);           // lower aisle
-  fill(2, 6, 1, 3, T.FRIDGE);           // drinks fridges along the left wall
+  // Footprints follow the Higgsfield store model (convenience_store.glb) so
+  // collision matches the 3D room; the flat tiles are the pure-2D fallback.
+  fill(1, 2, 1, 4, T.COUNTER);          // microwave + hot-water counter (back-left)
+  fill(1, 2, 6, 12, T.SHELF);           // back-wall snack shelf
+  fill(1, 5, 12, 14, T.COUNTER);        // L-shaped checkout counter (right) ...
+  fill(3, 5, 14, 17, T.COUNTER);        // ... its front run
+  fill(1, 2, 14, 17, T.SHELF);          // goods rack behind the till
+  fill(5, 6, 14, 16, T.SHELF);          // low snack display at the counter front
+  // Aisle shelves. The upper one stops well short of the checkout so the
+  // counter front stays reachable for the shop.
+  fill(5, 6, 3, 10, T.SHELF);           // upper aisle
+  fill(8, 10, 3, 15, T.SHELF);          // lower aisle
+  fill(7, 9, 16, 17, T.FRIDGE);         // water cooler (right wall)
+  fill(9, 11, 16, 17, T.FRIDGE);        // recycling bins (right wall)
   return m;
 }
 
 export class ConvenienceStoreScene extends Phaser.Scene {
+  public interior3D = true;
+  public clearSight3D = true;
+  public flatTerrain3D = true;
+  public backgroundColor3D = 0xdbe8f2;
+  // A complete Higgsfield-built Han River convenience store (floor, walls,
+  // fridges, shelves, till). The 2D map stays authoritative for collision.
+  public interiorModel3D = {
+    id: 'han-river-convenience-store',
+    url: 'assets/map3d/interiors/convenience_store.glb',
+    x: 1, z: 1, width: COLS, maxDepth: ROWS - 1, entranceZ: ROWS,
+    replaceLegacyTerrain: true,
+    replacementGroundColor: 0xe6e2d6,
+    floorY: 0.21,
+  };
   private map!: Tile[][];
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -45,7 +66,9 @@ export class ConvenienceStoreScene extends Phaser.Scene {
   private facing = 1; private walkFrame = 0; private walkTimer = 0;
   private cutsceneActive = false;
   private readonly SPEED = 110;
-  private readonly CLERK = { col: 13, row: 3 };
+  private readonly CLERK = { col: 15, row: 2 };
+  /** Where the player stands to be served: in front of the counter. */
+  private readonly SERVE = { col: 15, row: 6 };
 
   constructor() { super('ConvenienceStoreScene'); }
 
@@ -96,7 +119,7 @@ export class ConvenienceStoreScene extends Phaser.Scene {
     cg.setPosition(this.CLERK.col * TILE + 16, this.CLERK.row * TILE + 16 + 20);
     this.add.text(this.CLERK.col * TILE + 16, this.CLERK.row * TILE + 4, tr('Store Clerk'), {
       fontSize: '8px', color: '#ffd0a0', backgroundColor: '#00000099', padding: { x: 2, y: 1 },
-    }).setOrigin(0.5).setDepth(9);
+    }).setOrigin(0.5).setDepth(16);
     this.add.text(COLS * TILE / 2, 0.6 * TILE, tr('🏪 Han River Convenience Store'), {
       fontSize: '12px', color: '#ffe', backgroundColor: '#00000088', padding: { x: 5, y: 2 },
     }).setOrigin(0.5).setDepth(5);
@@ -139,7 +162,7 @@ export class ConvenienceStoreScene extends Phaser.Scene {
   }
 
   private checkClerk() {
-    const near = Math.hypot(this.px - (this.CLERK.col * TILE + 16), this.py - (this.CLERK.row * TILE + 16)) < TILE * 1.6;
+    const near = Math.hypot(this.px - (this.SERVE.col * TILE + 16), this.py - (this.SERVE.row * TILE + 16)) < TILE * 1.6;
     this.prompt.setVisible(near);
     if (near) this.prompt.setText(tr('SPACE — Shop'));
     if (!near || !Phaser.Input.Keyboard.JustDown(this.spaceKey)) return;
