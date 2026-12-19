@@ -313,6 +313,11 @@ export class KaesongCityScene extends Phaser.Scene {
       }).setOrigin(0.5, 1).setDepth(3);
     }
 
+    // Signpost for the north exit (cols 11.5-14) onto the river road; players
+    // couldn't tell where the lane through the Songak ridge led.
+    this.add.text(12.75 * TILE, 0.7 * TILE, t('↑ Ryesong Valley', '↑ 예성강 들녘', '↑ イェソン河の野'), {
+      fontSize: '10px', color: '#fff', backgroundColor: '#3a5a8a99', padding: { x: 4, y: 2 },
+    }).setOrigin(0.5).setDepth(5);
     this.add.text(16 * TILE, 1.4 * TILE, tr('⛰ Songak Mountain'), {
       fontSize: '10px', color: '#dfffd0', backgroundColor: '#1a3a1a99', padding: { x: 4, y: 2 },
     }).setOrigin(0.5).setDepth(5);
