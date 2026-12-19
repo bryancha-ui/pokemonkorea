@@ -272,7 +272,11 @@ export class DialogBox {
       delay: 28,
       repeat: this.fullLine.length - 1,
       callback: () => {
-        this.msgText.setText(this.fullLine.slice(0, ++this.charIdx));
+        if (!this.typing) return;
+        // Never reveal half of a surrogate pair (emoji flashed as "�").
+        const c = this.fullLine.charCodeAt(this.charIdx);
+        this.charIdx += (c >= 0xd800 && c <= 0xdbff) ? 2 : 1;
+        this.msgText.setText(this.fullLine.slice(0, this.charIdx));
         if (this.charIdx >= this.fullLine.length) {
           this.typing = false;
           this.showArrow();

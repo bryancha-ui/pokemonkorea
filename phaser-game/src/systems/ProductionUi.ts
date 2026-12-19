@@ -190,6 +190,8 @@ function paginateBattleDialogPages(
 /** Typewrite a battle message inside `dialogText`, automatically cancelling any
  *  overlapping timer and paginating long lines (such as Rival/Boss speeches +
  *  prize money) so nothing ever overflows the battle dialogue box. */
+const isHighSurrogate = (c: number) => c >= 0xd800 && c <= 0xdbff;
+
 export function typeBattleDialog(
   scene: Phaser.Scene,
   dialogText: Phaser.GameObjects.Text,
@@ -226,7 +228,9 @@ export function typeBattleDialog(
       delay: charDelayMs,
       repeat: page.length - 1,
       callback: () => {
-        dialogText.setText(page.slice(0, ++i));
+        // Never reveal half of a surrogate pair (emoji such as 🔴 flashed as "�").
+        if (++i < page.length && isHighSurrogate(page.charCodeAt(i - 1))) i++;
+        dialogText.setText(page.slice(0, i));
         if (i >= page.length) {
           ev.destroy();
           pageIdx++;
