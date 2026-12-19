@@ -965,7 +965,6 @@
     },
     {
       "key": "banderado",
-      "rotY": 90,
       "lightweight": true,
       "optimized": true
     },

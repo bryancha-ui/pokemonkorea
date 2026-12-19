@@ -841,13 +841,13 @@ export function normalizeKey(key: string): string {
 
 /** Bumped whenever per-species manifest corrections change, so no browser can
  *  keep serving a stale copy of the registry. */
-const MANIFEST_VERSION = '2026-12-18a';
+const MANIFEST_VERSION = '2026-12-19a';
 
 /** Cache-busting tag appended to every local model file URL. GitHub Pages lets
  *  browsers reuse an asset for 10 minutes without revalidating, so a GLB that is
  *  replaced under the same file name kept showing the old model. Bump this
  *  whenever a shipped .glb is regenerated in place. */
-export const MODEL_ASSET_VERSION = '2026-12-18a';
+export const MODEL_ASSET_VERSION = '2026-12-19a';
 
 function parseManifestEntries(entries: readonly Entry[]): Map<string, ModelSpec> {
   const m = new Map<string, ModelSpec>();

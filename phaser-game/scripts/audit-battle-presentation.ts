@@ -167,7 +167,7 @@ expect(typeof balchataek !== 'string' && balchataek?.rotY === 270,
 const doribi = modelManifest.models?.find(entry => typeof entry !== 'string' && entry.key === 'doribi');
 expect(typeof doribi !== 'string' && doribi?.rotY === 180,
   'Doribi no longer faces the shared +Z/front axis');
-expect(glbModels.includes("const MANIFEST_VERSION = '2026-12-18a'"),
+expect(glbModels.includes("const MANIFEST_VERSION = '2026-12-19a'"),
   'the corrected creature orientations can be hidden by a stale browser manifest');
 expect(glbModels.includes("key === '83'") && glbModels.includes('mat.alphaTest = 0.25'),
   "Farfetch'd (#83) lost its opaque Body + alpha-cutout Eye/Iris material repair");
