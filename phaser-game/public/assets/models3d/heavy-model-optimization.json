@@ -51,13 +51,14 @@
     },
     "banderado": {
       "beforeBytes": 55536112,
-      "afterBytes": 420648,
+      "afterBytes": 197280,
       "reductionPercent": 99.24,
       "beforeVertices": 447864,
       "afterVertices": 184652,
       "beforeSha256": "2eba391a36cbed458c309badd535848f83601b0a2c57016680a0fa2519522b54",
-      "afterSha256": "a8dcefc17ee43c248b4863b236520c64909d773ff015fe3bde7881f33e8af89c",
-      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)"
+      "afterSha256": "5eeb2b8aad176b6594187b6391fb23d1045fe5a6ebd9e7b80d0948493c8d0ec2",
+      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)",
+      "remodel": "2026-12-19 Higgsfield image->Meshy v7 remodel from the 2D art (matte), Draco + WebP 1024"
     },
     "blazekunk": {
       "beforeBytes": 40329240,

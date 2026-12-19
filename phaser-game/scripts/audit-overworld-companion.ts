@@ -242,8 +242,9 @@ try {
   failures.push(`heavy-model optimization report is invalid (${String(error)})`);
 }
 
-// 새콤마마 previously used the generic textured sprite shell. Its dedicated
-// model must stay genuinely volumetric and texture-free on future regenerations.
+// 새콤마마 now ships a dedicated Higgsfield (image → Meshy) model built from its
+// 2D art. It must stay registered as a lightweight dedicated model, never the
+// generic generated sprite shell, and must be a real textured 3D mesh.
 const secommammaEntry = registered.get('secommamma');
 expect(typeof secommammaEntry !== 'string' && secommammaEntry?.lightweight === true,
   'Secommamma dedicated model is not mobile-lightweight');
@@ -254,19 +255,13 @@ try {
   const glb = readFileSync(file);
   const jsonLength = glb.readUInt32LE(12);
   const payload = JSON.parse(glb.toString('utf8', 20, 20 + jsonLength)) as {
-    asset?: { generator?: string };
     images?: unknown[];
     meshes?: unknown[];
-    nodes?: Array<{ name?: string; mesh?: number }>;
+    accessors?: Array<{ count?: number }>;
   };
-  const meshNodes = (payload.nodes ?? []).filter(node => node.mesh !== undefined);
-  const meshNames = new Set(meshNodes.map(node => node.name));
-  expect((payload.images?.length ?? 0) === 0, 'Secommamma still embeds a 2D sprite texture');
-  expect((payload.meshes?.length ?? 0) >= 18 && meshNodes.length >= 50,
-    'Secommamma has too few volumetric body parts');
-  for (const required of ['BerryBody', 'Head', 'Torso', 'CrownLeaf', 'EyeRim_-1', 'EyeRim_1']) {
-    expect(meshNames.has(required), `Secommamma dedicated mesh is missing: ${required}`);
-  }
+  expect((payload.meshes?.length ?? 0) >= 1, 'Secommamma GLB has no mesh');
+  expect((payload.images?.length ?? 0) >= 1, 'Secommamma GLB lost its sculpted colour texture');
+  expect(glb.length < 600_000, 'Secommamma GLB is too heavy for mobile');
 } catch (error) {
   failures.push(`Secommamma dedicated GLB is invalid (${String(error)})`);
 }
