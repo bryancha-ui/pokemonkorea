@@ -192,13 +192,14 @@
     },
     "thanatoat": {
       "beforeBytes": 49097236,
-      "afterBytes": 452996,
+      "afterBytes": 197700,
       "reductionPercent": 99.08,
       "beforeVertices": 480584,
       "afterVertices": 210751,
       "beforeSha256": "0056ff435b49fbb81cf3304e3da73f64017cdedb837db353a49eb38b34314632",
-      "afterSha256": "72c7858f14f7db08f1d8290375d5c968792042e1040cdfae1fd3adc89fa674f6",
-      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)"
+      "afterSha256": "94af772c30ece31cb0eb1122b8965e398b099a3e6804b11455577d27e5e1ef2c",
+      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)",
+      "remodel": "2026-12-19 Higgsfield image->Meshy v7 remodel from the 2D art (matte), Draco + WebP 1024"
     },
     "aroryong": {
       "sourceFile": "aroryong/aroryong.glb",
