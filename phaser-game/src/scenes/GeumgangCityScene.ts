@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { installSurfing } from '../systems/SurfSystem';
 import { t, tr } from '../systems/i18n';
 import { playBgm } from '../systems/Music';
-import { drawTrainerBody, drawRiderBody, playerDesign, rivalDesign } from '../data/CharacterSprite';
+import { drawTrainerBody, drawRiderBody, playerDesign, rivalDesign, drawNpcBody } from '../data/CharacterSprite';
 import { markRivalPortrait, markTrainerPortrait } from '../data/BattlePortraits';
 import { hasBike, BIKE_SPEED, isBikeRiding, setBikeRiding } from '../data/Bike';
 import { DialogBox } from '../ui/DialogBox';
@@ -187,13 +187,26 @@ export class GeumgangCityScene extends Phaser.Scene {
     if (!hall) return;
     const x = (hall.x + hall.w / 2) * TILE;
     const y = (hall.y + hall.h + 0.7) * TILE;
-    const press = this.add.graphics().setDepth(7);
-    for (let i = -2; i <= 2; i++) {
-      const px = x + i * 25, py = y + Math.abs(i % 2) * 9;
-      press.fillStyle(i % 2 === 0 ? 0x24476a : 0x3d315f, 1);
-      press.fillCircle(px, py - 13, 6); press.fillRect(px - 6, py - 7, 12, 14);
-      press.fillStyle(0xb9e7ff, 0.9); press.fillRect(px + 5, py - 13, 8, 5);
-    }
+    // Reporters as real (3D-mirrored) townsfolk in two loose huddles flanking
+    // the doors, each turned toward the entrance. The old version stamped five
+    // identical blobs in a ruler-straight row across the doorway in one flat
+    // Graphics, which the 3D view extruded into stiff cut-outs.
+    const door = { x: (hall.doorCol + 0.5) * TILE, y: (hall.doorRow + 0.5) * TILE };
+    const reporters: Array<[number, number, number, number]> = [
+      // [tile col, tile row, outfit, hair]
+      // (clear of the flanking trees at 11/19,9 and lanterns at 11/18,10)
+      [12.3, 9.3, 0x24476a, 0x1c1a1a], [12.5, 10.4, 0x8a7a62, 0x4a3222],
+      [10.6, 11.4, 0x3d315f, 0x2a2420], [12.4, 11.6, 0xb84a3a, 0x15151a],
+      [17.6, 9.3, 0x5a6470, 0x2a2018], [17.4, 10.4, 0x24476a, 0x5a3a26],
+      [18.9, 11.4, 0xd8c8a8, 0x1a1816], [17.5, 11.6, 0x3a5a48, 0x2e2a28],
+    ];
+    reporters.forEach(([col, row, outfit, hair], i) => {
+      const g = this.add.graphics().setDepth(7);
+      drawNpcBody(g, outfit, { hair, frame: i % 2 });
+      g.setPosition(col * TILE, row * TILE);
+      // Look at the doors, each a little off-centre so the huddle isn't drilled.
+      g.setData('characterLookAt3D', { x: door.x + ((i % 3) - 1) * 10, y: door.y });
+    });
     this.add.text(x, y + 17, t('● LIVE · Champion Hwangeum enters today', '● 생중계 · 오늘 챔피언 황금 출전'), {
       fontSize: '9px', color: '#fff3a5', backgroundColor: '#651b32dd', padding: { x: 5, y: 3 },
     }).setOrigin(0.5).setDepth(8);
