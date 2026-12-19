@@ -70,19 +70,11 @@ import { installNavigationGuide } from './systems/NavigationGuide';
 
 
 // ── Build stamp (dev only) ───────────────────────────────────────────────────
-// A small corner badge so it is obvious at a glance whether the running page is
-// the current code. Repeated "did the fix land?" rounds are almost always a
-// stale dev server or a cached asset, not a wrong edit — this makes that
-// answerable in one look instead of another round trip.
+// Logged to the console so a stale dev server is easy to spot; no on-screen badge.
 export const BUILD_STAMP = 'champion-inbetweens 2026-08-25j';
 if (import.meta.env.DEV) {
+  // Console only: the on-screen corner badge was removed at the owner's request.
   console.info(`[pokemonkorea] build ${BUILD_STAMP}`);
-  const badge = document.createElement('div');
-  badge.textContent = BUILD_STAMP;
-  badge.style.cssText = 'position:fixed;top:4px;right:6px;z-index:99999;pointer-events:none;'
-    + 'background:rgba(0,0,0,.55);color:#7CFC9B;font:11px/1.3 monospace;padding:2px 6px;border-radius:4px;';
-  if (document.body) document.body.appendChild(badge);
-  else addEventListener('DOMContentLoaded', () => document.body.appendChild(badge));
 }
 
 function launchRyeoBattleTest(game: Phaser.Game): void {
