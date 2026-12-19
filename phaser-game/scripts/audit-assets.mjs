@@ -53,6 +53,21 @@ const sourceBundle = await fs.readFile('src/data/pokemon-offline.json', 'utf8');
 const publicBundle = await fs.readFile(bundlePath, 'utf8');
 if (sourceBundle !== publicBundle) failures.push('embedded and public offline Pokémon bundles differ');
 
+// Guard against Git LFS text pointers slipping into packaged cutscene movies on CI/GitHub Pages.
+const cutscenesDir = path.join(assetRoot, 'assets/cutscenes');
+for (const file of await fs.readdir(cutscenesDir)) {
+  if (!/\.mp4$/i.test(file)) continue;
+  const full = path.join(cutscenesDir, file);
+  const stat = await fs.stat(full);
+  const fd = await fs.open(full, 'r');
+  const head = Buffer.alloc(64);
+  await fd.read(head, 0, 64, 0);
+  await fd.close();
+  if (stat.size < 1024 || head.toString('utf8').startsWith('version https://git-lfs')) {
+    failures.push(`cutscene video is a Git LFS pointer or truncated: ${file} (${stat.size} bytes)`);
+  }
+}
+
 console.log(JSON.stringify({
   offlineSpecies: Object.keys(bundle.pokemon ?? {}).length,
   props: props.props?.length ?? 0,
