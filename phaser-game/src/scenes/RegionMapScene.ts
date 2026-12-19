@@ -20,6 +20,9 @@ type MapViewMode = 'full' | 'north' | 'south';
 
 // Normalized crop window of `region_map.png` when zooming into the Northern half.
 const NORTH_CROP = { x0: 0.16, y0: 0.015, w: 0.68, h: 0.495 };
+// …and into the Southern half (Phase 2 "South Zoom"). This uses the detailed
+// full-peninsula art with its routes instead of the coarser Phase 1 south map.
+const SOUTH_CROP = { x0: 0.24, y0: 0.46, w: 0.52, h: 0.52 };
 
 function nodeLabel(n: RegionNode): string {
   const lang = getLang();
@@ -60,8 +63,15 @@ export class RegionMapScene extends Phaser.Scene {
     if (!this.textures.exists('regionMapImg')) this.load.image('regionMapImg', 'assets/region_map.png');
   }
 
+  /** Phase 1 only: the standalone South-Korea map. */
   private useSouthMap(): boolean {
-    return !this.northUnlocked || this.viewMode === 'south';
+    return !this.northUnlocked;
+  }
+
+  /** Phase 2 regional zoom window into the full map, if any. */
+  private zoomCrop(): typeof NORTH_CROP | null {
+    if (!this.northUnlocked) return null;
+    return this.viewMode === 'north' ? NORTH_CROP : this.viewMode === 'south' ? SOUTH_CROP : null;
   }
 
   private nodeVisibleInMode(n: RegionNode): boolean {
@@ -73,17 +83,15 @@ export class RegionMapScene extends Phaser.Scene {
 
   private nodeNx(n: RegionNode): number {
     if (this.useSouthMap() && n.southNx !== undefined) return n.southNx;
-    if (this.northUnlocked && this.viewMode === 'north') {
-      return (n.nx - NORTH_CROP.x0) / NORTH_CROP.w;
-    }
+    const crop = this.zoomCrop();
+    if (crop) return (n.nx - crop.x0) / crop.w;
     return n.nx;
   }
 
   private nodeNy(n: RegionNode): number {
     if (this.useSouthMap() && n.southNy !== undefined) return n.southNy;
-    if (this.northUnlocked && this.viewMode === 'north') {
-      return (n.ny - NORTH_CROP.y0) / NORTH_CROP.h;
-    }
+    const crop = this.zoomCrop();
+    if (crop) return (n.ny - crop.y0) / crop.h;
     return n.ny;
   }
 
@@ -98,9 +106,10 @@ export class RegionMapScene extends Phaser.Scene {
     const src = this.textures.get(texKey).getSourceImage();
     const iw = (src.width as number) || 1420, ih = (src.height as number) || 800;
 
-    if (this.northUnlocked && this.viewMode === 'north' && texKey === 'regionMapImg') {
-      const cw = iw * NORTH_CROP.w;
-      const ch = ih * NORTH_CROP.h;
+    const crop = this.zoomCrop();
+    if (crop && texKey === 'regionMapImg') {
+      const cw = iw * crop.w;
+      const ch = ih * crop.h;
       const scale = Math.min(PANEL_W / cw, PANEL_H / ch);
       this.mw = cw * scale;
       this.mh = ch * scale;
@@ -108,8 +117,8 @@ export class RegionMapScene extends Phaser.Scene {
       this.my = PANEL_Y + (PANEL_H - this.mh) / 2;
 
       const img = this.add.image(
-        this.mx - NORTH_CROP.x0 * iw * scale,
-        this.my - NORTH_CROP.y0 * ih * scale,
+        this.mx - crop.x0 * iw * scale,
+        this.my - crop.y0 * ih * scale,
         texKey,
       ).setOrigin(0, 0).setScale(scale).setDepth(0);
 
