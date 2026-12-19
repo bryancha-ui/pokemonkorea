@@ -9,6 +9,7 @@ import { findForm } from '../data/StarterData';
 import { SaveManager } from '../utils/SaveManager';
 import { maybeLaunchEvolution } from '../systems/EvolutionSystem';
 import { mountQuestHint } from '../systems/QuestGuide';
+import { performanceProfile } from '../engine3d/PerformanceProfile';
 
 // ── Tile types ────────────────────────────────────────────────────────────────
 const T = {
@@ -587,14 +588,34 @@ export class WorldMapScene extends Phaser.Scene {
     mountQuestHint(this);
 
     // Controls hint
-    this.add.text(8, 480, tr('WASD/Arrows  |  SPACE: enter  |  SHIFT: run  |  M: menu'), {
+    const controlsHint = this.add.text(0, 0, tr('WASD/Arrows  |  SPACE: enter  |  SHIFT: run  |  M: menu'), {
       fontSize: '11px', color: '#cccccc', backgroundColor: '#00000099', padding: { x: 6, y: 3 },
     }).setScrollFactor(0).setDepth(100);
+    // Keyboard hints mean nothing on a touch screen, where the joystick also
+    // sits in that corner.
+    const touchUi = performanceProfile().mobile;
+    controlsHint.setVisible(!touchUi);
 
     // Running shoes indicator
-    this.shoesText = this.add.text(8, 456, tr('👟 RUNNING'), {
+    this.shoesText = this.add.text(0, 0, tr('👟 RUNNING'), {
       fontSize: '12px', color: '#ffe44e', backgroundColor: '#00000099', padding: { x: 6, y: 3 },
     }).setScrollFactor(0).setDepth(100).setVisible(false);
+    // The world camera is zoomed (1.5x) about the screen centre, which pushed
+    // these scrollFactor(0) labels — authored for an unzoomed 800x600 layout —
+    // off the left edge ("…달리기 | M: 메뉴"). Pin them in real screen space.
+    const pinHud = () => {
+      const W = this.scale.width, H = this.scale.height;
+      const zs = 1 / (this.cameras.main?.zoom || 1);
+      const at = (o: Phaser.GameObjects.Text, sx: number, sy: number) => {
+        o.setPosition(W * 0.5 * (1 - zs) + sx * zs, H * 0.5 * (1 - zs) + sy * zs);
+      };
+      // Positions are screen pixels; the labels keep the camera's magnification.
+      at(controlsHint, 12, H - 12 - controlsHint.height * (this.cameras.main?.zoom || 1));
+      at(this.shoesText, 14, touchUi ? 64 : H - 20 - (controlsHint.height + this.shoesText.height) * (this.cameras.main?.zoom || 1));
+    };
+    pinHud();
+    this.scale.on('resize', pinHud);
+    this.events.once('shutdown', () => this.scale.off('resize', pinHud));
 
     // Cutscene dialog (same DialogBox, lives on overworld)
     this.cutsceneDialog = new DialogBox(this, 1280, 720);

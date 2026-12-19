@@ -81,13 +81,19 @@ export class GenderSelectScene extends Phaser.Scene {
     this.registry.set('playerGender', this.choice);
 
     // Prof. Song names the player, then the rival, before the adventure begins.
-    const playerDefault = this.choice === 'girl' ? 'Hana' : 'Jun';
+    // Suggested names follow the UI language (Korean players saw romanised
+    // 'Jun' / 'Soohyun' pre-filled before).
+    const localName = (n: string) => ({
+      Jun: t('Jun', '준', 'ジュン'), Hana: t('Hana', '하나', 'ハナ'),
+      Minhyuk: t('Minhyuk', '민혁', 'ミンヒョク'), Soohyun: t('Soohyun', '수현', 'スヒョン'),
+    } as Record<string, string>)[n] ?? n;
+    const playerDefault = localName(this.choice === 'girl' ? 'Hana' : 'Jun');
     promptName(
       { title: 'What is your name?', subtitle: 'Prof. Song: And what shall I call you, new trainer?', placeholder: 'Your name', defaultValue: playerDefault, maxLength: 10 },
       (playerName) => {
         this.registry.set('playerName', playerName);
         // 'rivalName' is still unset here, so this returns the gender-based default.
-        const rivalDefault = rivalTrainerName(this.registry);
+        const rivalDefault = localName(rivalTrainerName(this.registry));
         promptName(
           { title: "Your rival's name?", subtitle: `Prof. Song: This spirited young trainer will be your rival, ${playerName}. What is their name?`, placeholder: "Rival's name", defaultValue: rivalDefault, maxLength: 10 },
           (rivalName) => {
