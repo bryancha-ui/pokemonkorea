@@ -65,6 +65,8 @@ export abstract class CliffClimbScene extends Phaser.Scene {
   protected abstract exitSouth(): void;
   /** Walk off the top → next area (return false to block, e.g. summit). */
   protected abstract exitNorth(): boolean;
+  /** The summit field has nowhere higher to go, so it hides the "↑ higher" sign. */
+  protected showHigherSign = true;
 
   public grassTileIds3D = [T.TALLGRASS];
   public mountainTileIds3D = [T.CLIFF];
@@ -164,7 +166,7 @@ export abstract class CliffClimbScene extends Phaser.Scene {
     this.add.text(12 * TILE, 42.4 * TILE, tr('↓ back down'), {
       fontSize: '10px', color: '#fff', backgroundColor: '#00000088', padding: { x: 4, y: 2 },
     }).setOrigin(0.5).setDepth(5);
-    this.add.text(11 * TILE, 0.6 * TILE, tr('↑ higher'), {
+    if (this.showHigherSign) this.add.text(11 * TILE, 0.6 * TILE, tr('↑ higher'), {
       fontSize: '10px', color: '#fff', backgroundColor: '#aa6a2a99', padding: { x: 4, y: 2 },
     }).setOrigin(0.5).setDepth(5);
   }

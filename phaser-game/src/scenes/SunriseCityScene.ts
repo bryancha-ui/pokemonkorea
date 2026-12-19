@@ -19,6 +19,7 @@ import {
 const T = {
   ROCK: 0, PATH: 1, BUILDING: 2, SAND: 3, SEA: 4, CLIFF: 5, LANTERN: 6, LOOKOUT: 7,
   GRASS: 8, LIGHTHOUSE: 9, FLOWER: 10, PIER: 11, TREE: 12, OBSERVATORY: 13, STALL: 14, BOAT: 15,
+  LEDGE: 16,
 } as const;
 type Tile = typeof T[keyof typeof T];
 // Sunrise City grew east into a working harbour. The original 40×28 town keeps
@@ -30,8 +31,9 @@ const COLORS: Record<Tile, number> = {
   [T.SEA]: 0x2a72b8,   [T.CLIFF]: 0x6a5f58, [T.LANTERN]: 0x9a7a4a,  [T.LOOKOUT]: 0xd8a85a,
   [T.GRASS]: 0x4c7a3c, [T.LIGHTHOUSE]: 0xf0efe8, [T.FLOWER]: 0x4c7a3c, [T.PIER]: 0xb98a52,
   [T.TREE]: 0x2c5a2c,  [T.OBSERVATORY]: 0xbfc6d0, [T.STALL]: 0xc08a5a, [T.BOAT]: 0x7a4a2a,
+  [T.LEDGE]: 0x6a5f58,
 };
-const SOLID = new Set<Tile>([T.BUILDING, T.SEA, T.CLIFF, T.LANTERN, T.LIGHTHOUSE, T.TREE, T.OBSERVATORY, T.STALL, T.BOAT]);
+const SOLID = new Set<Tile>([T.BUILDING, T.SEA, T.CLIFF, T.LEDGE, T.LANTERN, T.LIGHTHOUSE, T.TREE, T.OBSERVATORY, T.STALL, T.BOAT]);
 
 interface Building { label: string; scene: string; x: number; y: number; w: number; h: number; doorCol: number; doorRow: number; roof: number; }
 const BUILDINGS: Building[] = [
@@ -50,7 +52,10 @@ function buildMap(): Tile[][] {
   // ── North: East Sea + the Sunrise Cliffs lookout deck ──
   fill(0, 1, 0, COLS, T.SEA);
   fill(1, 5, 4, COLS - 4, T.LOOKOUT);
-  fill(5, 6, 4, COLS - 4, T.CLIFF);        // cliff edge below the lookout
+  // Low rock ledge below the lookout. Its own tile id (not CLIFF) so the 3D
+  // view doesn't raise it into a snow-capped mountain range that walled off the
+  // northern hill and swallowed the two stairways up to it.
+  fill(5, 6, 4, COLS - 4, T.LEDGE);
   // Flanking stairways up to the deck (either side of the Gym), with gaps in the cliff.
   fill(1, 12, 12, 14, T.PATH); fill(5, 6, 12, 14, T.PATH);
   fill(1, 12, 26, 28, T.PATH); fill(5, 6, 26, 28, T.PATH);
@@ -418,6 +423,7 @@ export class SunriseCityScene extends Phaser.Scene {
       if (t === T.SAND) { g.fillStyle(0x4a4a52, 0.7); g.fillCircle(x+8, y+10, 2); g.fillStyle(0x1e1e26, 0.7); g.fillCircle(x+22, y+20, 2); }
       if (t === T.PATH) { g.fillStyle(0xb2a48e, 0.5); g.fillRect(x+3, y+6, TILE-6, 3); }
       if (t === T.CLIFF) { g.fillStyle(0x55493f); g.fillTriangle(x+16, y+6, x+4, y+28, x+28, y+28); }
+      if (t === T.LEDGE) { g.fillStyle(0x55493f); g.fillRect(x, y + 20, TILE, 7); g.fillStyle(0x8a7d70); g.fillRect(x, y + 4, TILE, 4); }
       if (t === T.LOOKOUT) { g.fillStyle(0xffc060, 0.35); g.fillRect(x, y, TILE, 4); g.fillStyle(0xb98a3a, 0.4); g.fillRect(x, y+TILE-3, TILE, 3); }
       if (t === T.GRASS) { g.fillStyle(0x5f9a4a, 0.5); g.fillRect(x+5, y+8, 4, 6); g.fillRect(x+20, y+16, 4, 6); }
       if (t === T.FLOWER) { const cs=[0xff6a9a,0xffffff,0xffdd55,0xd06aff]; for(let i=0;i<4;i++){ g.fillStyle(cs[i%4],1); g.fillCircle(x+8+(i%2)*14, y+9+Math.floor(i/2)*12, 2.4);} }

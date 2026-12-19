@@ -22,6 +22,7 @@ export class SunriseCliff3Scene extends CliffClimbScene {
     this.fade(() => this.scene.start('SunriseCliff2Scene'));
   }
   protected exitNorth() { return false; }   // the summit — nowhere higher
+  protected showHigherSign = false;
 
   // The 노스단 convergence (Commander Ryeo + Director Suri) that used to play out at the
   // summit has been removed — the top of the cliffs is now just a quiet scenic overlook.
