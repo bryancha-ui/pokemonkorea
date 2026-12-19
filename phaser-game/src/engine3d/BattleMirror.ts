@@ -1,3 +1,4 @@
+import { arenaInlay, atmosphere } from './Atmosphere';
 import Phaser from 'phaser';
 import * as THREE from 'three';
 import { CameraRig } from './CameraRig';
@@ -417,6 +418,7 @@ export class BattleMirror {
   private pendingObjects = new Set<GO>();
   private active3D = true;
   private time = 0;
+  private motes?: (t:number)=>void;
   private built = false;
   private onAdded: (obj: Phaser.GameObjects.GameObject) => void;
   private fx: MoveFX3D;
@@ -821,9 +823,14 @@ export class BattleMirror {
     const theme = resolveBattleArenaTheme(this.scene);
     if (theme) {
       buildThemedBattleArena(this.root, theme);
+      arenaInlay(this.root,theme);
+      this.motes=atmosphere(this.root,theme.accent,theme.motif==='frost',true);
       return 'interior';
     }
-    return buildGeographicBattleArena(this.root, resolveOutdoorBattleTheme(this.scene));
+    const landscape=resolveOutdoorBattleTheme(this.scene);
+    const env=buildGeographicBattleArena(this.root,landscape);
+    this.motes=atmosphere(this.root,landscape?.accent??0xfff8bb,env==='snow',true);
+    return env;
   }
 
   // ── Sprite adoption ──
@@ -1602,6 +1609,7 @@ export class BattleMirror {
       }
     }
     this.time += dt;
+    this.motes?.(this.time);
     // Slow only the particles/projectiles; input, UI and camera remain crisp.
     this.fx.update(dt * BATTLE_PACING.threeDEffectTimeScale);
     this.updateTrainers(dt);

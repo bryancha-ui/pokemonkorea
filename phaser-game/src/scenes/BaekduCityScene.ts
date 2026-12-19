@@ -105,6 +105,7 @@ function buildMap(): Tile[][] {
 }
 
 export class BaekduCityScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   private map!: Tile[][];
   public buildingPlots = [
     ...BUILDINGS.map((b, i) => ({

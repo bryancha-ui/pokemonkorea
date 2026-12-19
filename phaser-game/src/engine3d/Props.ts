@@ -1,3 +1,4 @@
+import { bakeJoint } from './ModelBatch';
 import * as THREE from 'three';
 
 // ── Procedural prop library ──────────────────────────────────────────────────
@@ -10,12 +11,14 @@ let gradientMap: THREE.DataTexture | null = null;
  * without the hard cubic bands that made the procedural world feel voxelled. */
 export function toonRamp(): THREE.DataTexture {
   if (gradientMap) return gradientMap;
+  // Warm storybook pastel ramp (soft lavender-sky shadow bounce -> creamy sunlit top)
+  // so trees, houses and chibi characters read like a cheerful Pokémon diorama.
   const data = new Uint8Array([
-    82, 82, 88, 255,
-    132, 132, 138, 255,
-    180, 180, 184, 255,
-    221, 221, 224, 255,
-    255, 255, 255, 255,
+    106, 102, 122, 255,
+    150, 148, 164, 255,
+    194, 194, 204, 255,
+    230, 229, 234, 255,
+    255, 254, 249, 255,
   ]);
   gradientMap = new THREE.DataTexture(data, 5, 1, THREE.RGBAFormat);
   gradientMap.magFilter = THREE.LinearFilter;
@@ -136,47 +139,58 @@ function makeInstanced(parts: InstancedPart[], max: number): InstancedProp {
   };
 }
 
-/** Round leafy tree (temperate zones). */
-export function makeTrees(max: number, canopy = 0x3f9e3a, trunk = 0x6d4c33): InstancedProp {
-  const trunkGeo = new THREE.CylinderGeometry(0.08, 0.15, 0.7, 10);
-  const rootGeo = new THREE.CylinderGeometry(0.17, 0.22, 0.12, 10);
-  const crown = new THREE.DodecahedronGeometry(0.46, 1); crown.scale(1, 0.82, 1);
-  const puff = new THREE.DodecahedronGeometry(0.34, 1); puff.scale(1, 0.86, 1);
-  const highlight = mixColor(canopy, 0xffffdc, 0.22);
-  const shade = mixColor(canopy, 0x183d22, 0.24);
-  return makeInstanced([
-    { geo: rootGeo, mat: toonMat(mixColor(trunk, 0x3c2418, 0.22)), y: 0.06 },
-    { geo: trunkGeo, mat: toonMat(trunk), y: 0.36 },
-    { geo: crown, mat: toonMat(shade), y: 0.93, scale: 1.12 },
-    { geo: puff, mat: toonMat(canopy), y: 1.12, x: -0.3, z: 0.02 },
-    { geo: puff, mat: toonMat(canopy), y: 1.1, x: 0.3, z: 0.05, scale: 0.94 },
-    { geo: puff, mat: toonMat(mixColor(canopy, 0xffffff, 0.08)), y: 1.12, z: -0.28, scale: 0.9 },
-    { geo: puff, mat: toonMat(highlight), y: 1.38, x: 0.03, z: -0.02, scale: 0.86 },
-  ], max);
+// Each botanical model has a single indexed geometry with baked vertex
+// colours. A forest and a single specimen have the same draw-call count.
+function botanical(max:number, draw:(part:(geo:THREE.BufferGeometry,color:number,x:number,y:number,z:number,tilt?:number)=>void)=>void) {
+  const g=new THREE.Group();
+  draw((geo,color,x,y,z,tilt=0)=>{
+    const m=new THREE.Mesh(geo,toonMat(color));
+    m.position.set(x,y,z); m.rotation.z=tilt;g.add(m);
+  });
+  bakeJoint(g);
+  const m=g.children[0] as THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>;
+  return makeInstanced([{geo:m.geometry,mat:m.material,y:0}],max);
 }
 
-/** Conifer (snow / highland zones) — snow-laden: each green tier carries a thin
- *  white snow cap and a bright snow crown, so the pines read as snow-covered
- *  evergreens (Samho / Baekdu highlands). */
-export function makePines(max: number, needles = 0x2e6b46, trunk = 0x5a4030): InstancedProp {
-  const trunkGeo = new THREE.CylinderGeometry(0.07, 0.13, 0.62, 10);
-  const c1 = new THREE.ConeGeometry(0.58, 0.82, 12);
-  const c2 = new THREE.ConeGeometry(0.44, 0.76, 12);
-  const c3 = new THREE.ConeGeometry(0.3, 0.64, 12);
-  // Flatter white caps sitting on each tier's shoulders like settled snow.
-  const s1 = new THREE.ConeGeometry(0.6, 0.24, 12);
-  const s2 = new THREE.ConeGeometry(0.46, 0.22, 12);
-  const s3 = new THREE.ConeGeometry(0.32, 0.2, 12);
-  const snowMat = () => toonMat(0xf4f8ff);
-  return makeInstanced([
-    { geo: trunkGeo, mat: toonMat(trunk), y: 0.25 },
-    { geo: c1, mat: toonMat(needles), y: 0.75 },
-    { geo: s1, mat: snowMat(), y: 0.99 },
-    { geo: c2, mat: toonMat(mixColor(needles, 0xffffff, 0.10)), y: 1.25 },
-    { geo: s2, mat: snowMat(), y: 1.46 },
-    { geo: c3, mat: toonMat(mixColor(needles, 0xffffff, 0.22)), y: 1.7 },
-    { geo: s3, mat: snowMat(), y: 1.88 },
-  ], max);
+export function makeTrees(max:number,canopy=0x479750,trunk=0x80503a):InstancedProp {
+  return botanical(max,add=>{
+    add(new THREE.CylinderGeometry(.085,.158,.98,8),trunk,0,.49,0);
+    for(const sign of [-1,1]) {
+      add(new THREE.CylinderGeometry(.043,.082,.54,6),trunk,.14*sign,.72,.03,-sign*.85);
+      add(new THREE.DodecahedronGeometry(.118).scale(1.6,.71,.8),trunk,.11*sign,.06,0);
+    }
+    const shade=mixColor(canopy,0x15372e,.45);
+    const light=mixColor(canopy,0xffec95,.17);
+    add(new THREE.DodecahedronGeometry(.57,1).scale(1,.91,1),shade,0,1.14,0);
+    for(let i=0;i<7;i++){
+      const a=i*2.39996;
+      const r=i<4?.38:.29,h=i<4?1.19+i*.054:1.51+(i%2)*.088;
+      const color=i<4?mixColor(canopy,shade,.33):i===4?light:canopy;
+      add(new THREE.DodecahedronGeometry(.36+(i%3)*.03,0).scale(1,.93,1),color,r*Math.cos(a),h,r*Math.sin(a),a);
+      for(let j=0;j<2;j++) {
+        const d=a+j*.38;
+        add(new THREE.OctahedronGeometry(.115).scale(1,.45,.74).rotateY(-d),light,
+          (r+.212)*Math.cos(d),h+.24+j*.04,(r+.212)*Math.sin(d),.3);
+      }
+    }
+    add(new THREE.DodecahedronGeometry(.38).scale(1,.89,1),light,-.06,1.753,.025,.41);
+  });
+}
+
+export function makePines(max:number,needles=0x28645b,trunk=0x65422e):InstancedProp {
+  return botanical(max,add=>{
+    add(new THREE.CylinderGeometry(.075,.126,.71,8),trunk,0,.35,0);
+    for (let i=0;i<3;i++) {
+      const r=.635-.139*i,h=.89-.064*i, y=.79+i*.41;
+      add(new THREE.ConeGeometry(r,h,12),mixColor(needles,0x6b9d81,.21*i),0,y,0);
+      add(new THREE.ConeGeometry(r*.87,h*.88,12),0xe2f5fa,0,y+.139,0);
+      for(let j=0;j<6;j++) {
+        const a=j*Math.PI/3+i*.48;
+        add(new THREE.IcosahedronGeometry(.17).scale(r*1.76,.68,r*1.76),j%2?0xf5ffff:0xd6eef7,
+          Math.sin(a)*r*.61,y-h*.24+.052*(j%2),Math.cos(a)*r*.61);
+      }
+    }
+  });
 }
 
 /** A wide low-poly toon mountain range used as a scenic 3D backdrop behind a
@@ -307,79 +321,45 @@ export function makeRocks(max: number, color = 0x8d8578): InstancedProp {
   ], max);
 }
 
-/** Tall-grass tufts, Pokémon-style: a dense rounded bush of bright blades on
- *  three crossed alpha planes, with a darker base and lighter sun-lit tips. */
-export function makeGrassTufts(max: number, tone = 0x49b23a, snowy = false): InstancedProp {
-  const c = document.createElement('canvas');
-  c.width = 64; c.height = 56;
-  const ctx = c.getContext('2d')!;
-  const base = new THREE.Color(tone);
-  const dark = base.clone().multiplyScalar(0.62);
-  const tip  = base.clone().lerp(new THREE.Color(0xffffff), snowy ? 0.72 : 0.35);
-  const rgb = (col: THREE.Color) => `rgb(${(col.r * 255) | 0},${(col.g * 255) | 0},${(col.b * 255) | 0})`;
-  // Base mound so the clump reads as a solid tuft, not floating blades.
-  ctx.fillStyle = rgb(dark);
-  ctx.beginPath(); ctx.ellipse(32, 52, 26, 8, 0, 0, Math.PI * 2); ctx.fill();
-  // Dense blades fanning up into a rounded bush; back rows darker, front brighter.
-  const blade = (x: number, topY: number, sway: number, w: number, shade: THREE.Color) => {
-    ctx.strokeStyle = rgb(shade); ctx.lineWidth = w; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x, 54);
-    ctx.quadraticCurveTo(x + sway * 0.5, (54 + topY) / 2, x + sway, topY); ctx.stroke();
-  };
-  const snowTips: [number, number, number][] = [];
-  for (let i = 0; i < 22; i++) {
-    const t = i / 21;                          // 0..1 across the clump
-    const x = 8 + t * 48 + (i % 2) * 2;
-    const front = i % 3 === 0;                 // front blades brighter + taller
-    const topY = 6 + Math.abs(t - 0.5) * 26 + (front ? -4 : 4);   // rounded top
-    const sway = (i % 2 ? 1 : -1) * (5 + (i % 4) * 3);
-    blade(x, topY, sway, front ? 4.2 : 3.4, front ? tip.clone().lerp(base, 0.4) : (i % 2 ? base : dark.clone().lerp(base, 0.5)));
-    if (snowy && (front || i % 4 === 1)) snowTips.push([x + sway, topY + 1, front ? 3.4 : 2.6]);
-  }
-  if (snowy) {
-    // Snow catches on blade tips and settles in a thin bank around the roots.
-    ctx.fillStyle = 'rgba(247,252,255,0.94)';
-    for (const [x, y, r] of snowTips) {
-      ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+// Tapered, swept blades are solid from above and bend around the same
+// root when the player pushes past. One tuft uses 60 triangles.
+export function makeGrassTufts(max:number,tone=0x49b23a,snowy=false):InstancedProp {
+  const pos:number[]=[],rgb:number[]=[],idx:number[]=[];
+  const base=new THREE.Color(tone);
+  for(let i=0;i<20;i++) {
+    const a=i*2.399963, x=Math.sin(a), z=Math.cos(a), r=Math.sqrt(i/20)*.36;
+    const h=(.74-r*.92)*(.85+(i%5)*.06);
+    const start=pos.length/3;
+    for(const [radius,y,w,l] of [[r,0,-.073,.45],[r,0,.073,.45],[r+.048,h*.57,-.063,1],[r+.048,h*.57,.063,1],[r+.18,h,0,1.62]]){
+      pos.push(x*radius+z*w,y,z*radius-x*w);
+      const c=base.clone().lerp(new THREE.Color(0x357b57),.42).multiplyScalar(l*(.84+(i%3)*.12));
+      if (l>1) c.lerp(new THREE.Color(snowy?0xf4fdff:0xcbed64),snowy?.86:.37);
+      rgb.push(c.r,c.g,c.b);
     }
-    ctx.fillStyle = 'rgba(238,247,252,0.88)';
-    ctx.beginPath(); ctx.ellipse(32, 51, 24, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+    for(const j of [0,2,1,1,2,3,2,4,3])idx.push(start+j);
   }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = THREE.LinearFilter;
-  const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.28, side: THREE.DoubleSide });
-  const p1 = new THREE.PlaneGeometry(1.15, 1.0);
-  const p2 = p1.clone(); p2.rotateY(Math.PI / 3);
-  const p3 = p1.clone(); p3.rotateY(-Math.PI / 3);
-  return makeInstanced([
-    { geo: p1, mat, y: 0.48 },
-    { geo: p2, mat, y: 0.48 },
-    { geo: p3, mat, y: 0.48 },
-  ], max);
+  const geo=new THREE.BufferGeometry();
+  geo.setIndex(idx);
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+  geo.computeVertexNormals();
+  const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  return makeInstanced([{geo,mat,y:0}],max);
 }
 
-/** Flower patches: small colored dots on crossed planes. */
-export function makeFlowers(max: number, petal = 0xe8b64a): InstancedProp {
-  const c = document.createElement('canvas');
-  c.width = c.height = 32;
-  const ctx = c.getContext('2d')!;
-  const col = new THREE.Color(petal);
-  ctx.strokeStyle = '#3f7d2f'; ctx.lineWidth = 2;
-  for (let i = 0; i < 4; i++) {
-    const x = 5 + i * 7;
-    ctx.beginPath(); ctx.moveTo(x, 32); ctx.lineTo(x + 2, 18); ctx.stroke();
-    ctx.fillStyle = `rgb(${(col.r * 255) | 0},${(col.g * 255) | 0},${(col.b * 255) | 0})`;
-    ctx.beginPath(); ctx.arc(x + 2, 15, 4.4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff7dd';
-    ctx.beginPath(); ctx.arc(x + 2, 15, 1.7, 0, Math.PI * 2); ctx.fill();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide });
-  const p1 = new THREE.PlaneGeometry(0.6, 0.5);
-  const p2 = p1.clone(); p2.rotateY(Math.PI / 2);
-  return makeInstanced([{ geo: p1, mat, y: 0.24 }, { geo: p2, mat, y: 0.24 }], max);
+export function makeFlowers(max:number,petal=0xffcc4a):InstancedProp {
+  return botanical(max,add=>{
+    for(let i=-1;i<=1;i++){
+      const x=.18*i,z=i===0?-.095:.05,h=i===0?.396:.271;
+      add(new THREE.CylinderGeometry(.014,.018,h,5),0x41874c,x,h/2,z);
+      add(new THREE.OctahedronGeometry(.108).scale(1,.43,.7),0x79b449,x+.067,h*.44,z,.54);
+      for(let j=0;j<5;j++){
+        const a=j*Math.PI*.4;
+        add(new THREE.IcosahedronGeometry(.059).scale(1,.58,1),i===0?0xfff8d9:petal,x+Math.cos(a)*.074,h,z+Math.sin(a)*.074);
+      }
+      add(new THREE.IcosahedronGeometry(.054),0xffaf35,x,h+.018,z);
+    }
+  });
 }
 
 export function mixColor(a: number, b: number, t: number): number {
@@ -1142,18 +1122,10 @@ export function makeFrostGym(width: number, depth: number): THREE.Group {
  *  capped with a little snow cone — a true 3D version of the town's 2D pines. */
 export function makePineTree(): THREE.Group {
   const g = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.5, 6), toonMat(0x5a4030));
-  trunk.position.y = 0.25;
-  g.add(trunk);
-  const needles = 0x2e6b46;
-  for (const [r, h, y] of [[0.55, 0.7, 0.7], [0.42, 0.6, 1.0], [0.28, 0.5, 1.3]] as [number, number, number][]) {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), toonMat(needles));
-    cone.position.y = y;
-    g.add(cone);
-    const snow = new THREE.Mesh(new THREE.ConeGeometry(r * 0.86, h * 0.34, 7), toonMat(0xffffff));
-    snow.position.y = y + h * 0.33;
-    g.add(snow);
-  }
+  const pine=makePines(1);
+  pine.place(0,0,.93,0);
+  pine.finalize();
+  g.add(...pine.meshes);
   return g;
 }
 
@@ -1167,8 +1139,16 @@ export function makeStoneLantern(): THREE.Group {
   add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.16, 6), toonMat(dark)), 0.08);
   add(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.5, 6), toonMat(stone)), 0.42);
   add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.08, 6), toonMat(dark)), 0.71);
-  // Glowing light chamber.
-  add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.24), new THREE.MeshBasicMaterial({ color: 0xffd680 })), 0.9);
+  // Glowing light chamber (driven by ThreeStage time-of-day lighting).
+  const lanternGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xffd680,
+    emissive: 0xffcf6e,
+    emissiveIntensity: 0,
+    roughness: 0.25,
+    metalness: 0,
+  });
+  lanternGlowMat.userData.dioramaLamp = true;
+  add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.24), lanternGlowMat), 0.9);
   add(new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.22, 6), toonMat(stone)), 1.14);
   add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), toonMat(dark)), 1.29);
   return g;
@@ -1312,8 +1292,16 @@ export function makeStreetlamp(): THREE.Group {
   post.position.y = 0.9;
   const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.28, 6), toonMat(metal));
   arm.rotation.z = Math.PI / 2; arm.position.set(0, 1.7, 0);
-  // Warm glowing lamp head.
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.24, 0.2), new THREE.MeshBasicMaterial({ color: 0xffe6a0 }));
+  // Warm glowing lamp head (driven by ThreeStage time-of-day lighting).
+  const lampGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xffe6a0,
+    emissive: 0xffdf8e,
+    emissiveIntensity: 0,
+    roughness: 0.25,
+    metalness: 0,
+  });
+  lampGlowMat.userData.dioramaLamp = true;
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.24, 0.2), lampGlowMat);
   glass.position.y = 1.62;
   const cap = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.14, 6), toonMat(metal));
   cap.position.y = 1.8;
@@ -2631,4 +2619,109 @@ export function makeBuildingEntrance3D(opts: {
       }
     },
   };
+}
+
+/** Cozy Pokémon-town red & cream wooden mailbox fallback while Blender poke_mailbox.glb streams in. */
+export function makeDioramaMailbox(): THREE.Group {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.10, 12), toonMat(0xcbc2b4));
+  base.position.y = 0.05;
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.64, 0.13), toonMat(0x9e6336));
+  post.position.y = 0.38;
+  const boxLow = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.18, 0.46), toonMat(0xfaefe0));
+  boxLow.position.set(0, 0.76, 0.02);
+  const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.46, 14, 1, false, 0, Math.PI), toonMat(0xe43b38));
+  hood.rotation.z = Math.PI / 2;
+  hood.rotation.y = Math.PI / 2;
+  hood.position.set(0, 0.85, 0.02);
+  const flag = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.18, 0.10), toonMat(0xf5c844));
+  flag.position.set(0.21, 0.90, 0.06);
+  g.add(base, post, boxLow, hood, flag);
+  return g;
+}
+
+/** Pastel wooden flower & berry cart fallback while Blender poke_flower_cart.glb streams in. */
+export function makeDioramaFlowerCart(): THREE.Group {
+  const g = new THREE.Group();
+  const oakMat = toonMat(0xab6c3b);
+  const mintMat = toonMat(0x7fd4b2);
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.30, 0.74), mintMat);
+  tray.position.y = 0.56;
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.07, 0.80), oakMat);
+  rim.position.y = 0.72;
+  g.add(tray, rim);
+  for (const s of [-1, 1]) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 16), oakMat);
+    wheel.rotation.x = Math.PI / 2;
+    wheel.position.set(-0.14, 0.24, s * 0.41);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.40, 0.08), oakMat);
+    leg.position.set(0.38, 0.20, s * 0.28);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.88, 8), oakMat);
+    pole.position.set(s * 0.44, 1.14, -0.26);
+    g.add(wheel, leg, pole);
+  }
+  const awning = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.08, 0.88), toonMat(0xf05c56));
+  awning.position.set(0, 1.56, 0);
+  awning.rotation.x = 0.14;
+  g.add(awning);
+  const blooms = [0xff89b5, 0xffd84d, 0x7fd0ff, 0xff9d5c];
+  for (let i = 0; i < 8; i++) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), toonMat(blooms[i % blooms.length]!));
+    b.position.set(-0.34 + (i % 4) * 0.23, 0.78, i < 4 ? -0.15 : 0.15);
+    g.add(b);
+  }
+  return g;
+}
+
+/** Korean Hongsalmun / mountain-spirit elemental shrine gate with a hovering spirit orb when active. */
+export function makeElementalShrineGate(accent = 0x8fd8ff, active = true): THREE.Group {
+  const g = new THREE.Group();
+  const body = new THREE.Group();
+  body.name = 'shrine-fallback-body';
+  const stone = toonMat(0xcac3b6);
+  const redWood = toonMat(0xc8342b);
+  const roofMat = toonMat(0x305850);
+  const goldMat = toonMat(0xe8bd48);
+
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.18, 0.86), stone);
+  plinth.position.y = 0.09;
+  body.add(plinth);
+  for (const sx of [-0.54, 0.54]) {
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.18, 10), stone);
+    foot.position.set(sx, 0.26, 0);
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.105, 1.48, 12), redWood);
+    pillar.position.set(sx, 1.04, 0);
+    body.add(foot, pillar);
+  }
+  for (const y of [1.46, 1.72]) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.10, 0.13), redWood);
+    beam.position.y = y;
+    body.add(beam);
+  }
+  for (let i = -3; i <= 3; i++) {
+    const sal = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.28, 6), goldMat);
+    sal.position.set(i * 0.14, 1.59, 0);
+    body.add(sal);
+  }
+  const roof = hipRoof(1.88, 0.76, 0.42, 1.78, 0x305850);
+  roof.material = roofMat;
+  body.add(roof);
+  g.add(body);
+
+  if (active) {
+    const aura = new THREE.Group();
+    aura.name = 'shrine-spirit-aura';
+    const core = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.20, 1),
+      new THREE.MeshBasicMaterial({ color: accent }),
+    );
+    const halo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 14, 10),
+      new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.34, depthWrite: false }),
+    );
+    aura.position.set(0, 0.96, 0.04);
+    aura.add(core, halo);
+    g.add(aura);
+  }
+  return g;
 }

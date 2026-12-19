@@ -113,6 +113,7 @@ function buildMap(): Tile[][] {
 }
 
 export class ScholarsRoadScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   public grassTileIds3D = [T.GRASS];
   public flatTileIds3D = [T.PATH, T.PAVILION, T.SCANGATE];
   private map!: Tile[][];

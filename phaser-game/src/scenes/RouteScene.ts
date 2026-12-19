@@ -176,6 +176,7 @@ function buildRouteMap(): RTile[][] {
 // ── Route Scene ───────────────────────────────────────────────────────────────
 
 export class RouteScene extends Phaser.Scene {
+  readonly terrainTiles3D = RT;
   // Painted tree tiles grow real 3D trees and their flat 2D art is wiped.
   public treeTileIds3D = [RT.TREE];
   public grassTileIds3D = [RT.TALL_GRASS];

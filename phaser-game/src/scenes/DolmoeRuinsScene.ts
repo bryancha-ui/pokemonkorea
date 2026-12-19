@@ -28,6 +28,8 @@ interface Grunt {
 }
 
 export class DolmoeRuinsScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
+  readonly terrainTileSize3D = IT;
   // The great sealed dig-site dolmen plus every scattered standing dolmen get
   // the generated 고인돌 model on their exact tile.
   public buildingPlots = [

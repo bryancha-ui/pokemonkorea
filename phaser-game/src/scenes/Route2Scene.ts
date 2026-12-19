@@ -103,6 +103,7 @@ function buildMap(): Tile[][] {
 }
 
 export class Route2Scene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   public grassTileIds3D = [T.GRASS];
   // The painted pine forest grows as real 3D trees (2D pine art is erased under them);
   // the far-side rocky cliffs rise as 3D mountain ranges; the stone lanterns become

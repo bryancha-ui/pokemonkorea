@@ -153,7 +153,7 @@ if (!terrainBuilder.includes('makeDolmenFallback')
   failures.push('dolmens can still appear as concrete building boxes while their model loads');
 }
 if (!propModels.includes('SYNCHRONOUS_PROP_CATALOG')
-  || !propModels.includes("id: 'dolmoe-pokemon-gym'")
+  || (!propModels.includes("id: 'dolmoe-pokemon-gym'") && !propModels.includes("localBuilding('dolmoe-pokemon-gym'"))
   || !terrainBuilder.includes('makeGymFallback')
   || !terrainBuilder.includes('gymModelIds.has')) {
   failures.push('gym exteriors can still remain generic concrete boxes during or after model loading');

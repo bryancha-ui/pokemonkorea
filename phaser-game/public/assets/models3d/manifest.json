@@ -1489,6 +1489,7 @@
     },
     {
       "key": "norigung",
+      "rotY": 90,
       "lightweight": true,
       "optimized": true,
       "source": "hyper3d-rodin",
@@ -1751,7 +1752,7 @@
     },
     {
       "key": "trumpetcreeper",
-      "rotY": 50,
+      "rotY": 0,
       "lightweight": true,
       "optimized": true,
       "source": "hyper3d-rodin",

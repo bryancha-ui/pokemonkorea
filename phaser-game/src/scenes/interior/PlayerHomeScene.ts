@@ -11,6 +11,7 @@ export class PlayerHomeScene extends BaseInteriorScene {
   // room below stays authoritative for collision and the pure-2D renderer.
   public flatTerrain3D = true;
   public interiorModel3D = {
+    actorScale: 1.92,
     id: 'player-home-interior',
     url: 'assets/map3d/interiors/player_home.glb',
     x: 1, z: 1, width: 16, maxDepth: 11, entranceZ: 13,
@@ -81,7 +82,7 @@ export class PlayerHomeScene extends BaseInteriorScene {
     this.drawRect(g, 6, 3, 5, 3, 0x9a7040, 0x7a5020);
     this.drawRect(g, 7, 3, 3, 3, 0xc8a870, 0x9a7a50);
     this.label('🍚', 8, 4, 14);
-    this.addSolid(6, 3, 10, 5);
+    this.addSolid(5.4, 3, 10, 5);
 
     // ── Stairs to the upper floor (right wall) ──
     this.drawRect(g, 11, 6, 4, 4, 0xb09070, 0x8a6a50);
@@ -95,7 +96,7 @@ export class PlayerHomeScene extends BaseInteriorScene {
 
     // ── Sofa on a round rug (front-left) ──
     this.drawRect(g, 1, 7, 3, 4, 0x5566cc, 0x3344aa);
-    this.addSolid(1, 7, 3, 10);
+    this.addSolid(1, 7, 2, 10);
 
     // ── Plant (front-right corner) ──
     this.drawRect(g, 13, 10, 2, 2, 0x4a8040, 0x2a5a20);

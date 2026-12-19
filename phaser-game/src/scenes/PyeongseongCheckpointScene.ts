@@ -33,6 +33,7 @@ function buildMap(): Tile[][] {
 }
 
 export class PyeongseongCheckpointScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   public mountainTileIds3D = [T.ROCK];
   public flatTileIds3D = [T.SNOW, T.PAVE, T.GATE];
   public onlyNamedBuildings = true;

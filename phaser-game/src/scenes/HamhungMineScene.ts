@@ -74,6 +74,7 @@ function buildMap(): Tile[][] {
 interface Trainer { key: string; name: string; col: number; row: number; color: number; label: string; line: string; pokemon: string; expPool: number; }
 
 export class HamhungMineScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   public caveFloorHint = true;
   public flatTileIds3D = [T.FLOOR, T.TRACK];
   public onlyNamedBuildings = true;

@@ -122,11 +122,13 @@ export class OverworldCompanion {
     root: THREE.Group,
     requestMeshPreparation: () => void,
     interior: boolean,
+    roomScale = 1,
   ) {
     this.scene = scene;
     this.root = root;
     this.requestMeshPreparation = requestMeshPreparation;
-    this.baseFollowDistance = interior ? 0.82 : 1.16;
+    this.baseFollowDistance = interior ? 0.82 * roomScale : 1.16;
+    this.holder.scale.setScalar(roomScale);
     this.holder.name = 'lead-pokemon-companion';
     this.visualRoot.name = 'lead-pokemon-visual';
     this.holder.add(this.shadow, this.visualRoot);

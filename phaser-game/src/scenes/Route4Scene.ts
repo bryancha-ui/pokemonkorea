@@ -67,6 +67,7 @@ function buildMap(): Tile[][] {
 }
 
 export class Route4Scene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   public grassTileIds3D = [T.TALLGRASS];
   /** Replace the complete painted west cliff with continuous 3D mountain ranges. */
   public mountainTileIds3D = [T.CLIFF, T.ROCK];

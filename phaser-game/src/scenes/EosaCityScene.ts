@@ -140,6 +140,7 @@ function buildMap(cols: number, rows: number, skipDefaultTrees = false): Tile[][
 }
 
 export abstract class EosaCityScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   // Painted tree tiles grow real 3D trees and their flat 2D art is wiped.
   public treeTileIds3D = [T.TREE];
   private map!: Tile[][];
@@ -235,6 +236,11 @@ export abstract class EosaCityScene extends Phaser.Scene {
     this.applyLandmarkSolids();
     this.carveAccessRoads();
     this.carveGate();
+    // Some variants place townspeople on the default street-tree tiles.
+    // Leave both the person and their interaction point clear.
+    for (const actor of [...(cfg.npcs ?? []), ...(cfg.trainers ?? [])]) {
+      if (this.map[actor.row]?.[actor.col] === T.TREE) this.map[actor.row][actor.col] = T.GROUND;
+    }
     this.drawMap();
     this.drawLandmarks();
     this.drawWhirlpools();

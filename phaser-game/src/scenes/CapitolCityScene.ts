@@ -55,9 +55,7 @@ interface CapitalLandmark {
 const CAPITAL_LANDMARKS: CapitalLandmark[] = [
   { label: 'Onnuri National Museum', x: 52, y: 44, w: 10, h: 7,  model: 'contesthall', wallColor: 0xd8d1c5, roofColor: 0x4b6078 },
   { label: 'State Shrine',           x: 5,  y: 72, w: 12, h: 7,  model: 'jongmyo',     wallColor: 0xcaa574, roofColor: 0x314d3a },
-  // So-ol Central Station removed: its assets/map3d/soolstation.glb rendered as a
-  // black box at the city's south-east corner. (Its bottom-left twin, jongmyo, uses
-  // the same map3d pipeline — flag if that one also shows up black.)
+  { label: 'So-ol Central Station',  x: 51, y: 72, w: 10, h: 7,  model: 'soolstation', wallColor: 0xc85a49, roofColor: 0x57a895 },
 ];
 
 function buildCityMap(): CTile[][] {
@@ -340,6 +338,7 @@ function buildCapital3DBuildingPlots(): CapitalBuildingPlot[] {
 
 // ── Scene ─────────────────────────────────────────────────────────────────────
 export class CapitolCityScene extends Phaser.Scene {
+  readonly terrainTiles3D = C;
   private map!: CTile[][];
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;

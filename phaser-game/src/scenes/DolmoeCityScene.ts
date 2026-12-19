@@ -34,6 +34,7 @@ const TOWNS = [
 const RUINS = { col: 2, row: 18 };   // cave-mouth in the west cliff → 고인돌 유적 (dolmen ruins)
 
 export class DolmoeCityScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   private map!: Tile[][];
   // Keep the authored buildings and pottery, but suppress colour-inferred rock
   // mountains that otherwise grow through and cover the small onggi props.

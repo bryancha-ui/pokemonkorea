@@ -55,6 +55,9 @@ export const NORTH_BUILDINGS: Record<string, NBuilding> = {
 export class NorthernBuildingScene extends BaseInteriorScene {
   private owner!: NPC;
   private cfg!: NBuilding;
+  protected get roomVariant3D() {
+    return Object.keys(NORTH_BUILDINGS).find(id => NORTH_BUILDINGS[id] === this.cfg) ?? 'nampo-tavern';
+  }
 
   constructor() { super({ key: 'NorthernBuildingScene' }); }
 

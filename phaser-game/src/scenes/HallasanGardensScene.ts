@@ -42,6 +42,7 @@ function buildMap(): Tile[][] {
 }
 
 export class HallasanGardensScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   // Painted tree tiles grow real 3D trees and their flat 2D art is wiped.
   public treeTileIds3D = [T.TREE];
   public onlyNamedBuildings = true;

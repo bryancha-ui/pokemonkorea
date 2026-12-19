@@ -193,15 +193,8 @@ export class DeptStoreScene extends Phaser.Scene {
         ...fixtures,
       ];
     }
-    return [
-      { x: 0, y: 0, kind: 'store-wall', w: 15, d: 1, color: 0x8a6a4a },
-      { x: 0, y: 1, kind: 'store-wall', w: 1, d: 9, color: 0x8a6a4a },
-      { x: 14, y: 1, kind: 'store-wall', w: 1, d: 9, color: 0x8a6a4a },
-      { x: 0, y: 10, kind: 'store-wall', w: 7, d: 1, color: 0x8a6a4a },
-      { x: 8, y: 10, kind: 'store-wall', w: 7, d: 1, color: 0x8a6a4a },
-      lift,
-      ...fixtures,
-    ];
+    // InteriorRooms supplies the cutaway shell and tiled floor.
+    return [lift, ...fixtures];
   }
 
   private drawFixtureFootprint(g: Phaser.GameObjects.Graphics, f: DeptFixture) {
@@ -266,7 +259,10 @@ export class DeptStoreScene extends Phaser.Scene {
     if (!rooftop) {
       this.addSolid(0, 0, COLS - 1, 0); this.addSolid(0, 0, 0, ROWS - 1);
       this.addSolid(COLS - 1, 0, COLS - 1, ROWS - 1);
-      this.addSolid(0, ROWS - 1, 6, ROWS - 1); this.addSolid(8, ROWS - 1, COLS - 1, ROWS - 1);
+      if (this.floor === 1) {
+        this.addSolid(0, ROWS - 1, 6, ROWS - 1);
+        this.addSolid(8, ROWS - 1, COLS - 1, ROWS - 1);
+      } else this.addSolid(0, ROWS - 1, COLS - 1, ROWS - 1);
     } else {
       // Rooftop: a railing along the top edge (the balcony) blocks you from the drop.
       g.fillStyle(0x9a9488); g.fillRect(0, 4 * TILE, W, 8);
@@ -302,6 +298,7 @@ export class DeptStoreScene extends Phaser.Scene {
       const g = this.add.graphics().setDepth(10);
       g.setPosition(this.clerkAt.col * TILE + 16, this.clerkAt.row * TILE + 16);
       g.setData('characterModel3DKey', 'dept-clerk-girl');
+      g.setData('roomOffsetZ3D', -0.84);
       drawNpcBody(g, f.clerkColor ?? 0x66bbaa, { hair: 0x2a2018 });
       this.add.text(this.clerkAt.col * TILE + 16, this.clerkAt.row * TILE - 8, speakerName(f.clerkLabel ?? 'Clerk'),
         { fontSize: '8px', color: '#fff', backgroundColor: '#00000088', padding: { x: 2, y: 1 } }).setOrigin(0.5).setDepth(11);
@@ -311,6 +308,7 @@ export class DeptStoreScene extends Phaser.Scene {
       const g = this.add.graphics().setDepth(10);
       g.setPosition(this.clerkAt.col * TILE + 16, this.clerkAt.row * TILE + 16);
       g.setData('characterModel3DKey', 'dept-receptionist-girl');
+      g.setData('roomOffsetZ3D', -0.84);
       drawNpcBody(g, 0xcc6688, { hair: 0x2a2018 });
       this.add.text(this.clerkAt.col * TILE + 16, this.clerkAt.row * TILE - 8, speakerName('Receptionist'),
         { fontSize: '8px', color: '#fff', backgroundColor: '#00000088', padding: { x: 2, y: 1 } }).setOrigin(0.5).setDepth(11);

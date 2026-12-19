@@ -170,7 +170,8 @@ export abstract class ShipInteriorScene extends Phaser.Scene {
     for (const d of this.c.doors) {
       this.add.text(d.col * TILE + 16, d.row * TILE - 12, tr(d.label), {
         fontSize: '9px', color: '#fff', backgroundColor: '#1a2a3a99', padding: { x: 3, y: 1 }, align: 'center',
-      }).setOrigin(0.5).setDepth(5);
+      }).setOrigin(0.5).setDepth(5)
+        .setData('textElevation3D', d.tile >= S.DOOR1 && d.tile <= S.DOOR3 ? 2.56 : .8);
     }
   }
 
@@ -442,7 +443,7 @@ export class FerryRoomCScene extends ShipInteriorScene {
         for (const [r, c] of [[2, 2], [2, 3], [3, 2], [2, 9], [2, 10], [3, 10], [5, 3], [5, 9]] as [number, number][]) m[r][c] = S.CRATE;
         m[6][6] = S.ENGINE; m[6][7] = S.ENGINE; m[5][6] = S.ENGINE;
       },
-      spawn: { col: 6, row: 8 },
+      spawn: { col: 6, row: 7 },
       doors: [backDoor(14)],
       trainers: [
         {

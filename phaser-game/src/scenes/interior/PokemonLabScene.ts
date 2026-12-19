@@ -17,6 +17,7 @@ export class PokemonLabScene extends BaseInteriorScene {
   // room stays authoritative for collision and the pure-2D renderer.
   public flatTerrain3D = true;
   public interiorModel3D = {
+    actorScale: 1.85,
     id: 'pokemon-lab-interior',
     url: 'assets/map3d/interiors/pokemon_lab.glb',
     x: 1, z: 1, width: 16, maxDepth: 11, entranceZ: 13,

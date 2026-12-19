@@ -12,6 +12,7 @@ export class PokemonCenterScene extends BaseInteriorScene {
   // 2D map remains authoritative for collision and pure-2D rendering.
   public flatTerrain3D = true;
   public interiorModel3D = {
+    actorScale: 1.22,
     id: 'pokemon-center-interior',
     url: 'assets/map3d/interiors/pokemon_center_scene.glb',
     // BaseInteriorScene gets one terrain tile of padding around its 16×13 room.
@@ -64,35 +65,30 @@ export class PokemonCenterScene extends BaseInteriorScene {
       fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
     }).setOrigin(0.5).setDepth(10);
 
-    // ── Reception desk ──
-    // Keep the counter one tile deep. The previous two-row collision extended
-    // beyond the GLB counter and felt like an invisible wall in front of Nurse Joy.
-    this.drawRect(g, 4, 3, 8, 1, 0xcc2244, 0x990022);
-    this.label('RECEPTION', 7, 3, 10, '#fff');
-    this.addSolid(4, 3, 11, 3);
-
-    // ── Healing machines (left + right) ──
-    this.drawRect(g, 2, 6, 2, 2, 0x3355cc, 0x1133aa);
-    this.label('⚡\nHEAL', 2, 6, 9, '#ffe44e');
-    this.drawRect(g, 12, 6, 2, 2, 0x3355cc, 0x1133aa);
-    this.label('⚡\nHEAL', 12, 6, 9, '#ffe44e');
-    this.addSolid(2, 6, 3, 7);
-    this.addSolid(12, 6, 13, 7);
-
-    // ── Waiting chairs ──
-    this.drawRect(g, 3, 9, 2, 1, 0x4444cc, 0x2222aa);
-    // Leave columns 7-8 as a continuous aisle from the entrance to reception.
-    this.drawRect(g, 5, 9, 2, 1, 0x4444cc, 0x2222aa);
-    this.drawRect(g, 9, 9, 2, 1, 0x4444cc, 0x2222aa);
-    this.drawRect(g, 12, 9, 2, 1, 0x4444cc, 0x2222aa);
-    this.addSolid(3, 9, 4, 9);
-    this.addSolid(5, 9, 6, 9);
-    this.addSolid(9, 9, 10, 9);
-    this.addSolid(12, 9, 13, 9);
-
-    // ── Info board ──
-    this.drawRect(g, 1, 10, 1, 2, 0x88aacc, 0x6688aa);
-    this.label('ℹ️', 1, 10, 14);
+    // Footprints in room coordinates, measured on the fitted Center model.
+    // Fractional tile edges keep the aisles between the seats and desk clear.
+    const fixture = (x: number, z: number, w: number, d: number, color: number) => {
+      this.drawRect(g, x, z, w, d, color);
+      this.addSolid(x, z, x + w - 1, z + d - 1);
+    };
+    fixture(5.45, 2.5, 5.1, 2.3, 0xcc2244);
+    this.label('RECEPTION', 7, 4, 10, '#fff');
+    fixture(9.25, 4.75, .65, .55, 0x3355cc);
+    fixture(3, 2.5, 1.8, .85, 0x6888aa);
+    fixture(1, 4.5, .8, 1.8, 0x6888aa);
+    fixture(2.4, 6.4, .65, 2.4, 0xd37a85);
+    fixture(3.2, 9.2, 2.6, .65, 0xd37a85);
+    fixture(10.6, 7.4, 1.95, 1.65, 0x98b9cc);
+    for (const x of [10.7,12]) fixture(x, 6.45, .62, .62, 0x74a6cf);
+    for (const z of [6.75,8]) fixture(14.25, z, .62, .62, 0x74a6cf);
+    for (const x of [1.7,13.55]) for (const z of [3,9]) fixture(x, z, .85, .92, 0x77aa66);
+    // Rear wall and front window bays, including the central entrance gap.
+    this.drawRect(g, 0, 0, 16, 2.5, 0xcc2244);
+    this.drawRect(g, 0, 10.5, 6.55, 1.5, 0xcc2244);
+    this.drawRect(g, 9.45, 10.5, 6.55, 1.5, 0xcc2244);
+    this.addSolid(0, 0, 15, 1.5);
+    this.addSolid(0, 10.5, 5.55, 11);
+    this.addSolid(8.45, 10.5, 15, 11);
 
     // ── Door ──
     // Keep the legacy tile marker for pure 2D mode, but exclude it from the 3D
@@ -102,7 +98,6 @@ export class PokemonCenterScene extends BaseInteriorScene {
     this.drawRect(legacyDoor, 7, 12, 2, 1, 0x886622, 0x664400);
 
     // Walls
-    this.addSolid(0, 0, this.COLS - 1, 0);
     this.addSolid(0, 0, 0, this.ROWS - 1);
     this.addSolid(this.COLS - 1, 0, this.COLS - 1, this.ROWS - 1);
     this.addSolid(0, this.ROWS - 1, 6, this.ROWS - 1);
@@ -122,7 +117,7 @@ export class PokemonCenterScene extends BaseInteriorScene {
     nurse.graphic.setPosition(nurse.x, nurse.y);
     // Nurse Joy stands behind the two-tile-deep reception desk. Interact from
     // its customer side so the player never has to find a path behind it.
-    const nurseCounter = this.tile(7, 4);
+    const nurseCounter = this.tile(7, 5);
     nurse.interactX = nurseCounter.x + 16;
     nurse.interactY = nurseCounter.y + 16;
     nurse.interactRadius = 44;
@@ -143,7 +138,7 @@ export class PokemonCenterScene extends BaseInteriorScene {
 
     // PC (storage box) — placed immediately to Nurse Joy's right. The old PC
     // occupied the right healing machine's solid tiles and could not be reached.
-    const pcTile = this.tile(10, 2);
+    const pcTile = this.tile(9, 4);
     const pcX = pcTile.x + 16, pcY = pcTile.y + 16;
     const pcGraphic = this.add.graphics().setDepth(15).setPosition(pcX, pcY).setData('no3d', true);
     pcGraphic.fillStyle(0x18284c, 1); pcGraphic.fillRoundedRect(-12, -20, 24, 24, 3);
@@ -153,8 +148,8 @@ export class PokemonCenterScene extends BaseInteriorScene {
     pcGraphic.fillStyle(0x111827, 1); pcGraphic.fillRect(-9, 10, 18, 4);
     const pc: NPC & { role?: string } = {
       x: pcX, y: pcY,
-      interactX: this.tile(10, 4).x + 16,
-      interactY: this.tile(10, 4).y + 16,
+      interactX: this.tile(9, 5).x + 16,
+      interactY: this.tile(9, 5).y + 23,
       interactRadius: 44,
       graphic: pcGraphic,
       bodyColor: 0x4466cc,
@@ -163,7 +158,7 @@ export class PokemonCenterScene extends BaseInteriorScene {
       facing: 0,
       role: 'pc',
     };
-    this.add.text(pcX, pcTile.y - 6, tr('💻 PC'),
+    this.add.text(pcX, pcTile.y + 32, tr('💻 PC'),
       { fontSize: '10px', color: '#aaccff', backgroundColor: '#00000088', padding: { x: 3, y: 1 } }
     ).setOrigin(0.5, 1).setDepth(16);
     this.npcs.push(pc);

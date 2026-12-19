@@ -72,6 +72,7 @@ function buildMap(): Tile[][] {
 }
 
 export class SinuijuIceCaveScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   // Render the cavern with interior-style terrain in 3D — low visible walls (the
   // player is never hidden behind tall black tiles), and NO outdoor foliage/water,
   // so no stray trees or transparent structures block the ice path. The outdoor

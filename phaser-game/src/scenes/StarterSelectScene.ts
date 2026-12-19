@@ -1,3 +1,4 @@
+import { eventRoom, trainerPreview } from '../engine3d/EventStage';
 import Phaser from 'phaser';
 import { STARTERS, StarterDef, TYPE_COLORS } from '../data/StarterData';
 import { PartySystem } from '../systems/PartySystem';
@@ -117,6 +118,12 @@ export class StarterSelectScene extends Phaser.Scene {
   // ── Background / professor ────────────────────────────────────────────────
 
   private drawBackground() {
+    if (eventRoom(this,'lab')) {
+      this.add.text(30,18,tr("Prof. Song's Pokémon Lab"),{
+        fontSize:'14px',color:'#ffe994',fontStyle:'bold',backgroundColor:'#172c46ef',padding:{x:12,y:7},
+      });
+      return;
+    }
     const g = this.add.graphics();
     // Floor / wall / wainscot — extended well past the authored 800px width so the
     // zoomed-to-fill camera (see create) shows lab surfaces, not black, on the sides.
@@ -178,6 +185,12 @@ export class StarterSelectScene extends Phaser.Scene {
     g.lineStyle(2, 0x333333, 1);
     g.strokeRect(x - 8, y - 26, 6, 5); g.strokeRect(x + 2, y - 26, 6, 5);
     g.lineBetween(x - 2, y - 24, x + 2, y - 24);
+    const professor=trainerPreview(this,'npc_song',86,290,148);
+    if(professor) {
+      g.setVisible(false);
+      this.add.ellipse(86,350,78,15,0x442839,.22).setDepth(2);
+      professor.setDepth(4);
+    }
     // Speech bubble — anchored along the BOTTOM of the screen. It used to sit
     // across the upper third, which is exactly where the chosen starter now
     // appears, so the professor was talking over the Pokémon. It lives on its

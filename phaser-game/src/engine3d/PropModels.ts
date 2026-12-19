@@ -4,6 +4,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { allowsHeavy3DAssets, isRenderableModel, MODEL_ASSET_VERSION } from './GlbModels';
+import { applyArchitecturalMaterials } from './ModelMaterials';
 import { performanceProfile } from './PerformanceProfile';
 
 // ── Generated environment prop registry ──────────────────────────────────────
@@ -83,8 +84,15 @@ const SYNCHRONOUS_PROP_CATALOG: PropDef[] = [
   localBuilding('sanbangsan', ['shrine'], 'assets/models3d/shrine.glb'),
   localBuilding('jejumarket', ['market'], 'assets/models3d/jejumarket.glb'),
   localBuilding('cheonjiyeon', ['pavilion'], 'assets/models3d/palace.glb'),
-  ...'ABCDEFGH'.split('').map(letter => localBuilding(
-    `cityfree_${letter.toLowerCase()}`, ['cityfree'], `assets/map3d/kaykit-city/building_${letter}.gltf`,
+  ...'ABCD'.split('').map(letter => localBuilding(
+    `cityfree_${letter.toLowerCase()}`,
+    ['cityfree', 'generic', 'gen-town', 'gen-coast', 'gen-city'],
+    `assets/map3d/kaykit-city/building_${letter}.gltf`,
+  )),
+  ...'EFGH'.split('').map(letter => localBuilding(
+    `cityfree_${letter.toLowerCase()}`,
+    ['cityfree', 'generic', 'gen-city', 'gen-north'],
+    `assets/map3d/kaykit-city/building_${letter}.gltf`,
   )),
   // Higgsfield (Meshy v7) replacements for the former primitive-built landmarks.
   localBuilding('nosdan-hq', ['landmark']),
@@ -105,6 +113,10 @@ const SYNCHRONOUS_PROP_CATALOG: PropDef[] = [
   localBuilding('pokemonvillage', ['village'], 'assets/map3d/original_pokemon_village.glb'),
   localBuilding('jongmyo', ['shrine'], 'assets/map3d/jongmyo.glb'),
   localBuilding('soolstation', ['station'], 'assets/map3d/soolstation.glb'),
+  { id: 'pokemart-classic', role: 'scenery', tags: ['interior', 'shop'], url: 'assets/map3d/interiors/pokemart.glb' },
+  { id: 'poke_mailbox', role: 'scenery', tags: ['diorama', 'town'], url: 'assets/map3d/diorama/poke_mailbox.glb' },
+  { id: 'poke_flower_cart', role: 'scenery', tags: ['diorama', 'town'], url: 'assets/map3d/diorama/poke_flower_cart.glb' },
+  { id: 'sacred_shrine_gate', role: 'scenery', tags: ['diorama', 'shrine'], url: 'assets/map3d/diorama/sacred_shrine_gate.glb' },
   { id: 'nature_tree_default', role: 'scenery', tags: ['naturefree', 'tree', 'temperate'], url: 'assets/map3d/kenney-nature/tree_default.obj', mtl: 'assets/map3d/kenney-nature/tree_default.mtl' },
   { id: 'nature_tree_oak', role: 'scenery', tags: ['naturefree', 'tree', 'temperate'], url: 'assets/map3d/kenney-nature/tree_oak.obj', mtl: 'assets/map3d/kenney-nature/tree_oak.mtl' },
   { id: 'nature_tree_pine', role: 'scenery', tags: ['naturefree', 'tree', 'pine'], url: 'assets/map3d/kenney-nature/tree_pineRoundA.obj', mtl: 'assets/map3d/kenney-nature/tree_pineRoundA.mtl' },
@@ -181,6 +193,7 @@ export function getProp(def: PropDef): THREE.Group | null {
   const finish = (model: THREE.Object3D) => {
     try {
       sanitizeLegacyObjUvs(model);
+      applyArchitecturalMaterials(model, def.id);
       const root = new THREE.Group();
       root.add(model);
       if (!isRenderableModel(root)) { fail(); return; }

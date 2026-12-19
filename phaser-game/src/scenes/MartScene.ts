@@ -13,6 +13,7 @@ export class MartScene extends BaseInteriorScene {
   public backgroundColor3D = 0xc8dce8;
   public flatTerrain3D = true;
   public interiorModel3D = {
+    actorScale: 1.78,
     id: 'poke-mart-interior',
     url: 'assets/map3d/interiors/poke_mart.glb',
     x: 1, z: 1, width: 16, maxDepth: 11, entranceZ: 13,
@@ -78,6 +79,7 @@ export class MartScene extends BaseInteriorScene {
     // face reads clearly from the elevated interior camera.
     const clerk = this.createNPCGraphic(9, 3, 0x33aa66, 0x223322, false, 0);
     (clerk as NPC & { role?: string }).role = 'clerk';
+    clerk.graphic.setData('roomOffsetZ3D', -0.42);
     clerk.y += 16;
     clerk.graphic.setPosition(clerk.x, clerk.y);
     const counterFront = this.tile(9, 6);

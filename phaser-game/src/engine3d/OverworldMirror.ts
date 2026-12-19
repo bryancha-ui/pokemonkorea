@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import * as THREE from 'three';
+import { buildInteriorRoom } from './InteriorRooms';
 import { CameraRig } from './CameraRig';
 import { buildBadgeScanner3D, type BadgeScannerModel3D } from './BadgeScanner3D';
 import { buildGymCounterweight3D, type GymCounterweightModel3D } from './GymCounterweight3D';
@@ -40,7 +41,7 @@ import { buildSurfMountModel, type SurfMountModel } from './SurfMountModel';
 import { buildFlatCard, buildRelief, reliefMaterials } from './Extruder';
 import { drawCommands, hashCommands, measureCommands, rasterizeGraphics } from './GraphicsRaster';
 import { generateNabihalmangAppearance, type GeneratedCreatureAnimation } from './GeneratedCreatureAnimation';
-import { getModel, hasModel, manifestReady, modelBaseYawRad, pinModel, preloadModel, primeManifest, unpinModel } from './GlbModels';
+import { getModel, hasModel, isCompanionOnlyModel, manifestReady, modelBaseYawRad, pinModel, preloadModel, primeManifest, unpinModel } from './GlbModels';
 import { HatchEffect3D, type HatchEffectProfile3D } from './HatchEffect3D';
 import { makeBlobShadow } from './Props';
 import { OverworldCompanion } from './OverworldCompanion';
@@ -89,6 +90,16 @@ interface Tracked {
   character?: PlayerModel;
   characterLast?: { x: number; z: number };
   characterPhase?: number;
+  characterModelKey?: string;
+  characterGlb?: THREE.Group;
+  pinnedCharacterKey?: string;
+  characterRig?: {
+    legL?: THREE.Object3D;
+    legR?: THREE.Object3D;
+    armL?: THREE.Object3D;
+    armR?: THREE.Object3D;
+    spine?: THREE.Object3D;
+  };
   /** Optional true-3D creature model for a tagged overworld Image. */
   creatureKey?: string;
   creature?: THREE.Group;
@@ -119,6 +130,8 @@ interface Tracked {
 interface InteriorModel3D {
   id: string;
   url: string;
+  /** Match the room's measured counter height while leaving tile collisions intact. */
+  actorScale: number;
   /** Target footprint in terrain-local tiles. */
   x: number;
   z: number;
@@ -173,6 +186,8 @@ export class OverworldMirror {
   private time = 0;
   private mapRedrawCooldown = 0;
   private isInterior = false;
+  private actorScale = 1;
+  private roomPlan = false;
   /** set when a map layer arrives after the terrain was built (late-drawn maps) */
   private needsTerrainRebuild = false;
   // Phaser emits addedtoscene before fluent setup (drawing, scale, tags) is
@@ -305,7 +320,8 @@ export class OverworldMirror {
     this.stage.setEnvironment(envOverride ?? (isInterior && t.env !== 'cave' ? 'interior' : t.env));
     const backgroundColor3D = (this.scene as unknown as { backgroundColor3D?: unknown }).backgroundColor3D;
     if (typeof backgroundColor3D === 'number') this.stage.setBackgroundColor(backgroundColor3D);
-    this.rig.setMode(isInterior ? 'interior' : 'overworld');
+    const framing = this.actorScale === 1 ? 1 : Math.max(1.32, this.actorScale * .86);
+    this.rig.setMode(isInterior ? 'interior' : 'overworld', framing);
     this.rig.setWorldBounds(
       this.worldX / PX, this.worldY / PX,
       this.worldX / PX + t.cols, this.worldY / PX + t.rows,
@@ -314,7 +330,7 @@ export class OverworldMirror {
     // Adopt every current world object.
     for (const obj of this.scene.children.list) this.adopt(obj as GO);
     this.companion = new OverworldCompanion(
-      this.scene, this.root, () => this.stage.requestMeshPreparation(), this.isInterior,
+      this.scene, this.root, () => this.stage.requestMeshPreparation(), this.isInterior, this.actorScale,
     );
     this.built = true;
     return true;
@@ -331,7 +347,8 @@ export class OverworldMirror {
     if (!Array.isArray(first) || first.length === 0) return null;
     if (typeof first[0] !== 'number') return null;
     const cols = first.length;
-    const expectRows = Math.round(this.worldH / PX), expectCols = Math.round(this.worldW / PX);
+    const tileSize=(this.scene as unknown as {terrainTileSize3D?:number}).terrainTileSize3D ?? PX;
+    const expectRows = Math.round(this.worldH / tileSize), expectCols = Math.round(this.worldW / tileSize);
     if (Math.abs(rows - expectRows) > 1 || Math.abs(cols - expectCols) > 1) return null;
     return m as number[][];
   }
@@ -341,6 +358,9 @@ export class OverworldMirror {
     // Scenes with an authoritative building table (gyms, landmarks) publish it
     // as `buildingPlots` — those become 3D volumes without any detection.
     const sc = this.scene as unknown as {
+      roomPlan3D?: Parameters<typeof buildInteriorRoom>[2];
+      interiorModel3D?: InteriorModel3D;
+      floor?: number;
       buildingPlots?: import('./TerrainBuilder').BuildingPlot[];
       onlyNamedBuildings?: boolean;
       vehiclePlots?: { x: number; y: number; model: string; rot?: number }[];
@@ -363,6 +383,8 @@ export class OverworldMirror {
       sacredPeakNature3D?: boolean;
       preservePaintedGround3D?: boolean;
       crowdPlots?: import('./AmbientCrowd').CrowdPlot[];
+      terrainTileSize3D?: number;
+      terrainTiles3D?: Readonly<Record<string, number>>;
       waterStyle3D?: 'default' | 'alpine';
     };
     const known = sc.buildingPlots ?? [];
@@ -381,15 +403,22 @@ export class OverworldMirror {
     // by tall stylized scenes like the ice cave that must scroll but shouldn't grow
     // trees, tall black walls or transparent water planes.
     const interiorTerrain = this.isInterior || (sc.interiorTerrain3D ?? false);
+    const map = this.readTileMap();
+    const plan = sc.interiorModel3D ? undefined : sc.roomPlan3D;
+    const room = this.isInterior && !sc.interiorModel3D
+      ? buildInteriorRoom(this.scene.scene.key, map, plan, sc.floor, {width: this.worldW / PX, height: this.worldH / PX}) : null;
+    this.roomPlan = !!room && !!plan;
+    this.actorScale = sc.interiorModel3D?.actorScale ?? (room && !room.overlay ? 1.28 : 1);
+    const unit=(sc.terrainTileSize3D??PX)/PX;
     const t = buildTerrain(
-      this.groundCanvas!, this.worldW, this.worldH, interiorTerrain,
-      this.readTileMap(), known, this.scene.scene.key,
+      this.groundCanvas!, this.worldW/unit, this.worldH/unit, interiorTerrain,
+      map, known, this.scene.scene.key,
       sc.onlyNamedBuildings ?? isWildFieldScene(this.scene.scene.key), sc.vehiclePlots ?? [],
       sc.caveFloorHint ?? false, sc.noVehicles ?? false, useFreeCityBuildings,
       sc.propPlots ?? [], sc.clearSight3D ?? false, sc.grass3D ?? false,
       sc.grassTileIds3D ?? [], sc.grassDensity3D ?? 1.45, sc.grassTone3D ?? 0x49b23a,
       sc.flatTileIds3D ?? [],
-      sc.flatTerrain3D ?? false,
+      !!room || !!sc.flatTerrain3D,
       sc.treeTileIds3D ?? [],
       sc.mountainTileIds3D ?? [],
       sc.cityTiles3D ?? null,
@@ -397,11 +426,26 @@ export class OverworldMirror {
       sc.sacredPeakNature3D ?? false,
       sc.preservePaintedGround3D ?? false,
       sc.crowdPlots ?? [],
-      sc.waterStyle3D ?? 'default',
+      sc.waterStyle3D ?? 'default', sc.terrainTiles3D,
     );
+    if (unit!==1) {
+      t.group.scale.setScalar(unit);
+      t.cols*=unit; t.rows*=unit;
+      for (const b of t.blockers) b.r*=unit;
+      for (const p of t.plots) { p.x*=unit;p.z*=unit;p.w*=unit;p.d*=unit; }
+    }
     this.terrain = t;
     this.groundTex = ((t.group.children[0] as THREE.Mesh).material as THREE.MeshToonMaterial).map as THREE.CanvasTexture;
     t.group.position.set(this.worldX / PX, 0, this.worldY / PX);   // world-space origin
+    if (room) {
+      if (!room.overlay) {
+        for (const child of t.group.children) {
+          if (child.name === 'generated-terrain-ground' || child.name === 'generated-terrain-skirt') child.visible = false;
+        }
+      }
+      room.group.position.set((plan?.x ?? 0) - this.worldX / PX, 0, (plan?.z ?? 0) - this.worldY / PX);
+      t.group.add(room.group);
+    }
     this.root.add(t.group);
     this.queueInteriorModel(t);
     return t;
@@ -414,6 +458,10 @@ export class OverworldMirror {
     const spec = (this.scene as unknown as { interiorModel3D?: InteriorModel3D }).interiorModel3D;
     if (!spec) return;
     const holder = new THREE.Group();
+    // Scene graphics can extend a stroke or two past the room. Cancel that
+    // measurement padding so the fitted GLB lines up with the collision grid.
+    const plan = (this.scene as unknown as { roomPlan3D?: Parameters<typeof buildInteriorRoom>[2] }).roomPlan3D;
+    if (plan) holder.position.set(plan.x - this.worldX / PX - 1, 0, plan.z - this.worldY / PX - 1);
     holder.name = `interior:${spec.id}`;
     terrain.group.add(holder);
     this.pendingInteriorModel = {
@@ -476,6 +524,9 @@ export class OverworldMirror {
         child.visible = keepSolidBase;
         if (!keepSolidBase) return;
 
+        // The GLB floors have slight hand-modelled height variation.
+        // Drop the backup slab below their low spots to prevent bleed-through.
+        child.position.y -= .16;
         // Strip the old room decal / soil texture while retaining a plain slab
         // beneath and immediately outside the GLB's open doorway. This fills the
         // camera footprint without reintroducing the duplicated 3D interior.
@@ -769,7 +820,7 @@ export class OverworldMirror {
     if (obj instanceof Phaser.GameObjects.Text) {
       // The room GLB already contains its signage and fixtures. Keep NPC labels
       // and UI, but suppress low-depth procedural room labels in 3D mode.
-      if (this.hasInteriorModel3D() && (obj.depth ?? 0) <= 10) {
+      if ((this.hasInteriorModel3D() || this.roomPlan) && (obj.depth ?? 0) <= 10) {
         this.hideFrom2D(obj);
         return;
       }
@@ -836,6 +887,9 @@ export class OverworldMirror {
         aspect: 0.6,
       };
       if (taggedModelKey && g !== this.playerObj) {
+        const glbCharKey = taggedModelKey === 'champion-hwangeum' ? 'npc_hwangeum' : taggedModelKey;
+        tracked.characterModelKey = glbCharKey;
+        if (hasModel(glbCharKey) && !isCompanionOnlyModel(glbCharKey)) preloadModel(glbCharKey);
         const profile = taggedModelKey.startsWith('generated_')
           ? g.getData?.('characterProfile3D') as Partial<CharacterProfile> | undefined
           : undefined;
@@ -1369,6 +1423,7 @@ export class OverworldMirror {
       }
     }
     this.time += dt;
+    if (!this.isInterior) this.stage.updateTimeOfDay(dt);
     if (this.needsTerrainRebuild) {
       this.needsTerrainRebuild = false;
       this.redrawGround();
@@ -1425,9 +1480,16 @@ export class OverworldMirror {
         continue;
       }
       const x = ((o.x ?? 0) + (t.offsetX ?? 0) * (o.scaleX ?? 1)) / PX;
-      const z = ((o.y ?? 0) + t.footY * ((o.scaleY ?? 1))) / PX;
+      const roomActor = this.actorScale !== 1 && (o === followT || t.kind === 'character');
+      // Phaser checks the actor's centre for collisions. The sprite's drawn
+      // shoe offset otherwise pushes the 3D actor half a tile into furniture.
+      const z = roomActor ? (o.y ?? 0) / PX + Number(o.getData?.('roomOffsetZ3D') ?? 0)
+        : ((o.y ?? 0) + t.footY * ((o.scaleY ?? 1))) / PX;
+      if (roomActor) t.mesh.scale.setScalar(this.actorScale);
+      else if (!this.isInterior && (o === followT || t.kind === 'character')) t.mesh.scale.setScalar(1.16);
       const authoredElevation = Number(o.getData?.('characterElevation3D') ?? 0);
-      t.mesh.position.set(x, Number.isFinite(authoredElevation) ? authoredElevation : 0, z);
+      const baseY = roomActor && this.hasInteriorModel3D() ? .06 : 0;
+      t.mesh.position.set(x, baseY + (Number.isFinite(authoredElevation) ? authoredElevation : 0), z);
       t.mesh.visible = (o.visible !== false) && ((o.alpha ?? 1) > 0.02);
 
       if (t.gymCounterweight) {
@@ -1594,6 +1656,39 @@ export class OverworldMirror {
           t.character.face(dx, dz, dt);
         }
         t.character.group.scale.x = Math.abs(t.character.group.scale.x) * (o.flipX ? -1 : 1);
+        if (t.characterModelKey && !t.characterGlb && hasModel(t.characterModelKey) && !isCompanionOnlyModel(t.characterModelKey)) {
+          const loaded = getModel(t.characterModelKey);
+          if (loaded) {
+            t.characterGlb = loaded.group;
+            t.characterGlb.scale.setScalar(1.12);
+            t.mesh.add(t.characterGlb);
+            t.character.group.visible = false;
+            pinModel(t.characterModelKey);
+            t.pinnedCharacterKey = t.characterModelKey;
+            const rig: NonNullable<Tracked['characterRig']> = {};
+            t.characterGlb.traverse(node => {
+              if (!(node as THREE.Bone).isBone) return;
+              if (/LeftUpLeg/i.test(node.name)) rig.legL = node;
+              else if (/RightUpLeg/i.test(node.name)) rig.legR = node;
+              else if (/LeftArm$/i.test(node.name)) rig.armL = node;
+              else if (/RightArm$/i.test(node.name)) rig.armR = node;
+              else if (/Spine0?1?$/i.test(node.name) && !rig.spine) rig.spine = node;
+            });
+            t.characterRig = rig;
+            this.stage.requestMeshPreparation();
+          }
+        }
+        if (t.characterGlb && t.characterModelKey) {
+          const ph = t.characterPhase ?? 0;
+          const swing = moving ? Math.sin(ph) * 0.42 : 0;
+          t.characterGlb.rotation.y = t.character.group.rotation.y + modelBaseYawRad(t.characterModelKey);
+          t.characterGlb.position.y = moving ? Math.abs(Math.sin(ph)) * 0.036 : Math.sin(ph) * 0.01;
+          if (t.characterRig?.legL) t.characterRig.legL.rotation.x = swing;
+          if (t.characterRig?.legR) t.characterRig.legR.rotation.x = -swing;
+          if (t.characterRig?.armL) t.characterRig.armL.rotation.x = -swing * 0.65;
+          if (t.characterRig?.armR) t.characterRig.armR.rotation.x = swing * 0.65;
+          if (t.characterRig?.spine) t.characterRig.spine.rotation.z = moving ? Math.sin(ph) * 0.04 : Math.sin(ph * 0.7) * 0.018;
+        }
       }
       if (t.kind === 'graphics') this.refreshGraphics(t);
       if (t.kind === 'image') {
@@ -1606,15 +1701,17 @@ export class OverworldMirror {
         // the head. Generic signs retain their authored ground anchor.
         const labelTarget = o.getData?.('characterLabelTarget3D') as GO | undefined;
         if (labelTarget?.scene) {
+          const actor = this.tracked.get(labelTarget);
           const elevation = Number(labelTarget.getData?.('characterElevation3D') ?? 0);
           t.mesh.position.set(
             (labelTarget.x ?? 0) / PX,
-            2.25 + (Number.isFinite(elevation) ? elevation : 0),
-            (labelTarget.y ?? 0) / PX,
+            (this.actorScale === 1 ? 2.25 : 1.18 * this.actorScale + .22) + (Number.isFinite(elevation) ? elevation : 0),
+            actor?.mesh.position.z ?? (labelTarget.y ?? 0) / PX,
           );
         } else {
           const customY = Number(o.getData?.('textElevation3D'));
-          t.mesh.position.set((o.x ?? 0) / PX, Number.isFinite(customY) ? customY : 1.6, (o.y ?? 0) / PX);
+          const exitSign = !this.isInterior && /[←→↑↓]/.test((o as Phaser.GameObjects.Text).text);
+          t.mesh.position.set((o.x ?? 0) / PX, Number.isFinite(customY) ? customY : exitSign ? 2.8 : 1.6, (o.y ?? 0) / PX);
         }
         t.mesh.quaternion.copy(this.stage.camera.quaternion);
       }
@@ -1649,6 +1746,10 @@ export class OverworldMirror {
     // live hero position lets nearby tall-grass instances react to footsteps.
     if (this.terrain) {
       const localPlayer = playerPos ? this.localPlayerPosition.copy(playerPos).sub(this.terrain.group.position) : null;
+      if(localPlayer && this.terrain.group.scale.x!==1) {
+        localPlayer.x/=this.terrain.group.scale.x;
+        localPlayer.z/=this.terrain.group.scale.z;
+      }
       this.terrain.update(this.time, localPlayer);
     }
 
@@ -1657,7 +1758,22 @@ export class OverworldMirror {
     if (fx?.isRunning) this.rig.addShake(0.25);
 
     this.rig.update(dt, playerPos);
-    if (playerPos) this.fadeOccluders(playerPos, dt);
+    if (playerPos) {
+      this.fadeOccluders(playerPos, dt);
+      // At the south edge the exit can project directly over the hero's
+      // face. Raise only overlapping signs along the camera's up axis.
+      if (!this.isInterior) for (const t of this.tracked.values()) {
+        if (t.kind !== 'text' || !t.mesh.visible || t.obj.getData?.('characterLabelTarget3D')) continue;
+        const p = this.tmpA.copy(t.mesh.position).sub(playerPos);
+        if (Math.abs(p.x) > 1.6 || Math.abs(p.z) > 4) continue;
+        p.y -= 1;
+        p.applyQuaternion(this.stage.camera.quaternion.clone().invert());
+        if (Math.abs(p.y) < .54 && Math.abs(p.x) < 1.28) {
+          const raise = .62 - p.y;
+          t.mesh.position.add(this.tmpA.set(0, raise, 0).applyQuaternion(this.stage.camera.quaternion));
+        }
+      }
+    }
     // The hatch stage follows the final camera pose, so camera smoothing and
     // interior/overworld rigs cannot make the Egg drift across the screen.
     this.hatchEffect?.update(dt);
@@ -1806,6 +1922,12 @@ export class OverworldMirror {
     if (t.pinnedCreatureKey) {
       unpinModel(t.pinnedCreatureKey);
       t.pinnedCreatureKey = undefined;
+    }
+    t.characterGlb?.removeFromParent();
+    t.characterGlb = undefined;
+    if (t.pinnedCharacterKey) {
+      unpinModel(t.pinnedCharacterKey);
+      t.pinnedCharacterKey = undefined;
     }
   }
 

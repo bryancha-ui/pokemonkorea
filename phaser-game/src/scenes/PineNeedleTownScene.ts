@@ -56,6 +56,7 @@ function buildMap(): Tile[][] {
 }
 
 export class PineNeedleTownScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   private map!: Tile[][];
   // 3D: Pokémon Center reuses the shared model; the studio and nursery reuse
   // the village's generated hanok-style house GLB. Only these named plots rise.

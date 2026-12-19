@@ -43,6 +43,24 @@ export abstract class BaseInteriorScene extends Phaser.Scene {
   // Walls: rows/cols that block movement
   protected solidRects: { x1: number; y1: number; x2: number; y2: number }[] = [];
 
+  protected get roomVariant3D() { return this.scene.key; }
+
+  /** The furniture, north wall and threshold use the actual collision footprint,
+   * independent of the screen offset or line widths of the fallback painting. */
+  get roomPlan3D() {
+    const w = this.COLS, d = this.ROWS, x = this.offsetX / IT, z = this.offsetY / IT;
+    const rects = this.solidRects.map(r => ({
+      left: r.x1 / IT - x, right: r.x2 / IT - x, top: r.y1 / IT - z, bottom: r.y2 / IT - z,
+    }));
+    const north = rects.find(r => r.left === 0 && r.right === w && r.top === 0)?.bottom ?? 1;
+    const left = rects.find(r => r.top === d - 1 && r.left === 0)?.right ?? w / 2 - 1;
+    const right = rects.find(r => r.top === d - 1 && r.right === w)?.left ?? w / 2 + 1;
+    const lots = rects.filter(r => r.left > 0 && r.right < w).map(r => ({
+      x: (r.left + r.right) / 2, z: (r.top + r.bottom) / 2, w: r.right - r.left, d: r.bottom - r.top,
+    }));
+    return { x, z, w, d, north, entry: (left + right) / 2, opening: right - left, lots, variant: this.roomVariant3D };
+  }
+
   // ── Lifecycle ─────────────────────────────────────────────────────────────
 
   /** Optional interior music key (e.g. 'center', 'mart'); subclasses set it. */
@@ -60,6 +78,12 @@ export abstract class BaseInteriorScene extends Phaser.Scene {
     if (this.bgmKey) playBgm(this, this.bgmKey);
     this.drawRoom();
     this.setupNPCs();
+    // Pin the authored nameplates to their actor, including raised platforms.
+    for (const label of this.children.list) {
+      if (!(label instanceof Phaser.GameObjects.Text) || label.depth !== 16) continue;
+      const actor = this.npcs.find(n => Math.abs(n.x - label.x) < 1 && Math.abs(n.y - label.y) <= 48);
+      if (actor && !actor.graphic.getData('no3d')) label.setData('characterLabelTarget3D', actor.graphic);
+    }
     this.placePlayer();
     this.createUI();
     this.setupInput();
@@ -148,7 +172,11 @@ export abstract class BaseInteriorScene extends Phaser.Scene {
     for (const r of this.solidRects) {
       if (x - hw < r.x2 && x + hw > r.x1 && y - hh < r.y2 && y + hh > r.y1) return true;
     }
-    return false;
+    // Keep shoulders apart in the larger dioramas. An actor behind a
+    // counter already has collision, and a terminal is not a person.
+    const gap = 'interiorModel3D' in this ? 29 : 20;
+    return this.npcs.some(n => n.graphic.scene && !n.graphic.getData('no3d')
+      && Math.hypot(n.x - x, n.y - y) < gap);
   }
 
   // ── NPC proximity ─────────────────────────────────────────────────────────

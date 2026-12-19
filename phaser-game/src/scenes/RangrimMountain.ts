@@ -52,6 +52,7 @@ const grid = (): { m: Tile[][]; fill: (r1: number, r2: number, c1: number, c2: n
 
 // ── Base scene: movement, drawing, encounters, exits — driven by an RgConfig ──────
 export class RangrimBaseScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   protected cfg!: RgConfig;
   public get grassTileIds3D(): number[] {
     return this.cfg.encTiles.includes(T.TALLGRASS) ? [T.TALLGRASS] : [];

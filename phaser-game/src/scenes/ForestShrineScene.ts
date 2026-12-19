@@ -95,7 +95,7 @@ export class ForestShrineScene extends Phaser.Scene {
     this.guardians.forEach(g => { g.defeated = !!this.registry.get(`trainerDefeated_${g.key}`); });
 
     // Spawn at the south door; a battle restores the exact spot the player left from.
-    this.px = 8 * IT + IT / 2;
+    this.px = 7 * IT + IT / 2;
     this.py = 11.5 * IT;
     const spx = this.registry.get('shrinePosX') as number | undefined;
     const spy = this.registry.get('shrinePosY') as number | undefined;

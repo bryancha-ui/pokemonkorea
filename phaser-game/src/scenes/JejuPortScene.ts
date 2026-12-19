@@ -48,6 +48,7 @@ function buildMap(): Tile[][] {
 }
 
 export class JejuPortScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   // Painted tree tiles grow real 3D trees and their flat 2D art is wiped.
   public treeTileIds3D = [T.PALM];
   // Black-sand beach (`T.SAND`, 0x3a3a44) and wooden pier (`T.DOCK`, 0x8a6a44)

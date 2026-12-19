@@ -74,6 +74,7 @@ function buildMap(): Tile[][] {
 }
 
 export class Route3Scene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   public grassTileIds3D = [T.TALLGRASS];
   public flatTileIds3D = [T.GRASS, T.PATH, T.SAND];
   public onlyNamedBuildings = true;

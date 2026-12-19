@@ -189,6 +189,13 @@
       ]
     },
     {
+      "id": "frostgym",
+      "role": "building",
+      "tags": [
+        "gym"
+      ]
+    },
+    {
       "id": "frostbell",
       "role": "building",
       "tags": [
@@ -244,7 +251,11 @@
       "id": "cityfree_a",
       "role": "building",
       "tags": [
-        "cityfree"
+        "cityfree",
+        "generic",
+        "gen-town",
+        "gen-coast",
+        "gen-city"
       ],
       "url": "assets/map3d/kaykit-city/building_A.gltf"
     },
@@ -252,7 +263,11 @@
       "id": "cityfree_b",
       "role": "building",
       "tags": [
-        "cityfree"
+        "cityfree",
+        "generic",
+        "gen-town",
+        "gen-coast",
+        "gen-city"
       ],
       "url": "assets/map3d/kaykit-city/building_B.gltf"
     },
@@ -260,7 +275,11 @@
       "id": "cityfree_c",
       "role": "building",
       "tags": [
-        "cityfree"
+        "cityfree",
+        "generic",
+        "gen-town",
+        "gen-coast",
+        "gen-city"
       ],
       "url": "assets/map3d/kaykit-city/building_C.gltf"
     },
@@ -268,7 +287,11 @@
       "id": "cityfree_d",
       "role": "building",
       "tags": [
-        "cityfree"
+        "cityfree",
+        "generic",
+        "gen-town",
+        "gen-coast",
+        "gen-city"
       ],
       "url": "assets/map3d/kaykit-city/building_D.gltf"
     },
@@ -276,7 +299,10 @@
       "id": "cityfree_e",
       "role": "building",
       "tags": [
-        "cityfree"
+        "cityfree",
+        "generic",
+        "gen-city",
+        "gen-north"
       ],
       "url": "assets/map3d/kaykit-city/building_E.gltf"
     },
@@ -284,7 +310,10 @@
       "id": "cityfree_f",
       "role": "building",
       "tags": [
-        "cityfree"
+        "cityfree",
+        "generic",
+        "gen-city",
+        "gen-north"
       ],
       "url": "assets/map3d/kaykit-city/building_F.gltf"
     },
@@ -292,7 +321,10 @@
       "id": "cityfree_g",
       "role": "building",
       "tags": [
-        "cityfree"
+        "cityfree",
+        "generic",
+        "gen-city",
+        "gen-north"
       ],
       "url": "assets/map3d/kaykit-city/building_G.gltf"
     },
@@ -300,9 +332,172 @@
       "id": "cityfree_h",
       "role": "building",
       "tags": [
-        "cityfree"
+        "cityfree",
+        "generic",
+        "gen-city",
+        "gen-north"
       ],
       "url": "assets/map3d/kaykit-city/building_H.gltf"
+    },
+    {
+      "id": "nosdan-hq",
+      "role": "building",
+      "tags": [
+        "landmark"
+      ]
+    },
+    {
+      "id": "onnuri-league",
+      "role": "building",
+      "tags": [
+        "landmark"
+      ]
+    },
+    {
+      "id": "grand-palace",
+      "role": "building",
+      "tags": [
+        "landmark"
+      ]
+    },
+    {
+      "id": "townhall",
+      "role": "building",
+      "tags": [
+        "civic"
+      ]
+    },
+    {
+      "id": "gen_hanok",
+      "role": "building",
+      "tags": [
+        "generic",
+        "gen-town",
+        "gen-coast"
+      ]
+    },
+    {
+      "id": "gen_house",
+      "role": "building",
+      "tags": [
+        "generic",
+        "gen-town",
+        "gen-city",
+        "gen-coast"
+      ]
+    },
+    {
+      "id": "gen_shop",
+      "role": "building",
+      "tags": [
+        "generic",
+        "gen-town",
+        "gen-city",
+        "gen-coast",
+        "gen-snow"
+      ]
+    },
+    {
+      "id": "gen_apartment",
+      "role": "building",
+      "tags": [
+        "generic",
+        "gen-city",
+        "gen-north"
+      ]
+    },
+    {
+      "id": "gen_office",
+      "role": "building",
+      "tags": [
+        "generic",
+        "gen-city",
+        "gen-north"
+      ]
+    },
+    {
+      "id": "gen_jejuhouse",
+      "role": "building",
+      "tags": [
+        "generic",
+        "gen-coast"
+      ]
+    },
+    {
+      "id": "gen_snowhouse",
+      "role": "building",
+      "tags": [
+        "generic",
+        "gen-snow"
+      ]
+    },
+    {
+      "id": "gen_northblock",
+      "role": "building",
+      "tags": [
+        "generic",
+        "gen-north"
+      ]
+    },
+    {
+      "id": "pokemonvillage",
+      "role": "building",
+      "tags": [
+        "village"
+      ],
+      "url": "assets/map3d/original_pokemon_village.glb"
+    },
+    {
+      "id": "jongmyo",
+      "role": "building",
+      "tags": [
+        "shrine"
+      ],
+      "url": "assets/map3d/jongmyo.glb"
+    },
+    {
+      "id": "soolstation",
+      "role": "building",
+      "tags": [
+        "station"
+      ],
+      "url": "assets/map3d/soolstation.glb"
+    },
+    {
+      "id": "pokemart-classic",
+      "role": "scenery",
+      "tags": [
+        "interior",
+        "shop"
+      ],
+      "url": "assets/map3d/interiors/pokemart.glb"
+    },
+    {
+      "id": "poke_mailbox",
+      "role": "scenery",
+      "tags": [
+        "diorama",
+        "town"
+      ],
+      "url": "assets/map3d/diorama/poke_mailbox.glb"
+    },
+    {
+      "id": "poke_flower_cart",
+      "role": "scenery",
+      "tags": [
+        "diorama",
+        "town"
+      ],
+      "url": "assets/map3d/diorama/poke_flower_cart.glb"
+    },
+    {
+      "id": "sacred_shrine_gate",
+      "role": "scenery",
+      "tags": [
+        "diorama",
+        "shrine"
+      ],
+      "url": "assets/map3d/diorama/sacred_shrine_gate.glb"
     },
     {
       "id": "nature_tree_default",
@@ -356,30 +551,6 @@
       ],
       "url": "assets/map3d/kenney-nature/rock_largeC.obj",
       "mtl": "assets/map3d/kenney-nature/rock_largeC.mtl"
-    },
-    {
-      "id": "pokemonvillage",
-      "role": "building",
-      "tags": [
-        "village"
-      ],
-      "url": "assets/map3d/original_pokemon_village.glb"
-    },
-    {
-      "id": "jongmyo",
-      "role": "building",
-      "tags": [
-        "shrine"
-      ],
-      "url": "assets/map3d/jongmyo.glb"
-    },
-    {
-      "id": "soolstation",
-      "role": "building",
-      "tags": [
-        "station"
-      ],
-      "url": "assets/map3d/soolstation.glb"
     }
   ]
 }

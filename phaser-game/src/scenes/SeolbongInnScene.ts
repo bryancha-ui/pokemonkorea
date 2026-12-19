@@ -72,6 +72,9 @@ export class SeolbongInnScene extends BaseInteriorScene {
     this.add.text(this.tile(10, 4).x + 16, this.tile(10, 4).y - 6, tr('Bathing Climber'),
       { fontSize: '9px', color: '#ffe44e', backgroundColor: '#00000088', padding: { x: 3, y: 1 } }
     ).setOrigin(0.5, 1).setDepth(16);
+    // Talk across the near stone rim instead of having to stand in the water.
+    bather.interactX = this.tile(8, 4).x;
+    bather.interactY = bather.y;
     this.npcs.push(bather);
   }
 

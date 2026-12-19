@@ -1,3 +1,6 @@
+import { atmosphere } from './Atmosphere';
+import { waterSurface } from './WaterSurface';
+import { landscape, waterTiles, groundTiles } from './Landscape';
 import * as THREE from 'three';
 import {
   InstancedProp, WallBuilder, makeBronzeStatue, makeFlowers, makeGrandObelisk,
@@ -7,9 +10,9 @@ import {
   makeStarterBenchProp,
   makeBellFrame, makeFirewoodStack, makeMeditationRock, makeSchoolBanner, makeSparringRing,
   makeStrawDummy, makeTrainingPost, makeWeaponRack,
-  makeAlpineLake,
   makeBuildingEntrance3D,
-  makeRocks, makeScenicRock, makeFerry, makeFrostGym, makeGrandPalace, makeHanokPalace, makeMountainRange, makeOnnuriLeague, makeNosdanHQ, makePalmTree, makePokemonCenter, makePokeMart, makeTownHall, makeSacredPeakCloudSea, makeStall, makeStoneLantern, makeStoreFixture, makeStreetlamp, makeTrees, makeTriumphalArch, makeWater, makeWaterfall, makeWoodBridge, makeBoat, toonRamp,
+  makeDioramaFlowerCart, makeDioramaMailbox, makeElementalShrineGate,
+  makeRocks, makeScenicRock, makeFerry, makeFrostGym, makeGrandPalace, makeHanokPalace, makeMountainRange, makeOnnuriLeague, makeNosdanHQ, makePalmTree, makePokemonCenter, makePokeMart, makeTownHall, makeSacredPeakCloudSea, makeStall, makeStoneLantern, makeStoreFixture, makeStreetlamp, makeTrees, makeTriumphalArch, makeWaterfall, makeWoodBridge, makeBoat, toonRamp,
   type BuildingEntrance3D,
   type IntegratedDoorStyle,
   type StoreFixtureKind,
@@ -35,10 +38,12 @@ export interface PropPlot {
   x: number; y: number;
   kind: 'tree' | 'pine' | 'palm' | 'lantern' | 'rock' | 'flower' | 'glowplant' | 'woodbridge' | 'icestatue' | 'rail' | 'obelisk' | 'statue' | 'arch' | 'pot' | 'streetlamp' | 'minecart' | 'cherry' | 'stall' | 'waterfall' | 'boat' | 'fishstall' | 'crates' | 'dryingrack' | 'bollard' | 'buoy' | 'net'
   | 'trainingpost' | 'strawdummy' | 'weaponrack' | 'sparringring' | 'banner' | 'bellframe' | 'meditationrock' | 'firewood' | 'pokeball' | 'starterbench' | 'ferry'
+  | 'mailbox' | 'flowercart' | 'shrinegate'
   | StoreFixtureKind;
   scale?: number; rot?: number;
   len?: number;   // rail span or ferry length in tiles
   w?: number; d?: number; color?: number; // fixture footprint / ferry beam / theme
+  active?: boolean;
 }
 import { getProp, pickProp, primeProps, propById, propFailed, propLoading, propsFor } from './PropModels';
 import type { EnvProfile } from './ThreeStage';
@@ -316,11 +321,17 @@ export function buildTerrain(
   // 'alpine' swaps flat blue water for a layered glacial lake (deep base,
   // shallow shore ring, drifting sun glitter).
   waterStyle3D: 'default' | 'alpine' = 'default',
+  tileNames?: Readonly<Record<string,number>>,
 ): TerrainResult {
   const group = new THREE.Group();
   const cols = Math.max(1, Math.round(worldW / PX));
   const rows = Math.max(1, Math.round(worldH / PX));
 
+  const kinds: string[] = [];
+  if (tileNames && tileMap) {
+    const names = new Map(Object.entries(tileNames).map(([name,id]) => [id,name]));
+    for (let z=0; z<rows; z++) for(let x=0; x<cols; x++) kinds.push(names.get(tileMap[z]?.[x]) ?? '');
+  }
   // ── Ground plane with the painted map ──
   const tex = new THREE.CanvasTexture(ground);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -404,7 +415,7 @@ export function buildTerrain(
       if (hsl.s > 0.35 && hsl.l > 0.25) vividCells++;
     }
   }
-  const snowy = lightCells / total > 0.4;
+  const snowy = lightCells / total > 0.4 || (kinds.length>0 && /Seorae|Baekdu|Snowfield|IceCave|Samjiyon|NorthernReaches/.test(sceneKey));
   const caveNamed = /cave|mine|vent|cavern|tunnel|grotto|hideout|ruins/i.test(sceneKey);
   const cavey = caveNamed
     ? darkCells / total > 0.3
@@ -458,6 +469,17 @@ export function buildTerrain(
         else if (tileId !== undefined && grassIds.has(tileId)) cells[i] = 'grass';
         else if (cells[i] === 'grass') cells[i] = 'flat';
       }
+    }
+  }
+
+  // Respect each area's own tile vocabulary. Blue roofs and slide puzzles
+  // must stay dry, even when their artwork happens to be ocean blue.
+  const mine = /MineScene|SinuijuIceCaveScene/.test(sceneKey);
+  for (let i=0; i<kinds.length; i++) {
+    const k = kinds[i];
+    if (waterTiles.has(k)) cells[i]='water';
+    else if (sceneKey==='BeachPavilionScene'|| k==='BENCH'|| (sceneKey.startsWith('SunriseCliff') && (k==='CLIFF'||k==='ROCK')) || mine || sceneKey==='FerryScene'||k==='BOULDER'||k==='CAVE'||(k==='ROCK' && /Rangrim|JejuVent/.test(sceneKey))|| groundTiles.has(k) || k==='CAVE_WALL' || cells[i] === 'water') {
+      if (cells[i] !== 'grass') cells[i]='flat';
     }
   }
 
@@ -899,7 +921,9 @@ export function buildTerrain(
     else if (cell === 'rock') nRock++;
   }
 
-  const trees: InstancedProp = snowy ? makePines(nTree + 8) : makeTrees(nTree + 8);
+  const canopy = /Chilbo/.test(sceneKey) ? 0xd35c36 : /Geumgang|HanRiver/.test(sceneKey) ? 0xf798b3 :
+    /Forest|Route5/.test(sceneKey) ? 0x357f61 : 0x57a453;
+  const trees: InstancedProp = snowy ? makePines(nTree + 8) : makeTrees(nTree + 8,canopy);
   const safeGrassDensity = Math.max(0, Math.min(6, grassDensity3D));
   const grassCapacity = Math.ceil(nGrass * safeGrassDensity) + 8;
   const grass = snowy
@@ -908,7 +932,7 @@ export function buildTerrain(
   const flowers = makeFlowers(nFlower * 2 + 8);
   const rocks = makeRocks(nRock + 8);
   const walls = new WallBuilder();
-  const waterRects: { x: number; z: number; w: number; d: number }[] = [];
+
 
   // Blend a bounded number of locally vendored CC0 nature models into the
   // instanced procedural foliage. The cap keeps large routes draw-call friendly
@@ -960,13 +984,7 @@ export function buildTerrain(
         c = run;
         continue;
       }
-      if (cell === 'water') {
-        let run = c;
-        while (run < cols && cells[r * cols + run] === 'water') run++;
-        waterRects.push({ x: c, z: r, w: run - c, d: 1 });
-        c = run;
-        continue;
-      }
+      if (cell === 'water') { c++; continue; }
       const cx = c + 0.5, cz = r + 0.5;
       if (flatTerrain3D) { c++; continue; }   // cramped caves stay flat: no props/foliage either
       // Formerly clearSight3D scenes skipped ALL foliage, leaving flat painted trees on the
@@ -981,7 +999,8 @@ export function buildTerrain(
             const rot = rnd() * Math.PI * 2;
             // Prefer an authored Kenney tree for most trees (clean, Pokémon-style
             // silhouettes); fall back to the cheap instanced blob for the rest.
-            const natureDef = communityNatureCount < NATURE_BUDGET && rnd() > 0.42
+            const tileKind = kinds[r * cols + c] ?? '';
+            const natureDef = tileKind !== 'PALM' && tileKind !== 'TANGERINE' && communityNatureCount < NATURE_BUDGET && rnd() > 0.42
               ? pickProp(natureTreeDefs, c * 31 + r * 17)
               : null;
             if (natureDef) {
@@ -991,7 +1010,12 @@ export function buildTerrain(
               pendingScenery.push({ group: holder, def: natureDef, scale: 1.5 + rnd() * 0.8, rot, wait: 0 });
               communityNatureCount++;
             } else {
-              trees.place(x, z, 0.85 + rnd() * 0.45, rot);
+              if (kinds[r*cols+c]==='PALM') {
+                const palm=makePalmTree(r*cols+c);
+                palm.position.set(x,0,z);
+                palm.scale.setScalar(.8);
+                group.add(palm);
+              } else trees.place(x, z, .89 + rnd() * .39, rot);
             }
           }
           break;
@@ -1623,6 +1647,77 @@ export function buildTerrain(
     }
   }
 
+  // ── Cozy Pokémon-town Blender diorama props (mailboxes, flower carts & shrine gates) ──
+  const pendingDioramaGlbs: {
+    holder: THREE.Group;
+    fallback: THREE.Object3D;
+    def: import('./PropModels').PropDef;
+    scale: number;
+    wait: number;
+  }[] = [];
+  const shrineAuras: THREE.Object3D[] = [];
+  const spawnDioramaProp = (
+    kind: 'mailbox' | 'flowercart' | 'shrinegate',
+    wx: number,
+    wz: number,
+    scale = 1,
+    rot = 0,
+    color?: number,
+    active = true,
+  ): THREE.Group => {
+    const holder = new THREE.Group();
+    const fallback = kind === 'mailbox'
+      ? makeDioramaMailbox()
+      : kind === 'flowercart'
+        ? makeDioramaFlowerCart()
+        : makeElementalShrineGate(color ?? 0x8fd8ff, active);
+    holder.add(fallback);
+    holder.position.set(wx, 0, wz);
+    if (scale !== 1) holder.scale.setScalar(scale);
+    if (rot) holder.rotation.y = rot;
+    group.add(holder);
+    const aura = fallback.getObjectByName('shrine-spirit-aura');
+    if (aura) {
+      holder.add(aura);
+      shrineAuras.push(aura);
+    }
+    const glbId = kind === 'mailbox'
+      ? 'poke_mailbox'
+      : kind === 'flowercart'
+        ? 'poke_flower_cart'
+        : 'sacred_shrine_gate';
+    const glbScale = kind === 'mailbox' ? 0.92 : kind === 'flowercart' ? 1.18 : 2.15;
+    const def = propById(glbId);
+    if (def) {
+      const swapTarget = fallback.getObjectByName('shrine-fallback-body') ?? fallback;
+      pendingDioramaGlbs.push({ holder, fallback: swapTarget, def, scale: glbScale, wait: 0 });
+    }
+    return holder;
+  };
+
+  if (!interior && !flatTerrain3D) {
+    const mailboxModels = new Set(['home', 'rival', 'pinehouse', 'alpinelodge', 'hanok', 'lab', 'townhall']);
+    const cartModels = new Set(['mart', 'mart-procedural', 'pokecenter', 'pokecenter-procedural', 'deptstore', 'jejumarket']);
+    for (const b of buildings) {
+      if (!b.model || b.w < 4 || b.d < 3) continue;
+      const doorX = b.doorCol !== undefined ? b.doorCol + 0.5 : b.x + b.w * 0.5;
+      const leftCornerX = b.x + 0.38;
+      const rightCornerX = b.x + b.w - 0.38;
+      const frontZ = b.z + b.d - 0.14;
+      if (mailboxModels.has(b.model)) {
+        const pickX = Math.abs(leftCornerX - doorX) >= Math.abs(rightCornerX - doorX) ? leftCornerX : rightCornerX;
+        if (Math.abs(pickX - doorX) >= 1.02) {
+          spawnDioramaProp('mailbox', pickX, frontZ, 0.94, pickX < doorX ? 0.14 : -0.14);
+        }
+      } else if (cartModels.has(b.model) && b.w >= 6) {
+        const pickX = Math.abs(rightCornerX - doorX) >= Math.abs(leftCornerX - doorX) ? rightCornerX : leftCornerX;
+        if (Math.abs(pickX - doorX) >= 1.35) {
+          spawnDioramaProp('flowercart', pickX, frontZ, 0.92, pickX < doorX ? 0.18 : -0.18);
+        }
+      }
+    }
+  }
+
   // ── Vehicles parked along the roads (generated models only) ────────────────
   let lastT = -1;                       // for real-time deltas in update()
   const sacredPeakNature = sacredPeakNature3D ? makeSacredPeakCloudSea(cols, rows) : null;
@@ -1642,18 +1737,25 @@ export function buildTerrain(
     }
   }
 
-  // Merge water rows into one animated sheet spanning their bounding box each row-run.
-  const waters: { mesh: THREE.Mesh; update(t: number): void }[] = [];
-  for (const wr of waterRects) {
-    const w = waterStyle3D === 'alpine' ? makeAlpineLake(wr.w, wr.d) : makeWater(wr.w, wr.d);
-    w.mesh.position.set(wr.x + wr.w / 2, 0.06, wr.z + wr.d / 2);
-    group.add(w.mesh);
-    waters.push(w);
-  }
+  const water = waterSurface(cols, rows, cells, kinds, waterStyle3D === 'alpine', sceneKey === 'OceanScene');
+  if (water) group.add(water.mesh);
 
   // Scene-pinned decorative props (pines, stone lanterns, ice statues), placed
   // at the centre of their tile.
   for (const p of propPlots) {
+    if (p.kind === 'mailbox' || p.kind === 'flowercart' || p.kind === 'shrinegate') {
+      const obj = spawnDioramaProp(
+        p.kind,
+        p.x + 0.5,
+        p.y + 0.5,
+        p.scale ?? 1,
+        p.rot ?? 0,
+        p.color,
+        p.active ?? true,
+      );
+      blockers.push({ node: obj, r: Math.max(0.7, p.kind === 'shrinegate' ? 1.15 : (p.scale ?? 1)), fade: 0 });
+      continue;
+    }
     const storeFixture = p.kind.startsWith('store-');
     const obj = storeFixture ? makeStoreFixture(p.kind as StoreFixtureKind, p.w ?? 1, p.d ?? 1, p.color)
       : p.kind === 'tree' ? makeForestTree()
@@ -1730,6 +1832,15 @@ export function buildTerrain(
     group.add(cityDetail.group);
   }
 
+  const drift = kinds.length && (snowy||mine||/Forest|Hallasan|JejuVent|Geumgang|HanRiver|Route5/.test(sceneKey))
+    ? atmosphere(group,snowy?0xffffff:mine?0x97f0ff:/JejuVent/.test(sceneKey)?0xff9758:0xffed98,snowy,false):null;
+  const garden = kinds.length ? landscape({
+    ground, cols, rows, cells, kinds, snowy, sceneKey, propPlots, knownPlots, cityTiles3D,
+  }) : null;
+  if (garden) {
+    group.add(garden);
+    tex.needsUpdate = true;
+  }
   // ── Ambient townsfolk ──
   const crowd = (!interior && crowdPlots.length) ? buildAmbientCrowd(crowdPlots) : null;
   if (crowd) group.add(crowd.group);
@@ -1745,7 +1856,8 @@ export function buildTerrain(
       cityDetail?.update(t);
       crowd?.update(dt);
       sacredPeakNature?.update(t);
-      for (const w of waters) w.update(t);
+      water?.update(t,playerPos);
+      drift?.(t,playerPos);
       for (const ent of entrances) ent.update(t);
 
       // Rustle only the tufts around a moving player. Each contact produces a
@@ -1830,6 +1942,23 @@ export function buildTerrain(
         p.group.add(model);
         boundEntrances.get(p.group)?.();
         pendingProps.splice(i, 1);
+      }
+      for (const aura of shrineAuras) {
+        aura.position.y = 0.96 + Math.sin(t * 2.4) * 0.08;
+        aura.rotation.y = t * 1.3;
+      }
+      for (let i = pendingDioramaGlbs.length - 1; i >= 0; i--) {
+        const p = pendingDioramaGlbs[i];
+        const model = getProp(p.def);
+        if (!model) {
+          p.wait += dt;
+          if (propFailed(p.def) || (!propLoading(p.def) && p.wait > 4.0)) pendingDioramaGlbs.splice(i, 1);
+          continue;
+        }
+        model.scale.multiplyScalar(p.scale);
+        p.fallback.visible = false;
+        p.holder.add(model);
+        pendingDioramaGlbs.splice(i, 1);
       }
       for (let i = pendingScenery.length - 1; i >= 0; i--) {
         const p = pendingScenery[i];

@@ -14,6 +14,7 @@ export class TownHallScene extends BaseInteriorScene {
   // room stays authoritative for collision and the pure-2D renderer.
   public flatTerrain3D = true;
   public interiorModel3D = {
+    actorScale: 1.78,
     id: 'town-hall-interior',
     url: 'assets/map3d/interiors/town_hall.glb',
     x: 1, z: 1, width: 16, maxDepth: 11, entranceZ: 13,
@@ -112,14 +113,15 @@ export class TownHallScene extends BaseInteriorScene {
 
   protected setupNPCs(): void {
     // 1. Mayor Kang behind the north civic desk (interacted across the desk at row 4)
-    this.mayorNpc = this.createNPCGraphic(7, 2, 0x2f5d50, 0x4a4a52, false, 0);
+    this.mayorNpc = this.createNPCGraphic(7.5, 2, 0x2f5d50, 0x4a4a52, false, 0);
+    this.mayorNpc.graphic.setData('characterElevation3D', 0.24).setData('roomOffsetZ3D', 0.44);
     const deskPoint = this.tile(7, 4);
     this.mayorNpc.interactX = deskPoint.x + 16;
     this.mayorNpc.interactY = deskPoint.y + 8;
     this.mayorNpc.interactRadius = 56;
     this.add.text(
-      this.tile(7, 2).x + 16,
-      this.tile(7, 2).y - 6,
+      this.tile(7.5, 2).x + 16,
+      this.tile(7.5, 2).y - 6,
       t('Mayor Kang', '이장 강산', 'カン村長'),
       { fontSize: '10px', color: '#ffe89c', backgroundColor: '#00000099', padding: { x: 3, y: 1 } },
     ).setOrigin(0.5, 1).setDepth(16);

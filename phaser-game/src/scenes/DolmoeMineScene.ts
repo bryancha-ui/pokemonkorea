@@ -69,6 +69,7 @@ interface MineTrainer {
 }
 
 export class DolmoeMineScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   private map!: Tile[][];
   /** A mine: force cave-floor treatment so the dark floor stays walkable ground
    *  and its walls stay low, instead of tall tiles that hide the player. */

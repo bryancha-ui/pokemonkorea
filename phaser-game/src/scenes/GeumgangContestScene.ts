@@ -1,3 +1,4 @@
+import { eventRoom, featureModel } from '../engine3d/EventStage';
 import Phaser from 'phaser';
 import { playerAvatarKey, AVATAR_URL } from '../data/PlayerAvatar';
 import { playerTrainerName } from '../data/CharacterSprite';
@@ -231,6 +232,7 @@ export class GeumgangContestScene extends Phaser.Scene {
     this.add.ellipse(365, 418, 265, 95, 0x5bc8ff, 0.13).setStrokeStyle(2, 0x72d9ff, 0.45);
     this.add.ellipse(885, 418, 265, 95, 0xffd65e, 0.13).setStrokeStyle(2, 0xffd65e, 0.45);
 
+    eventRoom(this,'contest');
     // Production broadcast masthead and live ticker.
     this.add.rectangle(W / 2, 31, W, 62, 0x07111f, 0.98).setStrokeStyle(2, 0x54779f, 0.65);
     this.add.text(24, 16, t('GEUMGANG GRAND CONTEST', '금강 그랜드 콘테스트'), {
@@ -270,6 +272,7 @@ export class GeumgangContestScene extends Phaser.Scene {
     this.addTrainerPortrait('contest-hwangeum', W - 112, 385, 155, 320, true);
     this.championMon = this.add.image(895, 362, 'contest-bonejoillion').setDepth(5);
     this.fitImage(this.championMon, 205, 205);
+    featureModel(this,this.championMon,'bonejoillion',224);
     this.add.text(895, 484, t('Hwangeum · Bonejoillion', '황금 · 보내조에일리언'), {
       fontSize: '14px', color: '#ffe783', fontStyle: 'bold', backgroundColor: '#07111fcc',
       padding: { x: 9, y: 5 },
@@ -450,6 +453,7 @@ export class GeumgangContestScene extends Phaser.Scene {
     this.partnerImage = this.add.image(365, 362, texture).setDepth(5);
     this.fitImage(this.partnerImage, 205, 205);
     const partner = this.party[this.selectedPartner];
+    featureModel(this,this.partnerImage,partner.spriteKey,224);
     this.partnerLabel = this.add.text(365, 484, `${playerTrainerName(this.registry)} · ${pokeName(partner.spriteKey, partner.name)}`, {
       fontSize: '14px', color: '#8ce6ff', fontStyle: 'bold', backgroundColor: '#07111fcc',
       padding: { x: 9, y: 5 },

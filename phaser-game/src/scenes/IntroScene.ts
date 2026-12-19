@@ -1,3 +1,4 @@
+import { eventRoom } from '../engine3d/EventStage';
 import Phaser from 'phaser';
 import { playBgm, TRACKS } from '../systems/Music';
 import { t, tr } from '../systems/i18n';
@@ -59,6 +60,7 @@ export class IntroScene extends Phaser.Scene {
     this.cameras.main.fadeIn(500);
     this.add.rectangle(this.W / 2, this.H / 2, this.W, this.H, 0x080a14, 1);
 
+    if (eventRoom(this,'lab')) this.add.rectangle(this.W/2,this.H/2,this.W,this.H,0x071532,.44);
     // Soft spotlight behind the professor
     this.add.ellipse(this.W / 2, this.H / 2 - 40, 520, 520, 0x1a2748, 0.55);
 

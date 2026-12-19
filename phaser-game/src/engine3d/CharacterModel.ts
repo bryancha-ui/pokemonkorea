@@ -1,3 +1,8 @@
+import { bakeJoint } from './ModelBatch';
+
+/** Walk-cycle head roll (rad) and the neck height it pivots around. */
+const HEAD_ROLL = 0.012;
+const NECK_Y = 0.66;
 import * as THREE from 'three';
 import { toonMat } from './Props';
 
@@ -9,7 +14,7 @@ import { toonMat } from './Props';
 // Limbs are pivoted groups driven by a walk cycle (arm/leg swing + bob), and
 // the whole model yaws to face its movement direction.
 
-const SKIN = 0xf0c8a0, HAIR = 0x1a1410, BLAZER = 0x33363e, COLLAR = 0xffffff;
+const SKIN = 0xf0c8a0, HAIR = 0x372b34, BLAZER = 0x354565, COLLAR = 0xffffff;
 const TROUSER = 0x555560, SKIRT = 0x2e3038, SHOE = 0xffffff, TIE = 0xcc2233;
 const BACKPACK = 0xe86fa0;
 
@@ -89,6 +94,51 @@ function capsule(w: number, h: number, d: number, color: number): THREE.Mesh {
   return mesh;
 }
 
+// Keep the neck pivot at its authored height so existing hats, gestures,
+// bicycles and cinematics can share the rounded head and expressive eyes.
+function portrait(head: THREE.Group, skin: number, hair: number, width: number, hood = false) {
+  const eyes = new THREE.Group();
+  eyes.position.set(0, 0.896, hood ? 0.073 : 0);
+  head.add(eyes);
+  const oval = (parent: THREE.Group, color: number, x: number, y: number, z: number, w: number, h: number, d: number, tilt = 0) => {
+    const m = ellipsoid(w * width, h, d, color, 10);
+    m.position.set(x * width, y, z);
+    m.rotation.z = tilt;
+    parent.add(m);
+  };
+  const tint = new THREE.Color(hair).lerp(new THREE.Color(0xe9a998), 0.085).getHex();
+  const cheek = new THREE.Color(skin).lerp(new THREE.Color(0xff7870), 0.54).getHex();
+  for (const side of [-1, 1]) {
+    oval(head,skin,side*.137,.89,0,.048,.067,.051);
+    oval(eyes,cheek,side*.090,-.028,.099,.043,.022,.010);
+    oval(eyes,0x281f30,side*.056,0,.118,.039,.060,.018);
+    oval(eyes,0x9c5746,side*.056,-.014,.126,.025,.019,.006);
+    oval(eyes,0xffffff,side*.056-.005,.012,.128,.016,.017,.007);
+    oval(eyes,0xffffff,side*.056+.006,-.012,.128,.008,.008,.006);
+    oval(eyes,hair,side*.059,.042,.114,.044,.008,.01,.13*side);
+    if (!hood) oval(head,hair,side*.126,.94,.041,.047,.114,.090,-side*.16);
+  }
+  oval(eyes,0x984c4e,0,-.042,.121,.032,.010,.008);
+  if (!hood) {
+    // Swept fringe, crown whorl and a highlight along the part.
+    oval(head,hair,-.045,.999,.095,.192,.082,.098,.38);
+    oval(head,hair,.075,1,.092,.137,.080,.089,-.52);
+    oval(head,tint,-.048,1.034,.090,.106,.017,.037,.37);
+    oval(head,hair,-.019,1.054,-.022,.170,.056,.142,-.18);
+    oval(head,tint,.054,1.055,-.058,.062,.015,.059,-.2);
+  }
+  head.scale.set(1.38,1.14,1.36);
+  // Scale around the neck rather than around ground level.
+  for (const part of head.children) part.position.y -= .062;
+  bakeJoint(eyes);
+  bakeJoint(head);
+  let time = (skin % 19) * .15;
+  return (dt: number) => {
+    time = (time + dt) % 4.3;
+    eyes.scale.y = 1 - .92 * Math.max(0,1 - Math.abs(time - .11) / .085);
+  };
+}
+
 export function buildPlayerModel(design: 'boy' | 'girl'): PlayerModel {
   const group = new THREE.Group();
   const body = new THREE.Group();
@@ -103,7 +153,11 @@ export function buildPlayerModel(design: 'boy' | 'girl'): PlayerModel {
     l.position.y = -0.17 * s;
     const shoe = ellipsoid(0.13 * s, 0.075 * s, 0.18 * s, SHOE);
     shoe.position.set(0, -0.335 * s, 0.02 * s);
-    leg.add(l, shoe);
+    const sole = ellipsoid(.14,.031,.193,0x344056);
+    sole.position.set(0,-.362,.02);
+    const stripe = ellipsoid(.134,.037,.042,design === 'boy' ? TIE : BACKPACK);
+    stripe.position.set(0,-.327,.055);
+    leg.add(l, shoe, sole, stripe);
     leg.position.set(off * s, 0.41 * s, 0);
     body.add(leg);
   }
@@ -112,8 +166,12 @@ export function buildPlayerModel(design: 'boy' | 'girl'): PlayerModel {
   const torso = new THREE.Group();
   const jacket = ellipsoid(0.35 * s, 0.36 * s, 0.21 * s, BLAZER, 14);
   jacket.position.y = 0.58 * s;
-  torso.add(jacket);
-  const collar = box(0.35 * s, 0.055 * s, 0.21 * s, COLLAR);
+  const hem=ellipsoid(.303,.122,.188,BLAZER);
+  hem.position.y=.432;
+  const neck=cylinder(.064,.072,.092,SKIN);
+  neck.position.y=.767;
+  torso.add(jacket,hem,neck);
+  const collar = ellipsoid(.315,.08,.214,COLLAR);
   collar.position.y = 0.735 * s;
   torso.add(collar);
   if (design === 'boy') {
@@ -124,20 +182,46 @@ export function buildPlayerModel(design: 'boy' | 'girl'): PlayerModel {
     const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.13 * s, 0.21 * s, 0.14 * s, 8), toonMat(SKIRT));
     skirt.position.y = 0.385 * s;
     torso.add(skirt);
-    const pack = box(0.24 * s, 0.26 * s, 0.1 * s, BACKPACK);
+  }
+  {
+    const base = design === 'girl' ? BACKPACK : 0xb44539;
+    const flap = design === 'girl' ? 0xffb5b1 : 0xe87443;
+    const pack = box(.25,.246,.108,base);
     pack.position.set(0, 0.58 * s, -0.16 * s);
-    torso.add(pack);
+    const lid = box(.245,.102,.035,flap);
+    lid.position.set(0,.636,-.22);
+    const pocket = box(.184,.084,.035,flap);
+    pocket.position.set(0,.523,-.22);
+    const clasp = ellipsoid(.047,.047,.017,0xffd460);
+    clasp.position.set(0,.588,-.243);
+    torso.add(pack,lid,pocket,clasp);
+    for (const side of [-1,1]) {
+      const strap = box(.037,.237,.046,base);
+      strap.position.set(side*.117,.612,.071);
+      strap.rotation.z = side*.16;
+      const lapel = box(.049,.098,.018,COLLAR);
+      lapel.position.set(side*.048,.684,.102);
+      lapel.rotation.z = side*-.58;
+      torso.add(strap,lapel);
+    }
+    for (const y of [.51,.556]) {
+      const button = ellipsoid(.019,.019,.014,0xffca5a);
+      button.position.set(0,y,.106);
+      torso.add(button);
+    }
   }
   body.add(torso);
 
   // ── arms (pivot at shoulder) ──
   const armL = new THREE.Group(), armR = new THREE.Group();
-  for (const [arm, off] of [[armL, -0.215], [armR, 0.215]] as [THREE.Group, number][]) {
+  for (const [arm, off] of [[armL, -0.181], [armR, 0.181]] as [THREE.Group, number][]) {
     const sleeve = capsule(0.095 * s, 0.25 * s, 0.115 * s, BLAZER);
     sleeve.position.y = -0.1 * s;
     const hand = ellipsoid(0.085 * s, 0.08 * s, 0.095 * s, SKIN);
     hand.position.y = -0.25 * s;
-    arm.add(sleeve, hand);
+    const cuff = cylinder(.05,.049,.03,COLLAR);
+    cuff.position.y = -.205;
+    arm.add(sleeve, hand, cuff);
     arm.position.set(off * s, 0.72 * s, 0);
     body.add(arm);
   }
@@ -151,24 +235,18 @@ export function buildPlayerModel(design: 'boy' | 'girl'): PlayerModel {
   const hairTop = ellipsoid(0.302 * s, 0.14 * s, 0.275 * s, HAIR, 14);
   hairTop.position.y = 1.002 * s;
   head.add(hairTop);
-  const hairBack = box(0.28 * s, 0.18 * s, 0.08 * s, HAIR);
-  hairBack.position.set(0, 0.9 * s, -0.1 * s);
+  const hairBack = ellipsoid(.302,.247,.19,HAIR,16);
+  hairBack.position.set(0,.951,-.062);
   head.add(hairBack);
   if (design === 'girl') {
-    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.09 * s, 8, 6), toonMat(HAIR));
-    bun.position.set(0, 1.06 * s, -0.06 * s);
-    head.add(bun);
-  } else {
-    const fringe = box(0.28 * s, 0.06 * s, 0.03 * s, HAIR);
-    fringe.position.set(0, 0.985 * s, 0.125 * s);
-    head.add(fringe);
+    const bun = ellipsoid(.177,.163,.174,HAIR);
+    bun.position.set(0,1.067,-.096);
+    const ribbon = ellipsoid(.165,.061,.181,BACKPACK);
+    ribbon.position.set(0,1.023,-.096);
+    head.add(bun,ribbon);
   }
-  // simple eyes so the front reads as a face
-  for (const ex of [-0.06, 0.06]) {
-    const eye = ellipsoid(0.034 * s, 0.052 * s, 0.014 * s, 0x22232a, 8);
-    eye.position.set(ex * s, 0.9 * s, 0.128 * s);
-    head.add(eye);
-  }
+  const blink = portrait(head,SKIN,HAIR,1);
+  for (const joint of [armL,armR,legL,legR,torso]) bakeJoint(joint);
   body.add(head);
 
   // Proper 3D bicycle for the cycling state. The old renderer switched the
@@ -217,6 +295,7 @@ export function buildPlayerModel(design: 'boy' | 'girl'): PlayerModel {
   return {
     group,
     setWalk(phase: number, moving: boolean, dt: number) {
+      blink(dt);
       restEase = THREE.MathUtils.clamp(restEase + (moving ? dt * 8 : -dt * 6), 0, 1);
       const mounted = riding || surfing;
       const swing = Math.sin(phase) * (mounted ? 0.18 : 0.75) * restEase;
@@ -224,12 +303,19 @@ export function buildPlayerModel(design: 'boy' | 'girl'): PlayerModel {
       legR.rotation.x = mounted ? 0.95 - swing : -swing;
       armL.rotation.x = mounted ? -0.58 : -swing * 0.8;
       armR.rotation.x = mounted ? -0.58 : swing * 0.8;
-      const bob = Math.abs(Math.sin(phase)) * (mounted ? 0.018 : 0.035) * restEase;
-      const breathe = moving ? 0 : Math.sin(phase * 0.35) * 0.008;
+      // Smooth sin² bounce (|sin| had a hard cusp every step that read as a jolt).
+      const bob = Math.sin(phase) ** 2 * (mounted ? 0.02 : 0.028) * restEase;
+      const breathe = moving ? 0 : Math.sin(phase * 0.35) * 0.009;
       group.position.y = mounted ? 0 : bob;
       body.position.y = (mounted ? 0.28 : 0) + (mounted ? bob : 0);
       torso.scale.y = 1 + breathe;
-      head.position.y = breathe * 0.5;
+      // A slight head roll, pivoted at the neck. The head group's origin is at
+      // the feet, so the old 0.042 rad roll swung the big chibi head side to side
+      // on every step and looked like it was shaking.
+      const roll = mounted ? 0 : Math.sin(phase) * HEAD_ROLL * restEase;
+      head.rotation.z = roll;
+      head.position.x = NECK_Y * Math.sin(roll);
+      head.position.y = breathe * 0.55 + NECK_Y * (1 - Math.cos(roll));
       if (riding && moving) for (const wheel of wheels) wheel.rotation.x -= dt * 9;
     },
     face(dx: number, dz: number, dt: number) {
@@ -393,7 +479,22 @@ export function buildCharacterModel(
     ? box(torsoW, 0.35, 0.24, p.outfit)
     : ellipsoid(torsoW, 0.36, 0.205, p.outfit, 14);
   torsoMesh.position.y = 0.59;
-  torso.add(torsoMesh);
+  const neck=cylinder(.067,.073,.116,skin);
+  neck.position.y=.758;
+  const hem=ellipsoid(.303*width,.127,.181,p.outfit);
+  hem.position.y=.429;
+  torso.add(torsoMesh,neck,hem);
+  if(p.outfitStyle==='coat'||p.outfitStyle==='winter'){
+    const bib=box(.102,.211,.027,p.secondary);
+    bib.position.set(0,.62,.095);
+    torso.add(bib);
+    for(const side of [-1,1]){
+      const lapel=box(.045,.197,.023,p.accent);
+      lapel.position.set(.064*side,.635,.105);
+      lapel.rotation.z=-.23*side;
+      torso.add(lapel);
+    }
+  }
   if (p.outfitStyle === 'coat' || p.outfitStyle === 'winter') {
     const tails = cylinder(0.16 * width, 0.23 * width, 0.3, p.outfit);
     tails.position.y = 0.38;
@@ -410,9 +511,17 @@ export function buildCharacterModel(
     belt.position.y = 0.47;
     torso.add(belt);
   } else {
-    const trim = box(0.36 * width, 0.055, 0.21, p.secondary);
+    const trim = ellipsoid(0.32 * width, 0.077, 0.214, p.secondary);
     trim.position.y = 0.735;
     torso.add(trim);
+    const placket = box(.033,.18,.014,p.accent);
+    placket.position.set(0,.62,.102);
+    torso.add(placket);
+    for (const y of [.563,.62,.68]) {
+      const button = ellipsoid(.021,.021,.018,0xffd074);
+      button.position.set(0,y,.115);
+      torso.add(button);
+    }
   }
   if (p.outfitStyle === 'armor') {
     const chest = box(0.3 * width, 0.22, 0.255, p.secondary);
@@ -445,7 +554,7 @@ export function buildCharacterModel(
   const foreL = new THREE.Group(), foreR = new THREE.Group();
   const ELBOW_Y = -0.13;
   for (const [arm, fore, off] of [
-    [armL, foreL, -0.215 * width], [armR, foreR, 0.215 * width],
+    [armL, foreL, -0.181 * width], [armR, foreR, 0.181 * width],
   ] as [THREE.Group, THREE.Group, number][]) {
     const upper = capsule(0.1 * width, 0.13, 0.12 * width, p.outfit);
     upper.position.y = -0.06;
@@ -453,7 +562,10 @@ export function buildCharacterModel(
     lower.position.y = -0.055;
     const hand = ellipsoid(0.09 * width, 0.08, 0.1, skin);
     hand.position.y = -0.125;
-    fore.add(lower, hand);
+    const elbow=ellipsoid(.098*width,.102,.112*width,p.outfit);
+    const cuff=cylinder(.052*width,.05*width,.032,p.secondary);
+    cuff.position.y=-.088;
+    fore.add(lower, hand, elbow, cuff);
     fore.position.y = ELBOW_Y;
     arm.add(upper, fore);
     arm.position.set(off, 0.72, 0);
@@ -463,7 +575,7 @@ export function buildCharacterModel(
   const head = new THREE.Group();
   const face = ellipsoid(0.285 * width, 0.265, 0.255, skin, 16); face.position.y = 0.905; head.add(face);
   const addHairBox = (w: number, h: number, d: number, x: number, y: number, z: number) => {
-    const hair = box(w * width, h, d, p.hair); hair.position.set(x * width, y, z); head.add(hair);
+    const hair = ellipsoid(w * width, h + .07, d * 1.7, p.hair); hair.position.set(x * width, y, z); head.add(hair);
   };
   const hairCap = ellipsoid(0.302 * width, 0.14, 0.275, p.hair, 14);
   hairCap.position.y = 1.002;
@@ -485,9 +597,6 @@ export function buildCharacterModel(
       const bead = new THREE.Mesh(new THREE.SphereGeometry(0.045, 7, 5), toonMat(p.hair));
       bead.position.set(0.13 * width, 0.87 - i * 0.08, -0.08); head.add(bead);
     }
-  }
-  for (const ex of [-0.06, 0.06]) {
-    const eye = ellipsoid(0.032, 0.048, 0.014, 0x22232a, 8); eye.position.set(ex * width, 0.9, 0.13); head.add(eye);
   }
   if (p.glasses) {
     for (const ex of [-0.06, 0.06]) {
@@ -519,6 +628,8 @@ export function buildCharacterModel(
     const mask = box(0.2 * width, 0.18, 0.03, 0xb89a68); mask.position.set(0, 0.91, 0.145); head.add(mask);
     for (const ex of [-0.055, 0.055]) { const slit = box(0.035, 0.02, 0.012, 0x18201a); slit.position.set(ex, 0.92, 0.165); head.add(slit); }
   }
+  const blink = portrait(head,skin,p.hair,width,p.hat === 'hood');
+  for (const joint of [armL,armR,foreL,foreR,legL,legR,torso]) bakeJoint(joint);
   group.add(head);
 
   if (p.prop) {
@@ -539,13 +650,18 @@ export function buildCharacterModel(
   return {
     group,
     setWalk(phase: number, moving: boolean, dt: number) {
+      blink(dt);
       restEase = THREE.MathUtils.clamp(restEase + (moving ? dt * 8 : -dt * 6), 0, 1);
-      const swing = Math.sin(phase) * 0.68 * restEase;
+      const swing = Math.sin(phase) * 0.70 * restEase;
       legL.rotation.x = swing; legR.rotation.x = -swing;
-      armL.rotation.x = -swing * 0.72; armR.rotation.x = swing * 0.72;
-      group.position.y = Math.abs(Math.sin(phase)) * 0.035 * restEase;
-      const breathe = moving ? 0 : Math.sin(phase * 0.35) * 0.007;
-      torso.scale.y = 1 + breathe; head.position.y = breathe * 0.5;
+      armL.rotation.x = -swing * 0.74; armR.rotation.x = swing * 0.74;
+      group.position.y = Math.sin(phase) ** 2 * 0.028 * restEase;
+      const breathe = moving ? 0 : Math.sin(phase * 0.35) * 0.008;
+      torso.scale.y = 1 + breathe;
+      const roll = Math.sin(phase) * HEAD_ROLL * restEase; // neck-pivoted, see above
+      head.rotation.z = roll;
+      head.position.x = NECK_Y * Math.sin(roll);
+      head.position.y = breathe * 0.55 + NECK_Y * (1 - Math.cos(roll));
     },
     setChoreo(pose: ChoreoPose) {
       armL.rotation.x = pose.armLX ?? 0; armL.rotation.z = pose.armLZ ?? 0;
@@ -554,6 +670,7 @@ export function buildCharacterModel(
       armR.rotation.y = pose.armRY ?? 0; foreR.rotation.x = pose.elbowR ?? 0;
       legL.rotation.x = pose.legLX ?? 0; legR.rotation.x = pose.legRX ?? 0;
       torso.rotation.z = pose.torsoTilt ?? 0; torso.rotation.y = pose.torsoTwist ?? 0;
+      blink(1/60);
       head.rotation.z = pose.headTilt ?? 0; head.rotation.y = pose.headTurn ?? 0;
       group.position.y = pose.hop ?? 0;
       group.rotation.y = yaw + (pose.spin ?? 0);

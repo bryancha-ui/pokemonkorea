@@ -841,7 +841,7 @@ export function normalizeKey(key: string): string {
 
 /** Bumped whenever per-species manifest corrections change, so no browser can
  *  keep serving a stale copy of the registry. */
-const MANIFEST_VERSION = '2026-12-19a';
+const MANIFEST_VERSION = '2026-12-19b';
 
 /** Cache-busting tag appended to every local model file URL. GitHub Pages lets
  *  browsers reuse an asset for 10 minutes without revalidating, so a GLB that is

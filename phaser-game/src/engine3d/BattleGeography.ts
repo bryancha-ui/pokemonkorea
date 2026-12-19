@@ -1,3 +1,4 @@
+import { horizon } from './Atmosphere';
 import Phaser from 'phaser';
 import * as THREE from 'three';
 import { makeGrassTufts, makePines, makeRocks, makeTrees, toonMat, toonRamp } from './Props';
@@ -230,8 +231,9 @@ function addBox(
 
 function makeGroundTexture(theme: OutdoorBattleTheme): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 512;
+  canvas.width = canvas.height = 1536;
   const ctx = canvas.getContext('2d')!;
+  ctx.scale(3,3);
   const grad = ctx.createRadialGradient(256, 256, 35, 256, 256, 350);
   grad.addColorStop(0, hex(theme.center));
   grad.addColorStop(0.66, hex(theme.middle));
@@ -280,7 +282,7 @@ function makeGroundTexture(theme: OutdoorBattleTheme): THREE.CanvasTexture {
       ctx.stroke();
     }
   } else {
-    ctx.globalAlpha = 0.09;
+    ctx.globalAlpha = 0.036;
     for (let y = 0; y < 8; y++) {
       ctx.fillStyle = y % 2 ? '#ffffff' : '#182813';
       ctx.fillRect(0, y * 64, 512, 30);
@@ -289,24 +291,38 @@ function makeGroundTexture(theme: OutdoorBattleTheme): THREE.CanvasTexture {
   }
 
   const spot = (x: number, y: number) => {
-    const g = ctx.createRadialGradient(x, y, 8, x, y, 66);
+    const g = ctx.createRadialGradient(x, y, 5, x, y, 34);
     g.addColorStop(0, hex(theme.spot));
-    g.addColorStop(0.78, hex(theme.spot));
+    g.addColorStop(0.45, hex(theme.spot));
     g.addColorStop(1, `${hex(theme.spot)}00`);
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(x, y, 66, 0, Math.PI * 2); ctx.fill();
   };
   if (theme.geography !== 'ocean' && theme.geography !== 'ferry') {
-    spot(166, 361);
-    spot(351, 141);
+    // CircleGeometry UVs cover [-11,11] on both axes. Place worn earth
+    // under the actual combat anchors and retain the central court emblem.
+    ctx.globalAlpha=.54;
+    spot(215,266);
+    spot(303,200);
+    ctx.globalAlpha=1;
   }
 
+  let seed=113;
+  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223)>>>0)/4294967296;
+  for(let j=0;j<9400;j++) {
+    const x=rand()*512,y=rand()*512;
+    const blade=rand();
+    ctx.fillStyle=blade>.5?'#fff7d328':'#35283a16';
+    ctx.beginPath();
+    ctx.ellipse(x,y,.22+rand()*1.04,.11+rand()*.42,rand()*2,0,Math.PI*2);
+    ctx.fill();
+  }
   // Scarlet/Violet-style subtle glowing battle court markings (outer rectangle,
   // centre line and Poké Ball court ring) give every outdoor & deck battle a
   // crisp modern stadium/court read without overpowering natural terrain.
   ctx.save();
   ctx.strokeStyle = theme.geography === 'ferry' ? 'rgba(255, 245, 220, 0.34)' : 'rgba(255, 255, 255, 0.22)';
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = 1.35;
   ctx.strokeRect(76, 96, 360, 320);
   ctx.beginPath();
   ctx.moveTo(76, 256);
@@ -462,7 +478,8 @@ function addScenery(root: THREE.Group, theme: OutdoorBattleTheme): void {
     : makeTrees(34, theme.tree);
   const rocks = makeRocks(30, theme.rock);
   const grass = makeGrassTufts(54, theme.geography === 'wetland' ? 0x6f8e4d : theme.middle);
-  const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+  let seed=8301;
+  const rnd = (a:number,b:number)=>a+(b-a)*((seed=Math.imul(1664525,seed)+1013904223)>>>0)/4294967296;
 
   let treeCount = 16;
   let rockCount = 11;
@@ -533,6 +550,7 @@ export function buildGeographicBattleArena(root: THREE.Group, chosen?: OutdoorBa
   lip.position.y = -0.015;
   root.add(lip);
 
+  horizon(root,theme);
   addScenery(root, theme);
   if (theme.geography === 'mountain' || theme.geography === 'gorge') addMountainBackline(root, theme);
   if (theme.geography === 'coldPlateau' || theme.geography === 'snow') addMountainBackline(root, theme, true);

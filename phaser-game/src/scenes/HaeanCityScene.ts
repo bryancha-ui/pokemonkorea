@@ -50,6 +50,7 @@ function buildMap(): Tile[][] {
 }
 
 export class HaeanCityScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   private map!: Tile[][];
   public buildingPlots = BUILDINGS.map((b, i) => ({ x: b.x, y: b.y, w: b.w, h: b.h, model: ['pokecenter', 'tidalgym', 'mart'][i], doorCol: b.doorCol, doorRow: b.doorRow }));
   public onlyNamedBuildings = true;

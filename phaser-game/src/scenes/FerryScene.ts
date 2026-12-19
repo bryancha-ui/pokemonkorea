@@ -61,6 +61,7 @@ function buildMap(): Tile[][] {
 }
 
 export class FerryScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   // STORMGRASS is only an internal encounter-zone marker. A ship deck must
   // not sprout vegetation in the 3D terrain mirror.
   public grassTileIds3D: number[] = [];

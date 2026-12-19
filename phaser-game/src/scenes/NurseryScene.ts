@@ -60,6 +60,7 @@ export class NurseryScene extends BaseInteriorScene {
 
   protected setupNPCs(): void {
     const keeper = this.createNPCGraphic(7, 4, 0xf4e6a8, 0x4a2e20, true, 0);
+    keeper.graphic.setData('roomOffsetZ3D', -0.53);
     (keeper as NPC & { role?: string }).role = 'keeper';
     this.add.text(this.tile(7, 4).x + 16, this.tile(7, 4).y - 8, t('Nursery Keeper', '키우미 할머니'), {
       fontSize: '10px', color: '#fff4b0', backgroundColor: '#00000099', padding: { x: 3, y: 1 },

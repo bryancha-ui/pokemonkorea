@@ -1,3 +1,4 @@
+import { eventRoom, trainerPreview } from '../engine3d/EventStage';
 import Phaser from 'phaser';
 import { pokeName, pokeNameEn, t, tr } from '../systems/i18n';
 import { dexKeyFor } from '../data/Pokedex';
@@ -206,6 +207,10 @@ export class HallOfFameScene extends Phaser.Scene {
     const hero = this.add.graphics().setDepth(6);
     drawTrainerBody(hero, 1, 0, playerDesign(this.registry));
     hero.setPosition(mX + mW + 74, midY + 26).setScale(1.5);
+    const partner=trainerPreview(this,this.themeKey==='northern'?'npc_taewang':'npc_hwangeum',mX-74,midY-8,125);
+    const trainer=trainerPreview(this,'trainer_'+playerDesign(this.registry),mX+mW+74,midY-8,125);
+    if(partner){host.setVisible(false);room.push(partner.setDepth(6));}
+    if(trainer){hero.setVisible(false);room.push(trainer.setDepth(6));}
     room.push(host, hostLabel, hero);
 
     const cue = () => {
@@ -306,6 +311,7 @@ export class HallOfFameScene extends Phaser.Scene {
 
   // ── The room itself ───────────────────────────────────────────────────────
   private buildRoom() {
+    if (eventRoom(this,this.themeKey==='northern'?'north':'hall'))return;
     const W = this.scale.width, H = this.scale.height;
 
     const sky = this.add.graphics().setDepth(0);

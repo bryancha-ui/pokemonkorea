@@ -42,6 +42,7 @@ function buildMap(): Tile[][] {
 }
 
 export class JejuVentsPortScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   private map!: Tile[][];
   /** The crater gateway is volcanic terrain, not a town — drop any building the
    *  heuristics hallucinate from the dark basalt shading. */

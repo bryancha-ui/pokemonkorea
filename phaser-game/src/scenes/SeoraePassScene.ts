@@ -64,6 +64,7 @@ interface PassTrainer {
 }
 
 export class SeoraePassScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   // Painted tree tiles grow real 3D trees and their flat 2D art is wiped.
   public treeTileIds3D = [T.PINE];
   // Solid rock/cliff tiles become real 3D rock (masses → mountain range, lone

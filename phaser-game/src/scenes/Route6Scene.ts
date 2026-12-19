@@ -66,6 +66,7 @@ function buildMap(): Tile[][] {
 }
 
 export class Route6Scene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   // Solid rock/cliff tiles become real 3D rock (masses → mountain range, lone
   // tiles → a boulder) and their flat painted icons are wiped from the ground.
   public mountainTileIds3D = [T.CLIFF, T.ROCK];

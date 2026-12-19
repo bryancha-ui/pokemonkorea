@@ -108,6 +108,7 @@ function buildMap(): Tile[][] {
 }
 
 export class JejuVentScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   public grassTileIds3D = [T.TALLGRASS];
   private map!: Tile[][];
   /** Volcanic vent terrain, not a town — drop any building the heuristics

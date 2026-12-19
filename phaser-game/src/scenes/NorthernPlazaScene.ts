@@ -59,6 +59,7 @@ const RIVAL_TEAM = [
 ];
 
 export class NorthernPlazaScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   public flatTileIds3D = [T.GROUND, T.PAVE, T.CARPET];
   private map!: Tile[][];
   // Give the forecourt real 3D buildings: the grand hall gets the League model,

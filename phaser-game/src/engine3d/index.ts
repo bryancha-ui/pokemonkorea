@@ -214,6 +214,14 @@ class Engine3D {
       // updated/rendered less often with accumulated delta, so animation speed
       // remains correct while GPU work drops substantially.
       this.renderAccumulator += safeDt;
+      // Full-screen EventStage modals (such as EvolutionScene) paint an opaque
+      // backdrop over the entire viewport and run their own 3D stage; skip
+      // background world rendering while covered so both WebGL contexts never
+      // compete for GPU frame budget.
+      if (this.mirrorScene && this.game.scene.isActive('EvolutionScene')) {
+        this.renderAccumulator = 0;
+        return;
+      }
       const heldPaused = !!this.mirrorScene?.scene.isPaused();
       const targetFps = heldPaused ? this.performance.paused3DFps : this.performance.target3DFps;
       const interval = 1 / targetFps;

@@ -109,6 +109,7 @@ function buildMap(): Tile[][] {
 }
 
 export class BaekduPassScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   public grassTileIds3D = [T.SNOWGRASS];
   // Only continuous cliffs become mountain ranges. Isolated ROCK tiles are
   // ordinary boulders; turning a one-tile rock into a full peak can crowd roads.

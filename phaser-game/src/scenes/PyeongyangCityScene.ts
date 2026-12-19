@@ -85,6 +85,7 @@ const PYEONGSEONG_CHIEF = {
 };
 
 export class PyeongyangCityScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   private map!: Tile[][];
   // Use the authored landmark models and leave all other dark facade tiles flat.
   // This keeps the capital readable while retaining its skyline.

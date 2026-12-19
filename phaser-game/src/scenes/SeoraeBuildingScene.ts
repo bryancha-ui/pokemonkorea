@@ -32,6 +32,8 @@ export class SeoraeBuildingScene extends BaseInteriorScene {
     this.kind = data.kind ?? 'lodge';
   }
 
+  protected get roomVariant3D() { return this.kind; }
+
   private get room() { return ROOMS[this.kind]; }
 
   protected drawRoom() {
@@ -53,6 +55,10 @@ export class SeoraeBuildingScene extends BaseInteriorScene {
 
   protected setupNPCs() {
     const host = this.createNPCGraphic(7, 2, this.room.counter, 0x2a2018, this.kind !== 'market', 0);
+    // The two-tile counter is wider than the normal talking distance.
+    const front = this.tile(7, 5);
+    host.interactX = front.x + 16;
+    host.interactY = front.y + 16;
     this.npcs.push(host);
     this.add.text(this.tile(7, 2).x + 16, this.tile(7, 2).y - 7, this.room.host, { fontSize: '10px', color: '#fff', backgroundColor: '#00000088', padding: { x: 3, y: 1 } }).setOrigin(0.5, 1).setDepth(16);
   }

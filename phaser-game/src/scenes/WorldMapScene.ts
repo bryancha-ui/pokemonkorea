@@ -257,6 +257,7 @@ const WATERFALL_FINALE_GUESTS: FinalePartyActor[] = [
 ];
 
 export class WorldMapScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   private playerSprite!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd!: { up: Phaser.Input.Keyboard.Key; down: Phaser.Input.Keyboard.Key; left: Phaser.Input.Keyboard.Key; right: Phaser.Input.Keyboard.Key };
@@ -287,8 +288,11 @@ export class WorldMapScene extends Phaser.Scene {
     style: 'scenic' as const,
   };
   /** The city's namesake waterfall at the head of the river (col 15) as a 3D
-   *  cascading water curtain. */
-  propPlots = [{ x: 15, y: 6, kind: 'waterfall' as const, len: 3 }];
+   *  cascading water curtain, plus a cozy flower & berry cart on the plaza apron. */
+  propPlots: import('../engine3d/TerrainBuilder').PropPlot[] = [
+    { x: 15, y: 6, kind: 'waterfall', len: 3 },
+    { x: 24.15, y: 35.15, kind: 'flowercart', scale: 0.92, rot: 0.22 },
+  ];
   /** Vehicles pinned to an exact tile for the 3D engine (the Songhyeon bus). */
   vehiclePlots!: { x: number; y: number; model: string; rot?: number }[];
   private mapGraphics!: Phaser.GameObjects.Graphics;
@@ -360,10 +364,12 @@ export class WorldMapScene extends Phaser.Scene {
     this.buildingPlots = BUILDINGS.map(b => ({ x: b.col, y: b.row, w: b.w, h: b.h, model: b.id, doorCol: b.doorCol, doorRow: b.doorRow }));
     // Replace the flat painted 2D mountain ranges with real 3D mountain backdrops.
     // Each plot footprint erases the painted mountain art and stops it extruding as
-    // blocky walls; the foothill trees just below/beside them stay 3D.
-    //  - north edge (rows 0-5, cols 2-55)
-    //  - east edge  (rows 0-19, cols 56-63)
-    this.buildingPlots.push({ x: 2,  y: 0, w: 54, h: 6,  model: 'mountainrange' });
+    // blocky walls, while nestling the scenic mountain-foothill village diorama at Mt. Bukhan.
+    //  - foothill vista (rows 5-7, cols 40-53 — solid border tiles)
+    //  - north edge     (rows 0-4, cols 2-55)
+    //  - east edge      (rows 0-19, cols 56-63)
+    this.buildingPlots.push({ x: 40, y: 5, w: 14, h: 3,  model: 'pokemonvillage' });
+    this.buildingPlots.push({ x: 2,  y: 0, w: 54, h: 5,  model: 'mountainrange' });
     this.buildingPlots.push({ x: 56, y: 0, w: 8,  h: 20, model: 'mountainrange' });
     // The filler residential blocks are solid on the tile grid (BUILDING/ROOF),
     // but with only the named landmarks rising in 3D they read as empty grey lots

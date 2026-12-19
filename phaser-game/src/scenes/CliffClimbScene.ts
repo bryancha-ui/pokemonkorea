@@ -7,6 +7,7 @@ import { DialogBox } from '../ui/DialogBox';
 import { SaveManager } from '../utils/SaveManager';
 import { maybeLaunchEvolution } from '../systems/EvolutionSystem';
 import { EncounterEntry, pickEncounter, randomLevel } from '../data/CustomPokemon';
+import { playBgm } from '../systems/Music';
 
 // ── Tiles (shared cliff theme) ──────────────────────────────────────────────
 const T = { ROCK: 0, PATH: 1, TALLGRASS: 2, CLIFF: 3, SEA: 4, LOOKOUT: 5 } as const;
@@ -47,6 +48,7 @@ export const CLIFF_ENCOUNTERS: EncounterEntry[] = [
  * exits, and may override hooks for special events (e.g. Commander Ryeo).
  */
 export abstract class CliffClimbScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   // The cliff climbs are open rock faces — no buildings. Only named-model plots
   // (there are none) rise in 3D, so every auto-detected building is erased to
   // clean ground instead of extruding stray facades on the cliffs.
@@ -115,6 +117,7 @@ export abstract class CliffClimbScene extends Phaser.Scene {
     this.setupCamera();
     this.setupInput();
     this.createUI();
+    playBgm(this, 'sunrise');
     this.cameras.main.fadeIn(400);
     SaveManager.save(this.registry, this.px, this.py, this.sceneKey);
     this.time.delayedCall(300, () => maybeLaunchEvolution(this));

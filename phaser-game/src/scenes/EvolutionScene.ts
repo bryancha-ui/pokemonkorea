@@ -1,3 +1,5 @@
+import { eventRoom, featureModel } from '../engine3d/EventStage';
+import { getModel, hasModel, isCompanionOnlyModel, preloadModel, primeManifest } from '../engine3d/GlbModels';
 import Phaser from 'phaser';
 import { pushBgm, popBgm } from '../systems/Music';
 import { findPendingEvolution, applyEvolution, PendingEvolution } from '../systems/EvolutionSystem';
@@ -51,9 +53,11 @@ export class EvolutionScene extends Phaser.Scene {
   }
 
   preload() {
+    primeManifest();
     const p = findPendingEvolution(this.registry);
     if (p) {
       for (const key of [p.fromKey, p.toKey]) {
+        preloadModel(key);
         const textureKey = evolutionTextureKey(key);
         if (!this.textures.exists(textureKey)) {
           this.load.image(textureKey, evolutionSpriteUrlForKey(key));
@@ -68,6 +72,7 @@ export class EvolutionScene extends Phaser.Scene {
     pushBgm(this, 'evolution');   // evolution theme; parent's ambient restores when done
     // Dark starry backdrop
     this.add.rectangle(this.W / 2, this.H / 2, this.W, this.H, 0x05050f, 1);
+    eventRoom(this,'evolution');
     for (let i = 0; i < 60; i++) {
       this.add.arc(
         Phaser.Math.Between(0, this.W), Phaser.Math.Between(0, this.H),
@@ -109,17 +114,29 @@ export class EvolutionScene extends Phaser.Scene {
   }
 
   private async ensureEvolutionTextures(p: PendingEvolution): Promise<boolean> {
+    primeManifest();
     const keys = [p.fromKey, p.toKey];
+    for (const key of keys) preloadModel(key);
     const missing = keys.filter(key => !this.textures.exists(evolutionTextureKey(key)));
-    if (!missing.length) return true;
-
-    for (const key of missing) {
-      this.load.image(evolutionTextureKey(key), evolutionSpriteUrlForKey(key));
+    if (missing.length) {
+      for (const key of missing) {
+        this.load.image(evolutionTextureKey(key), evolutionSpriteUrlForKey(key));
+      }
+      await new Promise<void>(resolve => {
+        this.load.once(Phaser.Loader.Events.COMPLETE, resolve);
+        this.load.start();
+      });
     }
-    await new Promise<void>(resolve => {
-      this.load.once(Phaser.Loader.Events.COMPLETE, resolve);
-      this.load.start();
-    });
+    // Warm both 3D GLBs before the first frame so neither form starts as a 2D
+    // sprite and pops into 3D mid-animation.
+    const deadline = performance.now() + 1200;
+    while (performance.now() < deadline && this.scene.isActive()) {
+      const all3DReady = keys.every(key =>
+        !hasModel(key) || isCompanionOnlyModel(key) || !!getModel(key),
+      );
+      if (all3DReady) break;
+      await new Promise<void>(resolve => setTimeout(resolve, 24));
+    }
     return keys.every(key => this.textures.exists(evolutionTextureKey(key)));
   }
 
@@ -140,6 +157,8 @@ export class EvolutionScene extends Phaser.Scene {
     this.newSprite = this.add.image(cx, cy, evolutionTextureKey(p.toKey)).setDepth(10).setAlpha(0);
     this.fitSprite(this.oldSprite, 260);
     this.fitSprite(this.newSprite, 280);
+    featureModel(this,this.oldSprite,p.fromKey,286);
+    featureModel(this,this.newSprite,p.toKey,309);
 
     this.typeText(`What? ${p.fromName} is evolving!`, () => {
       // Pulsing scale flicker between old and new

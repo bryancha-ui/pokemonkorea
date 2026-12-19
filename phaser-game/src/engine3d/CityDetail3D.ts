@@ -1,3 +1,4 @@
+import { bakeJoint, batchStreetProps } from './ModelBatch';
 import * as THREE from 'three';
 import { toonMat, toonRamp } from './Props';
 
@@ -303,6 +304,17 @@ function makeLampPost(): THREE.Group {
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.16, 6), toonMat(0x2f333a));
   base.position.y = 0.08;
   g.add(pole, arm, head, bulb, base);
+  const banner=new THREE.Mesh(new THREE.BoxGeometry(.36,.67,.032),toonMat(0x247a82));
+  banner.position.set(-.246,1.74,0);
+  g.add(banner);
+  for(const y of [1.41,2.09]){
+    const bar=new THREE.Mesh(new THREE.BoxGeometry(.55,.04,.05),toonMat(0xf2bf69));
+    bar.position.set(-.21,y,0);
+    g.add(bar);
+  }
+  const seal=new THREE.Mesh(new THREE.TorusGeometry(.101,.017,5,16),toonMat(0xfed16d));
+  seal.position.set(-.25,1.76,.017);
+  g.add(seal);
   return g;
 }
 
@@ -327,15 +339,25 @@ function makeTrafficSignal(): THREE.Group {
 
 function makeBench(): THREE.Group {
   const g = new THREE.Group();
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.07, 0.36), toonMat(0x8a5f38));
-  seat.position.y = 0.34;
-  const back = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.32, 0.07), toonMat(0x8a5f38));
-  back.position.set(0, 0.5, -0.15);
-  g.add(seat, back);
-  for (const x of [-0.4, 0.4]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.32), toonMat(0x3f434a));
-    leg.position.set(x, 0.17, 0);
-    g.add(leg);
+  const timber=[0xb76d3e,0xd99255,0xbc7344];
+  for(let j=0;j<3;j++) {
+    const slat=new THREE.Mesh(new THREE.BoxGeometry(1.21,.061,.121),toonMat(timber[j]));
+    slat.position.set(0,.367,.145-j*.132);
+    g.add(slat);
+    if(j===2)continue;
+    const back=new THREE.Mesh(new THREE.BoxGeometry(1.21,.112,.058),toonMat(timber[j]));
+    back.position.set(0,.516+j*.14,-.182-j*.027);
+    back.rotation.x=-.18;
+    g.add(back);
+  }
+  for(const x of [-.48,.48]){
+    const frame=new THREE.Mesh(new THREE.BoxGeometry(.074,.69,.08),toonMat(0x32575b));
+    frame.position.set(x,.346,-.135);frame.rotation.x=-.15;
+    const leg=new THREE.Mesh(new THREE.BoxGeometry(.08,.34,.08),toonMat(0x32575b));
+    leg.position.set(x,.172,.147);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(.081,.065,.408),toonMat(0x32575b));
+    arm.position.set(x,.438,.014);
+    g.add(frame,leg,arm);
   }
   return g;
 }
@@ -394,6 +416,20 @@ function makeLanternPost(): THREE.Group {
   const frame = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.05, 0.27), toonMat(0x4a3524));
   frame.position.y = 1.85;
   g.add(post, cap, box, frame);
+  for (const [y,radius,height,color] of [[.14,.147,.28,0x514653],[.282,.134,.045,0xe5a444],[1.73,.105,.084,0xc53c31],[2.306,.061,.104,0xefb553]]) {
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius*1.1,height,8),toonMat(color));
+    band.position.y=y;
+    g.add(band);
+  }
+  for (const x of [-.118,.118]) for(const z of [-.118,.118]) {
+    const rib=new THREE.Mesh(new THREE.BoxGeometry(.023,.293,.023),toonMat(0x5d3830));
+    rib.position.set(x,2,z);
+    g.add(rib);
+  }
+  const eave=new THREE.Mesh(new THREE.CylinderGeometry(.143,.32,.164,4),toonMat(0x346962));
+  eave.rotation.y=Math.PI/4;
+  eave.position.y=2.205;
+  g.add(eave);
   return g;
 }
 
@@ -405,11 +441,16 @@ function makeFlowerBed(): THREE.Group {
   const soil = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.06, 0.48), toonMat(0x4a3a2a));
   soil.position.y = 0.17;
   g.add(rim, soil);
+  const edging=new THREE.Mesh(new THREE.BoxGeometry(.943,.07,.64),toonMat(0xd8ae80));
+  edging.position.y=.14;g.add(edging);
   const petals = [0xff7fae, 0xffd75e, 0xf2f2f2, 0xb07ae8];
   for (let i = 0; i < 7; i++) {
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 5), toonMat(petals[i % petals.length]));
     b.position.set(-0.3 + (i % 4) * 0.2, 0.24, -0.12 + Math.floor(i / 4) * 0.22);
-    g.add(b);
+    const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(.135),toonMat(0x589447));
+    leaf.position.copy(b.position);
+    b.position.y=.346+(i%3)*.026;
+    g.add(leaf,b);
   }
   return g;
 }
@@ -461,7 +502,7 @@ export function buildCityDetail(
   // ── 1. Road surface (one merged plane grid) ──
   // Scenic towns are paved in cobbled stone; cities in asphalt.
   const surface = scenic ? cobbleTexture() : asphaltTexture();
-  surface.repeat.set(cols * (scenic ? 0.9 : 0.55), rows * (scenic ? 0.9 : 0.55));
+  surface.repeat.set(cols * (scenic ? 0.42 : 0.55), rows * (scenic ? 0.42 : 0.55));
   const roadMat = new THREE.MeshLambertMaterial({ map: surface });
   const roadPos: number[] = [], roadUv: number[] = [], roadIdx: number[] = [];
   let rq = 0;
@@ -552,6 +593,7 @@ export function buildCityDetail(
     group.add(new THREE.Mesh(g3, curbMat));
   }
 
+  const firstProp=group.children.length;
   // ── 3. Street furniture along kerb lines ──
   type Slot = { x: number; z: number; yaw: number; junction: boolean };
   const slots: Slot[] = [];
@@ -572,6 +614,7 @@ export function buildCityDetail(
   }
 
   const place = (node: THREE.Object3D, s: Slot, inset: number) => {
+    installed.push(s);
     const o = node.clone(true);
     const groundY = isWalk(Math.floor(s.x), Math.floor(s.z)) ? WALK_TOP : 0.02;
     o.position.set(s.x - Math.sin(s.yaw) * inset, groundY, s.z - Math.cos(s.yaw) * inset);
@@ -592,12 +635,15 @@ export function buildCityDetail(
   const nearBuildingDoor = (sx: number, sz: number) =>
     doorClearZones.some(d => Math.hypot(d.x - sx, d.z - sz) < 1.55);
 
+  for(const template of [lamp,signal,bench,planter,hydrant]) bakeJoint(template);
+  const installed: Slot[] = [];
   let sinceLamp = 99, sinceProp = 3;
   for (const s of slots) {
     sinceLamp++; sinceProp++;
     if (nearBuildingDoor(s.x, s.z)) continue;
+    if (installed.some(p => (s.x-p.x)**2 + (s.z-p.z)**2 < (scenic?7:4))) continue;
     if (s.junction) {
-      if (rnd() > 0.35) { place(signal, s, 0.18); sinceLamp = 0; }
+      if (rnd() > (scenic?.65:.35)) { place(signal, s, 0.18); sinceLamp = 0; }
       continue;
     }
     if (sinceLamp >= 7 && rnd() > 0.25) { place(lamp, s, 0.2); sinceLamp = 0; continue; }
@@ -674,6 +720,7 @@ export function buildCityDetail(
     }
   }
 
+  batchStreetProps(group,firstProp);
   return {
     group,
     update() { /* static geometry; lamps could pulse at night later */ },

@@ -13,6 +13,7 @@ export class RivalHomeScene extends BaseInteriorScene {
   // below stays authoritative for collision and the pure-2D renderer.
   public flatTerrain3D = true;
   public interiorModel3D = {
+    actorScale: 1.92,
     id: 'rival-home-interior',
     url: 'assets/map3d/interiors/rival_home.glb',
     x: 1, z: 1, width: 16, maxDepth: 11, entranceZ: 13,

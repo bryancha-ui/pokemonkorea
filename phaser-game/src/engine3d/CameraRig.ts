@@ -9,15 +9,16 @@ import * as THREE from 'three';
 export type RigMode = 'overworld' | 'interior' | 'battle';
 
 const PRESET = {
-  // Elevated, lightly telephoto framing matches the miniature-diorama camera
-  // language of Omega Ruby: readable routes and roofs, little perspective
-  // distortion, and no first/third-person voxel-world feeling.
-  overworld: { back: 5.8, up: 8.25, lookAhead: 1.15, lookUp: 0.45, fov: 43, damp: 4.8 },
-  interior:  { back: 5.15, up: 6.25, lookAhead: 0.7, lookUp: 0.45, fov: 42, damp: 5.5 },
+  // Miniature-diorama telephoto framing (Let's Go / BDSP / ORAS camera language):
+  // slightly narrower FOV + elevated vantage reduces perspective distortion so
+  // cottages, fences, mailboxes and chibi trainers read like a toy tabletop world.
+  overworld: { back: 6.05, up: 8.45, lookAhead: 1.12, lookUp: 0.45, fov: 40, damp: 5.0 },
+  interior:  { back: 5.35, up: 6.45, lookAhead: 0.68, lookUp: 0.45, fov: 39, damp: 5.6 },
 } as const;
 
 export class CameraRig {
   private cam: THREE.PerspectiveCamera;
+  private framing = 1;
   private mode: RigMode = 'overworld';
   private pos = new THREE.Vector3(0, 8, 8);
   private look = new THREE.Vector3(0, 0, 0);
@@ -48,7 +49,9 @@ export class CameraRig {
     this.cam = cam;
   }
 
-  setMode(mode: RigMode): void {
+  setMode(mode: RigMode, framing = 1): void {
+    if (this.framing !== framing) this.hasSnapped = false;
+    this.framing = framing;
     if (this.mode !== mode) { this.mode = mode; this.hasSnapped = false; }
   }
 
@@ -74,12 +77,13 @@ export class CameraRig {
     if (!target) return;
     const p = PRESET[this.mode];
 
-    const desired = this.desired.set(target.x, target.y + p.up, target.z + p.back);
+    const scale = this.framing;
+    const desired = this.desired.set(target.x, target.y + p.up * scale, target.z + p.back * scale);
     // Gentle horizontal clamp so edges of small maps still frame nicely.
     const cx = Math.min(Math.max(desired.x, this.boundsMin.x + 4), Math.max(this.boundsMin.x + 4, this.boundsMax.x - 4));
     desired.x = isFinite(cx) ? cx : desired.x;
 
-    const desiredLook = this.desiredLook.set(target.x, target.y + p.lookUp, target.z - p.lookAhead);
+    const desiredLook = this.desiredLook.set(target.x, target.y + p.lookUp * scale, target.z - p.lookAhead * scale);
 
     if (!this.hasSnapped) {
       this.pos.copy(desired);

@@ -1,11 +1,16 @@
 import Phaser from 'phaser';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { clearReliefCache } from './Extruder';
 import { allowsHeavy3DAssets, releaseModelGpuResources } from './GlbModels';
 import { tuneModelTextures } from './ModelMaterials';
 import { performanceProfile, type PerformanceProfile } from './PerformanceProfile';
 import { releasePropGpuResources } from './PropModels';
+import { createStarfield, PRESET_HOURS, sampleTimeOfDay, type TimeMode, type TimePreset } from './TimeOfDay';
 
 // ── Three.js stage ───────────────────────────────────────────────────────────
 // Owns the WebGL canvas (kept exactly underneath the Phaser canvas, which
@@ -22,16 +27,16 @@ interface EnvColors {
 }
 
 const ENVS: Record<EnvProfile, EnvColors> = {
-  day:      { skyTop: 0x257be0, skyBottom: 0xdff2ff, fog: 0xd6ecfa, fogNear: 38, fogFar: 104,
-              hemiSky: 0xe6f4ff, hemiGround: 0x8ea870, hemiIntensity: 1.32, sun: 0xfff2d6, sunIntensity: 2.15, showSky: true, cloudOpacity: 0.76 },
-  snow:     { skyTop: 0x6e9fd4, skyBottom: 0xf4f9ff, fog: 0xedf4fa, fogNear: 24, fogFar: 62,
-              hemiSky: 0xf2f7ff, hemiGround: 0xc8d6e2, hemiIntensity: 1.34, sun: 0xfff9ee, sunIntensity: 1.65, showSky: true, cloudOpacity: 0.84 },
-  cave:     { skyTop: 0x10101d, skyBottom: 0x28243a, fog: 0x171523, fogNear: 9, fogFar: 32,
-              hemiSky: 0x5c567d, hemiGround: 0x231f2e, hemiIntensity: 0.96, sun: 0xa498d4, sunIntensity: 0.78, showSky: true, cloudOpacity: 0 },
-  interior: { skyTop: 0x2a2634, skyBottom: 0x3c3648, fog: 0x302b39, fogNear: 20, fogFar: 48,
-              hemiSky: 0xfff4df, hemiGround: 0x7b6e5c, hemiIntensity: 1.36, sun: 0xffe6bd, sunIntensity: 1.32, showSky: false, cloudOpacity: 0 },
-  battle:   { skyTop: 0x2278de, skyBottom: 0xe2f3ff, fog: 0xd8edfc, fogNear: 34, fogFar: 102,
-              hemiSky: 0xe6f3ff, hemiGround: 0x8fa874, hemiIntensity: 1.02, sun: 0xfff0d4, sunIntensity: 1.72, showSky: true, cloudOpacity: 0.68 },
+  day:      { skyTop: 0x2c86ec, skyBottom: 0xe7f6ff, fog: 0xddf0fc, fogNear: 40, fogFar: 108,
+              hemiSky: 0xecf7ff, hemiGround: 0xb9aa96, hemiIntensity: 1.06, sun: 0xfff0d4, sunIntensity: 1.62, showSky: true, cloudOpacity: 0.80 },
+  snow:     { skyTop: 0x72a4da, skyBottom: 0xf6faff, fog: 0xeef5fc, fogNear: 25, fogFar: 65,
+              hemiSky: 0xf4f8ff, hemiGround: 0xcfdce8, hemiIntensity: 1.12, sun: 0xfff9ef, sunIntensity: 1.42, showSky: true, cloudOpacity: 0.86 },
+  cave:     { skyTop: 0x131324, skyBottom: 0x2d2842, fog: 0x1a1728, fogNear: 9, fogFar: 34,
+              hemiSky: 0x67608c, hemiGround: 0x282336, hemiIntensity: 1.02, sun: 0xb0a3df, sunIntensity: 0.82, showSky: true, cloudOpacity: 0 },
+  interior: { skyTop: 0x2e2a39, skyBottom: 0x423b4f, fog: 0x352f40, fogNear: 22, fogFar: 52,
+              hemiSky: 0xfff6e4, hemiGround: 0x8d7d6a, hemiIntensity: 1.18, sun: 0xffebc6, sunIntensity: 1.16, showSky: false, cloudOpacity: 0 },
+  battle:   { skyTop: 0x2680e6, skyBottom: 0xe6f5ff, fog: 0xdcf0fd, fogNear: 35, fogFar: 105,
+              hemiSky: 0xebf6ff, hemiGround: 0x99b37e, hemiIntensity: 0.98, sun: 0xfff1d6, sunIntensity: 1.56, showSky: true, cloudOpacity: 0.72 },
 };
 
 export class ThreeStage {
@@ -49,11 +54,34 @@ export class ThreeStage {
   private sky: THREE.Mesh;
   private skyMat: THREE.ShaderMaterial;
   private clouds = new THREE.Group();
+  private cloudBaseX: number[] = [];
   private cloudMaterial: THREE.SpriteMaterial;
+  private composer: EffectComposer | null = null;
+  private bloomPass: UnrealBloomPass | null = null;
   private preparedMeshes = new WeakSet<THREE.Mesh>();
   private viewDir = new THREE.Vector3();
   private lightFocus = new THREE.Vector3();
   private readonly sunOffset = new THREE.Vector3(-11, 18, 10);
+  private activeSunOffset = new THREE.Vector3(-11, 18, 10);
+  private currentEnv: EnvProfile = 'day';
+  private timeMode: TimeMode = 'real';
+  private currentHour = 13;
+  private cycleSpeedHoursPerSec = 0.08;
+  private starfield: THREE.Points;
+  private lampMaterials = new Set<THREE.MeshStandardMaterial>();
+  private currentLampGlow = 0;
+  private lastAppliedLampGlow = -1;
+  private lastAppliedHour = NaN;
+  private realClockPollTimer = 1;
+  private readonly snowSkyTopScratch = new THREE.Color();
+  private readonly snowSkyBottomScratch = new THREE.Color();
+  private readonly snowFogScratch = new THREE.Color();
+  private readonly snowTintTop = new THREE.Color(0x7aa4d6);
+  private readonly snowTintBottom = new THREE.Color(0xeaf4ff);
+  private readonly snowTintFog = new THREE.Color(0xe4f0fc);
+  private currentStarOpacity = 0;
+  private dioramaTime = 0;
+  private battleWeatherActive = false;
   private readonly rimOffset = new THREE.Vector3(11, 8, -12);
   private readonly fillOffset = new THREE.Vector3(8, 5, 10);
   private readonly maxAnisotropy: number;
@@ -80,7 +108,9 @@ export class ThreeStage {
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    // Anti-glare grade: the sunlit storybook palette (cream roads, white
+    // facades) sat near the ACES shoulder and read as a hazy, dazzling veil.
+    this.renderer.toneMappingExposure = 0.94;
     this.renderer.shadowMap.enabled = true;
     // Three r185 aliases the removed PCFSoft mode to PCF and emits a warning;
     // selecting the effective mode directly keeps the same result without log churn.
@@ -133,7 +163,8 @@ export class ThreeStage {
     // Half-strength shadows: a building's cast shadow on an adjacent road read as
     // hard black tiles (e.g. beside the So-ol Poké Mart). Softening keeps the 3D
     // depth cue while the shadow blends to grey instead of near-black.
-    this.sun.shadow.intensity = 0.5;
+    this.sun.shadow.intensity = 0.52;
+    this.sun.shadow.radius = 2.8;
     const shadowCam = this.sun.shadow.camera;
     shadowCam.left = shadowCam.bottom = -18;
     shadowCam.right = shadowCam.top = 18;
@@ -188,9 +219,38 @@ export class ThreeStage {
       cloud.position.set(x, y, z);
       cloud.scale.set(w, h, 1);
       this.clouds.add(cloud);
+      this.cloudBaseX.push(x);
     }
     this.scene.add(this.clouds);
+    this.starfield = createStarfield(420, 98);
+    this.scene.add(this.starfield);
 
+    // Soft tilt-shift diorama bloom on desktop GPUs gives sunlit roofs, lanterns,
+    // water glints and Poké Ball emblems a warm mainline Pokémon glow.
+    if (highGpuBudget && !this.performance.constrained) {
+      try {
+        const rt = new THREE.WebGLRenderTarget(1280, 720, {
+          type: THREE.HalfFloatType,
+          samples: 4,
+        });
+        const composer = new EffectComposer(this.renderer, rt);
+        composer.setPixelRatio(this.currentPixelRatio);
+        composer.addPass(new RenderPass(this.scene, this.camera));
+        // High threshold: only lanterns, emissive glints and sun-hot specks glow;
+        // the old 0.88 threshold bloomed every sunlit path and white wall into haze.
+        const bloom = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.07, 0.28, 1.45);
+        composer.addPass(bloom);
+        composer.addPass(new OutputPass());
+        this.composer = composer;
+        this.bloomPass = bloom;
+      } catch {
+        this.composer = null;
+        this.bloomPass = null;
+      }
+    }
+
+    const nowDate = new Date();
+    this.currentHour = nowDate.getHours() + nowDate.getMinutes() / 60;
     this.setEnvironment('day');
     this.meshWarmUntil = performance.now() + 10_000;
 
@@ -236,6 +296,8 @@ export class ThreeStage {
     const w = Math.max(2, Math.round(rect.width)), h = Math.max(2, Math.round(rect.height));
     if (Math.round(this.lastRect.width) !== w || Math.round(this.lastRect.height) !== h) {
       this.renderer.setSize(w, h, false);
+      this.composer?.setSize(w, h);
+      this.bloomPass?.resolution.set(w, h);
     }
     const aspect = rect.width / Math.max(1, rect.height);
     if (Math.abs(this.camera.aspect - aspect) > 0.0001) {
@@ -246,6 +308,8 @@ export class ThreeStage {
   }
 
   setEnvironment(profile: EnvProfile): void {
+    this.currentEnv = profile;
+    this.battleWeatherActive = false;
     const e = ENVS[profile];
     (this.skyMat.uniforms.top.value as THREE.Color).set(e.skyTop);
     (this.skyMat.uniforms.bottom.value as THREE.Color).set(e.skyBottom);
@@ -260,11 +324,112 @@ export class ThreeStage {
     this.clouds.visible = e.cloudOpacity > 0;
     this.cloudMaterial.opacity = e.cloudOpacity;
     const battle = profile === 'battle';
-    this.rim.color.set(battle ? 0x79cfff : 0xa8cfff);
-    this.rim.intensity = battle ? 1.0 : profile === 'interior' ? 0.34 : 0.18;
-    this.fill.color.set(battle ? 0xffa55f : 0xffd6a4);
-    this.fill.intensity = battle ? 0.36 : profile === 'interior' ? 0.34 : 0.12;
-    this.scene.environmentIntensity = battle ? 0.42 : profile === 'interior' ? 0.46 : 0.38;
+    this.rim.color.set(battle ? 0x79cfff : 0x9ed8ff);
+    this.rim.intensity = battle ? 0.82 : profile === 'interior' ? 0.28 : 0.2;
+    this.fill.color.set(battle ? 0xffa55f : 0xffdab0);
+    this.fill.intensity = battle ? 0.32 : profile === 'interior' ? 0.3 : 0.18;
+    this.scene.environmentIntensity = battle ? 0.34 : profile === 'interior' ? 0.36 : 0.3;
+    this.activeSunOffset.copy(this.sunOffset);
+    if (this.bloomPass) {
+      this.bloomPass.strength = profile === 'cave' ? 0.12 : battle ? 0.09 : 0.07;
+    }
+    this.lastAppliedHour = NaN;
+    this.lastAppliedLampGlow = -1;
+    if (profile === 'day' || profile === 'snow') {
+      this.applyTimeOfDay(0, true);
+    } else {
+      this.starfield.visible = false;
+      this.currentLampGlow = profile === 'cave' ? 0.9 : 0;
+      this.updateLampGlow(this.currentLampGlow, true);
+    }
+  }
+
+  setTimeMode(mode: TimeMode): void {
+    this.timeMode = mode;
+    if (mode === 'real') {
+      const d = new Date();
+      this.currentHour = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+      this.realClockPollTimer = 0;
+    }
+    this.applyTimeOfDay(0, true);
+  }
+
+  setTimePreset(preset: TimePreset): void {
+    this.timeMode = 'fixed';
+    this.currentHour = PRESET_HOURS[preset];
+    this.applyTimeOfDay(0, true);
+  }
+
+  setTimeOfDayHour(hour: number): void {
+    this.timeMode = 'fixed';
+    this.currentHour = ((hour % 24) + 24) % 24;
+    this.applyTimeOfDay(0, true);
+  }
+
+  getTimeOfDayState(): { mode: TimeMode; hour: number; lampGlow: number } {
+    return { mode: this.timeMode, hour: this.currentHour, lampGlow: this.currentLampGlow };
+  }
+
+  updateTimeOfDay(dt: number): void {
+    this.dioramaTime += Math.max(0, dt);
+    if (this.battleWeatherActive || (this.currentEnv !== 'day' && this.currentEnv !== 'snow')) {
+      this.starfield.visible = false;
+      return;
+    }
+    this.applyTimeOfDay(dt);
+  }
+
+  private applyTimeOfDay(dt: number, force = false): void {
+    if (this.timeMode === 'real') {
+      this.realClockPollTimer += Math.max(0, dt);
+      if (force || this.realClockPollTimer >= 1) {
+        const d = new Date();
+        this.currentHour = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+        this.realClockPollTimer = 0;
+      }
+    } else if (this.timeMode === 'cycle' && dt > 0) {
+      this.currentHour = (this.currentHour + dt * this.cycleSpeedHoursPerSec) % 24;
+    }
+    const hourChanged = force || !Number.isFinite(this.lastAppliedHour) || Math.abs(this.currentHour - this.lastAppliedHour) >= 0.0002;
+    if (hourChanged) {
+      this.lastAppliedHour = this.currentHour;
+      const s = sampleTimeOfDay(this.currentHour);
+      const snow = this.currentEnv === 'snow';
+      const skyTop = snow ? this.snowSkyTopScratch.copy(s.skyTop).lerp(this.snowTintTop, 0.25) : s.skyTop;
+      const skyBottom = snow ? this.snowSkyBottomScratch.copy(s.skyBottom).lerp(this.snowTintBottom, 0.28) : s.skyBottom;
+      const fogCol = snow ? this.snowFogScratch.copy(s.fog).lerp(this.snowTintFog, 0.24) : s.fog;
+      (this.skyMat.uniforms.top.value as THREE.Color).copy(skyTop);
+      (this.skyMat.uniforms.bottom.value as THREE.Color).copy(skyBottom);
+      if (this.scene.fog instanceof THREE.Fog) this.scene.fog.color.copy(fogCol);
+      if (this.scene.background instanceof THREE.Color) this.scene.background.copy(skyBottom);
+      this.hemi.color.copy(s.hemiSky);
+      this.hemi.groundColor.copy(s.hemiGround);
+      this.hemi.intensity = snow ? s.hemiIntensity * 1.06 : s.hemiIntensity;
+      this.sun.color.copy(s.sunColor);
+      this.sun.intensity = snow ? s.sunIntensity * 0.92 : s.sunIntensity;
+      this.activeSunOffset.copy(s.sunOffset);
+      this.clouds.visible = s.cloudOpacity > 0.02;
+      this.cloudMaterial.opacity = snow ? Math.max(0.22, s.cloudOpacity) : s.cloudOpacity;
+      this.renderer.toneMappingExposure = s.exposure;
+      if (this.bloomPass) this.bloomPass.strength = 0.07 + s.bloomBoost;
+      this.currentLampGlow = s.lampGlow;
+      this.currentStarOpacity = s.starOpacity;
+      this.starfield.visible = this.currentStarOpacity > 0.02;
+      this.updateLampGlow(this.currentLampGlow, force);
+    }
+    if (this.starfield.visible) {
+      const starMat = this.starfield.material as THREE.PointsMaterial;
+      starMat.opacity = this.currentStarOpacity * (0.86 + 0.14 * Math.sin(this.dioramaTime * 1.4));
+    }
+  }
+
+  private updateLampGlow(glow: number, force = false): void {
+    if (!force && Math.abs(glow - this.lastAppliedLampGlow) < 0.002) return;
+    this.lastAppliedLampGlow = glow;
+    const intensity = glow * 2.4;
+    for (const mat of this.lampMaterials) {
+      mat.emissiveIntensity = intensity;
+    }
   }
 
   /** Temporary battle-weather grading. Particle/sun objects live in
@@ -273,6 +438,8 @@ export class ThreeStage {
    * screen overlay. */
   setBattleWeather(weather: 'clear' | 'rain' | 'sun' | 'sand' | 'snow'): void {
     this.setEnvironment('battle');
+    this.battleWeatherActive = true;
+    this.starfield.visible = false;
     if (weather === 'snow') {
       (this.skyMat.uniforms.top.value as THREE.Color).set(0x7893b7);
       (this.skyMat.uniforms.bottom.value as THREE.Color).set(0xeaf3fb);
@@ -336,6 +503,7 @@ export class ThreeStage {
     this.qualityScale = nextScale;
     this.currentPixelRatio = nextRatio;
     this.renderer.setPixelRatio(nextRatio);
+    this.composer?.setPixelRatio(nextRatio);
     // setPixelRatio resizes the drawing buffer; reassert the FIT-aligned CSS
     // rectangle and projection while preserving the logical viewport.
     this.lastRect.width = 0;
@@ -353,6 +521,9 @@ export class ThreeStage {
     this.game.scale.off(Phaser.Scale.Events.RESIZE, this.onScaleResize);
     window.removeEventListener('resize', this.onWindowResize);
     this.canvas.remove();
+    try { this.composer?.dispose(); } catch { /* context may already be gone */ }
+    this.composer = null;
+    this.bloomPass = null;
     try { disposeDeep(this.worldRoot); } catch { /* context may already be gone */ }
     releaseModelGpuResources();
     releasePropGpuResources(true);
@@ -389,6 +560,7 @@ export class ThreeStage {
     this.worldRoot = new THREE.Group();
     this.scene.add(this.worldRoot);
     this.preparedMeshes = new WeakSet<THREE.Mesh>();
+    this.lampMaterials.clear();
     this.nextMeshPreparationAt = 0;
     this.meshWarmUntil = performance.now() + 10_000;
     this.lastShadowAt = -Infinity;
@@ -406,15 +578,23 @@ export class ThreeStage {
     }
     // Periodic safety re-sync (layout can shift without a resize event, e.g. fonts).
     if (++this.rectTimer >= 180) { this.rectTimer = 0; this.syncRect(); }
+    const now = performance.now();
     this.sky.position.copy(this.camera.position);
     this.clouds.position.copy(this.camera.position);
+    this.starfield.position.copy(this.camera.position);
+    if (this.clouds.visible) {
+      for (let i = 0; i < this.clouds.children.length; i++) {
+        const base = this.cloudBaseX[i] ?? 0;
+        this.clouds.children[i].position.x = base + Math.sin(now * 0.00014 + i * 1.3) * 2.4;
+      }
+    }
     // Keep the sun and its compact shadow camera centred on the visible action.
     // The fixed direction preserves the painted look while avoiding low-res
     // shadows spread across an entire route.
     this.camera.getWorldDirection(this.viewDir);
     this.lightFocus.copy(this.camera.position).addScaledVector(this.viewDir, 8);
     this.sun.target.position.copy(this.lightFocus);
-    this.sun.position.copy(this.lightFocus).add(this.sunOffset);
+    this.sun.position.copy(this.lightFocus).add(this.activeSunOffset);
     this.rim.target.position.copy(this.lightFocus);
     this.rim.position.copy(this.lightFocus).add(this.rimOffset);
     this.fill.target.position.copy(this.lightFocus);
@@ -422,7 +602,6 @@ export class ThreeStage {
     this.sun.target.updateMatrixWorld();
     this.rim.target.updateMatrixWorld();
     this.fill.target.updateMatrixWorld();
-    const now = performance.now();
     if (now >= this.nextMeshPreparationAt) {
       const prepared = this.prepareWorldMeshes();
       this.nextMeshPreparationAt = now + (prepared > 0 ? 700 : now < this.meshWarmUntil ? 1_500 : 6_000);
@@ -431,7 +610,11 @@ export class ThreeStage {
       this.renderer.shadowMap.needsUpdate = true;
       this.lastShadowAt = now;
     }
-    this.renderer.render(this.scene, this.camera);
+    if (this.composer && !this.contextLost) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
     return this.isHealthy();
   }
 
@@ -444,8 +627,14 @@ export class ThreeStage {
       prepared++;
       tuneModelTextures(mesh, this.maxAnisotropy);
       const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as THREE.Material[];
+      for (const m of mats) {
+        if (m instanceof THREE.MeshStandardMaterial && m.userData?.dioramaLamp === true) {
+          m.emissiveIntensity = this.currentLampGlow * 2.4;
+          this.lampMaterials.add(m);
+        }
+      }
       const translucent = mats.some(m => m.transparent || m.opacity < 0.98);
-      mesh.castShadow = !translucent;
+      mesh.castShadow = !translucent && !mesh.userData.noShadow;
       mesh.receiveShadow = !translucent;
     });
     return prepared;
@@ -496,6 +685,7 @@ export function disposeDeep(root: THREE.Object3D): void {
   };
   root.traverse(o => {
     const mesh = o as THREE.Mesh;
+    if (mesh instanceof THREE.InstancedMesh) mesh.dispose();
     if (mesh.geometry && !(mesh.userData.sharedGeo)) mesh.geometry.dispose?.();
     const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
     if (mat && !mesh.userData.sharedMat) {

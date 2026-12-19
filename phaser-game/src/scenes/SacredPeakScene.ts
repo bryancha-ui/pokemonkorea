@@ -51,6 +51,7 @@ const SOVEREIGN = {
 };
 
 export class SacredPeakScene extends Phaser.Scene {
+  readonly terrainTiles3D = T;
   /** Keep the summit flush and building-free so the altar cast remains visible. */
   public flatTerrain3D = true;
   public clearSight3D = true;
@@ -61,6 +62,8 @@ export class SacredPeakScene extends Phaser.Scene {
   public sacredPeakNature3D = true;
   /** Brighter high-altitude sky, fog and horizon clouds for the summit. */
   public environmentProfile3D = 'snow' as const;
+  /** 3D Korean shrine gates (홍살문 사당) + flanking stone lanterns along the ridge. */
+  public propPlots: import('../engine3d/TerrainBuilder').PropPlot[] = [];
   private map!: Tile[][];
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -194,16 +197,23 @@ export class SacredPeakScene extends Phaser.Scene {
   }
 
   private drawShrines() {
+    this.propPlots = [];
     for (const s of SHRINES) {
       const caught = this.got(s.key);
+      this.propPlots.push(
+        { x: s.col, y: s.row, kind: 'shrinegate', color: s.color, active: !caught },
+        { x: 6, y: s.row, kind: 'lantern', scale: 0.92 },
+        { x: 12, y: s.row, kind: 'lantern', scale: 0.92 },
+      );
       const g = this.add.graphics().setDepth(6);
+      g.setData('no3d', true);
       g.setPosition(s.col * TILE + 16, s.row * TILE + 16);
-      // A stone shrine gate; glows if its spirit is still inside.
+      // A stone shrine gate (2D fallback); 3D mode renders the Blender sacred_shrine_gate.glb.
       g.fillStyle(0x2a2a34); g.fillRect(-14, -6, 6, 20); g.fillRect(8, -6, 6, 20); g.fillRect(-16, -10, 32, 6);
       if (!caught) { g.fillStyle(s.color, 0.5); g.fillEllipse(0, 2, 20, 22); }
       this.add.text(s.col * TILE + 16, s.row * TILE - 18, caught ? `✓ ${tr(s.name)}` : s.kr, {
         fontSize: '8px', color: caught ? '#9fe' : '#fff', backgroundColor: '#00000099', padding: { x: 2, y: 1 }, align: 'center',
-      }).setOrigin(0.5).setDepth(7);
+      }).setOrigin(0.5).setDepth(7).setData('textElevation3D', 2.45);
     }
   }
 
