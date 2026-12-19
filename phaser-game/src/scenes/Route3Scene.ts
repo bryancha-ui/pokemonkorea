@@ -41,8 +41,8 @@ const R3_ENCOUNTERS: EncounterEntry[] = [
   { id: 'tigerbabe',   weight: 12, minLevel: 21, maxLevel: 24, isCustom: true,  catchRate: 190 }, // Fire/Steel cub
   { id: 'volthopper',  weight: 12, minLevel: 21, maxLevel: 24, isCustom: true,  catchRate: 200 }, // Electric/Bug
   { id: 'rideer',      weight: 10, minLevel: 22, maxLevel: 24, isCustom: true,  catchRate: 180 }, // Normal/Electric courier deer
-  { id: 'vipour',      weight: 4,  minLevel: 21, maxLevel: 24, isCustom: true,  catchRate: 90  }, // Rare warm-gorge starter
-  { id: 'onnurian',    weight: 4,  minLevel: 21, maxLevel: 24, isCustom: true,  catchRate: 90  }, // Rare river-mist starter
+  { id: 'vipour',      weight: 2,  minLevel: 21, maxLevel: 24, isCustom: true,  catchRate: 90  }, // Rare warm-gorge starter
+  { id: 'onnurian',    weight: 2,  minLevel: 21, maxLevel: 24, isCustom: true,  catchRate: 90  }, // Rare river-mist starter
   { id: 'aroryong',    weight: 4,  minLevel: 23, maxLevel: 24, isCustom: true,  catchRate: 60  }, // Water/Dragon (rare)
   { id: 118,           weight: 8,  minLevel: 21, maxLevel: 24, isCustom: false, catchRate: 225 }, // Goldeen
 ];

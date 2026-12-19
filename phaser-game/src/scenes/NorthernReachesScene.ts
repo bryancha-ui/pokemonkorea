@@ -44,7 +44,7 @@ const NORTH_ENCOUNTERS: EncounterEntry[] = [
   { id: 'zoltile',         weight: 9,  minLevel: 79, maxLevel: 82, isCustom: true,  catchRate: 130 }, // Electric/Rock
   { id: 'corrpanda',       weight: 8,  minLevel: 78, maxLevel: 80, isCustom: true,  catchRate: 140 }, // Dark
   { id: 'tokkigongju',     weight: 6,  minLevel: 80, maxLevel: 82, isCustom: true,  catchRate: 85 },  // Dark/Fairy
-  { id: 'snoqueen',        weight: 6,  minLevel: 80, maxLevel: 82, isCustom: true,  catchRate: 80 },  // Ice/Fairy
+  { id: 'snoqueen',        weight: 2,  minLevel: 80, maxLevel: 82, isCustom: true,  catchRate: 80 },  // Ice/Fairy
   { id: 215, weight: 6, minLevel: 78, maxLevel: 81, isCustom: false, catchRate: 180 }, // Sneasel
   { id: 361, weight: 6, minLevel: 78, maxLevel: 81, isCustom: false, catchRate: 190 }, // Snorunt
   { id: 613, weight: 6, minLevel: 78, maxLevel: 81, isCustom: false, catchRate: 190 }, // Cubchoo

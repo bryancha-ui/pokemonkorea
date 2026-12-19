@@ -40,7 +40,7 @@ const R4_ENCOUNTERS: EncounterEntry[] = [
   { id: 'paratoxin',   weight: 10, minLevel: 27, maxLevel: 30, isCustom: true,  catchRate: 165 }, // Water/Poison brackish pools
   { id: 'twinkluppy',  weight: 12, minLevel: 27, maxLevel: 30, isCustom: true,  catchRate: 190 }, // Water/Fairy pup
   { id: 'kelpoxin',    weight: 10, minLevel: 27, maxLevel: 29, isCustom: true,  catchRate: 170 }, // Poison/Water
-  { id: 'onnujang',    weight:  4, minLevel: 28, maxLevel: 30, isCustom: true,  catchRate: 90  }, // Water/Ghost coastal crane
+  { id: 'onnujang',    weight:  2, minLevel: 28, maxLevel: 30, isCustom: true,  catchRate: 90  }, // Water/Ghost coastal crane
   { id: 278, weight: 8, minLevel: 27, maxLevel: 30, isCustom: false, catchRate: 225 }, // Wingull
   { id: 98,  weight: 7, minLevel: 27, maxLevel: 30, isCustom: false, catchRate: 225 }, // Krabby
 ];

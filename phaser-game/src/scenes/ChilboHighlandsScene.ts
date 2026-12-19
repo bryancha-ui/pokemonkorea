@@ -29,15 +29,15 @@ const ENCOUNTER = new Set<Tile>([T.TALLGRASS]);
 // Wild rugged-coast, autumn-maple, waterfall & sea-fog Pokémon.
 const CB_ENCOUNTERS: EncounterEntry[] = [
   { id: 'prowlnox',     weight: 12, minLevel: 71, maxLevel: 74, isCustom: true,  catchRate: 85  }, // Rock/Flying (sea cliffs)
-  { id: 'kkaakdang',    weight: 11, minLevel: 71, maxLevel: 74, isCustom: true,  catchRate: 75  }, // Flying/Dark (fog)
+  { id: 'kkaakdang',    weight: 2, minLevel: 71, maxLevel: 74, isCustom: true,  catchRate: 75  }, // Flying/Dark (fog)
   { id: 'jakdangchi',   weight: 10, minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 110 }, // Flying/Dark
   { id: 'moransae',     weight: 11, minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 115 }, // Grass/Flying (autumn maples)
   { id: 'palmcockatoo', weight: 10, minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 110 }, // Flying/Normal
   { id: 'seuphaisin',   weight: 9,  minLevel: 72, maxLevel: 74, isCustom: true,  catchRate: 65  }, // Grass/Dragon (Yeomyeong waterfall)
-  { id: 'feldaconda',   weight: 8,  minLevel: 72, maxLevel: 74, isCustom: true,  catchRate: 65  }, // Fire/Fairy (blazing maples)
-  { id: 'komodread',    weight: 8,  minLevel: 72, maxLevel: 74, isCustom: true,  catchRate: 75  }, // Poison/Dragon
+  { id: 'feldaconda',   weight: 2,  minLevel: 72, maxLevel: 74, isCustom: true,  catchRate: 65  }, // Fire/Fairy (blazing maples)
+  { id: 'komodread',    weight: 2,  minLevel: 72, maxLevel: 74, isCustom: true,  catchRate: 75  }, // Poison/Dragon
   { id: 'halubang',     weight: 9,  minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 105 }, // Rock/Dark
-  { id: 'mperodactyl',  weight: 8,  minLevel: 72, maxLevel: 74, isCustom: true,  catchRate: 75  }, // Rock/Dragon (sea cliffs)
+  { id: 'mperodactyl',  weight: 2,  minLevel: 72, maxLevel: 74, isCustom: true,  catchRate: 75  }, // Rock/Dragon (sea cliffs)
   { id: 306, weight: 6, minLevel: 71, maxLevel: 73, isCustom: false, catchRate: 90  }, // Aggron
   { id: 430, weight: 6, minLevel: 71, maxLevel: 73, isCustom: false, catchRate: 90  }, // Honchkrow
   { id: 359, weight: 5, minLevel: 72, maxLevel: 74, isCustom: false, catchRate: 60  }, // Absol

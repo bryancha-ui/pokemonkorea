@@ -60,11 +60,9 @@ const VENT_ENCOUNTERS: EncounterEntry[] = [
   { id: 'foxgeist',      weight: 9,  minLevel: 47, maxLevel: 50, isCustom: true,  catchRate: 150 }, // Poison/Ghost
   { id: 'redheadagama',  weight: 9,  minLevel: 47, maxLevel: 50, isCustom: true,  catchRate: 150 }, // Fire/Dragon
   { id: 'dynabeetle',    weight: 10, minLevel: 47, maxLevel: 50, isCustom: true,  catchRate: 150 }, // Bug/Fire (volcanic)
-  { id: 'scorpent',      weight: 7,  minLevel: 48, maxLevel: 50, isCustom: true,  catchRate: 75 },  // Fire/Poison
-  { id: 'komodread',     weight: 6,  minLevel: 48, maxLevel: 50, isCustom: true,  catchRate: 75 },  // Poison/Dragon
+  { id: 'scorpent',      weight: 2,  minLevel: 48, maxLevel: 50, isCustom: true,  catchRate: 75 },  // Fire/Poison
+  { id: 'komodread',     weight: 2,  minLevel: 48, maxLevel: 50, isCustom: true,  catchRate: 75 },  // Poison/Dragon
   { id: 'pipetiger',     weight: 5,  minLevel: 48, maxLevel: 50, isCustom: true,  catchRate: 60 },  // Fire/Steel
-  { id: 'nabicocoon',    weight: 4,  minLevel: 48, maxLevel: 50, isCustom: true,  catchRate: 45 },  // Steel/Fairy (Highland Shrine relic)
-  { id: 'nabihalmang',   weight: 1,  minLevel: 50, maxLevel: 51, isCustom: true,  catchRate: 3 },   // Steel/Fairy (Highland Shrine ultra-rare)
   { id: 126, weight: 6, minLevel: 47, maxLevel: 50, isCustom: false, catchRate: 120 }, // Magmar
   { id: 218, weight: 6, minLevel: 47, maxLevel: 50, isCustom: false, catchRate: 190 }, // Slugma
 ];

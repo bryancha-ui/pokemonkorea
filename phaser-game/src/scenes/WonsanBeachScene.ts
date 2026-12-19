@@ -32,12 +32,12 @@ const ENCOUNTER = new Set<Tile>([T.SAND, T.DUNE, T.WET_SAND]);
 const KB_ENCOUNTERS: EncounterEntry[] = [
   { id: 'sandfox',     weight: 15, minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 135 }, // Ground (dune fox)
   { id: 'sandygastx',  weight: 14, minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 140 }, // Ground/Fairy (sandcastle)
-  { id: 'palossandx',  weight: 12, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 85  }, // Ground/Fairy (cursed sandcastle)
+  { id: 'palossandx',  weight: 3, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 85  }, // Ground/Fairy (cursed sandcastle)
   { id: 'butlerawn',   weight: 12, minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 120 }, // Water/Steel
   { id: 'twinkluppy',  weight: 11, minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 130 }, // Water/Fairy
   { id: 'nootillunar', weight: 10, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 95  }, // Water/Psychic
   { id: 'metdoyaroe',  weight: 10, minLevel: 69, maxLevel: 71, isCustom: true,  catchRate: 110 }, // Water/Ground
-  { id: 'mperodactyl', weight: 6,  minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 75  }, // Rock/Dragon (coastal pterosaur)
+  { id: 'mperodactyl', weight: 2,  minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 75  }, // Rock/Dragon (coastal pterosaur)
   { id: 279, weight: 7, minLevel: 69, maxLevel: 71, isCustom: false, catchRate: 120 }, // Pelipper
   { id: 222, weight: 7, minLevel: 69, maxLevel: 71, isCustom: false, catchRate: 120 }, // Corsola
 ];

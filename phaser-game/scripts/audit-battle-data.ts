@@ -168,6 +168,29 @@ for (const dir of ['src/scenes', 'src/systems', 'src/data']) {
   }
 }
 
+// Legendary Pokémon must never leak into random step-based wild encounter tables,
+// and Champion roster aces must remain ultra-rare (weight <= 2) in wild tables.
+const legendaryKeys = new Set(
+  POKEDEX.filter(entry => entry.legendary || entry.dist === 'Legendary').map(entry => entry.key),
+);
+const championRareSpecies = new Set([
+  'bonejoillion', 'kkaakdang', 'daejangseung', 'turtleship',
+  'snoqueen', 'thanatoat', 'mperodactyl', 'komodread',
+]);
+for (const file of readdirSync('src/scenes').filter(f => f.endsWith('.ts'))) {
+  const src = readFileSync(`src/scenes/${file}`, 'utf8');
+  for (const m of src.matchAll(/\{\s*id:\s*['"]?(\w+)['"]?\s*,\s*weight:\s*(\d+)\s*,[^\n]*minLevel:/g)) {
+    const sp = m[1];
+    const weight = Number(m[2]);
+    if (legendaryKeys.has(sp)) {
+      fail(`src/scenes/${file} leaks legendary '${sp}' into a random wild encounter table`);
+    }
+    if (championRareSpecies.has(sp) && weight > 2) {
+      fail(`src/scenes/${file} gives Champion species '${sp}' excessive wild weight ${weight} (expected <= 2)`);
+    }
+  }
+}
+
 console.log(JSON.stringify({
   species: POKEDEX.length,
   customForms: POKEDEX.filter(entry => !!findForm(entry.key) || !!customForm(entry.key)).length,

@@ -31,7 +31,7 @@ export const CLIFF_ENCOUNTERS: EncounterEntry[] = [
   { id: 'prowlrock',    weight: 12, minLevel: 50, maxLevel: 52, isCustom: true,  catchRate: 170 },
   { id: 'prowlnox',     weight: 9,  minLevel: 51, maxLevel: 53, isCustom: true,  catchRate: 90 },
   { id: 'falcrush',     weight: 10, minLevel: 50, maxLevel: 53, isCustom: true,  catchRate: 110 },
-  { id: 'mperodactyl',  weight: 9,  minLevel: 51, maxLevel: 53, isCustom: true,  catchRate: 75 },
+  { id: 'mperodactyl',  weight: 2,  minLevel: 51, maxLevel: 53, isCustom: true,  catchRate: 75 },
   { id: 'disguijar',    weight: 10, minLevel: 50, maxLevel: 53, isCustom: true,  catchRate: 180 },
   { id: 'crystbeetle',  weight: 9,  minLevel: 50, maxLevel: 53, isCustom: true,  catchRate: 160 },
   { id: 'mushvenom',    weight: 9,  minLevel: 50, maxLevel: 53, isCustom: true,  catchRate: 160 },

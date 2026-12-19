@@ -28,7 +28,7 @@ const FERRY_ENCOUNTERS: EncounterEntry[] = [
   { id: 'ssangdungori', weight: 14, minLevel: 46, maxLevel: 48, isCustom: true,  catchRate: 170 },
   { id: 'ampere',       weight:  9, minLevel: 47, maxLevel: 49, isCustom: true,  catchRate: 105 },
   { id: 'samdumae',     weight: 10, minLevel: 47, maxLevel: 49, isCustom: true,  catchRate: 120 },
-  { id: 'turtleship',   weight:  7, minLevel: 48, maxLevel: 49, isCustom: true,  catchRate: 90  },
+  { id: 'turtleship',   weight:  2, minLevel: 48, maxLevel: 49, isCustom: true,  catchRate: 90  },
   { id: 279,            weight:  8, minLevel: 47, maxLevel: 49, isCustom: false, catchRate: 160 }, // Pelipper
   { id: 226,            weight:  7, minLevel: 47, maxLevel: 49, isCustom: false, catchRate: 120 }, // Mantine
   { id: 171,            weight:  5, minLevel: 48, maxLevel: 49, isCustom: false, catchRate: 75  }, // Lanturn

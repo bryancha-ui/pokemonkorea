@@ -37,7 +37,7 @@ const RV_ENCOUNTERS: EncounterEntry[] = [
   { id: 'doksalsa',      weight: 8,  minLevel: 67, maxLevel: 69, isCustom: true,  catchRate: 90  }, // Poison/Ground (earthen dikes)
   { id: 'neogulgamyeon', weight: 8,  minLevel: 66, maxLevel: 68, isCustom: true,  catchRate: 100 }, // Normal/Fighting
   { id: 'hwidoribi',     weight: 8,  minLevel: 66, maxLevel: 68, isCustom: true,  catchRate: 100 }, // Normal/Fighting
-  { id: 'banderado',     weight: 6,  minLevel: 67, maxLevel: 69, isCustom: true,  catchRate: 65  }, // Grass/Dark (masked bandit)
+  { id: 'banderado',     weight: 2,  minLevel: 67, maxLevel: 69, isCustom: true,  catchRate: 65  }, // Grass/Dark (masked bandit)
   { id: 400, weight: 7,  minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 127 }, // Bibarel
   { id: 83,  weight: 6,  minLevel: 66, maxLevel: 68, isCustom: false, catchRate: 120 }, // Farfetch'd
   { id: 340, weight: 6,  minLevel: 67, maxLevel: 69, isCustom: false, catchRate: 90  }, // Whiscash

@@ -45,8 +45,8 @@ const IC_ENCOUNTERS: EncounterEntry[] = [
   { id: 'bosongnun',       weight: 12, minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 120 }, // Ice/Fairy
   { id: 'babymammoth',     weight: 11, minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 125 }, // Ice
   { id: 'onnuriarcanine',  weight: 10, minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 85  }, // Ice/Fairy
-  { id: 'snoqueen',        weight: 9,  minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 80  }, // Ice/Fairy
-  { id: 'arctorodon',      weight: 9,  minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 80  }, // Rock/Ice
+  { id: 'snoqueen',        weight: 2,  minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 80  }, // Ice/Fairy
+  { id: 'arctorodon',      weight: 2,  minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 80  }, // Rock/Ice
   { id: 215, weight: 8, minLevel: 73, maxLevel: 74, isCustom: false, catchRate: 90  }, // Sneasel
   { id: 615, weight: 7, minLevel: 74, maxLevel: 75, isCustom: false, catchRate: 60  }, // Cryogonal
 ];

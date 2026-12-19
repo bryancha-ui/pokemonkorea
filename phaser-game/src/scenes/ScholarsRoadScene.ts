@@ -41,18 +41,18 @@ const BADGES: { flag: string; name: string }[] = [
 
 // High-level wild Pokémon (Lv 53-57) — a grinding spot before the League.
 const ROAD_ENCOUNTERS: EncounterEntry[] = [
-  { id: 'dracopaia',     weight: 12, minLevel: 55, maxLevel: 57, isCustom: true, catchRate: 90 },  // Water/Dragon
+  { id: 'dracopaia',     weight: 2, minLevel: 55, maxLevel: 57, isCustom: true, catchRate: 90 },  // Water/Dragon
   { id: 'beardiedragon', weight: 12, minLevel: 55, maxLevel: 57, isCustom: true, catchRate: 90 },  // Fire/Dragon
   { id: 'seuphaisin',    weight: 9,  minLevel: 56, maxLevel: 58, isCustom: true, catchRate: 70 },  // Grass/Dragon
   { id: 'unsilgami',     weight: 10, minLevel: 55, maxLevel: 57, isCustom: true, catchRate: 80 },  // Psychic/Bug
   { id: 'sotori',        weight: 9,  minLevel: 55, maxLevel: 57, isCustom: true, catchRate: 80 },  // Ghost/Fighting
-  { id: 'daejangseung',  weight: 7,  minLevel: 56, maxLevel: 58, isCustom: true, catchRate: 60 },  // Ghost/Fighting
+  { id: 'daejangseung',  weight: 2,  minLevel: 56, maxLevel: 58, isCustom: true, catchRate: 60 },  // Ghost/Fighting
   { id: 'gorcobat',      weight: 11, minLevel: 55, maxLevel: 57, isCustom: true, catchRate: 110 }, // Grass/Fighting
   { id: 'prowlnox',      weight: 10, minLevel: 56, maxLevel: 58, isCustom: true, catchRate: 75 },  // Rock/Flying
   { id: 'pipetiger',     weight: 8,  minLevel: 56, maxLevel: 58, isCustom: true, catchRate: 65 },  // Fire/Steel
-  { id: 'hallowknight',  weight: 8,  minLevel: 56, maxLevel: 58, isCustom: true, catchRate: 65 },  // Bug/Steel
-  { id: 248, weight: 7, minLevel: 56, maxLevel: 58, isCustom: false, catchRate: 45 },              // Tyranitar
-  { id: 445, weight: 7, minLevel: 56, maxLevel: 58, isCustom: false, catchRate: 45 },              // Garchomp
+  { id: 'hallowknight',  weight: 3,  minLevel: 56, maxLevel: 58, isCustom: true, catchRate: 65 },  // Bug/Steel
+  { id: 248, weight: 2, minLevel: 56, maxLevel: 58, isCustom: false, catchRate: 45 },              // Tyranitar
+  { id: 445, weight: 2, minLevel: 56, maxLevel: 58, isCustom: false, catchRate: 45 },              // Garchomp
 ];
 
 interface RoadTrainer {

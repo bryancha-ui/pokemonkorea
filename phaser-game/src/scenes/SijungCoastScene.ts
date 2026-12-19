@@ -29,13 +29,13 @@ const ENCOUNTER = new Set<Tile>([T.TALLGRASS]);
 // Wild coast, lagoon, plain & steelworks-outskirt Pokémon.
 const SJ_ENCOUNTERS: EncounterEntry[] = [
   { id: 'thunderon',   weight: 12, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 95  }, // Water/Electric (lagoon heron)
-  { id: 'hambillet',   weight: 12, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 110 }, // Steel/Normal (steelworks)
+  { id: 'hambillet',   weight: 3, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 110 }, // Steel/Normal (steelworks)
   { id: 'waterdeer',   weight: 11, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 130 }, // Normal/Electric (plain)
   { id: 'rideer',      weight: 11, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 95  }, // Normal/Electric (coast road)
   { id: 'samdumae',    weight: 10, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 90  }, // Flying/Electric
   { id: 'martbadger',  weight: 10, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 105 }, // Dark/Steel
   { id: 'strawtle',    weight: 10, minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 130 }, // Water/Grass (plain paddies)
-  { id: 'thanatoat',   weight: 9,  minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 65  }, // Water/Ghost (lagoon crane)
+  { id: 'thanatoat',   weight: 2,  minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 65  }, // Water/Ghost (lagoon crane)
   { id: 'camerghoost', weight: 8,  minLevel: 70, maxLevel: 72, isCustom: true,  catchRate: 100 }, // Ghost/Steel
   { id: 226, weight: 7, minLevel: 70, maxLevel: 72, isCustom: false, catchRate: 90  }, // Mantine
   { id: 279, weight: 6, minLevel: 70, maxLevel: 72, isCustom: false, catchRate: 120 }, // Pelipper

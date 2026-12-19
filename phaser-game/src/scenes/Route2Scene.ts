@@ -56,7 +56,7 @@ const R2_ENCOUNTERS: EncounterEntry[] = [
   { id: 'salmua',        weight: 10, minLevel: 12, maxLevel: 15, isCustom: true,  catchRate: 200 }, // Poison grasslands
   { id: 'kkorisagwi',    weight: 10, minLevel: 13, maxLevel: 15, isCustom: true,  catchRate: 190 }, // Ghost/Psychic pine forests
   { id: 'bookkuddoong',  weight: 10, minLevel: 12, maxLevel: 15, isCustom: true,  catchRate: 200 }, // Normal/Fairy quiet groves
-  { id: 'munkain',       weight: 4,  minLevel: 13, maxLevel: 15, isCustom: true,  catchRate: 90  }, // Rare forest starter sanctuary
+  { id: 'munkain',       weight: 2,  minLevel: 13, maxLevel: 15, isCustom: true,  catchRate: 90  }, // Rare forest starter sanctuary
   { id: 'moransae',      weight: 4,  minLevel: 15, maxLevel: 15, isCustom: true,  catchRate: 110 }, // Plumed forest runner
   { id: 'squirrel2',     weight: 4,  minLevel: 15, maxLevel: 15, isCustom: true,  catchRate: 110 }, // Pine-gliding Soarrel
   { id: 13,  weight: 8,  minLevel: 12, maxLevel: 15, isCustom: false, catchRate: 255 }, // Weedle

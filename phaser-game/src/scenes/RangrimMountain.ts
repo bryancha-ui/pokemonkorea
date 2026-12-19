@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { tr, speakerName } from '../systems/i18n';
+import { t, tr, speakerName } from '../systems/i18n';
 import { vanishesAfterDefeat } from '../data/Villains';
 import { playBgm } from '../systems/Music';
 import { drawTrainerBody, drawRiderBody, markProceduralCharacter3D, playerDesign } from '../data/CharacterSprite';
@@ -77,6 +77,18 @@ export class RangrimBaseScene extends Phaser.Scene {
   private readonly SPEED = 120; private readonly RUN = 250;
 
   constructor(cfg: RgConfig) { super(cfg.key); this.cfg = cfg; }
+
+  preload() {
+    if (this.cfg.key === 'RangrimAltarScene' && !this.textures.exists('noeryong')) {
+      this.load.image('noeryong', 'assets/dex/noeryong.png');
+    }
+  }
+
+  private hasNoeryong(): boolean {
+    return DexTracker.isCaught(this.registry, 'noeryong')
+      || PartySystem.get(this.registry).some(e => e.spriteKey === 'noeryong')
+      || PartySystem.getBox(this.registry).some(e => e.spriteKey === 'noeryong');
+  }
 
   create() {
     this.cutsceneActive = false; this.walkFrame = 0; this.walkTimer = 0; this.steps = 0;
@@ -310,6 +322,29 @@ export class RangrimBaseScene extends Phaser.Scene {
   }
 
   private checkStatue() {
+    if (this.cfg.key === 'RangrimAltarScene' && !this.hasNoeryong()) {
+      const gx = 14 * TILE + 16, gy = 6 * TILE + 16;
+      if (Math.hypot(this.px - gx, this.py - gy) <= TILE * 1.45) {
+        this.cutsceneActive = true;
+        this.dialog.show([
+          t(
+            '⚡ A towering thunder-dragon coils in the northern sanctum — 뇌룡 (Noeryong), guardian of the Onseong Ancient Altar!',
+            '⚡ 북쪽 내진에서 거대한 뇌룡이 우뢰를 머금고 깨어난다 — 온성 고대 제단의 수호신, 뇌룡이다!',
+            '⚡ 北の内陣で巨大な雷竜が目覚める――オンソン古代祭壇の守護神、ノエリョンだ！',
+          ),
+        ], () => {
+          this.registry.set('wildId', 'noeryong');
+          this.registry.set('wildLevel', 78);
+          this.registry.set('wildCustom', true);
+          this.registry.set('wildCatchRate', 3);
+          this.registry.set('wildReturnScene', this.cfg.key);
+          this.registry.set(this.cfg.returnKey + 'ReturnX', this.px);
+          this.registry.set(this.cfg.returnKey + 'ReturnY', this.py + TILE);
+          this.cameras.main.fadeOut(500, 255, 255, 255, () => this.scene.start('WildBattleScene'));
+        });
+        return;
+      }
+    }
     const s = this.cfg.statue;
     if (!s || !this.statuePrompt) return;
     this.statuePrompt.setVisible(false);
@@ -441,7 +476,7 @@ const FOOTHILLS: RgConfig = {
     { id: 'gorcobat',     weight: 11, minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 100 },
     { id: 'longroffe',    weight: 10, minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 95  },
     { id: 'sotori',       weight: 9,  minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 105 },
-    { id: 'daejangseung', weight: 8,  minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 65  },
+    { id: 'daejangseung', weight: 2,  minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 65  },
     { id: 'pipetiger',    weight: 8,  minLevel: 74, maxLevel: 75, isCustom: true,  catchRate: 65  },
     { id: 217, weight: 6, minLevel: 74, maxLevel: 75, isCustom: false, catchRate: 90 },
     { id: 359, weight: 4, minLevel: 74, maxLevel: 75, isCustom: false, catchRate: 60 },
@@ -461,10 +496,10 @@ const CAVERN: RgConfig = {
   encTiles: [T.CAVE], enc: [
     { id: 'oribioass',    weight: 13, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 105 },
     { id: 'silicutis',    weight: 12, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 100 },
-    { id: 'bonejoillion', weight: 10, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 75  },
+    { id: 'bonejoillion', weight: 2, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 75  },
     { id: 'groundzomber', weight: 10, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 105 },
-    { id: 'dracoelido',   weight: 10, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 85  },
-    { id: 'supiryeong',   weight: 9,  minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 85  },
+    { id: 'dracoelido',   weight: 3, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 85  },
+    { id: 'supiryeong',   weight: 3,  minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 85  },
     { id: 'bookmoth',     weight: 9,  minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 95  },
     { id: 42,  weight: 7, minLevel: 74, maxLevel: 76, isCustom: false, catchRate: 120 },
     { id: 359, weight: 5, minLevel: 75, maxLevel: 76, isCustom: false, catchRate: 60  },
@@ -482,21 +517,17 @@ const ALTAR: RgConfig = {
   key: 'RangrimAltarScene', returnKey: 'rgAltar', title: '⛰ 온성 제단의 방 (Altar Hall)', bgm: 'sacredpeak', darkCave: true,
   southLabel: '↓ 하부 동굴 (Cavern)', northLabel: '↑ 설원 능선 (Snow Ridge)',
   encTiles: [T.CAVE], enc: [
-    { id: 'supiryeong',   weight: 12, minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 85 },
+    { id: 'supiryeong',   weight: 3, minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 85 },
     { id: 'unsilgami',    weight: 11, minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 80 },
-    { id: 'bonejoillion', weight: 11, minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 75 },
+    { id: 'bonejoillion', weight: 2, minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 75 },
     { id: 'corrpanda',    weight: 9,  minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 110 },
     { id: 'tokkigongju',  weight: 9,  minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 80 },
-    { id: 'moktakgwi',    weight: 6,  minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 45 },
-    { id: 'nabicocoon',   weight: 5,  minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 45 },
-    { id: 'noeryong',     weight: 3,  minLevel: 76, maxLevel: 77, isCustom: true,  catchRate: 3  }, // Onseong Altar thunder-dragon
-    { id: 'hwanwoong',    weight: 1,  minLevel: 77, maxLevel: 77, isCustom: true,  catchRate: 6  }, // Sacred Peak stair avatar
     { id: 437, weight: 6, minLevel: 75, maxLevel: 76, isCustom: false, catchRate: 90 },
     { id: 358, weight: 5, minLevel: 75, maxLevel: 76, isCustom: false, catchRate: 90 },
   ],
   trainers: [
-    { key: 'rg-hakryun', name: 'Ace Trainer Hakryun', col: 6, row: 9, color: 0x3a5a9a, label: 'Ace\nTrainer', line: "They say the altar chose this mountain, not the other way round. Prove your spirit before it!", pokemon: team(['nabicocoon', 75], ['nabihalmang', 76], ['noeryong', 76]), expPool: 3050 },
-    { key: 'rg-myoja', name: 'Psychic Myoja', col: 17, row: 10, color: 0x7a3a8a, label: 'Psychic', line: "The stone hums to those who listen. My Pokémon and I have listened a long, long time.", pokemon: team(['poongbaek', 75], ['woosa', 75], ['woonsa', 76], ['hwanwoong', 77]), expPool: 3100 },
+    { key: 'rg-hakryun', name: 'Ace Trainer Hakryun', col: 6, row: 9, color: 0x3a5a9a, label: 'Ace\nTrainer', line: "They say the altar chose this mountain, not the other way round. Prove your spirit before it!", pokemon: team(['bonejoillion', 75], ['corrpanda', 76], ['mperodactyl', 76]), expPool: 3050 },
+    { key: 'rg-myoja', name: 'Psychic Myoja', col: 17, row: 10, color: 0x7a3a8a, label: 'Psychic', line: "The stone hums to those who listen. My Pokémon and I have listened a long, long time.", pokemon: team(['supiryeong', 75], ['unsilgami', 75], ['tokkigongju', 76], [437, 76]), expPool: 3100 },
   ],
   prev: rgExit('RangrimCavernScene', 'rgCave', NORTH_END),
   next: rgExit('RangrimSnowfieldScene', 'rgSnow', SOUTH_END),
@@ -511,9 +542,22 @@ const ALTAR: RgConfig = {
   },
 
   build: altar,
-  decorate: (s) => { 
-    s.glow(11, 13, 0x9a8ce0); 
+  decorate: (s) => {
+    s.glow(11, 13, 0x9a8ce0);
     s.label('고대 제단 (Ancient Altar)', 11, 11, '#cabaff');
+    const caught = DexTracker.isCaught(s.registry, 'noeryong')
+      || PartySystem.get(s.registry).some(e => e.spriteKey === 'noeryong')
+      || PartySystem.getBox(s.registry).some(e => e.spriteKey === 'noeryong');
+    if (!caught && s.textures.exists('noeryong')) {
+      const img = s.add.image(14 * TILE + 16, 6 * TILE + 16, 'noeryong').setDepth(9);
+      const src = s.textures.get('noeryong').getSourceImage() as { width?: number; height?: number };
+      const dim = Math.max(src?.width || 1, src?.height || 1);
+      img.setScale(56 / dim);
+      img.setData('creatureModel3DKey', 'noeryong');
+      img.setData('creatureHeight3D', 1.65);
+      img.setData('facePlayer3D', true);
+      s.label('⚡ 뇌룡', 14, 4.9, '#ffe88a');
+    }
   },
 };
 const SNOWFIELD: RgConfig = {
@@ -521,14 +565,12 @@ const SNOWFIELD: RgConfig = {
   southLabel: '↓ 제단의 방 (Altar Hall)', northLabel: '↑ 정상 (Summit)',
   encTiles: [T.SNOW], enc: [
     { id: 'onnuriarcanine', weight: 12, minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 85 },
-    { id: 'snoqueen',       weight: 11, minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 80 },
+    { id: 'snoqueen',       weight: 2, minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 80 },
     { id: 'luninari',       weight: 11, minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 95 },
-    { id: 'arctorodon',     weight: 10, minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 80 },
+    { id: 'arctorodon',     weight: 2, minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 80 },
     { id: 'babymammoth',    weight: 10, minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 120 },
     { id: 'bosongnun',      weight: 9,  minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 110 },
     { id: 'glacewing',      weight: 9,  minLevel: 75, maxLevel: 77, isCustom: true,  catchRate: 110 },
-    { id: 'poongbaek',      weight: 2,  minLevel: 76, maxLevel: 77, isCustom: true,  catchRate: 8  }, // Wind Lord on the windswept ridge
-    { id: 'woosa',          weight: 2,  minLevel: 76, maxLevel: 77, isCustom: true,  catchRate: 8  }, // Rain/Sleet Lord
     { id: 461, weight: 6, minLevel: 75, maxLevel: 77, isCustom: false, catchRate: 90 },
     { id: 473, weight: 6, minLevel: 76, maxLevel: 77, isCustom: false, catchRate: 60 },
   ],
@@ -545,16 +587,13 @@ const SUMMIT: RgConfig = {
   key: 'RangrimSummitScene', returnKey: 'rgPeak', title: '⛰ 온성산 정상 (Onseong Summit)', bgm: 'sacredpeak',
   southLabel: '↓ 설원 능선 (Snow Ridge)', northLabel: '↑ Samho',
   encTiles: [T.SNOW], enc: [
-    { id: 'snoqueen',       weight: 12, minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 80 },
-    { id: 'arctorodon',     weight: 11, minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 80 },
+    { id: 'snoqueen',       weight: 2, minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 80 },
+    { id: 'arctorodon',     weight: 2, minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 80 },
     { id: 'onnuriarcanine', weight: 10, minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 85 },
-    { id: 'mperodactyl',    weight: 9,  minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 75 },
+    { id: 'mperodactyl',    weight: 2,  minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 75 },
     { id: 'halubang',       weight: 9,  minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 95 },
-    { id: 'kkaakdang',      weight: 9,  minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 75 },
-    { id: 'bonejoillion',   weight: 9,  minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 75 },
-    { id: 'woonsa',         weight: 2,  minLevel: 77, maxLevel: 78, isCustom: true,  catchRate: 8  }, // Cloud Lord at the summit
-    { id: 'noeryong',       weight: 1,  minLevel: 77, maxLevel: 78, isCustom: true,  catchRate: 3  },
-    { id: 'hwanwoong',      weight: 1,  minLevel: 78, maxLevel: 78, isCustom: true,  catchRate: 6  },
+    { id: 'kkaakdang',      weight: 2,  minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 75 },
+    { id: 'bonejoillion',   weight: 2,  minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 75 },
     { id: 478, weight: 6, minLevel: 76, maxLevel: 78, isCustom: false, catchRate: 90 },
     { id: 359, weight: 5, minLevel: 76, maxLevel: 78, isCustom: false, catchRate: 60 },
   ],

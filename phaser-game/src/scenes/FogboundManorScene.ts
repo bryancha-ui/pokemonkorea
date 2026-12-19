@@ -37,12 +37,11 @@ const FM_BASE_ENCOUNTERS: EncounterEntry[] = [
   { id: 'honupup',     weight: 12, minLevel: 72, maxLevel: 73, isCustom: true,  catchRate: 135 }, // Ghost/Fire (candle pup)
   { id: 'honutomb',    weight: 11, minLevel: 72, maxLevel: 74, isCustom: true,  catchRate: 85  }, // Grass/Ghost
   { id: 'kkorisagwi',  weight: 11, minLevel: 72, maxLevel: 73, isCustom: true,  catchRate: 135 }, // Ghost/Psychic
-  { id: 'supiryeong',  weight: 11, minLevel: 72, maxLevel: 74, isCustom: true,  catchRate: 85  }, // Ghost/Psychic
+  { id: 'supiryeong',  weight: 3, minLevel: 72, maxLevel: 74, isCustom: true,  catchRate: 85  }, // Ghost/Psychic
   { id: 'merrloween',  weight: 12, minLevel: 72, maxLevel: 74, isCustom: true,  catchRate: 110 }, // Ghost/Fairy
   { id: 'camerghoost', weight: 11, minLevel: 72, maxLevel: 74, isCustom: true,  catchRate: 105 }, // Ghost/Steel
   { id: 'burinao',     weight: 11, minLevel: 72, maxLevel: 73, isCustom: true,  catchRate: 105 }, // Ghost
   { id: 'bookmoth',    weight: 10, minLevel: 72, maxLevel: 73, isCustom: true,  catchRate: 100 }, // Bug/Ghost (dusty shelves)
-  { id: 'moktakgwi',   weight: 5,  minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 45  }, // Ghost/Grass (ancient grief spirit)
   { id: 93,  weight: 7, minLevel: 72, maxLevel: 73, isCustom: false, catchRate: 90  }, // Haunter
   { id: 354, weight: 6, minLevel: 72, maxLevel: 73, isCustom: false, catchRate: 90  }, // Banette
   { id: 356, weight: 5, minLevel: 72, maxLevel: 74, isCustom: false, catchRate: 60  }, // Dusclops
@@ -107,7 +106,7 @@ export class FogboundManorScene extends Phaser.Scene {
       pokemon: JSON.stringify([{ id: 0, level: 72, custom: 'honupup' }, { id: 0, level: 73, custom: 'honutomb' }, { id: 0, level: 73, custom: 'merrloween' }, { id: 0, level: 74, custom: 'burinao' }]), expPool: 2650 },
     { key: 'manor-yeong', name: 'Medium Yeong', col: 16, row: 11, color: 0x3a4a6a, label: 'Keeper\n🔑',
       line: "So — you seek the thing that grins in the séance hall? Heh heh... its door is locked, and I keep the only key.\nBest me, if you dare, and the 보석함 key is yours.",
-      pokemon: JSON.stringify([{ id: 0, level: 72, custom: 'kkorisagwi' }, { id: 0, level: 73, custom: 'supiryeong' }, { id: 0, level: 73, custom: 'camerghoost' }, { id: 0, level: 74, custom: 'moktakgwi' }]), expPool: 2650 },
+      pokemon: JSON.stringify([{ id: 0, level: 72, custom: 'kkorisagwi' }, { id: 0, level: 73, custom: 'supiryeong' }, { id: 0, level: 73, custom: 'camerghoost' }, { id: 0, level: 74, custom: 'bookmoth' }]), expPool: 2650 },
   ];
 
   constructor() { super('FogboundManorScene'); }

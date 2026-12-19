@@ -39,7 +39,7 @@ const R5_ENCOUNTERS: EncounterEntry[] = [
   { id: 'saekomassi',     weight: 10, minLevel: 32, maxLevel: 35, isCustom: true,  catchRate: 155 }, // Grass/Electric orchard
   { id: 'norigung',       weight: 10, minLevel: 32, maxLevel: 35, isCustom: true,  catchRate: 155 }, // Grass/Normal blossom
   { id: 'capaludar',      weight:  8, minLevel: 33, maxLevel: 35, isCustom: true,  catchRate: 145 }, // Ground/Fairy mushroom grove
-  { id: 'munklift',       weight:  5, minLevel: 33, maxLevel: 35, isCustom: true,  catchRate: 90  }, // Grass/Dark forest canopy
+  { id: 'munklift',       weight:  2, minLevel: 33, maxLevel: 35, isCustom: true,  catchRate: 90  }, // Grass/Dark forest canopy
   { id: 'yeomtaeja',      weight: 10, minLevel: 33, maxLevel: 35, isCustom: true,  catchRate: 120 },
   { id: 'groundzoome',    weight: 10, minLevel: 32, maxLevel: 35, isCustom: true,  catchRate: 180 },
   { id: 43, weight: 6, minLevel: 32, maxLevel: 35, isCustom: false, catchRate: 200 }, // Oddish

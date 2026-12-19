@@ -28,9 +28,9 @@ const PASS_ENCOUNTERS: EncounterEntry[] = [
   { id: 'bosongnun',       weight: 14, minLevel: 44, maxLevel: 46, isCustom: true,  catchRate: 190 }, // Ice/Fairy
   { id: 'onnurigrowlithe', weight: 12, minLevel: 44, maxLevel: 46, isCustom: true,  catchRate: 180 }, // Ice
   { id: 'luninari',        weight: 10, minLevel: 44, maxLevel: 47, isCustom: true,  catchRate: 150 }, // Ice/Psychic
-  { id: 'arctorodon',      weight: 7,  minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 95 },  // Rock/Ice
+  { id: 'arctorodon',      weight: 2,  minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 95 },  // Rock/Ice
   { id: 'onnuriarcanine',  weight: 6,  minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 85 },  // Ice/Fairy
-  { id: 'snoqueen',        weight: 5,  minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 80 },  // Ice/Fairy
+  { id: 'snoqueen',        weight: 2,  minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 80 },  // Ice/Fairy
   { id: 220, weight: 7, minLevel: 44, maxLevel: 46, isCustom: false, catchRate: 220 }, // Swinub
   { id: 361, weight: 6, minLevel: 44, maxLevel: 46, isCustom: false, catchRate: 200 }, // Snorunt
   { id: 215, weight: 5, minLevel: 45, maxLevel: 47, isCustom: false, catchRate: 120 }, // Sneasel

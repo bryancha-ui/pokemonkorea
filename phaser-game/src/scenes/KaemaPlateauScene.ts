@@ -35,8 +35,8 @@ const KM_ENCOUNTERS: EncounterEntry[] = [
   { id: 'onnurigrowlithe', weight: 10, minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 135 }, // Ice
   { id: 'onnuriarcanine',  weight: 10, minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 85  }, // Ice/Fairy
   { id: 'luninari',        weight: 10, minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 105 }, // Ice/Psychic (frost mist)
-  { id: 'snoqueen',        weight: 9,  minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 80  }, // Ice/Fairy
-  { id: 'arctorodon',      weight: 9,  minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 80  }, // Rock/Ice
+  { id: 'snoqueen',        weight: 2,  minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 80  }, // Ice/Fairy
+  { id: 'arctorodon',      weight: 2,  minLevel: 73, maxLevel: 75, isCustom: true,  catchRate: 80  }, // Rock/Ice
   { id: 'idolena',         weight: 8,  minLevel: 73, maxLevel: 74, isCustom: true,  catchRate: 100 }, // Fire/Fairy
   { id: 586, weight: 6, minLevel: 73, maxLevel: 74, isCustom: false, catchRate: 90  }, // Sawsbuck
   { id: 473, weight: 6, minLevel: 73, maxLevel: 75, isCustom: false, catchRate: 60  }, // Mamoswine

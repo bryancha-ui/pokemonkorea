@@ -29,7 +29,7 @@ const SEA_ENCOUNTERS: EncounterEntry[] = [
   { id: 'cerrapin',    weight: 11, minLevel: 42, maxLevel: 44, isCustom: true,  catchRate: 180 },
   { id: 'booktoise',   weight:  8, minLevel: 43, maxLevel: 46, isCustom: true,  catchRate: 125 },
   { id: 'nootillunar', weight:  8, minLevel: 43, maxLevel: 46, isCustom: true,  catchRate: 125 },
-  { id: 'turtleship',  weight:  7, minLevel: 44, maxLevel: 46, isCustom: true,  catchRate: 95  },
+  { id: 'turtleship',  weight:  2, minLevel: 44, maxLevel: 46, isCustom: true,  catchRate: 95  },
   { id: 'kelpoxin',    weight: 10, minLevel: 42, maxLevel: 45, isCustom: true,  catchRate: 180 },
   { id: 'aroryong',    weight:  7, minLevel: 44, maxLevel: 46, isCustom: true,  catchRate: 90  },
   { id: 72,  weight: 7, minLevel: 42, maxLevel: 44, isCustom: false, catchRate: 220 }, // Tentacool

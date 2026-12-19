@@ -29,7 +29,7 @@ const MINE_ENCOUNTERS: EncounterEntry[] = [
   { id: 'groundzomber', weight:  9, minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 120 }, // Ground/Ghost evolved
   { id: 'nosepassx',    weight: 11, minLevel: 43, maxLevel: 45, isCustom: true,  catchRate: 190 }, // Rock/Psychic
   { id: 'oribioass',    weight:  9, minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 120 }, // Rock/Psychic evolved
-  { id: 'dracoelido',   weight:  7, minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 95  }, // Rock/Dragon fossil strata
+  { id: 'dracoelido',   weight:  3, minLevel: 45, maxLevel: 47, isCustom: true,  catchRate: 95  }, // Rock/Dragon fossil strata
   { id: 'babymammoth',  weight:  8, minLevel: 45, maxLevel: 46, isCustom: true,  catchRate: 200 }, // Ice — near snowline
   { id: 95,  weight: 8, minLevel: 43, maxLevel: 46, isCustom: false, catchRate: 200 }, // Onix
   { id: 305, weight: 8, minLevel: 44, maxLevel: 46, isCustom: false, catchRate: 150 }, // Lairon

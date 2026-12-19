@@ -46,8 +46,8 @@ const PASS_ENCOUNTERS: EncounterEntry[] = [
   { id: 'luninari',        weight: 10, minLevel: 16, maxLevel: 18, isCustom: true,  catchRate: 180 }, // Ice/Fairy snowfields
   { id: 'onnurigrowlithe', weight: 10, minLevel: 16, maxLevel: 18, isCustom: true,  catchRate: 185 }, // Ice Onnuri snowfields
   { id: 'kidstrel',        weight: 10, minLevel: 16, maxLevel: 18, isCustom: true,  catchRate: 190 }, // Flying/Fighting cliffs
-  { id: 'hambillet',       weight:  8, minLevel: 17, maxLevel: 18, isCustom: true,  catchRate: 165 }, // Steel/Flying highland duck
-  { id: 'arctorodon',      weight:  4, minLevel: 17, maxLevel: 18, isCustom: true,  catchRate: 55  }, // Rock/Ice leviathan (rare)
+  { id: 'hambillet',       weight:  3, minLevel: 17, maxLevel: 18, isCustom: true,  catchRate: 165 }, // Steel/Flying highland duck
+  { id: 'arctorodon',      weight:  2, minLevel: 17, maxLevel: 18, isCustom: true,  catchRate: 55  }, // Rock/Ice leviathan (rare)
   { id: 220, weight: 9, minLevel: 16, maxLevel: 18, isCustom: false, catchRate: 225 }, // Swinub
   { id: 613, weight: 8, minLevel: 16, maxLevel: 18, isCustom: false, catchRate: 120 }, // Cubchoo
   { id: 459, weight: 7, minLevel: 16, maxLevel: 18, isCustom: false, catchRate: 120 }, // Snover
