@@ -98,6 +98,8 @@ export class DolmoeMineScene extends Phaser.Scene {
   private cutsceneActive = false;
   private ridingCart = false;
   private lastDialogAdvanceAt = -Infinity;
+  private cartReboardReadyAt = 0;
+  private requireActionRelease = false;
   private cartRow: number = RAIL_SOUTH_ROW;
   private cartWheelPhase = 0;
   private mobileActionQueued = false;
@@ -120,6 +122,16 @@ export class DolmoeMineScene extends Phaser.Scene {
 
   constructor() { super('DolmoeMineScene'); }
 
+  private endCutsceneWithInputGuard(cooldownMs = 550): void {
+    this.ridingCart = false;
+    this.cutsceneActive = false;
+    this.mobileActionQueued = false;
+    this.requireActionRelease = true;
+    this.cartReboardReadyAt = Math.max(this.cartReboardReadyAt, performance.now() + cooldownMs);
+    this.spaceKey?.reset();
+    this.zKey?.reset();
+  }
+
   private advanceActiveDialog(): void {
     if (this.ridingCart || !this.dialog?.isOpen()) return;
     const now = performance.now();
@@ -131,10 +143,13 @@ export class DolmoeMineScene extends Phaser.Scene {
   private readonly onMobileAction = () => {
     if (!this.sys.isActive()) return;
     if (this.cutsceneActive) {
+      this.mobileActionQueued = false;
+      this.cartReboardReadyAt = Math.max(this.cartReboardReadyAt, performance.now() + 550);
       this.spaceKey?.reset();
       this.advanceActiveDialog();
       return;
     }
+    if (this.requireActionRelease || performance.now() < this.cartReboardReadyAt) return;
     this.mobileActionQueued = true;
   };
 
@@ -143,6 +158,8 @@ export class DolmoeMineScene extends Phaser.Scene {
     this.cutsceneActive = false;
     this.ridingCart = false;
     this.mobileActionQueued = false;
+    this.requireActionRelease = false;
+    this.cartReboardReadyAt = 0;
     this.walkFrame = 0; this.walkTimer = 0; this.steps = 0;
     this.input.keyboard?.resetKeys();
     this.px = 10 * TILE + 16; this.py = (ROWS - 4) * TILE + 16;
@@ -187,7 +204,7 @@ export class DolmoeMineScene extends Phaser.Scene {
         this.dialog.show([
           'You step into the Dolmoe Mine — cold air, dripping stone, the clink of picks far below.',
           'A cave-in has sealed the main shaft ahead; the miners say the old cart rail still runs. Ride it up, then detour past the rubble to reach the snow.',
-        ], () => { this.cutsceneActive = false; });
+        ], () => { this.endCutsceneWithInputGuard(500); });
       });
     } else {
       this.time.delayedCall(300, () => maybeLaunchEvolution(this));
@@ -353,14 +370,21 @@ export class DolmoeMineScene extends Phaser.Scene {
     if (!this.cutsceneActive && tookStep) this.checkEncounter();
     if (this.cutsceneActive) return;
 
-    const nearStation = this.detectNearbyStation();
+    if (this.requireActionRelease) {
+      if (!this.spaceKey.isDown && !this.zKey.isDown) {
+        this.requireActionRelease = false;
+      }
+      this.mobileActionQueued = false;
+    }
+    const canBoardCart = !this.requireActionRelease && performance.now() >= this.cartReboardReadyAt;
+    const nearStation = canBoardCart ? this.detectNearbyStation() : null;
     this.updateCartPrompt(nearStation);
 
     const actionTriggered = Phaser.Input.Keyboard.JustDown(this.spaceKey)
       || Phaser.Input.Keyboard.JustDown(this.zKey)
       || this.mobileActionQueued;
     this.mobileActionQueued = false;
-    if (actionTriggered && nearStation !== null) {
+    if (canBoardCart && actionTriggered && nearStation !== null) {
       this.startMineCartSequence(nearStation);
       return;
     }
@@ -620,14 +644,19 @@ export class DolmoeMineScene extends Phaser.Scene {
         this.syncCart3DState(0, 0, 0, -dir, 0);
         this.playCartClunkSfx(128);
 
-        // Phase 3: Disembark smoothly onto the clear walkway beside/ahead of the buffer stop
-        const exitX = (RAIL_COL - 1) * TILE + 16;
-        const exitY = endY;
+        // Phase 3: Disembark smoothly onto the open walkway clear of the 1.55-tile boarding trigger
+        // so trailing or repeated button presses never bounce the player back onto the cart.
+        const exitX = toRow === RAIL_NORTH_ROW
+          ? (RAIL_COL - 1) * TILE + 16
+          : RAIL_COL * TILE + 16;
+        const exitY = toRow === RAIL_NORTH_ROW
+          ? (RAIL_NORTH_ROW - 1.35) * TILE + 16
+          : (RAIL_SOUTH_ROW + 1.68) * TILE + 16;
         const hopOut = { p: 0 };
         this.tweens.add({
           targets: hopOut,
           p: 1,
-          duration: 250,
+          duration: 260,
           ease: 'Quad.easeOut',
           onUpdate: () => {
             const k = hopOut.p;
@@ -647,25 +676,7 @@ export class DolmoeMineScene extends Phaser.Scene {
             this.drawChar();
             this.steps = 0;
             SaveManager.save(this.registry, this.px, this.py, 'DolmoeMineScene');
-
-            // Clear ridingCart BEFORE opening arrival dialogue so pressing A / SPACE / ENTER advances immediately!
-            this.ridingCart = false;
-            this.mobileActionQueued = false;
-            this.lastDialogAdvanceAt = performance.now();
-            const arrivalLine = toRow === RAIL_NORTH_ROW
-              ? t(
-                  'The cart clatters to a stop at the upper gallery. The cave-in is just ahead — detour west around it.',
-                  '광차가 상층 갱도 승강장에 덜컥 멈춰 섰다. 바로 앞은 낙반으로 막혀 있으니 서쪽 우회로로 돌아가자.',
-                  'トロッコが上層坑道の乗降場にガタンと停車した。すぐ先は落盤で塞がれているので西の迂回路を回ろう。',
-                )
-              : t(
-                  'The ore cart rolls smoothly down the iron rails and locks into the lower shaft bumper.',
-                  '강철 선로를 따라 내려온 광차가 불꽃을 튀기며 하층 갱도 승강장에 멈춰 섰다.',
-                  '鋼のレールを駆け下りたトロッコが火花を散らして下層坑道の乗降場に停車した。',
-                );
-            this.dialog.show([arrivalLine], () => {
-              this.cutsceneActive = false;
-            });
+            this.endCutsceneWithInputGuard(850);
           },
         });
       },
