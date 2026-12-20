@@ -24,6 +24,7 @@ const SCENE_MODULES = import.meta.glob<SceneModule>([
 
 const MODULE_OVERRIDES: Record<string, string> = {
   PlayerHomeScene: '../scenes/interior/PlayerHomeScene.ts',
+  PlayerRoomScene: '../scenes/interior/PlayerRoomScene.ts',
   PokemonCenterScene: '../scenes/interior/PokemonCenterScene.ts',
   PokemonLabScene: '../scenes/interior/PokemonLabScene.ts',
   RivalHomeScene: '../scenes/interior/RivalHomeScene.ts',
@@ -58,7 +59,7 @@ const MODULE_OVERRIDES: Record<string, string> = {
 
 /** Every scene reachable by the production story or a production menu. */
 export const STORY_SCENE_KEYS = [
-  'WorldMapScene', 'PlayerHomeScene', 'PokemonCenterScene', 'RivalHomeScene', 'TownHallScene',
+  'WorldMapScene', 'PlayerHomeScene', 'PlayerRoomScene', 'PokemonCenterScene', 'RivalHomeScene', 'TownHallScene',
   'StarterSelectScene', 'RivalBattleScene', 'MenuScene', 'RouteScene',
   'WildBattleScene', 'SeoulScene', 'TrainerBattleScene', 'CapitolCityScene',
   'CapitolTowerScene', 'CapitolGymScene', 'CapitolGymMirrorRoomScene',

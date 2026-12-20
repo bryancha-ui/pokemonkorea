@@ -85,7 +85,7 @@ export const REGION_NODES: RegionNode[] = [
   { id: 'waterfall', scene: 'WorldMapScene', name: 'Waterfall City', kr: '폭포시티', ja: '滝シティ',
     nx: 0.4085, ny: 0.6163, southNx: 0.3939, southNy: 0.2286, labelDir: 'left',
     kind: 'city', fly: true, region: 'south', returnKey: 'return',
-    scenes: ['WorldMapScene', 'PlayerHomeScene', 'RivalHomeScene', 'TownHallScene', 'PokemonCenterScene', 'StarterSelectScene'] },
+    scenes: ['WorldMapScene', 'PlayerHomeScene', 'PlayerRoomScene', 'RivalHomeScene', 'TownHallScene', 'PokemonCenterScene', 'StarterSelectScene'] },
 
   { id: 'route1', scene: 'RouteScene', name: 'Route 1', kr: '1번 도로', ja: '1番道路',
     nx: 0.4360, ny: 0.5880, southNx: 0.4067, southNy: 0.2138,

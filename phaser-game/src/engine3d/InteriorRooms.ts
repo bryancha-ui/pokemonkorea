@@ -1,4 +1,5 @@
 import { InteriorKit, cream, gold, ink, jade, oak, rose, walnut } from './InteriorKit';
+import { buildPlayerRoom3D } from './PlayerRoom3D';
 import { bed, bicycle, column, hearth, pool, stall, study, terminal } from './RoomFurniture';
 
 interface Lot {
@@ -512,6 +513,9 @@ export function buildInteriorRoom(
   floor = 1,
   bounds?: { width: number; height: number },
 ) {
+  if (key === 'PlayerRoomScene') {
+    return { group: buildPlayerRoom3D(), overlay: false };
+  }
   if (arenas[key] && bounds) {
     const kit = new InteriorKit(arenas[key]);
     arena(kit, key, bounds.width, bounds.height);

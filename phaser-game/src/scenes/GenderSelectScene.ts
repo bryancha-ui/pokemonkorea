@@ -100,7 +100,10 @@ export class GenderSelectScene extends Phaser.Scene {
             this.registry.set('rivalName', rivalName);
             showMessage(
               `Prof. Song: Now you're all set, ${playerName}! ${rivalName} is waiting to see how far you'll go. I hope you enjoy your adventure!`,
-              () => this.cameras.main.fadeOut(400, 0, 0, 0, () => this.scene.start('WorldMapScene')),
+              () => this.cameras.main.fadeOut(400, 0, 0, 0, () => {
+                this.registry.set('playerRoomSpawn', 'newgame');
+                this.scene.start('PlayerRoomScene');
+              }),
             );
           },
         );

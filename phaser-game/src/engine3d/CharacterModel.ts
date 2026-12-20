@@ -96,7 +96,7 @@ function capsule(w: number, h: number, d: number, color: number): THREE.Mesh {
 
 // Keep the neck pivot at its authored height so existing hats, gestures,
 // bicycles and cinematics can share the rounded head and expressive eyes.
-function portrait(head: THREE.Group, skin: number, hair: number, width: number, hood = false) {
+function portrait(head: THREE.Group, skin: number, hair: number, width: number, hood = false, iris = 0x9c5746) {
   const eyes = new THREE.Group();
   eyes.position.set(0, 0.896, hood ? 0.073 : 0);
   head.add(eyes);
@@ -112,7 +112,7 @@ function portrait(head: THREE.Group, skin: number, hair: number, width: number, 
     oval(head,skin,side*.137,.89,0,.048,.067,.051);
     oval(eyes,cheek,side*.090,-.028,.099,.043,.022,.010);
     oval(eyes,0x281f30,side*.056,0,.118,.039,.060,.018);
-    oval(eyes,0x9c5746,side*.056,-.014,.126,.025,.019,.006);
+    oval(eyes,iris,side*.056,-.014,.126,.025,.019,.006);
     oval(eyes,0xffffff,side*.056-.005,.012,.128,.016,.017,.007);
     oval(eyes,0xffffff,side*.056+.006,-.012,.128,.008,.008,.006);
     oval(eyes,hair,side*.059,.042,.114,.044,.008,.01,.13*side);
@@ -409,8 +409,8 @@ const CHARACTER_PROFILES: Record<string, CharacterProfile> = {
   // Champion Hwangeum — idol-styled stage uniform: black military jacket with
   // white lapel piping and bright gold trim/chain, black trousers with a gold
   // side stripe, white-and-gold high-tops, swept indigo hair. Matches the
-  // champion battle portrait (npc_hwangeum.png).
-  npc_hwangeum:  { skin: 0xf0c8a0, hair: 0x342a57, outfit: 0x14181e, secondary: 0xf4f4f2, accent: 0xe0b52e, trousers: 0x15171c, shoes: 0xf2f2f0, body: 'slim', outfitStyle: 'uniform', hairStyle: 'spiky' },
+  // champion battle portrait (npc_hwangeum.png) at exact protagonist proportions.
+  npc_hwangeum:  { skin: 0xe8b588, hair: 0x282046, outfit: 0x181b22, secondary: 0xf5f6f8, accent: 0xe5b93c, trousers: 0x171a20, shoes: 0xf5f5f2, body: 'average', outfitStyle: 'uniform', hairStyle: 'short' },
   npc_jin:       { hair: 0x17161a, outfit: 0x202129, secondary: 0x373844, accent: 0x7d578f, outfitStyle: 'coat', hairStyle: 'bob', hat: 'beret', body: 'slim' },
   npc_byeoksan:  { hair: 0x24201d, outfit: 0xf3f0e8, secondary: 0xe2ded5, accent: 0x17171a, outfitStyle: 'martial', hairStyle: 'short', body: 'broad' },
   npc_namsun:    { hair: 0x55352b, outfit: 0x4c4891, secondary: 0x783b50, accent: 0xd19c55, outfitStyle: 'uniform', hairStyle: 'short', body: 'broad' },
@@ -443,6 +443,207 @@ function cylinder(rt: number, rb: number, h: number, color: number, segments = 8
   return new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, segments), toonMat(color));
 }
 
+/**
+ * Dedicated Champion Hwangeum 3D model built on the exact 1:1 head, body, limb
+ * and shoe proportions of `buildPlayerModel` (`H = 0.94`, `width = 1`,
+ * `head.scale = (1.38, 1.14, 1.36)`), tailored in his iconic black-and-gold
+ * idol-military stage uniform from `npc_hwangeum.png`.
+ */
+export function buildHwangeumModel(): PlayerModel {
+  const group = new THREE.Group();
+  const body = new THREE.Group();
+  const H = 0.94;
+  const s = H / 0.94;
+
+  const HW_SKIN = 0xe8b588;
+  const HW_HAIR = 0x282046;
+  const HW_JACKET = 0x181b22;
+  const HW_VEST = 0x11141a;
+  const HW_ROYAL = 0x2d4e8a;
+  const HW_GOLD = 0xe5b93c;
+  const HW_GOLD_BRIGHT = 0xf5cf58;
+  const HW_WHITE = 0xf5f6f8;
+  const HW_TROUSER = 0x171a20;
+  const HW_SOLE = 0x454c59;
+  const HW_IRIS = 0xc88928;
+
+  // ── legs & white-gold high-top sneakers (exact protagonist proportions) ──
+  const legL = new THREE.Group(), legR = new THREE.Group();
+  for (const [leg, off] of [[legL, -0.075], [legR, 0.075]] as [THREE.Group, number][]) {
+    const l = capsule(0.11 * s, 0.34 * s, 0.13 * s, HW_TROUSER);
+    l.position.y = -0.17 * s;
+    const sideStripe = box(0.016, 0.25, 0.028, HW_GOLD);
+    sideStripe.position.set(off < 0 ? -0.056 : 0.056, -0.165 * s, 0.004);
+    const shoe = ellipsoid(0.13 * s, 0.075 * s, 0.18 * s, HW_WHITE);
+    shoe.position.set(0, -0.335 * s, 0.02 * s);
+    const sole = ellipsoid(0.14, 0.031, 0.193, HW_SOLE);
+    sole.position.set(0, -0.362, 0.02);
+    const stripe = ellipsoid(0.134, 0.037, 0.042, HW_GOLD);
+    stripe.position.set(0, -0.327, 0.055);
+    const highTopTrim = ellipsoid(0.108, 0.028, 0.122, HW_GOLD);
+    highTopTrim.position.set(0, -0.296, 0.012);
+    leg.add(l, sideStripe, shoe, sole, stripe, highTopTrim);
+    leg.position.set(off * s, 0.41 * s, 0);
+    body.add(leg);
+  }
+
+  // ── torso: black & gold idol-military stage jacket (exact protagonist silhouette) ──
+  const torso = new THREE.Group();
+  const jacket = ellipsoid(0.35 * s, 0.36 * s, 0.21 * s, HW_JACKET, 14);
+  jacket.position.y = 0.58 * s;
+  const hem = ellipsoid(0.303, 0.122, 0.188, HW_JACKET);
+  hem.position.y = 0.432;
+  const neck = cylinder(0.064, 0.072, 0.092, HW_SKIN);
+  neck.position.y = 0.767;
+  torso.add(jacket, hem, neck);
+
+  // Standing collar with royal-blue inner lining & gold rim
+  const collarOuter = cylinder(0.108, 0.12, 0.074, HW_JACKET, 12);
+  collarOuter.position.set(0, 0.748, -0.004);
+  const collarInner = cylinder(0.096, 0.105, 0.072, HW_ROYAL, 12);
+  collarInner.position.set(0, 0.75, 0.005);
+  const collarGold = ellipsoid(0.242, 0.03, 0.192, HW_GOLD);
+  collarGold.position.set(0, 0.778, -0.003);
+  torso.add(collarOuter, collarInner, collarGold);
+
+  // Double-breasted inner vest panel + waist belt with silver buckle
+  const vest = box(0.124, 0.236, 0.024, HW_VEST);
+  vest.position.set(0, 0.582, 0.098);
+  const belt = box(0.312, 0.038, 0.196, HW_GOLD);
+  belt.position.set(0, 0.456, 0);
+  const buckle = box(0.056, 0.048, 0.024, 0xdce3ec);
+  buckle.position.set(0, 0.456, 0.099);
+  const backTrim = box(0.022, 0.23, 0.018, HW_GOLD);
+  backTrim.position.set(0, 0.56, -0.102);
+  torso.add(vest, belt, buckle, backTrim);
+
+  // Symmetrical white lapel piping, vertical gold jacket trim, epaulets & buttons
+  for (const side of [-1, 1]) {
+    const whiteLapel = box(0.03, 0.162, 0.022, HW_WHITE);
+    whiteLapel.position.set(side * 0.068, 0.652, 0.102);
+    whiteLapel.rotation.z = -side * 0.2;
+
+    const goldEdge = box(0.02, 0.242, 0.02, HW_GOLD);
+    goldEdge.position.set(side * 0.092, 0.584, 0.096);
+
+    const epaulet = box(0.088, 0.026, 0.096, HW_GOLD);
+    epaulet.position.set(side * 0.152, 0.73, 0);
+    epaulet.rotation.z = -side * 0.16;
+
+    torso.add(whiteLapel, goldEdge, epaulet);
+
+    for (const y of [0.512, 0.57, 0.628]) {
+      const btn = ellipsoid(0.019, 0.019, 0.015, HW_GOLD_BRIGHT);
+      btn.position.set(side * 0.036, y, 0.111);
+      torso.add(btn);
+    }
+  }
+
+  // Draped gold chest chain across left lapel
+  for (const [cx, cy, cz] of [
+    [-0.082, 0.642, 0.11],
+    [-0.056, 0.606, 0.114],
+    [-0.024, 0.588, 0.115],
+  ] as [number, number, number][]) {
+    const link = ellipsoid(0.018, 0.018, 0.014, HW_GOLD_BRIGHT);
+    link.position.set(cx, cy, cz);
+    torso.add(link);
+  }
+  body.add(torso);
+
+  // ── two-bone arms matching protagonist shoulder & sleeve proportions ──
+  const armL = new THREE.Group(), armR = new THREE.Group();
+  const foreL = new THREE.Group(), foreR = new THREE.Group();
+  const ELBOW_Y = -0.13;
+  for (const [arm, fore, off] of [
+    [armL, foreL, -0.181 * s],
+    [armR, foreR, 0.181 * s],
+  ] as [THREE.Group, THREE.Group, number][]) {
+    const upper = capsule(0.096 * s, 0.13 * s, 0.116 * s, HW_JACKET);
+    upper.position.y = -0.06 * s;
+    const lower = capsule(0.092 * s, 0.11 * s, 0.112 * s, HW_JACKET);
+    lower.position.y = -0.055 * s;
+    const elbow = ellipsoid(0.095 * s, 0.098 * s, 0.11 * s, HW_JACKET);
+    const cuffGoldA = cylinder(0.051 * s, 0.05 * s, 0.018, HW_GOLD);
+    cuffGoldA.position.y = -0.074;
+    const cuffGoldB = cylinder(0.05 * s, 0.049 * s, 0.018, HW_GOLD_BRIGHT);
+    cuffGoldB.position.y = -0.096;
+    const hand = ellipsoid(0.085 * s, 0.08 * s, 0.095 * s, HW_SKIN);
+    hand.position.y = -0.122 * s;
+    fore.add(lower, elbow, cuffGoldA, cuffGoldB, hand);
+    fore.position.y = ELBOW_Y;
+    arm.add(upper, fore);
+    arm.position.set(off, 0.72 * s, 0);
+    body.add(arm);
+  }
+
+  // ── head & swept parted dark-indigo hair (exact protagonist 1:1 head proportions) ──
+  const head = new THREE.Group();
+  const face = ellipsoid(0.285 * s, 0.265 * s, 0.255 * s, HW_SKIN, 16);
+  face.position.y = 0.905 * s;
+  head.add(face);
+  const hairTop = ellipsoid(0.302 * s, 0.14 * s, 0.275 * s, HW_HAIR, 14);
+  hairTop.position.y = 1.002 * s;
+  head.add(hairTop);
+  const hairBack = ellipsoid(0.302, 0.247, 0.19, HW_HAIR, 16);
+  hairBack.position.set(0, 0.951, -0.062);
+  head.add(hairBack);
+
+  const blink = portrait(head, HW_SKIN, HW_HAIR, 1, false, HW_IRIS);
+  for (const joint of [armL, armR, foreL, foreR, legL, legR, torso]) bakeJoint(joint);
+  body.add(head);
+  group.add(body);
+
+  let yaw = 0, targetYaw = 0, restEase = 0;
+  return {
+    group,
+    setWalk(phase: number, moving: boolean, dt: number) {
+      blink(dt);
+      restEase = THREE.MathUtils.clamp(restEase + (moving ? dt * 8 : -dt * 6), 0, 1);
+      const swing = Math.sin(phase) * 0.75 * restEase;
+      legL.rotation.x = swing;
+      legR.rotation.x = -swing;
+      armL.rotation.x = -swing * 0.8;
+      armR.rotation.x = swing * 0.8;
+      foreL.rotation.x = 0;
+      foreR.rotation.x = 0;
+      const bob = Math.sin(phase) ** 2 * 0.028 * restEase;
+      const breathe = moving ? 0 : Math.sin(phase * 0.35) * 0.009;
+      group.position.y = bob;
+      torso.scale.y = 1 + breathe;
+      const roll = Math.sin(phase) * HEAD_ROLL * restEase;
+      head.rotation.z = roll;
+      head.position.x = NECK_Y * Math.sin(roll);
+      head.position.y = breathe * 0.55 + NECK_Y * (1 - Math.cos(roll));
+    },
+    setChoreo(pose: ChoreoPose) {
+      armL.rotation.x = pose.armLX ?? 0; armL.rotation.z = pose.armLZ ?? 0;
+      armL.rotation.y = pose.armLY ?? 0; foreL.rotation.x = pose.elbowL ?? 0;
+      armR.rotation.x = pose.armRX ?? 0; armR.rotation.z = pose.armRZ ?? 0;
+      armR.rotation.y = pose.armRY ?? 0; foreR.rotation.x = pose.elbowR ?? 0;
+      legL.rotation.x = pose.legLX ?? 0; legR.rotation.x = pose.legRX ?? 0;
+      torso.rotation.z = pose.torsoTilt ?? 0; torso.rotation.y = pose.torsoTwist ?? 0;
+      blink(1 / 60);
+      head.rotation.z = pose.headTilt ?? 0; head.rotation.y = pose.headTurn ?? 0;
+      group.position.y = pose.hop ?? 0;
+      group.rotation.y = yaw + (pose.spin ?? 0);
+    },
+    rightHandWorld(out: THREE.Vector3) {
+      foreR.updateWorldMatrix(true, false);
+      return out.set(0, -0.122, 0).applyMatrix4(foreR.matrixWorld);
+    },
+    rightHandAttach() { return foreR; },
+    face(dx: number, dz: number, dt: number) {
+      if (Math.abs(dx) + Math.abs(dz) > 0.001) targetYaw = Math.atan2(dx, dz);
+      let d = targetYaw - yaw;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      yaw += d * Math.min(1, dt * 12);
+      group.rotation.y = yaw;
+    },
+  };
+}
+
 /** Build a protagonist-style true 3D model for a named trainer or story NPC. */
 export function buildCharacterModel(
   key: string,
@@ -451,6 +652,9 @@ export function buildCharacterModel(
 ): PlayerModel {
   if (key === 'trainer_boy' || key === 'trainer_girl') {
     return buildPlayerModel(key === 'trainer_girl' ? 'girl' : 'boy');
+  }
+  if (key === 'npc_hwangeum' || key === 'champion-hwangeum') {
+    return buildHwangeumModel();
   }
   const fallback = fallbackDesign === 'girl'
     ? { ...DEFAULT_PROFILE, hairStyle: 'bun' as HairStyle, accent: BACKPACK }

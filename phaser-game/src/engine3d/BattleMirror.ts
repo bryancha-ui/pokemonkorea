@@ -1242,8 +1242,9 @@ export class BattleMirror {
     // only once the model is known to be missing or to have failed; otherwise
     // the low-poly figure visibly flashes for the second or two a 9 MB GLB
     // takes to arrive.
-    const wantsGlb = true;
-    model.group.visible = false;
+    const useProtagonistRig = modelKey === 'npc_hwangeum' || modelKey === 'champion-hwangeum';
+    const wantsGlb = !useProtagonistRig;
+    model.group.visible = useProtagonistRig;
     const holder = new THREE.Group();
     holder.add(model.group, makeBlobShadow(0.5));
     const start = TRAINER_START[side].clone();
@@ -1308,7 +1309,7 @@ export class BattleMirror {
         this.trainers.splice(i, 1);
         continue;
       }
-      if (!w.wantsGlb && !w.glb) {
+      if (!w.wantsGlb && !w.glb && !w.model.group.visible) {
         this.use2DTrainer(w);
         continue;
       }

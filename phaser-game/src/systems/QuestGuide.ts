@@ -265,6 +265,12 @@ export function currentQuest(registry: Phaser.Data.DataManager, currentScene?: s
         '폭포시티 북동쪽 송 박사 연구소로 가서 첫 파트너 포켓몬을 선택하세요!'),
       destination: t('Professor Song’s Lab', '폭포시티 · 송 박사 연구소'),
     };
+    if (currentScene === 'PlayerRoomScene') return {
+      title: t('Morning in Your 2F Room', '2층 내 방에서 아침을!'),
+      detail: t('Take the stairs on the right down to 1F and talk to Mom before starting your journey.',
+        '오른쪽 계단을 타고 1층 거실로 내려가 엄마와 먼저 대화하세요.'),
+      destination: t('Your Home · 1F Living Room', '우리 집 · 1층 거실'),
+    };
     return {
       title: t('Homecoming', '집으로 돌아가자'),
       detail: t("Swing by your home in south-west Waterfall City and talk to Mom first.",

@@ -287,8 +287,9 @@ export function trainerPreview(
   const s = stage(scene);
   if (!s) return;
   const glbKey = key === 'champion-hwangeum' ? 'npc_hwangeum' : key;
+  const useProtagonistRig = glbKey === 'npc_hwangeum';
   primeManifest();
-  preloadModel(glbKey);
+  if (!useProtagonistRig) preloadModel(glbKey);
   const model =
     key === 'npc_song'
       ? buildCharacterModel(key, 'boy', {
@@ -311,7 +312,7 @@ export function trainerPreview(
   const update = (_now: number, ms: number) => {
     t += ms * 0.001;
     if (t - last < 0.047 || !image.visible) return;
-    if (!attachedGlb && hasModel(glbKey) && !isCompanionOnlyModel(glbKey)) {
+    if (!useProtagonistRig && !attachedGlb && hasModel(glbKey) && !isCompanionOnlyModel(glbKey)) {
       const loaded = getModel(glbKey);
       if (loaded) {
         attachedGlb = loaded.group;

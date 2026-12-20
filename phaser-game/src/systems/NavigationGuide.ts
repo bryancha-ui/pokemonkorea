@@ -59,7 +59,8 @@ interface NavEdge {
 
 const SCENE_NAMES: Record<string, [string, string, string]> = {
   WorldMapScene: ['Waterfall City', '폭포시티', 'ウォーターフォールシティ'],
-  PlayerHomeScene: ['Your Home', '우리 집', '自宅'],
+  PlayerHomeScene: ['Your Home (1F)', '우리 집 1층', '自宅1階'],
+  PlayerRoomScene: ['Your Room (2F)', '우리 집 2층 (내 방)', '自宅2階（マイルーム）'],
   RivalHomeScene: ["Rival's House", '라이벌의 집', 'ライバルの家'],
   TownHallScene: ['Town Hall', '폭포시티 마을회관', '町役場・公民館'],
   PokemonLabScene: ["Prof. Song's Lab", '송 박사 연구소', 'ソン博士の研究所'],
@@ -152,7 +153,11 @@ function edge(to: string, arrow: string, dirEn: string, dirKo: string, dirJa: st
 }
 
 const WORLD_GRAPH: Record<string, NavEdge[]> = {
-  PlayerHomeScene: [edge('WorldMapScene', '↓', 'Step outside to Waterfall City', '밖(폭포시티)으로 나가기', '外（ウォーターフォールシティ）へ出る')],
+  PlayerRoomScene: [edge('PlayerHomeScene', '↓', 'Go down the stairs on the right to 1F', '오른쪽 계단을 내려가 1층 거실로 이동', '右の階段を降りて1階リビングへ')],
+  PlayerHomeScene: [
+    edge('PlayerRoomScene', '↑', 'Climb the stairs on the right to your 2F Room', '오른쪽 계단을 올라 2층 내 방으로 이동', '右の階段を上がって2階マイルームへ'),
+    edge('WorldMapScene', '↓', 'Step outside to Waterfall City', '밖(폭포시티)으로 나가기', '外（ウォーターフォールシティ）へ出る'),
+  ],
   RivalHomeScene: [edge('WorldMapScene', '↓', 'Step outside to Waterfall City', '밖(폭포시티)으로 나가기', '外へ出る')],
   TownHallScene: [edge('WorldMapScene', '↓', 'Step outside to Waterfall City', '마을회관 밖(폭포시티)으로 나가기', '外へ出る')],
   PokemonLabScene: [edge('WorldMapScene', '↓', 'Exit the Lab to Waterfall City', '연구소 밖(폭포시티)으로 나가기', '研究所の外へ出る')],
@@ -464,6 +469,17 @@ function resolveStoryTarget(registry: Phaser.Data.DataManager, currentScene: str
 
   if (!registry.get('starterChosen')) {
     if (!registry.get('metMomAboutSong')) {
+      if (currentScene === 'PlayerRoomScene') {
+        return {
+          targetScene: 'PlayerHomeScene',
+          localPoint: { x: 11 * 32 + 8, y: 7.75 * 32 },
+          localAction: t(
+            'Walk onto the stairs on the right to go down to 1F and talk to Mom!',
+            '방 오른쪽 계단을 타고 1층으로 내려가 엄마와 대화하세요!',
+            '右の階段から1階へ降りてお母さんと話そう！',
+          ),
+        };
+      }
       return {
         targetScene: 'PlayerHomeScene',
         localPoint: currentScene === 'WorldMapScene' ? { x: 11 * 32 + 16, y: 36 * 32 + 16 } : undefined,

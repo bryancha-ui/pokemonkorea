@@ -887,9 +887,12 @@ export class OverworldMirror {
         aspect: 0.6,
       };
       if (taggedModelKey && g !== this.playerObj) {
-        const glbCharKey = taggedModelKey === 'champion-hwangeum' ? 'npc_hwangeum' : taggedModelKey;
-        tracked.characterModelKey = glbCharKey;
-        if (hasModel(glbCharKey) && !isCompanionOnlyModel(glbCharKey)) preloadModel(glbCharKey);
+        const useProtagonistRig = taggedModelKey === 'champion-hwangeum' || taggedModelKey === 'npc_hwangeum';
+        if (!useProtagonistRig) {
+          const glbCharKey = taggedModelKey;
+          tracked.characterModelKey = glbCharKey;
+          if (hasModel(glbCharKey) && !isCompanionOnlyModel(glbCharKey)) preloadModel(glbCharKey);
+        }
         const profile = taggedModelKey.startsWith('generated_')
           ? g.getData?.('characterProfile3D') as Partial<CharacterProfile> | undefined
           : undefined;
