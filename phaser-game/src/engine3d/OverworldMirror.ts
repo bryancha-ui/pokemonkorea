@@ -1816,15 +1816,18 @@ export class OverworldMirror {
       this.fadeOccluders(playerPos, dt);
       // At the south edge the exit can project directly over the hero's
       // face. Raise only overlapping signs along the camera's up axis.
-      if (!this.isInterior) for (const t of this.tracked.values()) {
-        if (t.kind !== 'text' || !t.mesh.visible || t.obj.getData?.('characterLabelTarget3D')) continue;
-        const p = this.tmpA.copy(t.mesh.position).sub(playerPos);
-        if (Math.abs(p.x) > 1.6 || Math.abs(p.z) > 4) continue;
-        p.y -= 1;
-        p.applyQuaternion(this.stage.camera.quaternion.clone().invert());
-        if (Math.abs(p.y) < .54 && Math.abs(p.x) < 1.28) {
-          const raise = .62 - p.y;
-          t.mesh.position.add(this.tmpA.set(0, raise, 0).applyQuaternion(this.stage.camera.quaternion));
+      if (!this.isInterior) {
+        this.invCamQuat.copy(this.stage.camera.quaternion).invert();
+        for (const t of this.tracked.values()) {
+          if (t.kind !== 'text' || !t.mesh.visible || t.obj.getData?.('characterLabelTarget3D')) continue;
+          const p = this.tmpA.copy(t.mesh.position).sub(playerPos);
+          if (Math.abs(p.x) > 1.6 || Math.abs(p.z) > 4) continue;
+          p.y -= 1;
+          p.applyQuaternion(this.invCamQuat);
+          if (Math.abs(p.y) < .54 && Math.abs(p.x) < 1.28) {
+            const raise = .62 - p.y;
+            t.mesh.position.add(this.tmpA.set(0, raise, 0).applyQuaternion(this.stage.camera.quaternion));
+          }
         }
       }
     }
@@ -1837,6 +1840,7 @@ export class OverworldMirror {
   // Any building standing between the camera and the player fades to a ghost
   // so tall city blocks never hide the hero (the classic third-person fix).
   private tmpA = new THREE.Vector3();
+  private readonly invCamQuat = new THREE.Quaternion();
   private sight = new THREE.Ray();
   private blockerBounds = new WeakMap<THREE.Object3D, { box: THREE.Box3; count: number }>();
   private fadeOccluders(playerPos: THREE.Vector3, dt: number): void {

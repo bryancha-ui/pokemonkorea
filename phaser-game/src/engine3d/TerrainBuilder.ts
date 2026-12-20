@@ -46,6 +46,7 @@ export interface PropPlot {
   w?: number; d?: number; color?: number; // fixture footprint / ferry beam / theme
   active?: boolean;
 }
+import { allowsHeavy3DAssets } from './GlbModels';
 import { getProp, pickProp, primeProps, propById, propFailed, propLoading, propsFor } from './PropModels';
 import type { EnvProfile } from './ThreeStage';
 
@@ -58,12 +59,10 @@ function getTerrainMicroNormal(cols: number, rows: number): THREE.Texture | null
     sharedTerrainNormalBase.colorSpace = THREE.NoColorSpace;
     sharedTerrainNormalBase.userData.pkSharedDetailTexture = true;
   }
-  const t = sharedTerrainNormalBase.clone();
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(Math.max(4, cols * 0.65), Math.max(4, rows * 0.65));
-  t.userData.pkSharedDetailTexture = true;
-  t.needsUpdate = true;
-  return t;
+  // Only one terrain ground plane is active at a time; reusing the single shared
+  // texture avoids per-map texture descriptor leaks and Frame-0 null-image clones.
+  sharedTerrainNormalBase.repeat.set(Math.max(4, cols * 0.65), Math.max(4, rows * 0.65));
+  return sharedTerrainNormalBase;
 }
 
 /** Procedural warm-soil texture for the diorama slab sides: layered earth
@@ -374,6 +373,7 @@ export function buildTerrain(
   });
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(cols, rows), groundMat);
   plane.name = 'generated-terrain-ground';
+  plane.userData.noShadow = true;
   plane.rotation.x = -Math.PI / 2;
   plane.position.set(cols / 2, 0, rows / 2);
   group.add(plane);
@@ -387,6 +387,7 @@ export function buildTerrain(
   const skirtMat = new THREE.MeshToonMaterial({ map: skirtTex, gradientMap: toonRamp() });
   const skirt = new THREE.Mesh(new THREE.BoxGeometry(cols, 0.46, rows), skirtMat);
   skirt.name = 'generated-terrain-skirt';
+  skirt.userData.noShadow = true;
   skirt.position.set(cols / 2, -0.25, rows / 2);
   group.add(skirt);
 
@@ -980,7 +981,7 @@ export function buildTerrain(
   // the rocks/pines that dress mountain ridges all draw from this shared budget).
   // Each is its own draw call, so this trades a fuller Pokémon-style world against
   // mobile frame-rate — bump it up on desktop-only builds.
-  const NATURE_BUDGET = 120;
+  const NATURE_BUDGET = allowsHeavy3DAssets() ? 56 : 24;
 
   const rnd = mulberry(12345);
 
@@ -1106,6 +1107,7 @@ export function buildTerrain(
   }
 
   trees.finalize(); grass.finalize(); flowers.finalize(); rocks.finalize();
+  for (const m of [...grass.meshes, ...flowers.meshes]) m.userData.noShadow = true;
   for (const p of [...trees.meshes, ...grass.meshes, ...flowers.meshes, ...rocks.meshes]) group.add(p);
   const grassMotion = grass.placements.map((_, i) => ({
     phase: i * 1.618,
@@ -1424,7 +1426,9 @@ export function buildTerrain(
     if (b.model === 'mountainrange') {
       const holder = new THREE.Group();
       holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
-      holder.add(makeMountainRange(b.w, b.d, snowy, b.z * cols + b.x));
+      const mtnRange = makeMountainRange(b.w, b.d, snowy, b.z * cols + b.x);
+      mtnRange.traverse(n => { n.userData.noShadow = true; });
+      holder.add(mtnRange);
       group.add(holder);
       continue;
     }

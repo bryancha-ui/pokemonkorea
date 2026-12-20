@@ -6,7 +6,6 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { clearReliefCache } from './Extruder';
 import { allowsHeavy3DAssets, releaseModelGpuResources } from './GlbModels';
@@ -60,6 +59,9 @@ export class ThreeStage {
   private horizonMat: THREE.MeshBasicMaterial;
   private horizonTex: THREE.Texture;
   private readonly horizonTintScratch = new THREE.Color();
+  private readonly whiteColor = new THREE.Color(0xffffff);
+  private readonly lastShadowFocus = new THREE.Vector3(NaN, NaN, NaN);
+  private readonly lastShadowSun = new THREE.Vector3(NaN, NaN, NaN);
   private clouds = new THREE.Group();
   private cloudBaseX: number[] = [];
   private cloudMaterial: THREE.SpriteMaterial;
@@ -68,7 +70,6 @@ export class ThreeStage {
   private contactShade: ContactShade | null = null;
   private composer: EffectComposer | null = null;
   private bloomPass: UnrealBloomPass | null = null;
-  private smaaPass: SMAAPass | null = null;
   private gradePass: ShaderPass | null = null;
   private preparedMeshes = new WeakSet<THREE.Mesh>();
   private viewDir = new THREE.Vector3();
@@ -174,7 +175,7 @@ export class ThreeStage {
     this.sun = new THREE.DirectionalLight(0xfff2d8, 1.6);
     this.sun.position.set(-6, 12, 5);
     this.sun.castShadow = true;
-    const shadowSize = highGpuBudget ? 2048 : 1024;
+    const shadowSize = highGpuBudget ? 1536 : 1024;
     this.sun.shadow.mapSize.set(shadowSize, shadowSize);
     this.sun.shadow.bias = -0.00035;
     this.sun.shadow.normalBias = 0.035;
@@ -262,9 +263,9 @@ export class ThreeStage {
     this.starfield = createStarfield(420, 98);
     this.scene.add(this.starfield);
 
-    // AAAA desktop post-processing chain: HalfFloat MSAA RenderPass -> contact shadows -> HDR
-    // UnrealBloomPass -> linear-sRGB SMAAPass -> ACES OutputPass -> Filmic CAS
-    // Micro-Sharpening, Perceptual Vibrance & Warm/Cool Split-Tone ShaderPass.
+    // AAAA desktop post-processing chain: HalfFloat 4x MSAA RenderPass -> contact shadows -> HDR
+    // UnrealBloomPass -> ACES OutputPass -> Filmic CAS Micro-Sharpening, Perceptual
+    // Vibrance & Warm/Cool Split-Tone ShaderPass (hardware 4x MSAA + CAS avoids 3 extra SMAA passes).
     if (highGpuBudget && !this.performance.constrained) {
       try {
         const rt = new THREE.WebGLRenderTarget(1280, 720, {
@@ -279,19 +280,15 @@ export class ThreeStage {
         composer.addPass(this.contactShade);
         const bloom = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.07, 0.28, 1.45);
         composer.addPass(bloom);
-        const smaa = new SMAAPass();
-        composer.addPass(smaa);
         composer.addPass(new OutputPass());
         const grade = new ShaderPass(ThreeStage.makeFilmicPolishShader(1280 * this.currentPixelRatio, 720 * this.currentPixelRatio));
         composer.addPass(grade);
         this.composer = composer;
         this.bloomPass = bloom;
-        this.smaaPass = smaa;
         this.gradePass = grade;
       } catch {
         this.composer = null;
         this.bloomPass = null;
-        this.smaaPass = null;
         this.gradePass = null;
       }
     }
@@ -475,7 +472,7 @@ export class ThreeStage {
       this.cloudMaterial.opacity = effCloud;
       this.horizonPanorama.visible = effCloud > 0.02;
       this.horizonMat.opacity = Math.min(0.88, effCloud * 0.96);
-      this.horizonMat.color.copy(this.horizonTintScratch.copy(skyBottom).lerp(new THREE.Color(0xffffff), 0.56));
+      this.horizonMat.color.copy(this.horizonTintScratch.copy(skyBottom).lerp(this.whiteColor, 0.56));
       this.renderer.toneMappingExposure = s.exposure;
       if (this.bloomPass) this.bloomPass.strength = 0.07 + s.bloomBoost;
       this.currentLampGlow = s.lampGlow;
@@ -608,12 +605,10 @@ export class ThreeStage {
     this.canvas.remove();
     try { this.contactShade?.dispose(); } catch { /* context may already be gone */ }
     try { this.bloomPass?.dispose(); } catch { /* context may already be gone */ }
-    try { this.smaaPass?.dispose(); } catch { /* context may already be gone */ }
     try { this.gradePass?.dispose(); } catch { /* context may already be gone */ }
     try { this.composer?.dispose(); } catch { /* context may already be gone */ }
     this.composer = null;
     this.bloomPass = null;
-    this.smaaPass = null;
     this.gradePass = null;
     try {
       this.indoorEnvTex.dispose();
@@ -704,13 +699,22 @@ export class ThreeStage {
     this.sun.target.updateMatrixWorld();
     this.rim.target.updateMatrixWorld();
     this.fill.target.updateMatrixWorld();
+    let freshlyPrepared = 0;
     if (now >= this.nextMeshPreparationAt) {
-      const prepared = this.prepareWorldMeshes();
-      this.nextMeshPreparationAt = now + (prepared > 0 ? 700 : now < this.meshWarmUntil ? 1_500 : 6_000);
+      freshlyPrepared = this.prepareWorldMeshes();
+      this.nextMeshPreparationAt = now + (freshlyPrepared > 0 ? 700 : now < this.meshWarmUntil ? 1_500 : 6_000);
     }
-    if (now - this.lastShadowAt >= 1000 / this.performance.shadowFps) {
+    const focusMoved = !Number.isFinite(this.lastShadowFocus.x)
+      || this.lightFocus.distanceToSquared(this.lastShadowFocus) > 0.0004
+      || this.activeSunOffset.distanceToSquared(this.lastShadowSun) > 0.0004;
+    const shadowIntervalMs = (focusMoved || freshlyPrepared > 0 || this.currentEnv === 'battle')
+      ? (1000 / this.performance.shadowFps)
+      : 420;
+    if (now - this.lastShadowAt >= shadowIntervalMs) {
       this.renderer.shadowMap.needsUpdate = true;
       this.lastShadowAt = now;
+      this.lastShadowFocus.copy(this.lightFocus);
+      this.lastShadowSun.copy(this.activeSunOffset);
     }
     if (this.composer && !this.contextLost) {
       this.composer.render();
@@ -745,7 +749,8 @@ export class ThreeStage {
         }
       }
       const translucent = mats.some(m => m.transparent || m.opacity < 0.98);
-      mesh.castShadow = !translucent && !mesh.userData.noShadow;
+      const flatNonCaster = mesh.name === 'generated-terrain-ground' || mesh.name === 'generated-terrain-skirt';
+      mesh.castShadow = !translucent && !flatNonCaster && !mesh.userData.noShadow;
       mesh.receiveShadow = !translucent;
     });
     return prepared;

@@ -274,23 +274,31 @@ export class BreedingTrackerPlugin extends Phaser.Plugins.ScenePlugin {
     pinContainerToScreen(this.widgetContainer, W - safe.right - 14, safe.top + 14, scene);
   }
 
+  private lastNurseryRaw: unknown = undefined;
+  private cachedEggSteps: number | null = null;
+
   private refreshWidget(force = false): void {
     const scene = this.scene;
     if (!scene || !this.widgetText?.active || !this.widgetBg?.active) return;
     const total = PedometerSystem.get(scene.registry);
-    const egg = BreedingSystem.getState(scene.registry).carriedEgg;
+    const rawNursery = scene.registry.get('pokemonNursery');
+    if (force || rawNursery !== this.lastNurseryRaw) {
+      this.lastNurseryRaw = rawNursery;
+      const egg = BreedingSystem.getState(scene.registry).carriedEgg;
+      this.cachedEggSteps = egg ? egg.stepsRemaining : null;
+    }
     const S = Math.max(1, fontScaleForScene(scene));
-    const signature = `${getLang()}:${total}:${egg?.stepsRemaining ?? ''}:${S.toFixed(2)}`;
+    const signature = `${getLang()}:${total}:${this.cachedEggSteps ?? ''}:${S.toFixed(2)}`;
     if (!force && signature === this.widgetSignature) return;
     this.widgetSignature = signature;
 
     const totalText = total.toLocaleString('ko-KR');
     this.widgetText.setText(
-      egg
+      this.cachedEggSteps !== null
         ? t(
-            `👟 PEDOMETER · ${totalText} steps\n🥚 ${egg.stepsRemaining} steps to hatch`,
-            `👟 만보기 · ${totalText}걸음\n🥚 부화까지 ${egg.stepsRemaining}걸음`,
-            `👟 歩数計 · ${totalText}歩\n🥚 孵化まであと${egg.stepsRemaining}歩`,
+            `👟 PEDOMETER · ${totalText} steps\n🥚 ${this.cachedEggSteps} steps to hatch`,
+            `👟 만보기 · ${totalText}걸음\n🥚 부화까지 ${this.cachedEggSteps}걸음`,
+            `👟 歩数計 · ${totalText}歩\n🥚 孵化まであと${this.cachedEggSteps}歩`,
           )
         : t(
             `👟 PEDOMETER\nTotal ${totalText} steps`,
@@ -358,5 +366,7 @@ export class BreedingTrackerPlugin extends Phaser.Plugins.ScenePlugin {
     this.widgetRefreshMs = 0;
     this.widgetVisible = false;
     this.lastLayoutKey = '';
+    this.lastNurseryRaw = undefined;
+    this.cachedEggSteps = null;
   }
 }

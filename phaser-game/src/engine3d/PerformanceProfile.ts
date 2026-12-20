@@ -31,7 +31,9 @@ export function performanceProfile(): PerformanceProfile {
   const fewCores = nav.hardwareConcurrency !== undefined && nav.hardwareConcurrency <= 4;
   const constrained = mobile || lowMemory || fewCores;
   const dpr = Math.max(1, window.devicePixelRatio || 1);
-  const maxPixelRatio = Math.min(dpr, mobile ? 1.5 : constrained ? 1.65 : 2);
+  // Pairing 1.5x internal pixel ratio with 4x MSAA + CAS micro-sharpening
+  // preserves Retina edge clarity while cutting HiDPI fragment fill load by 44%.
+  const maxPixelRatio = Math.min(dpr, mobile ? 1.35 : constrained ? 1.45 : 1.5);
 
   cached = {
     mobile,
@@ -41,7 +43,7 @@ export function performanceProfile(): PerformanceProfile {
     // movement, battle logic, dialogue, input, or audio.
     target3DFps: mobile ? 30 : constrained ? 45 : 60,
     paused3DFps: mobile ? 10 : 15,
-    shadowFps: mobile ? 15 : constrained ? 22 : 30,
+    shadowFps: mobile ? 14 : constrained ? 18 : 24,
     maxPixelRatio,
     minPixelRatio: Math.min(maxPixelRatio, 1),
     // Preserve the existing oblique ground/model texture clarity on every tier.

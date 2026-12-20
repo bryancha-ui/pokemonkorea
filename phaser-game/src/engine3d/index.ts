@@ -238,8 +238,8 @@ class Engine3D {
   }
 
   /** Observe Phaser's real frame cadence and lower only the 3D drawing-buffer
-   * density when a constrained browser remains below budget. Recovery is slow
-   * and hysteretic so resolution never pulses during a short battle effect. */
+   * density whenever any desktop or mobile GPU falls below budget. Recovery is
+   * slow and hysteretic so resolution never pulses during a short battle effect. */
   private sampleFrameBudget(dt: number): void {
     if (dt <= 0 || dt >= 0.1) return;
     const frameMs = dt * 1000;
@@ -247,14 +247,18 @@ class Engine3D {
     this.qualityCheckTimer += dt;
     this.telemetryTimer += dt;
 
-    if (this.performance.constrained && this.stage && this.qualityCheckTimer >= 2) {
+    if (this.stage && this.qualityCheckTimer >= 2) {
       const actualFps = Number(this.game.loop.actualFps) || (1000 / this.frameMsEma);
-      const overloaded = this.frameMsEma > 24 || actualFps < 43;
-      const hasHeadroom = this.frameMsEma < 18.8 && actualFps > 53;
+      const overloaded = this.performance.constrained
+        ? (this.frameMsEma > 24 || actualFps < 43)
+        : (this.frameMsEma > 19.8 || actualFps < 50);
+      const hasHeadroom = this.performance.constrained
+        ? (this.frameMsEma < 18.8 && actualFps > 53)
+        : (this.frameMsEma < 16.9 && actualFps > 56.5);
       this.qualityCheckTimer = 0;
       if (overloaded) {
         this.qualityRecoveryTimer = 0;
-        this.stage.setQualityScale(this.stage.getQualityScale() - 0.1);
+        this.stage.setQualityScale(this.stage.getQualityScale() - 0.08);
       } else if (hasHeadroom && this.stage.getQualityScale() < 1) {
         this.qualityRecoveryTimer += 2;
         if (this.qualityRecoveryTimer >= 8) {

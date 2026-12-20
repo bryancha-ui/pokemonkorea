@@ -78,15 +78,24 @@ const BOX_ID_COUNTER_KEY = 'pokemonBoxIdCounter';
 export const BOX_SLOT_COUNT = 30;
 export const MIN_BOX_COUNT = 8;
 
+let lastCarriedEggRaw: unknown = undefined;
+let lastCarriedEggResult = false;
+
 /** Eggs are stored in the nursery state until they hatch, but occupy a real
  * party slot for capacity purposes. Reading the small flag here avoids a
  * PartySystem ↔ BreedingSystem import cycle. */
 function carriedEggOccupiesSlot(registry: Phaser.Data.DataManager): boolean {
   const raw = registry.get(NURSERY_KEY) as string | { carriedEgg?: unknown } | undefined;
   if (!raw) return false;
+  if (typeof raw === 'string' && raw === lastCarriedEggRaw) return lastCarriedEggResult;
   try {
     const state = typeof raw === 'string' ? JSON.parse(raw) as { carriedEgg?: unknown } : raw;
-    return !!state.carriedEgg;
+    const occupied = !!state.carriedEgg;
+    if (typeof raw === 'string') {
+      lastCarriedEggRaw = raw;
+      lastCarriedEggResult = occupied;
+    }
+    return occupied;
   } catch { return false; }
 }
 

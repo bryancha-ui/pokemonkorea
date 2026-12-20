@@ -276,6 +276,9 @@ function makeEgg(registry: Phaser.Data.DataManager, a: PartyEntry, b: PartyEntry
   return { child, stepsRemaining: DEFAULT_HATCH_STEPS, totalSteps: DEFAULT_HATCH_STEPS };
 }
 
+let lastStepWorkRaw: unknown = undefined;
+let lastStepWorkResult = false;
+
 export const BreedingSystem = {
   getState(registry: Phaser.Data.DataManager): NurseryState {
     return readState(registry);
@@ -585,13 +588,22 @@ export const BreedingSystem = {
   },
 
   hasStepWork(registry: Phaser.Data.DataManager): boolean {
+    const raw = registry.get(STATE_KEY);
+    if (!raw) return false;
+    if (typeof raw === 'string' && raw === lastStepWorkRaw) return lastStepWorkResult;
     const state = readState(registry);
-    if (state.carriedEgg && !isLegendaryEntry(state.carriedEgg.child)) return true;
-    if (state.parents.length === 2 && !state.eggReady) {
+    let result = false;
+    if (state.carriedEgg && !isLegendaryEntry(state.carriedEgg.child)) result = true;
+    else if (state.parents.length === 2 && !state.eggReady) {
       const [a, b] = state.parents.map(p => p.mon);
-      return !isLegendaryEntry(a) && !isLegendaryEntry(b);
+      result = !isLegendaryEntry(a) && !isLegendaryEntry(b);
     }
-    return false;
+    const freshRaw = registry.get(STATE_KEY);
+    if (typeof freshRaw === 'string') {
+      lastStepWorkRaw = freshRaw;
+      lastStepWorkResult = result;
+    }
+    return result;
   },
 
   advanceSteps(registry: Phaser.Data.DataManager, steps: number): BreedingAdvanceResult {

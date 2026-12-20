@@ -41,17 +41,21 @@ export class ContactShade extends ShaderPass {
 
         void main() {
           vec4 color = texture2D(tDiffuse, vUv);
-          vec3 p = positionAt(vUv);
-          if (p.z < -32.0) { gl_FragColor = color; return; }
+          float rawDepth = texture2D(depthMap, vUv).r;
+          if (rawDepth >= 0.9995) { gl_FragColor = color; return; }
+          float centerZ = lens.z / (1.0 - lens.w * rawDepth);
+          vec3 p = vec3((vUv * 2. - 1.) * lens.xy, -1.) * centerZ;
+          if (p.z < -30.0) { gl_FragColor = color; return; }
           vec3 n = cross(tangentAt(p, vec2(pixel.x,0.)), tangentAt(p, vec2(0.,pixel.y)));
           n *= inversesqrt(max(dot(n,n), 1.e-14));
           vec2 scale = -0.5 / (lens.xy * p.z);
           vec2 v = vec2(0.92978, 0.36812);
           float occ = 0.;
-          // A deterministic spiral avoids noise on moving grass and hair.
-          for (int i = 0; i < 14; i++) {
-            float u = (float(i) + 0.5) / 14.;
-            vec2 offset = v * scale * (0.038 + 0.36 * u*u);
+          // 8-tap golden-angle spiral avoids noise on moving grass and hair
+          // while cutting depth bandwidth by ~45%.
+          for (int i = 0; i < 8; i++) {
+            float u = (float(i) + 0.5) / 8.;
+            vec2 offset = v * scale * (0.04 + 0.35 * u*u);
             vec2 q = (floor((vUv + offset) / pixel) + 0.5) * pixel;
             vec3 d = positionAt(q) - p;
             float dd = dot(d,d);
@@ -59,7 +63,7 @@ export class ContactShade extends ShaderPass {
             occ += max(0., facing - 0.09) * max(0., 1. - dd * 3.4);
             v = mat2(-0.73737,0.67549,-0.67549,-0.73737) * v;
           }
-          occ = min(occ * 0.098, 0.44) * (1. - smoothstep(16.,32.,-p.z));
+          occ = min(occ * 0.168, 0.44) * (1. - smoothstep(15.,30.,-p.z));
           gl_FragColor = vec4(color.rgb * (1. - occ * vec3(1.0,0.97,0.87)), color.a);
         }`,
     });

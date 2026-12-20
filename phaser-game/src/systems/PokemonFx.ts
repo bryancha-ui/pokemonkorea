@@ -57,20 +57,37 @@ export class PokemonFxPlugin extends Phaser.Plugins.ScenePlugin {
   }
 
   private apply(): void {
-    const scene = this.scene as Phaser.Scene & { noPokemonFx?: boolean };
+    const scene = this.scene as Phaser.Scene & {
+      noPokemonFx?: boolean;
+      disable3D?: boolean;
+      interior3D?: boolean;
+    };
     if (!scene || scene.noPokemonFx) return;
-    const cam = scene.cameras?.main;
-    if (!cam) return;
-    // A full-screen overlay can't cleanly cover a zoomed camera, so only grade the
-    // standard (zoom = 1) scenes — that's the overwhelming majority of the game.
-    if ((cam.zoom || 1) !== 1) return;
-
-    ensureVignette(scene);
-    const W = scene.scale.width, H = scene.scale.height;
 
     // Catch any objects that were present before the added-to-scene listener
     // became active (and async scenes whose first visual batch already landed).
     for (const child of scene.children.list) this.styleObject(child);
+
+    const cam = scene.cameras?.main;
+    if (!cam) return;
+    // A full-screen overlay can't cleanly cover a zoomed camera, so only grade the
+    // standard (zoom = 1) scenes.
+    if ((cam.zoom || 1) !== 1) return;
+
+    // Scenes rendered in 3D already run ACES Filmic tone mapping, split-toning,
+    // bloom and vignetting on the Three.js GPU composer. Skipping a second
+    // full-screen Phaser SOFT_LIGHT + vignette blend pass over the transparent UI
+    // canvas avoids double-compositing overhead and keeps UI text razor-sharp.
+    const pk3d = (window as unknown as { __pk3d?: { isRendering?: (s: Phaser.Scene) => boolean } }).__pk3d;
+    const is3DScene = !scene.disable3D && (
+      scene.scene.key.endsWith('BattleScene')
+      || !!scene.interior3D
+      || !!pk3d?.isRendering?.(scene)
+    );
+    if (is3DScene) return;
+
+    ensureVignette(scene);
+    const W = scene.scale.width, H = scene.scale.height;
 
     // Warm, slightly vivid grade (soft-light keeps it subtle, never muddy).
     scene.add.rectangle(W / 2, H / 2, W, H, 0xffd9a0)

@@ -527,6 +527,7 @@ export function buildCityDetail(
     // Asphalt uses the global UV so the texture tiles continuously; markings
     // reuse the same geometry with a city-sized overlay texture.
     const road = new THREE.Mesh(geo, roadMat);
+    road.userData.noShadow = true;
     group.add(road);
 
     // Traffic paint belongs to a metropolis — a resort town's stone lanes are
@@ -540,6 +541,7 @@ export function buildCityDetail(
       const markGeo = geo.clone();
       markGeo.translate(0, 0.004, 0);
       const markMesh = new THREE.Mesh(markGeo, markMat);
+      markMesh.userData.noShadow = true;
       markMesh.renderOrder = 2;
       group.add(markMesh);
     }
@@ -584,14 +586,18 @@ export function buildCityDetail(
     g2.setAttribute('uv', new THREE.Float32BufferAttribute(topUv, 2));
     g2.setIndex(topIdx);
     g2.computeVertexNormals();
-    group.add(new THREE.Mesh(g2, walkTopMat));
+    const walkMesh = new THREE.Mesh(g2, walkTopMat);
+    walkMesh.userData.noShadow = true;
+    group.add(walkMesh);
   }
   if (cq) {
     const g3 = new THREE.BufferGeometry();
     g3.setAttribute('position', new THREE.Float32BufferAttribute(curbPos, 3));
     g3.setIndex(curbIdx);
     g3.computeVertexNormals();
-    group.add(new THREE.Mesh(g3, curbMat));
+    const curbMesh = new THREE.Mesh(g3, curbMat);
+    curbMesh.userData.noShadow = true;
+    group.add(curbMesh);
   }
 
   const firstProp=group.children.length;

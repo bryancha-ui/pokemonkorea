@@ -218,7 +218,12 @@ export class OverworldCompanion {
     this.updateAnimation(dt, moving, types);
   }
 
+  private lastPartyRaw: unknown = undefined;
+
   private syncLead(player: THREE.Vector3): void {
+    const rawParty = this.scene.registry.get('party');
+    if (rawParty === this.lastPartyRaw) return;
+    this.lastPartyRaw = rawParty;
     const entry = PartySystem.get(this.scene.registry)[0] ?? null;
     const alive = !!entry && entry.hp > 0;
     const signature = alive ? `${entry!.storageId ?? ''}|${entry!.spriteKey}|${entry!.spriteUrl}` : '';

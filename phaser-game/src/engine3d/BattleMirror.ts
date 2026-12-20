@@ -1773,14 +1773,14 @@ export class BattleMirror {
         cb.anim?.standUp();
       }
       cb.anim?.update(dt, cb.targetH * uniformRel);
-      cb.glbHealthTimer += dt;
-      if (cb.glbVerifyFrames > 0 || cb.glbHealthTimer >= 2) {
-        cb.glbHealthTimer = 0;
+      // Verify only the initial animated frames after attach (catches malformed
+      // baked clips without running a full-vertex Box3 CPU traversal every 2s).
+      if (cb.glbVerifyFrames > 0) {
         if (!isRenderableModel(cb.glb)) {
           this.rejectGlbModel(cb);
           continue;
         }
-        if (cb.glbVerifyFrames > 0) --cb.glbVerifyFrames;
+        --cb.glbVerifyFrames;
       }
       cb.glb.visible = (o.alpha ?? 1) > 0.05;
 
