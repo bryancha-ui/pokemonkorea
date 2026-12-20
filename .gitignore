@@ -39,3 +39,6 @@ sprite_backup_orig/
 
 # Local Shap-E ML toolkit + 3.7GB model cache (used to generate GLBs; not a game asset)
 /shap-e/
+# Unreal Engine port: converted assets and the Unreal project itself (large binaries)
+/unreal_port/assets/
+/Unreal/

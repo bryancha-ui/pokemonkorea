@@ -1,0 +1,531 @@
+[
+ {
+  "key": "munkain",
+  "nameKo": "다람톨",
+  "name": "Munkain",
+  "type1": "grass",
+  "type2": null,
+  "role": "starter-line",
+  "route1Weight": null,
+  "route1Levels": null,
+  "baseStats": {
+   "hp": 60,
+   "atk": 65,
+   "def": 65,
+   "spAtk": 72,
+   "spDef": 72,
+   "spd": 60
+  },
+  "moves": [],
+  "model": "assets/creatures/munkain.glb",
+  "manifestRotY": 0,
+  "manifestScale": 0.6,
+  "modelSource": null
+ },
+ {
+  "key": "munklift",
+  "nameKo": "훔치람쥐",
+  "name": "Munklift",
+  "type1": "grass",
+  "type2": "dark",
+  "role": "starter-line",
+  "route1Weight": null,
+  "route1Levels": null,
+  "baseStats": {
+   "hp": 75,
+   "atk": 88,
+   "def": 80,
+   "spAtk": 92,
+   "spDef": 88,
+   "spd": 78
+  },
+  "moves": [],
+  "model": "assets/creatures/munklift.glb",
+  "manifestRotY": 80,
+  "manifestScale": null,
+  "modelSource": "hyper3d-rodin"
+ },
+ {
+  "key": "banderado",
+  "nameKo": "활빈다람",
+  "name": "Banderado",
+  "type1": "grass",
+  "type2": "dark",
+  "role": "starter-line",
+  "route1Weight": null,
+  "route1Levels": null,
+  "baseStats": {
+   "hp": 92,
+   "atk": 110,
+   "def": 95,
+   "spAtk": 112,
+   "spDef": 100,
+   "spd": 98
+  },
+  "moves": [],
+  "model": "assets/creatures/banderado.glb",
+  "manifestRotY": 0,
+  "manifestScale": null,
+  "modelSource": null
+ },
+ {
+  "key": "vipour",
+  "nameKo": "염혈목이",
+  "name": "Vipour",
+  "type1": "fire",
+  "type2": "poison",
+  "role": "starter-line",
+  "route1Weight": null,
+  "route1Levels": null,
+  "baseStats": {
+   "hp": 55,
+   "atk": 70,
+   "def": 58,
+   "spAtk": 85,
+   "spDef": 65,
+   "spd": 85
+  },
+  "moves": [],
+  "model": "assets/creatures/vipour.glb",
+  "manifestRotY": 0,
+  "manifestScale": 0.6,
+  "modelSource": null
+ },
+ {
+  "key": "scorpent",
+  "nameKo": "춤추사",
+  "name": "Scorpent",
+  "type1": "fire",
+  "type2": "poison",
+  "role": "starter-line",
+  "route1Weight": null,
+  "route1Levels": null,
+  "baseStats": {
+   "hp": 72,
+   "atk": 90,
+   "def": 72,
+   "spAtk": 108,
+   "spDef": 82,
+   "spd": 102
+  },
+  "moves": [],
+  "model": "assets/creatures/scorpent.glb",
+  "manifestRotY": 0,
+  "manifestScale": null,
+  "modelSource": "hyper3d-rodin"
+ },
+ {
+  "key": "onnurian",
+  "nameKo": "학동자",
+  "name": "Onnurian",
+  "type1": "water",
+  "type2": "ghost",
+  "role": "starter-line",
+  "route1Weight": null,
+  "route1Levels": null,
+  "baseStats": {
+   "hp": 60,
+   "atk": 55,
+   "def": 68,
+   "spAtk": 88,
+   "spDef": 78,
+   "spd": 65
+  },
+  "moves": [],
+  "model": "assets/creatures/onnurian.glb",
+  "manifestRotY": 335,
+  "manifestScale": 0.6,
+  "modelSource": null
+ },
+ {
+  "key": "onnujang",
+  "nameKo": "화투루미",
+  "name": "Onnujang",
+  "type1": "water",
+  "type2": "ghost",
+  "role": "starter-line",
+  "route1Weight": null,
+  "route1Levels": null,
+  "baseStats": {
+   "hp": 80,
+   "atk": 72,
+   "def": 86,
+   "spAtk": 110,
+   "spDef": 96,
+   "spd": 84
+  },
+  "moves": [],
+  "model": "assets/creatures/onnujang.glb",
+  "manifestRotY": 0,
+  "manifestScale": null,
+  "modelSource": "local-pokemon3dmodels"
+ },
+ {
+  "key": "disguijar",
+  "nameKo": "돌제비",
+  "name": "Disguijar",
+  "type1": "rock",
+  "type2": "flying",
+  "role": "route1-wild",
+  "route1Weight": 28,
+  "route1Levels": [
+   4,
+   8
+  ],
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ],
+  "model": "assets/creatures/disguijar.glb",
+  "manifestRotY": 0,
+  "manifestScale": null,
+  "modelSource": "local-pokemon3dmodels"
+ },
+ {
+  "key": "gawlhawk",
+  "nameKo": "바위매",
+  "name": "Gawlhawk",
+  "type1": "rock",
+  "type2": "flying",
+  "role": "route1-wild",
+  "route1Weight": 18,
+  "route1Levels": [
+   4,
+   8
+  ],
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ],
+  "model": "assets/creatures/gawlhawk.glb",
+  "manifestRotY": 0,
+  "manifestScale": null,
+  "modelSource": "hyper3d-rodin"
+ },
+ {
+  "key": "layone",
+  "nameKo": "라온이",
+  "name": "Layone",
+  "type1": "normal",
+  "type2": null,
+  "role": "route1-wild",
+  "route1Weight": 16,
+  "route1Levels": [
+   3,
+   7
+  ],
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ],
+  "model": "assets/creatures/layone.glb",
+  "manifestRotY": 0,
+  "manifestScale": null,
+  "modelSource": "hyper3d-rodin"
+ },
+ {
+  "key": "dundunguri",
+  "nameKo": "든든구리",
+  "name": "Dundunguri",
+  "type1": "normal",
+  "type2": null,
+  "role": "route1-wild",
+  "route1Weight": 16,
+  "route1Levels": [
+   4,
+   8
+  ],
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ],
+  "model": "assets/creatures/dundunguri.glb",
+  "manifestRotY": 0,
+  "manifestScale": null,
+  "modelSource": "local-pokemon3dmodels"
+ },
+ {
+  "key": "jakdangsae",
+  "nameKo": "작당새",
+  "name": "Jakdangsae",
+  "type1": "flying",
+  "type2": "dark",
+  "role": "route1-wild",
+  "route1Weight": 15,
+  "route1Levels": [
+   4,
+   8
+  ],
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   },
+   {
+    "name": "Crunch",
+    "type": "dark",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ],
+  "model": "assets/creatures/jakdangsae.glb",
+  "manifestRotY": 0,
+  "manifestScale": null,
+  "modelSource": "hyper3d-rodin"
+ },
+ {
+  "key": "gatnannu",
+  "nameKo": "갓난누",
+  "name": "Gatnannu",
+  "type1": "bug",
+  "type2": null,
+  "role": "route1-wild",
+  "route1Weight": 14,
+  "route1Levels": [
+   3,
+   7
+  ],
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Bug Buzz",
+    "type": "bug",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ],
+  "model": "assets/creatures/gatnannu.glb",
+  "manifestRotY": 0,
+  "manifestScale": null,
+  "modelSource": "hyper3d-rodin"
+ },
+ {
+  "key": "ratouille",
+  "nameKo": "요리쥐",
+  "name": "Ratouille",
+  "type1": "electric",
+  "type2": null,
+  "role": "route1-wild",
+  "route1Weight": 12,
+  "route1Levels": [
+   4,
+   8
+  ],
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ],
+  "model": "assets/creatures/ratouille.glb",
+  "manifestRotY": 0,
+  "manifestScale": null,
+  "modelSource": "hyper3d-rodin"
+ },
+ {
+  "key": "plumpypu",
+  "nameKo": "포동두지",
+  "name": "Plumpypu",
+  "type1": "ground",
+  "type2": null,
+  "role": "route1-wild",
+  "route1Weight": 12,
+  "route1Levels": [
+   4,
+   8
+  ],
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Earth Power",
+    "type": "ground",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ],
+  "model": "assets/creatures/plumpypu.glb",
+  "manifestRotY": 0,
+  "manifestScale": null,
+  "modelSource": "hyper3d-rodin"
+ }
+]

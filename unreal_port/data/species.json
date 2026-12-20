@@ -1,0 +1,7381 @@
+[
+ {
+  "num": 1,
+  "key": "munkain",
+  "name": "Munkain",
+  "nameKo": "다람톨",
+  "type1": "grass",
+  "type2": null,
+  "ability": "Overgrow",
+  "dexText": "Its tail keeps food fresh. It carries fruit and seeds wherever it roams.",
+  "dexTextKo": "꼬리에 넣어 둔 음식은 상하지 않는다. 어디를 가든 열매와 씨앗을 지니고 다닌다.",
+  "evolvesTo": "munklift",
+  "evolvesAtLevel": 14,
+  "dist": "Starter",
+  "where": "Prof. Song's Lab",
+  "legendary": false,
+  "baseStats": {
+   "hp": 60,
+   "atk": 65,
+   "def": 65,
+   "spAtk": 72,
+   "spDef": 72,
+   "spd": 60
+  },
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 2,
+  "key": "munklift",
+  "name": "Munklift",
+  "nameKo": "훔치람쥐",
+  "type1": "grass",
+  "type2": "dark",
+  "ability": "Overgrow",
+  "dexText": "Its tail has grown into a small tree. It strikes from shadow with leaf-bladed claws.",
+  "dexTextKo": "꼬리가 작은 나무로 자랐다. 그늘에 숨어 있다가 잎사귀 칼날 같은 발톱으로 공격한다.",
+  "evolvesTo": "banderado",
+  "evolvesAtLevel": 36,
+  "dist": "Starter",
+  "where": "Evolve Munkain",
+  "legendary": false,
+  "baseStats": {
+   "hp": 75,
+   "atk": 88,
+   "def": 80,
+   "spAtk": 92,
+   "spDef": 88,
+   "spd": 78
+  },
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 3,
+  "key": "banderado",
+  "name": "Banderado",
+  "nameKo": "활빈다람",
+  "type1": "grass",
+  "type2": "dark",
+  "ability": "Overgrow",
+  "dexText": "A masked forest bandit. Its acorn helm and leaf-blade tail are feared across the highlands.",
+  "dexTextKo": "가면을 쓴 숲의 의적. 도토리 투구와 잎사귀 칼날 꼬리는 고원 곳곳에서 두려움의 대상이다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Starter",
+  "where": "Evolve Munklift",
+  "legendary": false,
+  "baseStats": {
+   "hp": 92,
+   "atk": 110,
+   "def": 95,
+   "spAtk": 112,
+   "spDef": 100,
+   "spd": 98
+  },
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 4,
+  "key": "vipour",
+  "name": "Vipour",
+  "nameKo": "염혈목이",
+  "type1": "fire",
+  "type2": "poison",
+  "ability": "Blaze",
+  "dexText": "Smoke from burning food drifts from its neck. The scent puts prey strangely at ease.",
+  "dexTextKo": "목에서 음식 타는 연기가 피어오른다. 그 냄새를 맡은 먹잇감은 이상하게도 경계를 푼다.",
+  "evolvesTo": "scorpent",
+  "evolvesAtLevel": 14,
+  "dist": "Starter",
+  "where": "Prof. Song's Lab",
+  "legendary": false,
+  "baseStats": {
+   "hp": 55,
+   "atk": 70,
+   "def": 58,
+   "spAtk": 85,
+   "spDef": 65,
+   "spd": 85
+  },
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 5,
+  "key": "scorpent",
+  "name": "Scorpent",
+  "nameKo": "춤추사",
+  "type1": "fire",
+  "type2": "poison",
+  "ability": "Blaze",
+  "dexText": "When it dances, heat pours from flower-shaped scales, spreading a fascinating toxic smoke.",
+  "dexTextKo": "춤을 출 때마다 꽃 모양 비늘에서 열기가 뿜어져 나와, 홀릴 듯한 독 연기를 퍼뜨린다.",
+  "evolvesTo": "feldaconda",
+  "evolvesAtLevel": 36,
+  "dist": "Starter",
+  "where": "Evolve Vipour",
+  "legendary": false,
+  "baseStats": {
+   "hp": 72,
+   "atk": 90,
+   "def": 72,
+   "spAtk": 108,
+   "spDef": 82,
+   "spd": 102
+  },
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 6,
+  "key": "onnurian",
+  "name": "Onnurian",
+  "nameKo": "학동자",
+  "type1": "water",
+  "type2": "ghost",
+  "ability": "Torrent",
+  "dexText": "Based on the crane and the Grim Reaper. It silently guides lost souls across still water.",
+  "dexTextKo": "학과 저승사자를 본떴다. 고요한 물 위로 길 잃은 영혼을 말없이 인도한다.",
+  "evolvesTo": "onnujang",
+  "evolvesAtLevel": 14,
+  "dist": "Starter",
+  "where": "Prof. Song's Lab",
+  "legendary": false,
+  "baseStats": {
+   "hp": 60,
+   "atk": 55,
+   "def": 68,
+   "spAtk": 88,
+   "spDef": 78,
+   "spd": 65
+  },
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 7,
+  "key": "onnujang",
+  "name": "Onnujang",
+  "nameKo": "화투루미",
+  "type1": "water",
+  "type2": "ghost",
+  "ability": "Torrent",
+  "dexText": "A crane magistrate of the spirit world. Under the gat hat its eyes see beyond the veil.",
+  "dexTextKo": "저승의 학 원님. 갓 아래의 눈은 이승 너머를 꿰뚫어 본다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Starter",
+  "where": "Evolve Onnurian",
+  "legendary": false,
+  "baseStats": {
+   "hp": 80,
+   "atk": 72,
+   "def": 86,
+   "spAtk": 110,
+   "spDef": 96,
+   "spd": 84
+  },
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 8,
+  "key": "disguijar",
+  "name": "Disguijar",
+  "nameKo": "돌제비",
+  "type1": "rock",
+  "type2": "flying",
+  "ability": "Sturdy",
+  "dexText": "A stone swift with golden eye-spots. It nests on the cliffs of the mountain route.",
+  "dexTextKo": "금빛 눈무늬를 지닌 돌제비. 산길 절벽에 둥지를 튼다.",
+  "evolvesTo": "prowlrock",
+  "evolvesAtLevel": 37,
+  "dist": "Wild",
+  "where": "Route 1 — Mountain Pass",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 9,
+  "key": "corrpanda",
+  "name": "Corrpanda",
+  "nameKo": "그림삵",
+  "type1": "dark",
+  "type2": null,
+  "ability": "Pressure",
+  "dexText": "A sleek dark cat-fox. Gym Leader Jin's cunning ace, fast and merciless.",
+  "dexTextKo": "매끈한 검은 삵. 체육관 관장 진의 교활한 에이스로, 빠르고 무자비하다.",
+  "evolvesTo": "tokkigongju",
+  "evolvesAtLevel": 36,
+  "dist": "Gym",
+  "where": "Capitol Gym (Leader Jin)",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Crunch",
+    "type": "dark",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 10,
+  "key": "gawlhawk",
+  "name": "Gawlhawk",
+  "nameKo": "바위매",
+  "type1": "rock",
+  "type2": "flying",
+  "ability": "Sturdy",
+  "dexText": "A young raptor with stony plumage. It rides updrafts over the highland cliffs.",
+  "dexTextKo": "돌 같은 깃털을 지닌 어린 맹금. 고원 절벽의 상승 기류를 탄다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Seolbong Highland Pass",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 11,
+  "key": "prowlrock",
+  "name": "Prowlrock",
+  "nameKo": "벼랑매",
+  "type1": "rock",
+  "type2": "flying",
+  "ability": "Sand Force",
+  "dexText": "It dives from the peaks in a cloud of grit, talons hard as granite.",
+  "dexTextKo": "흙먼지를 일으키며 봉우리에서 내리꽂는다. 발톱은 화강암처럼 단단하다.",
+  "evolvesTo": "prowlnox",
+  "evolvesAtLevel": 38,
+  "dist": "Wild",
+  "where": "Seolbong Highland Pass",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 170,
+  "key": "prowlnox",
+  "name": "Prowlnox",
+  "nameKo": "월식매",
+  "type1": "rock",
+  "type2": "flying",
+  "ability": "Stonegaze",
+  "dexText": "The silent apex of the highland skies. Its granite-feathered wings blot out the moon, and a single glare from its burning eyes roots quarry to the spot.",
+  "dexTextKo": "고원 하늘의 고요한 최강자. 화강암 깃털 날개가 달을 가리고, 이글거리는 눈빛 한 번에 먹잇감은 꼼짝도 못 한다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Prowlrock",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 12,
+  "key": "nosepassx",
+  "name": "Nosepass",
+  "nameKo": "코코파스",
+  "type1": "rock",
+  "type2": "psychic",
+  "ability": "Nosemic Power",
+  "dexText": "Its magnetic nose always points to a far-off truth only it can sense.",
+  "dexTextKo": "자석 코는 언제나 저 멀리, 자신만 느낄 수 있는 진실을 가리킨다.",
+  "evolvesTo": "oribioass",
+  "evolvesAtLevel": 14,
+  "dist": "Wild",
+  "where": "Caves",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   },
+   {
+    "name": "Psychic",
+    "type": "psychic",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 13,
+  "key": "oribioass",
+  "name": "Oribioass",
+  "nameKo": "자침포",
+  "type1": "rock",
+  "type2": "psychic",
+  "ability": "Nosemic Power",
+  "dexText": "Its great nose channels psychic force into a focused, mind-bending beam.",
+  "dexTextKo": "커다란 코로 염력을 모아 정신을 뒤흔드는 광선을 쏜다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Caves",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   },
+   {
+    "name": "Psychic",
+    "type": "psychic",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 14,
+  "key": "sandygastx",
+  "name": "Sandygast",
+  "nameKo": "모래꿍",
+  "type1": "ground",
+  "type2": "fairy",
+  "ability": "Water Compaction",
+  "dexText": "A haunted sand mound. Children who build it unknowingly give it a spirit.",
+  "dexTextKo": "유령이 깃든 모래 더미. 아이들이 모르고 쌓아 올리면 그 안에 혼이 깃든다.",
+  "evolvesTo": "palossandx",
+  "evolvesAtLevel": 14,
+  "dist": "Wild",
+  "where": "Coast / Beaches",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Earth Power",
+    "type": "ground",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 15,
+  "key": "palossandx",
+  "name": "Palossand",
+  "nameKo": "사다이스",
+  "type1": "ground",
+  "type2": "fairy",
+  "ability": "Friend Guard",
+  "dexText": "A castle of cursed sand. It lures prey with a gentle, protective aura.",
+  "dexTextKo": "저주받은 모래성. 포근한 기운으로 먹잇감을 꾀어낸다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Coast / Beaches",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Earth Power",
+    "type": "ground",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 16,
+  "key": "bosongnun",
+  "name": "Bosongnun",
+  "nameKo": "보송눈",
+  "type1": "ice",
+  "type2": "fairy",
+  "ability": "Snow Cloak",
+  "dexText": "A fluffy snow sprite. It hums softly as it drifts over frozen fields.",
+  "dexTextKo": "폭신폭신한 눈의 요정. 얼어붙은 들판 위를 떠다니며 나지막이 콧노래를 부른다.",
+  "evolvesTo": "luninari",
+  "evolvesAtLevel": 14,
+  "dist": "Wild",
+  "where": "Baekdu Snowfields",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Ice Beam",
+    "type": "ice",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 17,
+  "key": "luninari",
+  "name": "Luninari",
+  "nameKo": "달빙희",
+  "type1": "ice",
+  "type2": "fairy",
+  "ability": "Snow Cloak",
+  "dexText": "Moonlight glints on its crystalline coat. It dances on the longest winter nights.",
+  "dexTextKo": "수정 같은 털이 달빛에 반짝인다. 가장 긴 겨울밤에 춤을 춘다.",
+  "evolvesTo": "snoqueen",
+  "evolvesAtLevel": 30,
+  "dist": "Wild",
+  "where": "Baekdu Snowfields",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Ice Beam",
+    "type": "ice",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 18,
+  "key": "snoqueen",
+  "name": "Snoqueen",
+  "nameKo": "스노퀸",
+  "type1": "ice",
+  "type2": "fairy",
+  "ability": "Snow Warning",
+  "dexText": "The sovereign of the snowfields. Where she treads, a gentle blizzard follows.",
+  "dexTextKo": "설원의 여왕. 그녀가 걷는 곳마다 잔잔한 눈보라가 뒤따른다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Baekdu Snowfields (rare)",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Ice Beam",
+    "type": "ice",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 19,
+  "key": "kidstrel",
+  "name": "Kidstrel",
+  "nameKo": "발차매",
+  "type1": "flying",
+  "type2": "fighting",
+  "ability": "Sheer Force",
+  "dexText": "A scrappy young kestrel. It practices dive-kicks on anything that moves.",
+  "dexTextKo": "혈기 왕성한 어린 황조롱이. 움직이는 것이면 뭐든 날아차기 연습 상대로 삼는다.",
+  "evolvesTo": "falcrush",
+  "evolvesAtLevel": 14,
+  "dist": "Trainer",
+  "where": "Bird Keepers / Eastern cliffs",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   },
+   {
+    "name": "Brick Break",
+    "type": "fighting",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 20,
+  "key": "falcrush",
+  "name": "Falcrush",
+  "nameKo": "격파매",
+  "type1": "flying",
+  "type2": "fighting",
+  "ability": "Sheer Force",
+  "dexText": "Its stoop ends in a crushing kick that can shatter stone.",
+  "dexTextKo": "급강하 끝에 내지르는 발차기는 바위도 부순다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Trainer",
+  "where": "Bird Keepers / Eastern cliffs",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   },
+   {
+    "name": "Brick Break",
+    "type": "fighting",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 21,
+  "key": "ureunggul",
+  "name": "Ureunggul",
+  "nameKo": "우렁꿀",
+  "type1": "electric",
+  "type2": null,
+  "ability": "Static",
+  "dexText": "A buzzing ball of honey and sparks. Its hum warns of coming storms.",
+  "dexTextKo": "꿀과 불꽃이 뭉친 붕붕 공. 윙윙대는 소리는 폭풍이 다가온다는 신호다.",
+  "evolvesTo": "metdoyaroe",
+  "evolvesAtLevel": 14,
+  "dist": "Wild",
+  "where": "Eastern Shore",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 22,
+  "key": "metdoyaroe",
+  "name": "Metdoyaroe",
+  "nameKo": "멧도야뢰",
+  "type1": "electric",
+  "type2": null,
+  "ability": "Static",
+  "dexText": "It stores thunder in its swollen hive-body and unleashes it in a roaring discharge.",
+  "dexTextKo": "부풀어 오른 벌집 몸에 천둥을 저장했다가 굉음과 함께 방출한다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Eastern Shore",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 23,
+  "key": "redheadagama",
+  "name": "Redhead Agama",
+  "nameKo": "홍염도마",
+  "type1": "fire",
+  "type2": "dragon",
+  "ability": "Flash Fire",
+  "dexText": "A red-crowned lizard whose throat glows like an ember when it threatens rivals.",
+  "dexTextKo": "붉은 볏을 지닌 도마뱀. 라이벌을 위협할 때 목이 숯불처럼 빛난다.",
+  "evolvesTo": "beardiedragon",
+  "evolvesAtLevel": 14,
+  "dist": "Wild",
+  "where": "Volcanic crags",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Flamethrower",
+    "type": "fire",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Dragon Pulse",
+    "type": "dragon",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 24,
+  "key": "beardiedragon",
+  "name": "Beardie Dragon",
+  "nameKo": "염수룡",
+  "type1": "fire",
+  "type2": "dragon",
+  "ability": "Flash Fire",
+  "dexText": "Its flaring beard of flame can scorch an entire hillside in a single roar.",
+  "dexTextKo": "불꽃 수염을 펼치고 한 번 포효하면 언덕 하나가 통째로 그을린다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Volcanic crags",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Flamethrower",
+    "type": "fire",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Dragon Pulse",
+    "type": "dragon",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 25,
+  "key": "aroryong",
+  "name": "Aroryong",
+  "nameKo": "여울미르",
+  "type1": "water",
+  "type2": "dragon",
+  "ability": "Swift Swim",
+  "dexText": "A river-serpent hatchling. It is said to be a dragon that has not yet learned to fly.",
+  "dexTextKo": "강에 사는 어린 이무기. 아직 하늘을 나는 법을 배우지 못한 용이라고 한다.",
+  "evolvesTo": "dracopaia",
+  "evolvesAtLevel": 14,
+  "dist": "Wild",
+  "where": "Eastern Shore (rare)",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   },
+   {
+    "name": "Dragon Pulse",
+    "type": "dragon",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 26,
+  "key": "dracopaia",
+  "name": "Dracopaia",
+  "nameKo": "창해미르",
+  "type1": "water",
+  "type2": "dragon",
+  "ability": "Swift Swim",
+  "dexText": "A full-grown water dragon. Sailors bow when its coils break the surface.",
+  "dexTextKo": "다 자란 물의 용. 물결 위로 몸을 드러내면 뱃사람들이 고개를 숙인다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Eastern Shore (rare)",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   },
+   {
+    "name": "Dragon Pulse",
+    "type": "dragon",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 142,
+  "key": "maewoyong",
+  "name": "Maewoyong",
+  "nameKo": "이내룡",
+  "type1": "grass",
+  "type2": "dragon",
+  "ability": "Overgrow",
+  "dexText": "A humid-jungle drakeling that breathes warm mist. Villagers of the northern reaches say a monsoon follows wherever it roams.",
+  "dexTextKo": "따뜻한 안개를 내뿜는 습한 밀림의 어린 용. 북녘 마을 사람들은 이 포켓몬이 가는 곳마다 장마가 따라온다고 말한다.",
+  "evolvesTo": "seuphaisin",
+  "evolvesAtLevel": 40,
+  "dist": "Wild",
+  "where": "Northern Reaches (rare)",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Dragon Pulse",
+    "type": "dragon",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 143,
+  "key": "seuphaisin",
+  "name": "Seuphaisin",
+  "nameKo": "장마룡",
+  "type1": "grass",
+  "type2": "dragon",
+  "ability": "Overgrow",
+  "dexText": "The monsoon dragon. It gathers the damp of the high peaks into a living storm and unleashes it as a verdant deluge.",
+  "dexTextKo": "장마의 용. 높은 봉우리의 습기를 모아 살아 있는 폭풍으로 만들고, 푸른 물폭탄처럼 쏟아붓는다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Maewoyong (Lv.40)",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Dragon Pulse",
+    "type": "dragon",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 144,
+  "key": "honupup",
+  "name": "Honupup",
+  "nameKo": "촛불개",
+  "type1": "ghost",
+  "type2": "fire",
+  "ability": "Flash Fire",
+  "dexText": "A mournful pup with a grave-candle grown from its crown. It pads through cemeteries at dusk, keeping the lonely departed company.",
+  "dexTextKo": "머리에 무덤 촛불이 자라난 구슬픈 강아지. 해 질 녘 묘지를 거닐며 외로운 망자의 곁을 지킨다.",
+  "evolvesTo": "honutomb",
+  "evolvesAtLevel": 36,
+  "dist": "Wild",
+  "where": "Old graveyards & shrines",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Shadow Ball",
+    "type": "ghost",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Flamethrower",
+    "type": "fire",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 145,
+  "key": "honutomb",
+  "name": "Honutomb",
+  "nameKo": "이끼묘견",
+  "type1": "grass",
+  "type2": "ghost",
+  "ability": "Overgrow",
+  "dexText": "When a Honupup finally rests, moss and sprouts overtake it and its candle greens. It becomes a living grave-mound that cradles wandering spirits.",
+  "dexTextKo": "촛불개가 마침내 잠들면 이끼와 새싹이 덮이고 촛불이 초록빛으로 변한다. 떠도는 영혼을 품어 주는 살아 있는 봉분이 된다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Honupup (Lv.36)",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Shadow Ball",
+    "type": "ghost",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 146,
+  "key": "arctorodon",
+  "name": "Arctorodon",
+  "nameKo": "빙하거수",
+  "type1": "rock",
+  "type2": "ice",
+  "ability": "Sturdy",
+  "dexText": "A glacier-backed leviathan that hauls itself across the snowfields. The ancient stone beneath its icy shell has never once thawed.",
+  "dexTextKo": "빙하를 등에 진 거수. 설원을 가로질러 몸을 끌고 다닌다. 얼음 껍질 아래의 고대 바위는 단 한 번도 녹은 적이 없다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Seolbong Highland Pass (rare)",
+  "legendary": false,
+  "baseStats": {
+   "hp": 106,
+   "atk": 106,
+   "def": 106,
+   "spAtk": 110,
+   "spDef": 106,
+   "spd": 100
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   },
+   {
+    "name": "Ice Beam",
+    "type": "ice",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 148,
+  "key": "zoltile",
+  "name": "Zoltile",
+  "nameKo": "파치랩터",
+  "type1": "electric",
+  "type2": "rock",
+  "ability": "Volt Absorb",
+  "dexText": "파치랩터. Restored incorrectly by a scientist and only recently regained its true form — the old dex entry was a sham. Its lightning-shaped feathers split the wind with a thunderous roar.",
+  "dexTextKo": "파치랩터. 한 과학자가 잘못 복원했다가 최근에야 본래 모습을 되찾았다 — 예전 도감 설명은 엉터리였다. 번개 모양 깃털로 천둥 같은 굉음을 내며 바람을 가른다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Ancient strata / Onnuri",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 149,
+  "key": "ssaktrin",
+  "name": "Ssaktrin",
+  "nameKo": "싹트린",
+  "type1": "grass",
+  "type2": null,
+  "ability": "Overgrow",
+  "dexText": "싹트린. A leaf-sprouted fawn of the gigantree woods. It nibbles low shoots, its neck already reaching a little higher each day.",
+  "dexTextKo": "싹트린. 거목 숲에 사는, 머리에 새싹이 돋은 아기 사슴. 낮은 새순을 뜯어 먹으며 목이 날마다 조금씩 길어진다.",
+  "evolvesTo": "longroffe",
+  "evolvesAtLevel": 30,
+  "dist": "Wild",
+  "where": "Gigantree forest",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 151,
+  "key": "longroffe",
+  "name": "Longroffe",
+  "nameKo": "길어프",
+  "type1": "grass",
+  "type2": "rock",
+  "ability": "Sturdy",
+  "dexText": "길어프. Its neck grew long enough to reach food high in the gigantree canopy — perhaps drawn out by a strange energy near the gigantree forest.",
+  "dexTextKo": "길어프. 거목 꼭대기의 먹이에 닿을 만큼 목이 길어졌다. 거목 숲 근처의 이상한 기운 때문이라는 말도 있다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Ssaktrin",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 153,
+  "key": "onnurigrowlithe",
+  "name": "Growlithe",
+  "nameKo": "가디",
+  "type1": "ice",
+  "type2": null,
+  "ability": "Rivalry",
+  "dexText": "An Onnuri regional form of Growlithe. It puts out fires with a gust of frigid air. A familiar, beloved companion across the Onnuri region.",
+  "dexTextKo": "온누리의 모습을 한 가디. 차가운 바람을 뿜어 불을 끈다. 온누리 지방 어디서나 사랑받는 친근한 동료다.",
+  "evolvesTo": "onnuriarcanine",
+  "evolvesAtLevel": 35,
+  "dist": "Wild",
+  "where": "Onnuri snowfields",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Ice Beam",
+    "type": "ice",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 150,
+  "key": "onnuriarcanine",
+  "name": "Onnurian Arcanine",
+  "nameKo": "윈디",
+  "type1": "ice",
+  "type2": "fairy",
+  "ability": "Justified",
+  "dexText": "An Onnuri regional form of Arcanine. With penetrating eyes it metes out justice to wrongdoers. In old Onnuri, only kings were permitted to raise one.",
+  "dexTextKo": "온누리의 모습을 한 윈디. 꿰뚫는 눈빛으로 악인을 심판한다. 옛 온누리에서는 왕만 기를 수 있었다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Growlithe",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Ice Beam",
+    "type": "ice",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 154,
+  "key": "onnurismoochum",
+  "name": "Smoochum",
+  "nameKo": "뽀뽀라",
+  "type1": "fairy",
+  "type2": null,
+  "ability": "Cute Charm",
+  "dexText": "An Onnuri regional form of Smoochum. Crowned with a veil of cherry-blossom light, it hums and sways as petals drift around it.",
+  "dexTextKo": "온누리의 모습을 한 뽀뽀라. 벚꽃빛 너울을 쓰고, 꽃잎이 흩날리는 가운데 콧노래를 부르며 몸을 흔든다.",
+  "evolvesTo": "idolena",
+  "evolvesAtLevel": 30,
+  "dist": "Wild",
+  "where": "Onnuri festival grounds",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 152,
+  "key": "idolena",
+  "name": "Idolena",
+  "nameKo": "불티돌",
+  "type1": "fire",
+  "type2": "fairy",
+  "ability": "Cute Charm",
+  "dexText": "Famed for dancing amid fireworks, it serves as a beloved mascot across every kind of media. The evolved form of an Onnurian Smoochum.",
+  "dexTextKo": "불꽃놀이 속에서 춤추는 것으로 유명해 온갖 매체에서 사랑받는 마스코트. 온누리 뽀뽀라의 진화형이다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Smoochum",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Flamethrower",
+    "type": "fire",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 155,
+  "key": "groundzoome",
+  "name": "Groundzoome",
+  "nameKo": "흙무령",
+  "type1": "ground",
+  "type2": "ghost",
+  "ability": "Cursed Body",
+  "dexText": "A restless spirit bound to a mound of grave-soil. It drifts just beneath the ground, waiting for footsteps to pass overhead.",
+  "dexTextKo": "무덤 흙더미에 묶인 떠도는 혼. 땅속 바로 아래를 떠다니며 머리 위로 발소리가 지나가기를 기다린다.",
+  "evolvesTo": "groundzomber",
+  "evolvesAtLevel": 34,
+  "dist": "Wild",
+  "where": "Old burial grounds",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Earth Power",
+    "type": "ground",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Shadow Ball",
+    "type": "ghost",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 156,
+  "key": "groundzomber",
+  "name": "Groundzomber",
+  "nameKo": "흙강시",
+  "type1": "ground",
+  "type2": "ghost",
+  "ability": "Cursed Body",
+  "dexText": "Risen fully from the earth, it lumbers through the dark dragging chains of packed clay. Its hollow eyes never blink.",
+  "dexTextKo": "땅에서 완전히 일어나, 단단히 다진 흙 사슬을 끌며 어둠 속을 느릿느릿 걷는다. 텅 빈 눈은 깜빡이지 않는다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Groundzoome",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Earth Power",
+    "type": "ground",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Shadow Ball",
+    "type": "ghost",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 157,
+  "key": "kelpoxin",
+  "name": "Kelpoxin",
+  "nameKo": "독미역",
+  "type1": "poison",
+  "type2": "water",
+  "ability": "Poison Point",
+  "dexText": "A tangle of venom-slick kelp. It lurks in murky shallows and stings anything that brushes its fronds.",
+  "dexTextKo": "독이 번들거리는 미역 덩어리. 탁한 얕은 물에 숨어 있다가 잎에 스치는 것은 무엇이든 쏜다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Brackish shallows",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Sludge Bomb",
+    "type": "poison",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   }
+  ]
+ },
+ {
+  "num": 158,
+  "key": "twinkluppy",
+  "name": "Twinkluppy",
+  "nameKo": "윤슬개",
+  "type1": "water",
+  "type2": "fairy",
+  "ability": "Water Absorb",
+  "dexText": "A tiny tidepool pup that sparkles like sea-foam under moonlight. It yips in bright, bubbly notes.",
+  "dexTextKo": "달빛 아래 물거품처럼 반짝이는 작은 조수 웅덩이 강아지. 밝고 경쾌한 소리로 짖는다.",
+  "evolvesTo": "nootillunar",
+  "evolvesAtLevel": 32,
+  "dist": "Wild",
+  "where": "Moonlit tidepools",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 159,
+  "key": "nootillunar",
+  "name": "Nootillunar",
+  "nameKo": "달조수",
+  "type1": "water",
+  "type2": "fairy",
+  "ability": "Water Absorb",
+  "dexText": "Grown into a graceful lunar guardian of the tides, its coat shimmers with the phases of the moon.",
+  "dexTextKo": "우아한 달의 조수 수호자로 자랐다. 털이 달의 위상에 따라 일렁인다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Twinkluppy",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 160,
+  "key": "babymammoth",
+  "name": "Babymammoth",
+  "nameKo": "털매머",
+  "type1": "ice",
+  "type2": null,
+  "ability": "Thick Fat",
+  "dexText": "A woolly calf that huddles against the cold. Its little tusks are still soft, but its heart is warm even in the deepest freeze.",
+  "dexTextKo": "추위에 몸을 웅크리는 털북숭이 새끼 매머드. 작은 엄니는 아직 말랑하지만, 가장 혹독한 추위 속에서도 마음만은 따뜻하다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Snowfields",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Ice Beam",
+    "type": "ice",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 161,
+  "key": "bookmoth",
+  "name": "Bookmoth",
+  "nameKo": "책나방",
+  "type1": "bug",
+  "type2": "psychic",
+  "ability": "Shield Dust",
+  "dexText": "Every page it has ever nested in is copied onto its wings. Scholars follow it to find lost knowledge.",
+  "dexTextKo": "둥지를 틀었던 책장의 글자가 모두 날개에 옮겨져 있다. 학자들은 잃어버린 지식을 찾으려 이 포켓몬을 뒤쫓는다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Old libraries",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Bug Buzz",
+    "type": "bug",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Psychic",
+    "type": "psychic",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 162,
+  "key": "venombee",
+  "name": "Venombee",
+  "nameKo": "독침벌",
+  "type1": "poison",
+  "type2": "bug",
+  "ability": "Swarm",
+  "dexText": "A tireless hive guardian. Its barbed stinger weeps a paralytic venom that numbs on contact.",
+  "dexTextKo": "지칠 줄 모르는 벌집의 수호자. 갈고리 침에서 닿기만 해도 몸이 마비되는 독이 흘러나온다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Flower meadows",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Sludge Bomb",
+    "type": "poison",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Bug Buzz",
+    "type": "bug",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 163,
+  "key": "glacewing",
+  "name": "Glacewing",
+  "nameKo": "서리나비",
+  "type1": "ice",
+  "type2": "bug",
+  "ability": "Shield Dust",
+  "dexText": "Its frozen wing-scales break off in a numbing flurry when it flutters through cold air.",
+  "dexTextKo": "차가운 바람 속을 날갯짓하면 얼어붙은 날개 비늘이 떨어져 나가 마비시키는 눈보라가 된다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Snowfields",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Ice Beam",
+    "type": "ice",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Bug Buzz",
+    "type": "bug",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 164,
+  "key": "volthopper",
+  "name": "Volthopper",
+  "nameKo": "번개뚜기",
+  "type1": "electric",
+  "type2": "bug",
+  "ability": "Static",
+  "dexText": "It stores a charge in its powerful hind legs and springs away like a bolt of lightning.",
+  "dexTextKo": "강인한 뒷다리에 전기를 모았다가 번개처럼 튀어 나간다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Grasslands",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Bug Buzz",
+    "type": "bug",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 165,
+  "key": "dynabeetle",
+  "name": "Dynabeetle",
+  "nameKo": "화염장수",
+  "type1": "bug",
+  "type2": "fire",
+  "ability": "Flame Body",
+  "dexText": "Its horned shell superheats before it charges. Rivals scatter from the shimmering heat haze.",
+  "dexTextKo": "돌진하기 전에 뿔 달린 껍질이 뜨겁게 달아오른다. 아지랑이가 일면 라이벌들은 흩어져 달아난다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Volcanic fields",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Bug Buzz",
+    "type": "bug",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Flamethrower",
+    "type": "fire",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 166,
+  "key": "saekomaga",
+  "name": "Saekomaga",
+  "nameKo": "새콤싹",
+  "type1": "grass",
+  "type2": null,
+  "ability": "Overgrow",
+  "dexText": "A sprout-sprite that tastes tart as an unripe berry. It crackles faintly when startled.",
+  "dexTextKo": "덜 익은 열매처럼 새콤한 맛이 나는 새싹 요정. 놀라면 희미하게 파지직 소리를 낸다.",
+  "evolvesTo": "saekomassi",
+  "evolvesAtLevel": 16,
+  "dist": "Wild",
+  "where": "Orchards",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 167,
+  "key": "saekomassi",
+  "name": "Saekomassi",
+  "nameKo": "짜릿새콤",
+  "type1": "grass",
+  "type2": "electric",
+  "ability": "Overgrow",
+  "dexText": "As it ripens, static gathers in its leaves. A pinch of its zest can jolt the tongue awake.",
+  "dexTextKo": "익어 갈수록 잎사귀에 정전기가 모인다. 껍질을 조금만 맛봐도 혀가 번쩍 깨어난다.",
+  "evolvesTo": "secommamma",
+  "evolvesAtLevel": 34,
+  "dist": "Wild",
+  "where": "Orchards",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 168,
+  "key": "secommamma",
+  "name": "Secommamma",
+  "nameKo": "새콤마마",
+  "type1": "grass",
+  "type2": "electric",
+  "ability": "Overgrow",
+  "dexText": "The matron of the grove. Her sweet-and-sour aura ripens every fruit for miles and stings any thief.",
+  "dexTextKo": "과수원의 여주인. 새콤달콤한 기운으로 수십 리 안의 열매를 익히고, 도둑은 따끔하게 혼낸다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Orchards",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 169,
+  "key": "moktakgwi",
+  "name": "Moktakgwi",
+  "nameKo": "목탁귀",
+  "type1": "ghost",
+  "type2": "grass",
+  "ability": "Cursed Body",
+  "dexText": "The grief-spirit of a temple 목탁. For a century a monk drummed the forest to sleep with it; when he passed, it kept his rhythm alone so the woods would not wake in sorrow.",
+  "dexTextKo": "절 목탁에 깃든 슬픔의 혼. 백 년 동안 한 스님이 이 목탁으로 숲을 재웠다. 스님이 떠난 뒤에도 숲이 슬픔에 깨지 않도록 홀로 그 박자를 이어 간다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Legendary",
+  "where": "Forest Shrine",
+  "legendary": true,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Shadow Ball",
+    "type": "ghost",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 27,
+  "key": "moranlovebird",
+  "name": "Moran Lovebird",
+  "nameKo": "모란잉꼬",
+  "type1": "grass",
+  "type2": "flying",
+  "ability": "Friend Guard",
+  "dexText": "A peony-feathered lovebird. Pairs are inseparable and sing in perfect harmony.",
+  "dexTextKo": "모란꽃 깃털의 잉꼬. 짝을 이루면 떨어지지 않고 완벽한 화음으로 노래한다.",
+  "evolvesTo": "moransae",
+  "evolvesAtLevel": 14,
+  "dist": "Wild",
+  "where": "Route 2 / Forests",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 28,
+  "key": "moransae",
+  "name": "Moransae",
+  "nameKo": "모란새",
+  "type1": "grass",
+  "type2": "flying",
+  "ability": "Friend Guard",
+  "dexText": "A graceful plumed runner. Its trailing feathers bloom like a moving garden.",
+  "dexTextKo": "깃털 장식이 우아한 달리기 새. 뒤로 늘어진 깃털이 움직이는 꽃밭처럼 피어난다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Route 2 / Forests",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 29,
+  "key": "squirrel1",
+  "name": "Acornip",
+  "nameKo": "도토람",
+  "type1": "normal",
+  "type2": null,
+  "ability": "Cheek Pouch",
+  "dexText": "A bright-eyed squirrel that hoards acorns in every hollow it can find.",
+  "dexTextKo": "눈이 초롱초롱한 다람쥐. 찾을 수 있는 구멍마다 도토리를 숨겨 둔다.",
+  "evolvesTo": "squirrel2",
+  "evolvesAtLevel": 14,
+  "dist": "Wild",
+  "where": "Route 2 / Forests",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 30,
+  "key": "squirrel2",
+  "name": "Soarrel",
+  "nameKo": "하늘다람",
+  "type1": "normal",
+  "type2": "flying",
+  "ability": "Gluttony",
+  "dexText": "It glides between pines on furred membranes, snatching seeds in mid-air.",
+  "dexTextKo": "털 덮인 막으로 소나무 사이를 활공하며 공중에서 씨앗을 낚아챈다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Route 2 / Forests",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 31,
+  "key": "nabicocoon",
+  "name": "Nabihalmang (Cocoon)",
+  "nameKo": "천년고치",
+  "type1": "steel",
+  "type2": "fairy",
+  "ability": "Shed Skin",
+  "dexText": "An ancient iron cocoon. It has slept, dreaming, for a thousand winters.",
+  "dexTextKo": "오래된 쇠 고치. 천 번의 겨울 동안 꿈을 꾸며 잠들어 있었다.",
+  "evolvesTo": "nabihalmang",
+  "evolvesAtLevel": 30,
+  "dist": "Legendary",
+  "where": "Highland Shrine",
+  "legendary": true,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Iron Head",
+    "type": "steel",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 32,
+  "key": "nabihalmang",
+  "name": "Nabihalmang",
+  "nameKo": "나비할망",
+  "type1": "steel",
+  "type2": "fairy",
+  "ability": "Shed Skin",
+  "dexText": "The Legendary Iron Butterfly. It molts from its cocoon to bless the mountain in spring.",
+  "dexTextKo": "전설의 쇠나비. 봄이 오면 고치를 벗고 나와 산을 축복한다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Legendary",
+  "where": "Highland Shrine",
+  "legendary": true,
+  "baseStats": {
+   "hp": 106,
+   "atk": 106,
+   "def": 106,
+   "spAtk": 110,
+   "spDef": 106,
+   "spd": 100
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Iron Head",
+    "type": "steel",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 33,
+  "key": "hambillet",
+  "name": "Hambillet",
+  "nameKo": "무쇠오리",
+  "type1": "steel",
+  "type2": "flying",
+  "ability": "Keen Eye",
+  "dexText": "A steel-feathered duck. Its bill is hard enough to dent armour.",
+  "dexTextKo": "강철 깃털 오리. 부리가 갑옷을 찌그러뜨릴 만큼 단단하다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Trainer",
+  "where": "Highland Trainers",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Iron Head",
+    "type": "steel",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 34,
+  "key": "ivelon",
+  "name": "Ivelon",
+  "nameKo": "잎멜레온",
+  "type1": "grass",
+  "type2": "normal",
+  "ability": "Color Change",
+  "dexText": "A leafy chameleon-beast. Its hide shifts hue to match the forest around it.",
+  "dexTextKo": "잎이 무성한 카멜레온 짐승. 가죽 색이 주변 숲에 맞춰 바뀐다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Route 2 / Forests",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 35,
+  "key": "palmcockatoo",
+  "name": "Palm Cockatoo",
+  "nameKo": "북앵무",
+  "type1": "dark",
+  "type2": "flying",
+  "ability": "Intimidate",
+  "dexText": "A black cockatoo that drums hollow logs to mark its territory.",
+  "dexTextKo": "속 빈 통나무를 두드려 영역을 알리는 검은 앵무새.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Ancient Forest",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Crunch",
+    "type": "dark",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 36,
+  "key": "peacockrose",
+  "name": "Peacockrose",
+  "nameKo": "장미공작",
+  "type1": "grass",
+  "type2": "flying",
+  "ability": "Flower Veil",
+  "dexText": "When it fans its rose-laden tail, petals drift on a fragrant breeze.",
+  "dexTextKo": "장미가 가득한 꼬리를 펼치면 향긋한 바람에 꽃잎이 흩날린다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Gym",
+  "where": "Geumgang Fairy Gym",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 37,
+  "key": "bookbug",
+  "name": "Bookbug",
+  "nameKo": "책벌레",
+  "type1": "bug",
+  "type2": "normal",
+  "ability": "Shield Dust",
+  "dexText": "It wraps itself in pages of fallen leaves and hides in old libraries.",
+  "dexTextKo": "낙엽 책장으로 몸을 감싸고 오래된 도서관에 숨어 지낸다.",
+  "evolvesTo": "bookmoth",
+  "evolvesAtLevel": 18,
+  "dist": "Wild",
+  "where": "Route 2 / Towns",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Bug Buzz",
+    "type": "bug",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 38,
+  "key": "camerghoost",
+  "name": "Camerghoost",
+  "nameKo": "사진귀",
+  "type1": "ghost",
+  "type2": "steel",
+  "ability": "Levitate",
+  "dexText": "A spirit bound to an antique camera. It traps the faces it photographs.",
+  "dexTextKo": "오래된 카메라에 깃든 혼. 찍은 사람의 얼굴을 가둬 버린다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Trainer",
+  "where": "Capitol / Photographers",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Shadow Ball",
+    "type": "ghost",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Iron Head",
+    "type": "steel",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 39,
+  "key": "burinao",
+  "name": "Burinao",
+  "nameKo": "오뚝귀",
+  "type1": "ghost",
+  "type2": null,
+  "ability": "Resilience",
+  "dexText": "No matter how many times it falls, it always rises once more — seven falls, eight rises.",
+  "dexTextKo": "아무리 넘어져도 반드시 다시 일어난다 — 칠전팔기.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Gym",
+  "where": "Capitol Shadow Court",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Shadow Ball",
+    "type": "ghost",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 40,
+  "key": "chattyscream",
+  "name": "Chatty Scream",
+  "nameKo": "수다괴",
+  "type1": "normal",
+  "type2": "dark",
+  "ability": "Ancient Activation",
+  "dexText": "An ancient relic-beast. Its endless chatter carries fragments of forgotten tongues.",
+  "dexTextKo": "고대 유물 짐승. 끝없는 수다에 잊힌 언어의 조각이 섞여 있다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Ancient sites",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Crunch",
+    "type": "dark",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 41,
+  "key": "balchataek",
+  "name": "Balchataek",
+  "nameKo": "발차택",
+  "type1": "dark",
+  "type2": "fighting",
+  "ability": "Technician",
+  "dexText": "A back-alley brawler. It chains rapid, precise strikes that overwhelm bigger foes.",
+  "dexTextKo": "뒷골목의 싸움꾼. 빠르고 정확한 연타로 덩치 큰 상대도 몰아붙인다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Gym",
+  "where": "Capitol Shadow Court",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Crunch",
+    "type": "dark",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Brick Break",
+    "type": "fighting",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 42,
+  "key": "crystbeetle",
+  "name": "Crystbeetle",
+  "nameKo": "수정풍뎅",
+  "type1": "bug",
+  "type2": "rock",
+  "ability": "Battle Armor",
+  "dexText": "Crystal spines erupt from its shell. They ring like chimes when it burrows.",
+  "dexTextKo": "껍질에서 수정 가시가 솟아 있다. 땅을 팔 때마다 풍경처럼 울린다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Caves",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Bug Buzz",
+    "type": "bug",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 43,
+  "key": "unsilgami",
+  "name": "Unsilgami",
+  "nameKo": "운실가미",
+  "type1": "psychic",
+  "type2": "bug",
+  "ability": "Fate Weaver",
+  "dexText": "It weaves the threads upon its head to divine the fate and bonds of all things. From a silent space known to no one, its four eyes watch over the world.",
+  "dexTextKo": "머리 위의 실을 엮어 만물의 운명과 인연을 점친다. 아무도 모르는 고요한 곳에서 네 개의 눈으로 세상을 지켜본다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Onnuri Region — deep wilds",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Psychic",
+    "type": "psychic",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Bug Buzz",
+    "type": "bug",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 44,
+  "key": "kkorisagwi",
+  "name": "Kkorisagwi",
+  "nameKo": "꼬리사귀",
+  "type1": "ghost",
+  "type2": "psychic",
+  "ability": "Adaptability / Mimicry",
+  "dexText": "It lurks at the highest point of gloomy forests, waiting for prey. Vast ghostly power gathers in its tail, which sways like a living leaf to startle foes.",
+  "dexTextKo": "음침한 숲 꼭대기에 숨어 먹잇감을 기다린다. 꼬리에 거대한 유령의 힘이 모여, 살아 있는 잎사귀처럼 흔들리며 상대를 놀라게 한다.",
+  "evolvesTo": "supiryeong",
+  "evolvesAtLevel": 30,
+  "dist": "Wild",
+  "where": "Pine forests",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Shadow Ball",
+    "type": "ghost",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Psychic",
+    "type": "psychic",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 45,
+  "key": "supiryeong",
+  "name": "Supiryeong",
+  "nameKo": "수피령",
+  "type1": "ghost",
+  "type2": "psychic",
+  "ability": "Color Change / Protean",
+  "dexText": "Damp, eerie air awakened the ghost power in its tail until it moved by its own will. The tail is its true body — in a crisis it abandons the rest before the end.",
+  "dexTextKo": "습하고 으스스한 공기가 꼬리의 유령 힘을 깨워, 꼬리가 제 의지로 움직이게 되었다. 꼬리가 진짜 몸이라, 위기에는 나머지 몸을 버리고 달아난다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Kkorisagwi",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Shadow Ball",
+    "type": "ghost",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Psychic",
+    "type": "psychic",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 46,
+  "key": "bonejoillion",
+  "name": "Bonejoillion",
+  "nameKo": "보내조에일리언",
+  "type1": "electric",
+  "type2": "steel",
+  "ability": "Early Bird / Insomnia",
+  "dexText": "It pines for its home among the stars. With four brains it is brilliantly clever and often partners with researchers. It always looks drowsy, yet somehow can never sleep.",
+  "dexTextKo": "별들 사이의 고향을 그리워한다. 뇌가 넷이라 매우 영리해서 연구자와 짝을 이루는 일이 많다. 늘 졸려 보이지만 어째서인지 잠들지 못한다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Fallen-star site",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Iron Head",
+    "type": "steel",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 47,
+  "key": "samdumae",
+  "name": "Samdumae",
+  "nameKo": "삼두매",
+  "type1": "flying",
+  "type2": "fairy",
+  "ability": "Gale Wings / Shadow Tag",
+  "dexText": "It glides the vast Onnuri skies. Spotting prey, it dives at the speed of sound to drop-kick and tear. It hunts Dark-types; the eye-patterns on its wings root them in place.",
+  "dexTextKo": "온누리의 넓은 하늘을 활공한다. 먹잇감을 발견하면 음속으로 내리꽂아 발로 차고 찢는다. 악 타입을 사냥하며, 날개의 눈무늬로 상대를 그 자리에 묶어 둔다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Onnuri skies",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 48,
+  "key": "salmua",
+  "name": "Salmua",
+  "nameKo": "살무아",
+  "type1": "poison",
+  "type2": null,
+  "ability": "Threat Stance",
+  "dexText": "Never underestimate its mild venom — it bites again and again to pump in more. Each bite stirs its poison glands until it weeps toxic tears. The young feed on their mother's poison.",
+  "dexTextKo": "약한 독이라고 얕보면 안 된다 — 몇 번이고 물어 독을 더 주입한다. 물 때마다 독샘이 자극되어 독 눈물을 흘린다. 새끼는 어미의 독을 먹고 자란다.",
+  "evolvesTo": "doksalsa",
+  "evolvesAtLevel": 30,
+  "dist": "Wild",
+  "where": "Grasslands",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Sludge Bomb",
+    "type": "poison",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 49,
+  "key": "doksalsa",
+  "name": "Doksalsa",
+  "nameKo": "독살사",
+  "type1": "poison",
+  "type2": "ground",
+  "ability": "Threat Stance",
+  "dexText": "Its venom is so potent it seeps from all over its body; nothing survives where it has passed. It brandishes its dripping tail to threaten, then bites in a blink — the struck cannot walk seven steps before collapsing.",
+  "dexTextKo": "독이 워낙 강해 온몸에서 스며 나오고, 지나간 자리에는 아무것도 살아남지 못한다. 독이 떨어지는 꼬리를 휘둘러 위협하다가 눈 깜짝할 새에 문다 — 물린 자는 일곱 걸음도 못 가 쓰러진다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Salmua",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Sludge Bomb",
+    "type": "poison",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Earth Power",
+    "type": "ground",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 50,
+  "key": "dundunguri",
+  "name": "Dundunguri",
+  "nameKo": "든든구리",
+  "type1": "normal",
+  "type2": null,
+  "ability": "Firm Conviction",
+  "dexText": "A sturdy raccoon dog famous from a viral photo of it raising one paw. Its calm patience hides a strong sense of right and wrong.",
+  "dexTextKo": "한쪽 앞발을 든 사진으로 유명해진 듬직한 너구리. 차분한 인내심 속에 옳고 그름에 대한 강한 신념을 품고 있다.",
+  "evolvesTo": "neogulgamyeon",
+  "evolvesAtLevel": 30,
+  "dist": "Wild",
+  "where": "Town outskirts",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 51,
+  "key": "neogulgamyeon",
+  "name": "Neogulgamyeon",
+  "nameKo": "너굴가면",
+  "type1": "normal",
+  "type2": "fighting",
+  "ability": "Heart of Justice",
+  "dexText": "A masked vigilante hero of a hit comic and TV drama. Its will to punish evil made Dundunguri evolve; it forms energy into a staff to strike foes on the head.",
+  "dexTextKo": "인기 만화와 드라마의 가면 쓴 자경단 영웅. 악을 벌하려는 의지로 둔둔구리가 진화했다. 기운을 봉으로 만들어 상대의 머리를 내리친다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Dundunguri",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Brick Break",
+    "type": "fighting",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 52,
+  "key": "doribi",
+  "name": "Doribi",
+  "nameKo": "도리비",
+  "type1": "normal",
+  "type2": null,
+  "ability": "Klutz / Limber",
+  "dexText": "Once so scarce it was hard to find in the Onnuri region, it has recently returned to its old haunts. Tiny but fierce, it squabbles with Burinao over street territory.",
+  "dexTextKo": "한때 온누리 지방에서 찾아보기 힘들 만큼 드물었지만, 최근 옛 터전으로 돌아왔다. 작지만 사나워서 오뚝귀와 골목 영역을 두고 다툰다.",
+  "evolvesTo": "hwidoribi",
+  "evolvesAtLevel": 30,
+  "dist": "Wild",
+  "where": "City streets",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 53,
+  "key": "hwidoribi",
+  "name": "Hwidoribi",
+  "nameKo": "휘도리비",
+  "type1": "normal",
+  "type2": "fighting",
+  "ability": "Technician / Prankster",
+  "dexText": "It drags foes in with a freely-moving muffler and locks on a choke hold, reveling in flashy, chaotic battles. Famous as the rival of Neogulgamyeon in the drama.",
+  "dexTextKo": "자유자재로 움직이는 목도리로 상대를 끌어당겨 조르기를 건다. 화려하고 정신없는 배틀을 즐긴다. 드라마에서 너구리가면의 라이벌로 유명하다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Doribi",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Brick Break",
+    "type": "fighting",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 54,
+  "key": "paratoxin",
+  "name": "Paratoxin",
+  "nameKo": "기생독",
+  "type1": "water",
+  "type2": "poison",
+  "ability": "Merciless",
+  "dexText": "A parasitic horror of stagnant water. Toxins it secretes seep into anything that drinks downstream.",
+  "dexTextKo": "고인 물에 사는 기생 괴물. 내뿜는 독소가 하류에서 물을 마시는 모든 것에 스며든다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Stagnant marshes",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   },
+   {
+    "name": "Sludge Bomb",
+    "type": "poison",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 55,
+  "key": "silicutis",
+  "name": "Silicutis",
+  "nameKo": "유리갑충",
+  "type1": "steel",
+  "type2": "bug",
+  "ability": "Battle Armor",
+  "dexText": "Its body is sheathed in silica-hardened plating. It moults a glassy steel husk as it grows.",
+  "dexTextKo": "몸이 규소로 단단해진 판갑으로 덮여 있다. 자랄 때마다 유리 같은 강철 허물을 벗는다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Quarries",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Iron Head",
+    "type": "steel",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Bug Buzz",
+    "type": "bug",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 56,
+  "key": "plumpypu",
+  "name": "Plumpypu",
+  "nameKo": "포동두지",
+  "type1": "ground",
+  "type2": null,
+  "ability": "Sand Veil",
+  "dexText": "A plump, soft-bodied burrower that packs loose earth into cozy dens. It hums when content.",
+  "dexTextKo": "포동포동하고 몸이 말랑한 굴 파기 선수. 흙을 다져 아늑한 굴을 만든다. 기분이 좋으면 콧노래를 부른다.",
+  "evolvesTo": "capaludar",
+  "evolvesAtLevel": 30,
+  "dist": "Wild",
+  "where": "Meadows",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Earth Power",
+    "type": "ground",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 57,
+  "key": "capaludar",
+  "name": "Capaludar",
+  "nameKo": "버섯동자",
+  "type1": "ground",
+  "type2": "fairy",
+  "ability": "Friend Guard",
+  "dexText": "Mushroom-capped and gentle, it blesses the soil it sleeps in, making flowers bloom overnight.",
+  "dexTextKo": "버섯 갓을 쓴 온순한 포켓몬. 잠든 흙을 축복해 하룻밤 사이에 꽃이 피게 한다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Plumpypu",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Earth Power",
+    "type": "ground",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 58,
+  "key": "ottershaman",
+  "name": "Ottershaman",
+  "nameKo": "수달제",
+  "type1": "water",
+  "type2": null,
+  "ability": "Torrent",
+  "dexText": "In the East, otters are said to perform ancestral rites. It lines up its catch in neat rows by the water, as if making an offering.",
+  "dexTextKo": "동양에서는 수달이 제사를 지낸다는 말이 있다. 잡은 물고기를 물가에 가지런히 늘어놓는 모습이 마치 제물을 바치는 것 같다.",
+  "evolvesTo": "ottermudang",
+  "evolvesAtLevel": 30,
+  "dist": "Wild",
+  "where": "Riverbanks",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   }
+  ]
+ },
+ {
+  "num": 59,
+  "key": "ottermudang",
+  "name": "Ottermudang",
+  "nameKo": "수달무당",
+  "type1": "water",
+  "type2": "ghost",
+  "ability": "Torrent",
+  "dexText": "Its riverside rites grew real. As a spirit-shaman it now guides the souls of drowned things back to still water.",
+  "dexTextKo": "물가의 제사가 진짜가 되었다. 영험한 무당이 되어 물에 빠진 것들의 혼을 고요한 물로 인도한다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Ottershaman",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   },
+   {
+    "name": "Shadow Ball",
+    "type": "ghost",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 60,
+  "key": "liondance",
+  "name": "Liondance",
+  "nameKo": "사자탈",
+  "type1": "fire",
+  "type2": "normal",
+  "ability": "Dancer",
+  "dexText": "Born of a festival lion-mask dance. It leaps and whirls to drive off misfortune, trailing sparks from its mane.",
+  "dexTextKo": "축제 사자탈춤에서 태어났다. 뛰어오르고 맴돌며 액운을 쫓고, 갈기에서 불꽃이 흩날린다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Festivals",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Flamethrower",
+    "type": "fire",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 61,
+  "key": "turtleship",
+  "name": "Turtleship",
+  "nameKo": "거북선",
+  "type1": "steel",
+  "type2": "dragon",
+  "ability": "Sturdy",
+  "dexText": "A living warship modeled on the iron-clad turtle ship. Spikes line its shell and fire breathes from its dragon prow.",
+  "dexTextKo": "쇠로 덮인 거북선을 본뜬 살아 있는 군함. 등딱지에는 가시가 돋아 있고 용머리 뱃머리에서 불을 뿜는다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Coastal waters",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Iron Head",
+    "type": "steel",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Dragon Pulse",
+    "type": "dragon",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 62,
+  "key": "kingfisher",
+  "name": "Kingfisher",
+  "nameKo": "물총새",
+  "type1": "flying",
+  "type2": "electric",
+  "ability": "Static",
+  "dexText": "A migratory bird that summers in Korea. As winters warm, some no longer leave at all. It dives like a charged bolt.",
+  "dexTextKo": "여름을 한국에서 보내는 철새. 겨울이 따뜻해지면서 아예 떠나지 않는 무리도 생겼다. 전기를 띤 번개처럼 내리꽂힌다.",
+  "evolvesTo": "thunderon",
+  "evolvesAtLevel": 30,
+  "dist": "Wild",
+  "where": "Rivers",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 63,
+  "key": "thunderon",
+  "name": "Thunderon",
+  "nameKo": "뇌백로",
+  "type1": "electric",
+  "type2": "flying",
+  "ability": "Volt Absorb",
+  "dexText": "Based on the egret, a bird perfectly adapted to the city. It is found along any river, riding thermals laced with current.",
+  "dexTextKo": "도시에 완벽하게 적응한 백로를 본떴다. 어느 강가에서나 볼 수 있으며, 전류가 흐르는 상승 기류를 탄다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Kingfisher",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 64,
+  "key": "kudzu",
+  "name": "Kudzu",
+  "nameKo": "칡동이",
+  "type1": "grass",
+  "type2": "normal",
+  "ability": "Chlorophyll",
+  "dexText": "A wild vine whose sweet-bitter roots are eaten as food. Its tangling with wisteria gave Korean the word for \"conflict.\"",
+  "dexTextKo": "달고 쌉쌀한 뿌리를 먹는 야생 덩굴. 등나무와 얽힌 모습에서 우리말 \"갈등\"이 나왔다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Hillsides",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 65,
+  "key": "wildcat",
+  "name": "Wildcat",
+  "nameKo": "들삵",
+  "type1": "grass",
+  "type2": "electric",
+  "ability": "Limber",
+  "dexText": "Once endangered like the native fox, its numbers now climb as it hunts invasive nutria. People mix up its name with kudzu — a running joke.",
+  "dexTextKo": "토종 여우처럼 멸종 위기였지만, 외래종 뉴트리아를 사냥하며 수가 늘고 있다. 이름이 칡과 헷갈린다는 게 단골 농담이다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Riverside thickets",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 66,
+  "key": "foxgeist",
+  "name": "Foxgeist",
+  "nameKo": "여우귀",
+  "type1": "poison",
+  "type2": "ghost",
+  "ability": "Cursed Body",
+  "dexText": "The ghost of native foxes lost to poisoned-bait traps in the last century. Restoration projects struggle to bring its kind back to life.",
+  "dexTextKo": "지난 세기 독 미끼에 희생된 토종 여우들의 유령. 복원 사업으로 그 종을 되살리려 애쓰고 있다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Abandoned hills",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Sludge Bomb",
+    "type": "poison",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Shadow Ball",
+    "type": "ghost",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 67,
+  "key": "cerrapin",
+  "name": "Cerrapin",
+  "nameKo": "조약거북",
+  "type1": "rock",
+  "type2": "water",
+  "ability": "Solid Rock",
+  "dexText": "A pebble-shelled terrapin of mountain streams. It wedges under rocks and waits out any flood.",
+  "dexTextKo": "산골 개울에 사는 조약돌 등딱지 남생이. 바위 밑에 몸을 끼우고 홍수가 지나가기를 기다린다.",
+  "evolvesTo": "booktoise",
+  "evolvesAtLevel": 30,
+  "dist": "Wild",
+  "where": "Mountain streams",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   }
+  ]
+ },
+ {
+  "num": 68,
+  "key": "booktoise",
+  "name": "Booktoise",
+  "nameKo": "서책거북",
+  "type1": "water",
+  "type2": "grass",
+  "ability": "Shell Armor",
+  "dexText": "Reeds and water-worn pages layer its shell like a living book. Elders say it remembers every stream it has crossed.",
+  "dexTextKo": "갈대와 물에 닳은 책장이 등딱지에 겹겹이 쌓여 살아 있는 책 같다. 어르신들은 이 포켓몬이 건넌 모든 개울을 기억한다고 말한다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Cerrapin",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 69,
+  "key": "strawtle",
+  "name": "Strawtle",
+  "nameKo": "짚풀거북",
+  "type1": "grass",
+  "type2": "water",
+  "ability": "Overcoat",
+  "dexText": "A marsh turtle cloaked in straw-like reeds. It drifts among paddies, all but invisible until it moves.",
+  "dexTextKo": "짚 같은 갈대를 두른 늪 거북. 논 사이를 떠다니며, 움직이기 전까지는 거의 보이지 않는다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Rice paddies & wetlands",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   }
+  ]
+ },
+ {
+  "num": 70,
+  "key": "roundtailor",
+  "name": "Roundtailor",
+  "nameKo": "꼬리각시",
+  "type1": "water",
+  "type2": null,
+  "ability": "Swift Swim",
+  "dexText": "Modeled on the round-tailed paradise fish and the snakehead — a fierce native of Korean freshwater.",
+  "dexTextKo": "버들붕어와 가물치를 본떴다 — 한국 민물의 사나운 토박이다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Freshwater",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   }
+  ]
+ },
+ {
+  "num": 71,
+  "key": "sandfox",
+  "name": "Sandfox",
+  "nameKo": "모래여우",
+  "type1": "ground",
+  "type2": null,
+  "ability": "Sand Rush",
+  "dexText": "A dune-dwelling fox that reads the wind by the prickling of its huge ears. It vanishes into blowing sand.",
+  "dexTextKo": "커다란 귀가 따끔거리는 감각으로 바람을 읽는 사막 여우. 날리는 모래 속으로 사라진다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Dunes",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Earth Power",
+    "type": "ground",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 72,
+  "key": "bookkuddoong",
+  "name": "Bookkuddoong",
+  "nameKo": "부끄뚱",
+  "type1": "normal",
+  "type2": "fairy",
+  "ability": "Inner Focus",
+  "dexText": "A bashful little sprite that hides its face the moment it is noticed. It warms only to the gentlest trainers.",
+  "dexTextKo": "누가 알아채는 순간 얼굴을 가리는 수줍은 작은 요정. 가장 다정한 트레이너에게만 마음을 연다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Quiet groves",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 73,
+  "key": "odamryul",
+  "name": "Odamryul",
+  "nameKo": "오담률",
+  "type1": "water",
+  "type2": null,
+  "ability": "Hydration",
+  "dexText": "A goldfish that dreams of wider waters. Its drifting reverie shimmers like scales catching light.",
+  "dexTextKo": "더 넓은 물을 꿈꾸는 금붕어. 떠다니는 몽상이 빛을 받은 비늘처럼 일렁인다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Ponds",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   }
+  ]
+ },
+ {
+  "num": 74,
+  "key": "mushvenom",
+  "name": "Mushvenom",
+  "nameKo": "독돌버섯",
+  "type1": "rock",
+  "type2": "poison",
+  "ability": "Effect Spore",
+  "dexText": "Toxic caps sprout from its stony hide. The spores it scatters can fell a foe long after the battle ends.",
+  "dexTextKo": "돌 같은 가죽에서 독버섯이 돋아난다. 퍼뜨린 포자는 배틀이 끝난 뒤에도 한참 동안 상대를 쓰러뜨릴 수 있다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Damp caves",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   },
+   {
+    "name": "Sludge Bomb",
+    "type": "poison",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 75,
+  "key": "ghograss",
+  "name": "Ghograss",
+  "nameKo": "넋풀",
+  "type1": "grass",
+  "type2": "ghost",
+  "ability": "Natural Cure",
+  "dexText": "A wandering tuft of haunted grass. It roots wherever the lonely linger, swaying though there is no wind.",
+  "dexTextKo": "유령이 깃든 풀 한 포기. 외로운 이가 머무는 곳에 뿌리내리고, 바람이 없어도 흔들린다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Overgrown ruins",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Shadow Ball",
+    "type": "ghost",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 76,
+  "key": "trumpetcreeper",
+  "name": "Trumpetcreeper",
+  "nameKo": "능소풀",
+  "type1": "grass",
+  "type2": null,
+  "ability": "Flower Veil",
+  "dexText": "Based on the trumpet-creeper flower. Its blossoms ring a faint chime that soothes nearby Pokémon.",
+  "dexTextKo": "능소화를 본떴다. 꽃이 희미한 종소리를 울려 주변 포켓몬을 진정시킨다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Old garden walls",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 77,
+  "key": "tokkigongju",
+  "name": "Tokkigongju",
+  "nameKo": "토끼공주",
+  "type1": "dark",
+  "type2": "fairy",
+  "ability": "Pixilate",
+  "dexText": "A rabbit-princess said to be Corrpanda crowned. Beneath a regal calm hides the same shadowed mischief.",
+  "dexTextKo": "그림삵이 왕관을 쓴 모습이라는 토끼 공주. 위엄 있는 침착함 아래 그늘진 장난기가 그대로 숨어 있다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Corrpanda",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Crunch",
+    "type": "dark",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 78,
+  "key": "tigerbabe",
+  "name": "Tigerbabe",
+  "nameKo": "불범이",
+  "type1": "fire",
+  "type2": "steel",
+  "ability": "Flame Body",
+  "dexText": "A tiger cub with embers in its stripes and iron-hard little claws. It pounces at everything, learning the hunt through play.",
+  "dexTextKo": "줄무늬에 불씨가 깃들고 무쇠처럼 단단한 작은 발톱을 지닌 아기 호랑이. 무엇에든 달려들며 놀이로 사냥을 배운다.",
+  "evolvesTo": "yeomtaeja",
+  "evolvesAtLevel": 30,
+  "dist": "Wild",
+  "where": "Mountain forests",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Flamethrower",
+    "type": "fire",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Iron Head",
+    "type": "steel",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 147,
+  "key": "yeomtaeja",
+  "name": "Yeomtaeja",
+  "nameKo": "염태자",
+  "type1": "fire",
+  "type2": "steel",
+  "ability": "Flame Body",
+  "dexText": "염태자 — the flame prince. A crown of living fire marks the young heir. Its molten stripes glow brighter as it grows into its birthright.",
+  "dexTextKo": "염태자 — 불꽃의 왕자. 살아 있는 불의 관이 어린 후계자임을 알려 준다. 자라서 왕위를 이을수록 녹은 쇳물 같은 줄무늬가 더 밝게 빛난다.",
+  "evolvesTo": "pipetiger",
+  "evolvesAtLevel": 44,
+  "dist": "Wild",
+  "where": "Mountain forests",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Flamethrower",
+    "type": "fire",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Iron Head",
+    "type": "steel",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 79,
+  "key": "pipetiger",
+  "name": "Pipetiger",
+  "nameKo": "염흥왕",
+  "type1": "fire",
+  "type2": "steel",
+  "ability": "Flame Body",
+  "dexText": "염흥왕 — the flame king. Smokestack pipes rise from its back like a folk-tale tiger smoking a pipe; it roars jets of white-hot steam.",
+  "dexTextKo": "염흥왕 — 불꽃의 왕. 담뱃대를 문 옛이야기 속 호랑이처럼 등에서 굴뚝 관이 솟아 있고, 포효하면 하얗게 달아오른 증기를 뿜는다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Yeomtaeja",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Flamethrower",
+    "type": "fire",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Iron Head",
+    "type": "steel",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Royal Kiln Roar",
+    "type": "fire",
+    "category": "special",
+    "power": 110,
+    "accuracy": 90,
+    "pp": 5
+   }
+  ]
+ },
+ {
+  "num": 80,
+  "key": "layone",
+  "name": "Layone",
+  "nameKo": "라온이",
+  "type1": "normal",
+  "type2": null,
+  "ability": "Run Away",
+  "dexText": "A curious little companion that trails travelers along the road, content simply to keep pace.",
+  "dexTextKo": "길에서 여행자를 졸졸 따라다니는 호기심 많은 작은 동료. 그저 발맞춰 걷는 것만으로 만족한다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Roadsides",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 81,
+  "key": "hwanwoong",
+  "name": "Hwanwoong",
+  "nameKo": "환웅",
+  "type1": "flying",
+  "type2": "psychic",
+  "ability": "Heavenly Descent",
+  "dexText": "Based on Hwanung, who descended from the heavens with three ministers and three thousand followers. Where it alights, the seasons themselves bend to order.",
+  "dexTextKo": "세 명의 신하와 삼천 무리를 거느리고 하늘에서 내려온 환웅을 본떴다. 내려앉는 곳마다 계절마저 질서를 따른다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Legendary",
+  "where": "Sacred peak",
+  "legendary": true,
+  "baseStats": {
+   "hp": 106,
+   "atk": 106,
+   "def": 106,
+   "spAtk": 110,
+   "spDef": 106,
+   "spd": 100
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   },
+   {
+    "name": "Psychic",
+    "type": "psychic",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 82,
+  "key": "sotori",
+  "name": "Sotori",
+  "nameKo": "솟대지기",
+  "type1": "ghost",
+  "type2": "fighting",
+  "ability": "Guardian Spirit",
+  "dexText": "A guardian totem of Sotdae and Jangseung — the village sentinel poles. The duck atop its head watches the sky while it wards off every evil that nears the village.",
+  "dexTextKo": "솟대와 장승을 본뜬 수호 토템. 머리 위의 오리가 하늘을 살피는 동안, 마을로 다가오는 모든 악을 막아 낸다.",
+  "evolvesTo": "daejangseung",
+  "evolvesAtLevel": 40,
+  "dist": "Wild",
+  "where": "Village shrines",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Shadow Ball",
+    "type": "ghost",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Brick Break",
+    "type": "fighting",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 83,
+  "key": "gorcobat",
+  "name": "Gorcobat",
+  "nameKo": "곡예산양",
+  "type1": "grass",
+  "type2": "fighting",
+  "ability": "Sure-Footed",
+  "dexText": "Modeled on the long-tailed goral and a tumbling acrobat. It bounds between sheer cliffs, landing flips no foe can follow.",
+  "dexTextKo": "긴꼬리 산양과 재주 부리는 곡예사를 본떴다. 깎아지른 절벽 사이를 뛰어다니며 아무도 따라 할 수 없는 공중제비로 착지한다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Cliff trails",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Brick Break",
+    "type": "fighting",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 84,
+  "key": "blazekunk",
+  "name": "Blazekunk",
+  "nameKo": "불스컹",
+  "type1": "fire",
+  "type2": "poison",
+  "ability": "Stench",
+  "dexText": "It sprays a smouldering, reeking musk that bursts into flame. Foes flee the stink long before the fire reaches them.",
+  "dexTextKo": "불씨가 남아 있는 지독한 사향을 뿜으면 불길이 치솟는다. 상대는 불이 닿기도 전에 냄새 때문에 달아난다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Scrubland",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Flamethrower",
+    "type": "fire",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Sludge Bomb",
+    "type": "poison",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 85,
+  "key": "frysm",
+  "name": "Frysm",
+  "nameKo": "몽개복치",
+  "type1": "water",
+  "type2": "psychic",
+  "ability": "Levitate",
+  "dexText": "Based on the ocean sunfish (Mola mola). It drifts in sunlit shallows, broadcasting drowsy thoughts that lull onlookers.",
+  "dexTextKo": "개복치(몰라 몰라)를 본떴다. 햇살 비치는 얕은 물을 떠다니며 나른한 생각을 퍼뜨려 보는 이를 졸리게 한다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Open sea",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   },
+   {
+    "name": "Psychic",
+    "type": "psychic",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 86,
+  "key": "martbadger",
+  "name": "Martbadger",
+  "nameKo": "무쇠오소리",
+  "type1": "dark",
+  "type2": "steel",
+  "ability": "Tough Claws",
+  "dexText": "A fearless badger sheathed in scrap-metal armour. Nothing it decides to dig toward is ever safe.",
+  "dexTextKo": "고철 갑옷을 두른 겁 없는 오소리. 한번 파기로 마음먹은 곳은 결코 무사하지 못하다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Junk hills",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Crunch",
+    "type": "dark",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Iron Head",
+    "type": "steel",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 87,
+  "key": "poongbaek",
+  "name": "Poongbaek",
+  "nameKo": "풍백",
+  "type1": "flying",
+  "type2": "normal",
+  "ability": "Gale Wings",
+  "dexText": "Pungbaek, the Wind Lord and aide of Hwanung, reborn. Legend jokes its hidden current is why Korea's network runs so swift.",
+  "dexTextKo": "환웅을 보좌한 바람의 신 풍백이 다시 태어났다. 한국의 인터넷이 빠른 건 이 포켓몬의 숨은 기류 덕분이라는 농담이 있다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Legendary",
+  "where": "Sacred peak",
+  "legendary": true,
+  "baseStats": {
+   "hp": 106,
+   "atk": 106,
+   "def": 106,
+   "spAtk": 110,
+   "spDef": 106,
+   "spd": 100
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 88,
+  "key": "waterdeer",
+  "name": "Waterdeer",
+  "nameKo": "고라니",
+  "type1": "electric",
+  "type2": "normal",
+  "ability": "Lightning Rod",
+  "dexText": "A water deer — 90% of the world's kind live in Korea. It screams like a person in the night, and its fanged cries unsettle all who hear them.",
+  "dexTextKo": "고라니 — 전 세계 개체의 90%가 한국에 산다. 밤이면 사람처럼 비명을 지르고, 송곳니를 드러낸 울음은 듣는 이를 오싹하게 한다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Gym",
+  "where": "Night fields",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 89,
+  "key": "woosa",
+  "name": "Woosa",
+  "nameKo": "우사",
+  "type1": "water",
+  "type2": "flying",
+  "ability": "Drizzle",
+  "dexText": "Based on Usa, the Rain Lord. One of Hwanung's three aides, it wrings storms from a clear sky with a sweep of its sleeve.",
+  "dexTextKo": "비의 신 우사를 본떴다. 환웅의 세 신하 중 하나로, 소매를 한 번 휘두르면 맑은 하늘에서도 폭풍을 짜낸다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Legendary",
+  "where": "Sacred peak",
+  "legendary": true,
+  "baseStats": {
+   "hp": 106,
+   "atk": 106,
+   "def": 106,
+   "spAtk": 110,
+   "spDef": 106,
+   "spd": 100
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 90,
+  "key": "woonsa",
+  "name": "Woonsa",
+  "nameKo": "운사",
+  "type1": "flying",
+  "type2": "electric",
+  "ability": "Cloud Nine",
+  "dexText": "Based on Unsa, the Cloud Lord. One of Hwanung's three aides, it rides the thunderheads, parting and gathering clouds at will.",
+  "dexTextKo": "구름의 신 운사를 본떴다. 환웅의 세 신하 중 하나로, 뇌운을 타고 구름을 마음대로 모으고 흩는다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Legendary",
+  "where": "Sacred peak",
+  "legendary": true,
+  "baseStats": {
+   "hp": 106,
+   "atk": 106,
+   "def": 106,
+   "spAtk": 110,
+   "spDef": 106,
+   "spd": 100
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 91,
+  "key": "ssangdungori",
+  "name": "Ssangdungori",
+  "nameKo": "쌍둥오리",
+  "type1": "electric",
+  "type2": "flying",
+  "ability": "Static",
+  "dexText": "Twin ducklings that never stray apart. A faint current arcs between the pair, and they paddle in perfect, crackling unison.",
+  "dexTextKo": "절대 떨어지지 않는 쌍둥이 새끼 오리. 둘 사이로 희미한 전류가 흐르고, 파지직 소리와 함께 완벽히 맞춰 헤엄친다.",
+  "evolvesTo": "ampere",
+  "evolvesAtLevel": 30,
+  "dist": "Wild",
+  "where": "Riversides & paddies",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 92,
+  "key": "ampere",
+  "name": "Ampere",
+  "nameKo": "뇌폭오리",
+  "type1": "electric",
+  "type2": "flying",
+  "ability": "Lightning Rod",
+  "dexText": "The grown pair fused their charge into a single storm-rider. Its wingbeats hum like a live wire and draw lightning to its crest.",
+  "dexTextKo": "다 자란 한 쌍이 전기를 하나로 합쳐 폭풍을 타는 존재가 되었다. 날갯짓이 전선처럼 윙윙대고 볏으로 번개를 끌어당긴다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Ssangdungori",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 93,
+  "key": "rideer",
+  "name": "Rideer",
+  "nameKo": "배달록",
+  "type1": "normal",
+  "type2": "electric",
+  "ability": "Quick Feet",
+  "dexText": "A delivery-courier deer that never misses a drop-off. Antlers like handlebars and hooves charged for speed, it weaves through city traffic faster than any scooter.",
+  "dexTextKo": "배달을 한 번도 놓친 적 없는 배달부 사슴. 핸들 같은 뿔과 속도에 충전된 발굽으로 어떤 스쿠터보다 빠르게 도시 차량 사이를 누빈다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "City streets",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 94,
+  "key": "feldaconda",
+  "name": "Feldaconda",
+  "nameKo": "비얌마담",
+  "type1": "fire",
+  "type2": "fairy",
+  "ability": "Blaze",
+  "dexText": "Scorpent's final form. Its flower-scaled coils blaze with a charming, otherworldly heat — a serpent-spirit whose dance enthralls foes before it strikes.",
+  "dexTextKo": "춤추사의 최종 진화형. 꽃비늘 몸통이 홀릴 듯한 이세계의 열기로 타오른다 — 공격하기 전 춤으로 상대를 사로잡는 뱀의 정령이다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Starter",
+  "where": "Evolve Scorpent",
+  "legendary": false,
+  "baseStats": {
+   "hp": 106,
+   "atk": 106,
+   "def": 106,
+   "spAtk": 110,
+   "spDef": 106,
+   "spd": 100
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Flamethrower",
+    "type": "fire",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 95,
+  "key": "thanatoat",
+  "name": "Thanatoat",
+  "nameKo": "두루광",
+  "type1": "water",
+  "type2": "ghost",
+  "ability": "Torrent",
+  "dexText": "Onnujang's final form. A grim-reaper crane of the spirit world; it ferries drowned souls across still water and no tide it claims is ever given back.",
+  "dexTextKo": "화투루미의 최종 진화형. 저승의 저승사자 학으로, 물에 빠진 영혼을 고요한 물 건너로 데려가며 한번 거둔 물결은 결코 돌려주지 않는다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Starter",
+  "where": "Evolve Onnujang",
+  "legendary": false,
+  "baseStats": {
+   "hp": 106,
+   "atk": 106,
+   "def": 106,
+   "spAtk": 110,
+   "spDef": 106,
+   "spd": 100
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   },
+   {
+    "name": "Shadow Ball",
+    "type": "ghost",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 123,
+  "key": "jakdangsae",
+  "name": "Jakdangsae",
+  "nameKo": "작당새",
+  "type1": "flying",
+  "type2": "dark",
+  "ability": "Prankster",
+  "dexText": "작당새. A fledgling magpie forever hatching little schemes. It chatters to rooftop flockmates, plotting which yard to raid next.",
+  "dexTextKo": "작당새. 늘 자잘한 꿍꿍이를 꾸미는 아기 까치. 지붕 위 무리와 재잘대며 다음엔 어느 마당을 털지 궁리한다.",
+  "evolvesTo": "jakdangchi",
+  "evolvesAtLevel": 16,
+  "dist": "Wild",
+  "where": "Town eaves & rooftops",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   },
+   {
+    "name": "Crunch",
+    "type": "dark",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 124,
+  "key": "jakdangchi",
+  "name": "Jakdangchi",
+  "nameKo": "작당치",
+  "type1": "flying",
+  "type2": "dark",
+  "ability": "Prankster",
+  "dexText": "작당치. It runs with a noisy flock of troublemakers, snatching anything that shines and scattering before anyone can catch it.",
+  "dexTextKo": "작당치. 시끄러운 말썽꾼 무리와 몰려다니며 반짝이는 것은 뭐든 낚아채고, 누가 잡기 전에 흩어진다.",
+  "evolvesTo": "kkaakdang",
+  "evolvesAtLevel": 34,
+  "dist": "Wild",
+  "where": "Evolve Jakdangsae",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   },
+   {
+    "name": "Crunch",
+    "type": "dark",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 125,
+  "key": "kkaakdang",
+  "name": "Kkaakdang",
+  "nameKo": "까악단",
+  "type1": "flying",
+  "type2": "dark",
+  "ability": "Intimidate",
+  "dexText": "까악당. A sharp-suited crow boss. A single caw musters its whole gang; even larger Pokémon clear the sky when it takes wing.",
+  "dexTextKo": "까악당. 정장을 빼입은 까마귀 두목. 한 번 울면 패거리 전체가 모이고, 더 큰 포켓몬도 이 포켓몬이 날아오르면 하늘을 비켜 준다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Jakdangchi",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   },
+   {
+    "name": "Crunch",
+    "type": "dark",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 126,
+  "key": "mugunga",
+  "name": "Mugunga",
+  "nameKo": "무궁아",
+  "type1": "grass",
+  "type2": "normal",
+  "ability": "Overgrow",
+  "dexText": "무궁아. A sprout-child crowned with a Rose of Sharon bloom. It trails a petal skirt and dances on the first warm wind of summer.",
+  "dexTextKo": "무궁아. 무궁화 꽃을 머리에 인 새싹 아이. 꽃잎 치마를 끌며 여름의 첫 따뜻한 바람에 춤춘다.",
+  "evolvesTo": "norigung",
+  "evolvesAtLevel": 16,
+  "dist": "Wild",
+  "where": "Flower fields",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 127,
+  "key": "norigung",
+  "name": "Norigung",
+  "nameKo": "노리궁",
+  "type1": "grass",
+  "type2": "normal",
+  "ability": "Overgrow",
+  "dexText": "노리궁. Its blossoms open fuller and brighter. Where it rests, dormant seeds wake and the meadow bursts into color.",
+  "dexTextKo": "노리궁. 꽃이 더 크고 화사하게 핀다. 머무는 곳마다 잠든 씨앗이 깨어나 들판이 색으로 물든다.",
+  "evolvesTo": "mugungmama",
+  "evolvesAtLevel": 34,
+  "dist": "Wild",
+  "where": "Evolve Mugunga",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 128,
+  "key": "mugungmama",
+  "name": "Mugungmama",
+  "nameKo": "무궁마마",
+  "type1": "grass",
+  "type2": "normal",
+  "ability": "Flower Veil",
+  "dexText": "무궁마마. A regal flower-queen robed in Rose of Sharon. Her presence is said to keep a whole valley blooming through the harshest winter.",
+  "dexTextKo": "무궁마마. 무궁화 옷을 두른 위엄 있는 꽃의 여왕. 그녀가 있으면 가장 혹독한 겨울에도 골짜기 전체가 꽃을 피운다고 한다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Norigung",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Energy Ball",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 129,
+  "key": "gatnannu",
+  "name": "Gatnannu",
+  "nameKo": "갓난누",
+  "type1": "bug",
+  "type2": null,
+  "ability": "Shield Dust",
+  "dexText": "갓난누. A newborn grub that has only just hatched. It inches along leaf undersides, nibbling quietly and hiding from every shadow.",
+  "dexTextKo": "갓난누. 막 알에서 깬 애벌레. 잎 뒷면을 꼬물꼬물 기어 다니며 조용히 갉아 먹고, 그림자만 비쳐도 숨는다.",
+  "evolvesTo": "danachungi",
+  "evolvesAtLevel": 16,
+  "dist": "Wild",
+  "where": "Gardens & hedgerows",
+  "legendary": false,
+  "baseStats": {
+   "hp": 52,
+   "atk": 56,
+   "def": 52,
+   "spAtk": 56,
+   "spDef": 52,
+   "spd": 56
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Bug Buzz",
+    "type": "bug",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 130,
+  "key": "danachungi",
+  "name": "Danachungi",
+  "nameKo": "단아충이",
+  "type1": "bug",
+  "type2": "normal",
+  "ability": "Shed Skin",
+  "dexText": "단아충이. A graceful grub that holds itself with unusual poise. It fasts and stills its body, gathering quiet strength for its final change.",
+  "dexTextKo": "단아충이. 남다른 기품으로 몸가짐을 바로 하는 애벌레. 먹지 않고 몸을 고요히 하며 마지막 변화를 위한 힘을 모은다.",
+  "evolvesTo": "nabiguni",
+  "evolvesAtLevel": 34,
+  "dist": "Wild",
+  "where": "Evolve Gatnannu",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Bug Buzz",
+    "type": "bug",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Body Slam",
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 131,
+  "key": "nabiguni",
+  "name": "Nabiguni",
+  "nameKo": "나비구니",
+  "type1": "bug",
+  "type2": "flying",
+  "ability": "Inner Focus",
+  "dexText": "나비구니. A serene butterfly said to wield 명상의 힘 — the power of meditation. Its slow wingbeats scatter calming dust that steadies the minds of those nearby.",
+  "dexTextKo": "나비구니. 명상의 힘을 다룬다는 고요한 나비. 느린 날갯짓으로 흩뿌리는 가루가 주변의 마음을 가라앉힌다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Danachungi",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Bug Buzz",
+    "type": "bug",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Air Slash",
+    "type": "flying",
+    "category": "special",
+    "power": 75,
+    "accuracy": 95,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 132,
+  "key": "komodread",
+  "name": "Komodread",
+  "nameKo": "독왕도마",
+  "type1": "poison",
+  "type2": "dragon",
+  "ability": "Corrosion",
+  "dexText": "Part black-throat monitor lizard, part komodo dragon. Its slab-like hide flickers like a dead monitor and weeps corrosive violet sludge that rots metal and code alike.",
+  "dexTextKo": "흰목왕도마뱀과 코모도왕도마뱀을 섞은 듯한 모습. 판자 같은 가죽이 꺼진 모니터처럼 깜빡이고, 쇠와 코드까지 썩게 하는 보랏빛 부식 진액을 흘린다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Server ruins & sunbaked badlands",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Sludge Bomb",
+    "type": "poison",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Dragon Pulse",
+    "type": "dragon",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 133,
+  "key": "noeryong",
+  "name": "Noeryong",
+  "nameKo": "뇌룡",
+  "type1": "electric",
+  "type2": "dragon",
+  "ability": "Lightning Rod",
+  "dexText": "내려치는 우뢰 — the Striking Thunder. A vast thunder-dragon ringed in storm-spines; the blazing star at its tail is a captured bolt it hurls down to split mountains.",
+  "dexTextKo": "내려치는 우뢰. 폭풍 가시를 두른 거대한 천둥 용. 꼬리 끝에서 타오르는 별은 붙잡은 번개로, 내던지면 산이 갈라진다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Legendary",
+  "where": "Onseong Ancient Altar",
+  "legendary": true,
+  "baseStats": {
+   "hp": 106,
+   "atk": 106,
+   "def": 106,
+   "spAtk": 110,
+   "spDef": 106,
+   "spd": 100
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Dragon Pulse",
+    "type": "dragon",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 134,
+  "key": "merrloween",
+  "name": "Merrloween",
+  "nameKo": "사탕령",
+  "type1": "ghost",
+  "type2": "fairy",
+  "ability": "Cursed Body",
+  "dexText": "Based on a candy necklace. Its body is breathtakingly sweet — but bite in and your soul is slowly drawn out, sealed as a grudge inside one of its little wrapped candies. It curses its prey with the power of resentment.",
+  "dexTextKo": "사탕 목걸이를 본떴다. 몸은 숨이 멎을 만큼 달콤하지만, 깨무는 순간 영혼이 서서히 빠져나가 작은 포장 사탕 속에 원한으로 봉인된다. 원한의 힘으로 먹잇감을 저주한다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Haunted candy shops & autumn lanes",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Shadow Ball",
+    "type": "ghost",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Moonblast",
+    "type": "fairy",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 135,
+  "key": "hallowknight",
+  "name": "Hallowknight",
+  "nameKo": "갑충기사",
+  "type1": "bug",
+  "type2": "steel",
+  "ability": "Battle Armor",
+  "dexText": "A solitary insect-knight whose chitin is forged hard as tempered steel. It duels by a silent code, lance raised; those it judges unworthy never land a single blow.",
+  "dexTextKo": "단련된 강철처럼 단단한 껍질을 지닌 외로운 곤충 기사. 창을 든 채 말없는 규율에 따라 결투하며, 자격 없다고 여긴 상대는 한 번도 공격을 맞히지 못한다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Gym",
+  "where": "Pokémon League (Hwageum)",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Bug Buzz",
+    "type": "bug",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10
+   },
+   {
+    "name": "Iron Head",
+    "type": "steel",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 136,
+  "key": "halubang",
+  "name": "Halubang",
+  "nameKo": "하르방",
+  "type1": "rock",
+  "type2": "dark",
+  "ability": "Sturdy",
+  "dexText": "Based on the dol hareubang, the stone grandfathers of Jeju. Carved from porous basalt, it guards village gates by day and stalks trespassers by night — a single glare turns courage to dread.",
+  "dexTextKo": "제주의 돌하르방을 본떴다. 구멍 숭숭한 현무암으로 깎였으며, 낮에는 마을 입구를 지키고 밤에는 침입자를 쫓는다 — 한 번 노려보면 용기가 공포로 바뀐다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Jeju coast & old village gates",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   },
+   {
+    "name": "Crunch",
+    "type": "dark",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 137,
+  "key": "ratouille",
+  "name": "Ratouille",
+  "nameKo": "요리쥐",
+  "type1": "electric",
+  "type2": null,
+  "ability": "Static",
+  "dexText": "A long-snouted kitchen rat with a lightning-bolt tail. It sniffs out the finest ingredients and sears them with a crackle of static — chefs both curse and bless its midnight raids.",
+  "dexTextKo": "번개 모양 꼬리를 지닌 주둥이 긴 부엌 쥐. 최고의 재료를 냄새로 찾아내 정전기로 지글지글 굽는다 — 요리사들은 한밤의 습격을 원망하면서도 반긴다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "City kitchens & alley markets",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Thunderbolt",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 138,
+  "key": "mperodactyl",
+  "name": "Mperodactyl",
+  "nameKo": "해남익룡",
+  "type1": "rock",
+  "type2": "dragon",
+  "ability": "Rock Head",
+  "dexText": "Based on Haenamichnus uhangriensis — the giant azhdarchid pterosaur whose footprints were found at Uhangri, Korea. Its wings span wider than a fishing boat as it stalks the tidal flats.",
+  "dexTextKo": "한국 우항리에서 발자국이 발견된 거대한 아즈다르코류 익룡, 해남이크누스 우항리엔시스를 본떴다. 고깃배보다 넓은 날개를 펴고 갯벌을 거닌다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Uhangri tidal flats & coastal cliffs",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   },
+   {
+    "name": "Dragon Pulse",
+    "type": "dragon",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 139,
+  "key": "dracoelido",
+  "name": "Dracoelido",
+  "nameKo": "방패공룡",
+  "type1": "rock",
+  "type2": "dragon",
+  "ability": "Rock Head",
+  "dexText": "A heavy-plated dino-dragon whose horned frill and spined back turn aside all but the hardest blows. Its jaws crush boulders to powder to draw out the minerals within.",
+  "dexTextKo": "두꺼운 판갑의 공룡 같은 용. 뿔 달린 목도리와 가시 돋은 등은 웬만한 공격을 모두 튕겨 낸다. 턱으로 바위를 가루로 부숴 그 안의 광물을 섭취한다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Ancient riverbeds & fossil beds",
+  "legendary": false,
+  "baseStats": {
+   "hp": 88,
+   "atk": 98,
+   "def": 90,
+   "spAtk": 95,
+   "spDef": 90,
+   "spd": 94
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Rock Slide",
+    "type": "rock",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 90,
+    "pp": 10
+   },
+   {
+    "name": "Dragon Pulse",
+    "type": "dragon",
+    "category": "special",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10
+   }
+  ]
+ },
+ {
+  "num": 140,
+  "key": "daejangseung",
+  "name": "Daejangseung",
+  "nameKo": "천하대장승",
+  "type1": "ghost",
+  "type2": "fighting",
+  "ability": "Guardian Spirit",
+  "dexText": "천하대장승. Sotori risen into a towering totem-of-totems, crowned by a sotdae duck. Rooted at the heart of a village, it judges all who pass and strikes down any threat in a single, thunderous blow.",
+  "dexTextKo": "천하대장승. 솟오리가 솟대 오리를 머리에 인 거대한 토템 중의 토템이 되었다. 마을 한가운데 뿌리내려 지나가는 모든 이를 심판하고, 어떤 위협이든 천둥 같은 일격으로 쓰러뜨린다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Sotori",
+  "legendary": false,
+  "baseStats": {
+   "hp": 106,
+   "atk": 106,
+   "def": 106,
+   "spAtk": 110,
+   "spDef": 106,
+   "spd": 100
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Shadow Ball",
+    "type": "ghost",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15
+   },
+   {
+    "name": "Brick Break",
+    "type": "fighting",
+    "category": "physical",
+    "power": 75,
+    "accuracy": 100,
+    "pp": 15
+   }
+  ]
+ },
+ {
+  "num": 141,
+  "key": "butlerawn",
+  "name": "Butlerawn",
+  "nameKo": "집사새우",
+  "type1": "water",
+  "type2": null,
+  "ability": "Iron Fist",
+  "dexText": "A mantis shrimp with the bearing of a fine butler, its mustachioed forelimbs folded with poise. Its raptorial claws snap faster than sound, cracking shells — and the odd aquarium pane — with a single courteous strike.",
+  "dexTextKo": "기품 있는 집사의 풍모를 지닌 갯가재. 콧수염 같은 앞다리를 단정히 접고 있다. 음속보다 빠른 집게로 껍데기를 — 가끔은 수족관 유리까지 — 공손한 일격에 깨뜨린다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Tide pools & harbor stones",
+  "legendary": false,
+  "baseStats": {
+   "hp": 68,
+   "atk": 76,
+   "def": 70,
+   "spAtk": 74,
+   "spDef": 70,
+   "spd": 74
+  },
+  "heightDm": null,
+  "moves": [
+   {
+    "name": "Tackle",
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 35
+   },
+   {
+    "name": "Water Pulse",
+    "type": "water",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20
+   }
+  ]
+ },
+ {
+  "num": 101,
+  "key": "api-10",
+  "name": "Caterpie",
+  "nameKo": "캐터피",
+  "type1": "bug",
+  "type2": null,
+  "ability": null,
+  "dexText": "A small larva that munches leaves all day.",
+  "dexTextKo": "하루 종일 잎을 갉아 먹는 작은 애벌레.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Route 2",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 102,
+  "key": "api-13",
+  "name": "Weedle",
+  "nameKo": "뿔충이",
+  "type1": "bug",
+  "type2": "poison",
+  "ability": null,
+  "dexText": "Beware the venomous barb on its head.",
+  "dexTextKo": "머리의 독침을 조심해야 한다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Route 2",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 103,
+  "key": "api-16",
+  "name": "Pidgey",
+  "nameKo": "구구",
+  "type1": "normal",
+  "type2": "flying",
+  "ability": null,
+  "dexText": "A docile bird that avoids conflict.",
+  "dexTextKo": "다툼을 피하는 온순한 새.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Route 2",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 104,
+  "key": "api-19",
+  "name": "Rattata",
+  "nameKo": "꼬렛",
+  "type1": "normal",
+  "type2": null,
+  "ability": null,
+  "dexText": "It nibbles on anything it can find.",
+  "dexTextKo": "찾을 수 있는 건 무엇이든 갉아 먹는다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Trainer",
+  "where": "Youngsters",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 105,
+  "key": "api-21",
+  "name": "Spearow",
+  "nameKo": "깨비참",
+  "type1": "normal",
+  "type2": "flying",
+  "ability": null,
+  "dexText": "A short-tempered bird with a loud cry.",
+  "dexTextKo": "울음소리가 큰 성미 급한 새.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Route 1",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 106,
+  "key": "api-41",
+  "name": "Zubat",
+  "nameKo": "주뱃",
+  "type1": "poison",
+  "type2": "flying",
+  "ability": null,
+  "dexText": "It navigates dark caves with ultrasonic waves.",
+  "dexTextKo": "초음파로 어두운 동굴을 누빈다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Caves",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 107,
+  "key": "api-66",
+  "name": "Machop",
+  "nameKo": "알통몬",
+  "type1": "fighting",
+  "type2": null,
+  "ability": null,
+  "dexText": "A muscular Pokémon that trains constantly.",
+  "dexTextKo": "쉬지 않고 단련하는 근육질 포켓몬.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Route 1",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 108,
+  "key": "api-74",
+  "name": "Geodude",
+  "nameKo": "꼬마돌",
+  "type1": "rock",
+  "type2": "ground",
+  "ability": null,
+  "dexText": "Easily mistaken for a stone on the path.",
+  "dexTextKo": "길가의 돌로 착각하기 쉽다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Route 1 / Caves",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 109,
+  "key": "api-95",
+  "name": "Onix",
+  "nameKo": "롱스톤",
+  "type1": "rock",
+  "type2": "ground",
+  "ability": null,
+  "dexText": "A giant rock serpent that tunnels underground.",
+  "dexTextKo": "땅속을 파고드는 거대한 바위 뱀.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Caves",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 110,
+  "key": "api-161",
+  "name": "Sentret",
+  "nameKo": "꼬리선",
+  "type1": "normal",
+  "type2": null,
+  "ability": null,
+  "dexText": "It stands on its tail to watch for danger.",
+  "dexTextKo": "꼬리로 서서 위험을 살핀다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Route 2",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 111,
+  "key": "api-163",
+  "name": "Hoothoot",
+  "nameKo": "부우부",
+  "type1": "normal",
+  "type2": "flying",
+  "ability": null,
+  "dexText": "It keeps perfect time, hooting on the hour.",
+  "dexTextKo": "시간이 정확해서 정각마다 운다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Route 2",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 142,
+  "key": "api-132",
+  "name": "Ditto",
+  "nameKo": "메타몽",
+  "type1": "normal",
+  "type2": null,
+  "ability": "Limber",
+  "dexText": "It rearranges its cells to copy the form of another Pokémon.",
+  "dexTextKo": "세포를 재배열해 다른 포켓몬의 모습을 흉내 낸다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Route 2 (rare)",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 112,
+  "key": "api-198",
+  "name": "Murkrow",
+  "nameKo": "니로우",
+  "type1": "dark",
+  "type2": "flying",
+  "ability": null,
+  "dexText": "A mischievous night bird drawn to shiny things.",
+  "dexTextKo": "반짝이는 것에 이끌리는 장난꾸러기 밤새.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Gym",
+  "where": "Capitol Gym",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 113,
+  "key": "api-197",
+  "name": "Umbreon",
+  "nameKo": "블래키",
+  "type1": "dark",
+  "type2": null,
+  "ability": null,
+  "dexText": "Its rings glow in moonlight. A loyal night-walker.",
+  "dexTextKo": "고리 무늬가 달빛에 빛난다. 충직한 밤의 산책자.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Gym",
+  "where": "Capitol Gym",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 114,
+  "key": "api-246",
+  "name": "Larvitar",
+  "nameKo": "애버라스",
+  "type1": "rock",
+  "type2": "ground",
+  "ability": null,
+  "dexText": "Born deep underground, it eats its way to the surface.",
+  "dexTextKo": "땅속 깊은 곳에서 태어나 먹으면서 지상으로 올라온다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Route 1 / Caves",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 115,
+  "key": "api-261",
+  "name": "Poochyena",
+  "nameKo": "포챠나",
+  "type1": "dark",
+  "type2": null,
+  "ability": null,
+  "dexText": "A bold pup that chases anything that flees.",
+  "dexTextKo": "도망치는 것은 뭐든 쫓아가는 대담한 강아지.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Gym",
+  "where": "Capitol Gym",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 116,
+  "key": "api-228",
+  "name": "Houndour",
+  "nameKo": "델빌",
+  "type1": "dark",
+  "type2": "fire",
+  "ability": null,
+  "dexText": "It hunts in packs, coordinating with eerie howls.",
+  "dexTextKo": "무리 지어 사냥하며 으스스한 울음으로 호흡을 맞춘다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Gym",
+  "where": "Capitol Gym",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 117,
+  "key": "api-215",
+  "name": "Sneasel",
+  "nameKo": "포푸니",
+  "type1": "dark",
+  "type2": "ice",
+  "ability": null,
+  "dexText": "A cruel, quick climber with hooked claws.",
+  "dexTextKo": "갈고리 발톱으로 재빠르게 오르는 잔인한 포켓몬.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Gym",
+  "where": "Capitol Gym",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 118,
+  "key": "api-315",
+  "name": "Roselia",
+  "nameKo": "로젤리아",
+  "type1": "grass",
+  "type2": "poison",
+  "ability": null,
+  "dexText": "Its bouquet of thorns wards off careless hands.",
+  "dexTextKo": "가시 꽃다발로 함부로 다가오는 손을 막는다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Trainer",
+  "where": "Route 2",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 119,
+  "key": "api-406",
+  "name": "Budew",
+  "nameKo": "꽃봉오",
+  "type1": "grass",
+  "type2": "poison",
+  "ability": null,
+  "dexText": "A tiny bud that opens its petals in spring sun.",
+  "dexTextKo": "봄볕에 꽃잎을 여는 작은 꽃봉오리.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Trainer",
+  "where": "Route 2",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 120,
+  "key": "api-147",
+  "name": "Dratini",
+  "nameKo": "미뇽",
+  "type1": "dragon",
+  "type2": null,
+  "ability": null,
+  "dexText": "The rarely seen Mirage Pokémon. It sheds its skin as it grows, and lives in the deep waters off the eastern shore.",
+  "dexTextKo": "좀처럼 보기 힘든 환상의 포켓몬. 자라면서 허물을 벗으며 동쪽 해안 앞 깊은 바다에 산다.",
+  "evolvesTo": "api-148",
+  "evolvesAtLevel": 30,
+  "dist": "Wild",
+  "where": "Route 6 (rare)",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 121,
+  "key": "api-148",
+  "name": "Dragonair",
+  "nameKo": "신뇽",
+  "type1": "dragon",
+  "type2": null,
+  "ability": null,
+  "dexText": "A mystical Pokémon said to gather clouds and storms about its body. The crystal orbs on its neck shine when it stirs the weather.",
+  "dexTextKo": "몸 주위로 구름과 폭풍을 모은다는 신비한 포켓몬. 날씨를 움직일 때 목의 수정 구슬이 빛난다.",
+  "evolvesTo": "api-149",
+  "evolvesAtLevel": 55,
+  "dist": "Wild",
+  "where": "Evolve Dratini",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ },
+ {
+  "num": 122,
+  "key": "api-149",
+  "name": "Dragonite",
+  "nameKo": "망나뇽",
+  "type1": "dragon",
+  "type2": "flying",
+  "ability": null,
+  "dexText": "A kindhearted guardian of the seas. It can circle the globe in barely a day, guiding the lost back to shore.",
+  "dexTextKo": "마음씨 착한 바다의 수호자. 하루 남짓이면 지구를 한 바퀴 돌며 길 잃은 이를 해안으로 데려다준다.",
+  "evolvesTo": null,
+  "evolvesAtLevel": null,
+  "dist": "Wild",
+  "where": "Evolve Dragonair",
+  "legendary": false,
+  "baseStats": null,
+  "heightDm": null,
+  "moves": []
+ }
+]
