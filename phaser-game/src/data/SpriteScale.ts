@@ -60,7 +60,7 @@ export const SPRITE_SCALE: Record<string, number> = {
  * of those forms instead of maintaining three aliases for every large species. */
 const NUMERIC_SPECIES_SCALE: Record<number, number> = {
   42: 1.38,   // Golbat (골뱃)
-  62: 1.10,   // Poliwrath (강챙이 — reduced 20% from 1.38)
+  62: 0.88,   // Poliwrath (강챙이 — trimmed another 20% for battle)
   67: 1.40,   // Machoke (근육몬)
   68: 1.58,   // Machamp (괴력몬)
   76: 1.12,   // Golem (딱구리 — trimmed from oversized boulder)
@@ -315,7 +315,7 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '55': 0.96,  // 골덕 (1.7m)
   '56': 0.46,  // 망키 (0.5m)
   '57': 0.61,  // 성원숭 (1.0m)
-  '62': 0.86,  // 강챙이 — reduced 20% from 1.08
+  '62': 0.68,  // 강챙이 — trimmed ~21% in battle (wide round torso)
   '66': 0.62,  // 알통몬 (< 근육몬)
   '67': 1.12,  // 근육몬 — counter 0.6 borrowed-model shrink
   '68': 1.26,  // 괴력몬 — imposing 4-armed champion brawler
