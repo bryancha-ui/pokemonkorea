@@ -81,7 +81,7 @@ const NUMERIC_SPECIES_SCALE: Record<number, number> = {
   226: 1.26,  // Mantine (만타인 — slightly reduced)
   230: 1.44,  // Kingdra (킹드라 — enlarged from undersized borrowed shrink)
   248: 1.58,  // Tyranitar (마기라스)
-  297: 1.38,  // Hariyama (하리뭉 — slightly reduced)
+  297: 1.17,  // Hariyama (하리뭉 — reduced 15%)
   306: 1.40,  // Aggron
   308: 1.32,  // Medicham (요가램)
   321: 1.75,  // Wailord
@@ -384,7 +384,7 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '278': 0.45, // 갈모매 (0.6m < 패리퍼)
   '279': 0.62, // 패리퍼 (1.2m)
   '282': 0.96, // 가디안 (1.6m)
-  '297': 1.12, // 하리뭉 — slightly reduced from 1.30
+  '297': 0.95, // 하리뭉 — reduced 15% from 1.12
   '302': 0.52, // 깜까미 (0.5m)
   '305': 0.74, // 갱도라 (< 보스로라)
   '306': 1.00, // 보스로라 — reduce the reported 1.50 presentation by 1.5×
@@ -546,7 +546,7 @@ const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
   '230': 0.84,
   '248': 1.08,
   '278': 0.12,
-  '297': 0.68,
+  '297': 0.58,
   '306': 1.12,
   '330': 1.32,
   '350': 1.34,
