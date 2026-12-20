@@ -90,12 +90,14 @@ export class DolmoeMineScene extends Phaser.Scene {
   private wasd!: Record<string, Phaser.Input.Keyboard.Key>;
   private shiftKey!: Phaser.Input.Keyboard.Key;
   private spaceKey!: Phaser.Input.Keyboard.Key;
+  private zKey!: Phaser.Input.Keyboard.Key;
   private dialog!: DialogBox;
   private px = 10 * TILE + 16;
   private py = (ROWS - 2) * TILE + 16;
   private facing = 1; private walkFrame = 0; private walkTimer = 0;
   private cutsceneActive = false;
   private ridingCart = false;
+  private lastDialogAdvanceAt = -Infinity;
   private cartRow: number = RAIL_SOUTH_ROW;
   private cartWheelPhase = 0;
   private mobileActionQueued = false;
@@ -118,10 +120,19 @@ export class DolmoeMineScene extends Phaser.Scene {
 
   constructor() { super('DolmoeMineScene'); }
 
+  private advanceActiveDialog(): void {
+    if (this.ridingCart || !this.dialog?.isOpen()) return;
+    const now = performance.now();
+    if (now - this.lastDialogAdvanceAt < 120) return;
+    this.lastDialogAdvanceAt = now;
+    this.dialog.advance();
+  }
+
   private readonly onMobileAction = () => {
     if (!this.sys.isActive()) return;
     if (this.cutsceneActive) {
-      if (!this.ridingCart) this.dialog?.advance();
+      this.spaceKey?.reset();
+      this.advanceActiveDialog();
       return;
     }
     this.mobileActionQueued = true;
@@ -282,6 +293,7 @@ export class DolmoeMineScene extends Phaser.Scene {
     this.wasd = { up: this.input.keyboard!.addKey('W'), down: this.input.keyboard!.addKey('S'), left: this.input.keyboard!.addKey('A'), right: this.input.keyboard!.addKey('D') };
     this.shiftKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
     this.spaceKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+    this.zKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.Z);
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.M).on('down', () => { if (!this.cutsceneActive) this.scene.launch('MenuScene'); });
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.B).on('down', () => { if (!this.cutsceneActive) this.scene.launch('MenuScene'); });
   }
@@ -304,7 +316,14 @@ export class DolmoeMineScene extends Phaser.Scene {
   update(_: number, delta: number) {
     if (this.cutsceneActive) {
       this.cartPrompt?.setVisible(false);
-      if (!this.ridingCart && Phaser.Input.Keyboard.JustDown(this.spaceKey)) this.dialog.advance();
+      this.mobileActionQueued = false;
+      if (!this.ridingCart && (
+        Phaser.Input.Keyboard.JustDown(this.spaceKey)
+        || Phaser.Input.Keyboard.JustDown(this.zKey)
+        || Phaser.Input.Keyboard.JustDown(this.wasd.left)
+      )) {
+        this.advanceActiveDialog();
+      }
       return;
     }
     const dt = delta / 1000; let dx = 0, dy = 0;
@@ -337,7 +356,9 @@ export class DolmoeMineScene extends Phaser.Scene {
     const nearStation = this.detectNearbyStation();
     this.updateCartPrompt(nearStation);
 
-    const actionTriggered = Phaser.Input.Keyboard.JustDown(this.spaceKey) || this.mobileActionQueued;
+    const actionTriggered = Phaser.Input.Keyboard.JustDown(this.spaceKey)
+      || Phaser.Input.Keyboard.JustDown(this.zKey)
+      || this.mobileActionQueued;
     this.mobileActionQueued = false;
     if (actionTriggered && nearStation !== null) {
       this.startMineCartSequence(nearStation);
@@ -627,15 +648,22 @@ export class DolmoeMineScene extends Phaser.Scene {
             this.steps = 0;
             SaveManager.save(this.registry, this.px, this.py, 'DolmoeMineScene');
 
+            // Clear ridingCart BEFORE opening arrival dialogue so pressing A / SPACE / ENTER advances immediately!
+            this.ridingCart = false;
+            this.mobileActionQueued = false;
+            this.lastDialogAdvanceAt = performance.now();
             const arrivalLine = toRow === RAIL_NORTH_ROW
-              ? 'The cart clatters to a stop at the upper gallery. The cave-in is just ahead — detour west around it.'
+              ? t(
+                  'The cart clatters to a stop at the upper gallery. The cave-in is just ahead — detour west around it.',
+                  '광차가 상층 갱도 승강장에 덜컥 멈춰 섰다. 바로 앞은 낙반으로 막혀 있으니 서쪽 우회로로 돌아가자.',
+                  'トロッコが上層坑道の乗降場にガタンと停車した。すぐ先は落盤で塞がれているので西の迂回路を回ろう。',
+                )
               : t(
                   'The ore cart rolls smoothly down the iron rails and locks into the lower shaft bumper.',
                   '강철 선로를 따라 내려온 광차가 불꽃을 튀기며 하층 갱도 승강장에 멈춰 섰다.',
                   '鋼のレールを駆け下りたトロッコが火花を散らして下層坑道の乗降場に停車した。',
                 );
             this.dialog.show([arrivalLine], () => {
-              this.ridingCart = false;
               this.cutsceneActive = false;
             });
           },

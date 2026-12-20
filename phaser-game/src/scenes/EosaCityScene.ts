@@ -173,7 +173,6 @@ export abstract class EosaCityScene extends Phaser.Scene {
           ...(wantCustomDoor ? {
             doorCol: l.col + l.w / 2 - 0.5,
             doorRow: l.row + l.h,
-            doorStyle: 'bathhouse' as const,
           } : {}),
         };
       });

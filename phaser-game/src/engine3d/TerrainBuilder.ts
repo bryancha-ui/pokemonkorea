@@ -11,11 +11,8 @@ import {
   makeStarterBenchProp,
   makeBellFrame, makeFirewoodStack, makeMeditationRock, makeSchoolBanner, makeSparringRing,
   makeStrawDummy, makeTrainingPost, makeWeaponRack,
-  makeBuildingEntrance3D,
   makeDioramaFlowerCart, makeDioramaMailbox, makeElementalShrineGate,
   makeRocks, makeScenicRock, makeFerry, makeFrostGym, makeGrandPalace, makeHanokPalace, makeMountainRange, makeOnnuriLeague, makeNosdanHQ, makePalmTree, makePokemonCenter, makePokeMart, makeTownHall, makeSacredPeakCloudSea, makeStall, makeStoneLantern, makeStoreFixture, makeStreetlamp, makeTrees, makeTriumphalArch, makeWaterfall, makeWoodBridge, makeBoat, toonRamp,
-  type BuildingEntrance3D,
-  type IntegratedDoorStyle,
   type StoreFixtureKind,
 } from './Props';
 import { buildCityDetail, CityTileSpec } from './CityDetail3D';
@@ -31,7 +28,6 @@ export interface BuildingPlot {
   doorCol?: number;
   doorRow?: number;
   doorDir?: 'south' | 'north' | 'east' | 'west';
-  doorStyle?: IntegratedDoorStyle;
 }
 
 /** A decorative procedural prop the scene pins to an exact tile. */
@@ -520,7 +516,6 @@ export function buildTerrain(
     x: number; z: number; w: number; d: number; tint: number;
     model?: string; authored?: boolean;
     doorCol?: number; doorRow?: number; doorDir?: 'south' | 'north' | 'east' | 'west';
-    doorStyle?: IntegratedDoorStyle;
     holder?: THREE.Object3D;
   }[] = [];
 
@@ -542,7 +537,7 @@ export function buildTerrain(
         .lerp(new THREE.Color(0xffffff), 0.45).getHex();
       buildings.push({
         x: p.x, z: p.y, w: p.w, d: p.h, tint, model: p.model, authored: true,
-        doorCol: p.doorCol, doorRow: p.doorRow, doorDir: p.doorDir, doorStyle: p.doorStyle,
+        doorCol: p.doorCol, doorRow: p.doorRow, doorDir: p.doorDir,
       });
     }
   }
@@ -1582,98 +1577,7 @@ export function buildTerrain(
     blockers.push({ node: bg, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
   }
 
-  // ── 3D Integrated Building Doors (only on buildings without native doors, snapped 0.00m flush!) ──
-  const entrances: BuildingEntrance3D[] = [];
-  const boundEntrances = new Map<THREE.Object3D, () => void>();
-  if (!interior) {
-    const resolveDoorStyle = (
-      b: typeof buildings[number],
-      dir: 'south' | 'north' | 'east' | 'west',
-    ): IntegratedDoorStyle | null => {
-      if (b.doorStyle) return b.doorStyle;
-      // Only front-facing (+Z south) GLB walls receive bespoke flush doors; rear/hidden triggers stay clean.
-      if (dir !== 'south') return null;
-      switch (b.model) {
-        case 'lab':         return 'lab';
-        // gym / shrine / tidalgym / palace / deptstore / home / rival GLBs ship native entrances — no procedural door box overlay.
-        case 'alpinelodge': return 'alpine-lodge';
-        default:            return null;
-      }
-    };
-
-    const raycaster = new THREE.Raycaster();
-    const snapDoorFlushToHolder = (
-      ent: BuildingEntrance3D,
-      b: typeof buildings[number],
-    ) => {
-      const holder = b.holder;
-      let targetX = b.doorCol! + 0.5;
-      let targetZ = b.z + b.d - 0.04;
-      if (holder) {
-        holder.updateMatrixWorld(true);
-        const box = new THREE.Box3().setFromObject(holder);
-        if (!box.isEmpty() && Number.isFinite(box.min.x) && Number.isFinite(box.max.z)) {
-          // Keep the door strictly within the actual 3D model's horizontal facade span
-          const minX = box.min.x + ent.doorHalfW + 0.06;
-          const maxX = box.max.x - ent.doorHalfW - 0.06;
-          if (minX <= maxX) {
-            targetX = Math.max(minX, Math.min(maxX, targetX));
-          } else {
-            targetX = (box.min.x + box.max.x) * 0.5;
-          }
-          // Cast rays inward (-Z) across the lower wall band to hit the true exterior wall surface (0.00m gap!)
-          const hitZs: number[] = [];
-          const dirVec = new THREE.Vector3(0, 0, -1);
-          const startZ = box.max.z + 2.0;
-          const sampleYs = [
-            Math.min(0.32, ent.doorH * 0.35),
-            Math.min(0.56, ent.doorH * 0.58),
-            Math.min(0.78, ent.doorH * 0.78),
-          ];
-          for (const sy of sampleYs) {
-            for (const dx of [-ent.doorHalfW * 0.55, 0, ent.doorHalfW * 0.55]) {
-              raycaster.set(new THREE.Vector3(targetX + dx, sy, startZ), dirVec);
-              const hits = raycaster.intersectObject(holder, true);
-              if (hits.length > 0) {
-                const hz = hits[0].point.z;
-                if (Number.isFinite(hz) && hz >= box.min.z + 0.15 && hz <= box.max.z + 0.05) {
-                  hitZs.push(hz);
-                }
-              }
-            }
-          }
-          if (hitZs.length > 0) {
-            hitZs.sort((a, b2) => a - b2);
-            // Upper-quartile Z sits flush on the front main wall plane without sinking behind window recesses
-            targetZ = hitZs[Math.floor(hitZs.length * 0.65)]!;
-          } else {
-            targetZ = box.max.z - 0.04;
-          }
-        }
-      }
-      ent.group.position.set(targetX, 0, targetZ);
-      ent.group.rotation.y = 0;
-    };
-
-    for (const b of buildings) {
-      if (b.doorCol === undefined || b.doorRow === undefined || b.model === 'mountainrange') continue;
-      const dir: 'south' | 'north' | 'east' | 'west' = b.doorDir ?? (
-        b.doorRow < b.z ? 'north'
-          : (b.doorCol >= b.x + b.w && b.doorRow >= b.z && b.doorRow < b.z + b.d) ? 'east'
-            : (b.doorCol < b.x && b.doorRow >= b.z && b.doorRow < b.z + b.d) ? 'west'
-              : 'south'
-      );
-      const style = resolveDoorStyle(b, dir);
-      if (!style) continue;
-      const ent = makeBuildingEntrance3D({ style });
-      snapDoorFlushToHolder(ent, b);
-      group.add(ent.group);
-      entrances.push(ent);
-      if (b.holder) {
-        boundEntrances.set(b.holder, () => snapDoorFlushToHolder(ent, b));
-      }
-    }
-  }
+  // All 3D building models render their own native architecture without separate attached 3D door boxes.
 
   // ── Cozy Pokémon-town Blender diorama props (mailboxes, flower carts & shrine gates) ──
   const pendingDioramaGlbs: {
@@ -1894,7 +1798,6 @@ export function buildTerrain(
       sacredPeakNature?.update(t);
       water?.update(t,playerPos);
       drift?.(t,playerPos);
-      for (const ent of entrances) ent.update(t);
 
       // Rustle only the tufts around a moving player. Each contact produces a
       // quick oscillation that bends with travel direction and eases back to
@@ -1976,7 +1879,6 @@ export function buildTerrain(
         model.rotation.y = p.rot;
         p.fallback.visible = false;
         p.group.add(model);
-        boundEntrances.get(p.group)?.();
         pendingProps.splice(i, 1);
       }
       for (const aura of shrineAuras) {
