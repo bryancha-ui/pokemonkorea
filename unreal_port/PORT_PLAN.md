@@ -138,3 +138,11 @@ S3가 끝나면 바로 S9의 첫 패키지 빌드를 한 번 돌려 보세요. �
    > `unreal-5-9` 스킬을 사용해서 `unreal_port/PORT_PLAN.md`의 S0부터 진행해줘. Unreal 프로젝트는 `~/Documents/PokemonKorea/Unreal/PokemonString`에 만들어줘.
 3. S0에서 에디터가 처음 실행될 때는 몇 분 동안 아무 반응이 없을 수 있습니다(스킬 문서 기준 첫 실행 약 3분 + 준비 약 6분). 이후 실행은 15~25초입니다.
 4. 에디터를 직접 쓰는 중이라면 그 사실을 Claude Code에게 알려주세요. 스킬은 사용자가 플레이 중인 에디터를 멈추거나 재실행하지 않도록 되어 있습니다.
+
+---
+
+## 8. 진행 기록
+
+| 날짜 | 단계 | 결과 |
+|---|---|---|
+| 2026-12-21 | S0 | `Unreal/PokemonString/PokemonString.uproject` 생성(C++ 모듈 `PokemonString`, UE 5.9, MCP·AllToolsets·Python 플러그인 켬, AndroidFileServer·Fab 끔). 에디터에서 모듈 빌드 성공(`Binaries/Mac/libUnrealEditor-PokemonString.dylib`). 로그 확인: `LogHttpListener: Created new HttpListener on 127.0.0.1:8000`, `LogModelContextProtocol: Tool search enabled: registered 4 meta-tools`. `ModelContextProtocol.GenerateClientConfig ClaudeCode`로 `.mcp.json` 생성, 레포 루트에도 복사. 남은 확인: 로컬 Claude Code에서 `python3 .claude/skills/unreal-5-9/scripts/uemcp.py info`가 PokemonString을 반환하는지. |
