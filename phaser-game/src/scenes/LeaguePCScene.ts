@@ -9,6 +9,10 @@ export class LeaguePCScene extends PokemonCenterScene {
     (this as unknown as { sys: { settings: { key: string } } }).sys.settings.key = 'LeaguePCScene';
   }
   protected override exitToWorld() {
+    if (this.registry.get('leaguePlazaReturnX') === undefined) {
+      this.registry.set('leaguePlazaReturnX', 6 * 32 + 16);
+      this.registry.set('leaguePlazaReturnY', 24 * 32 + 16);
+    }
     this.cameras.main.fadeOut(400, 0, 0, 0, () => this.scene.start('LeaguePlazaScene'));
   }
 }

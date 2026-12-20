@@ -210,6 +210,13 @@ if (!hallOfFame.includes("this.registry.set('northReunionPending', true)")
   || !sudoLab.includes('the Northern League celebration belongs in the')) {
   failures.push('Northern League victory can still describe the Capitol street party inside the laboratory');
 }
+const northernColiseum = await fs.readFile(path.join(srcRoot, 'scenes', 'NorthernColiseumScene.ts'), 'utf8');
+const northernPlaza = await fs.readFile(path.join(srcRoot, 'scenes', 'NorthernPlazaScene.ts'), 'utf8');
+if (northernColiseum.includes('4 * TILE + 16')
+  || !northernColiseum.includes('const NORTH_FORECOURT_RETURN_X = 13 * TILE')
+  || !northernPlaza.includes('this.sanitizeSpawnPosition()')) {
+  failures.push('Champion Taewang rematch return can still strand the player behind the Northern Plaza Pokémon Center');
+}
 const entrantDefinitions = [...geumgangContest.matchAll(/key: '(?:jaemin|yuna|sora)'/g)].length;
 if (entrantDefinitions !== 3 || !geumgangContest.includes('const CONTESTANT_COUNT = CONTEST_ENTRANTS.length + 2')) {
   failures.push('Geumgang Contest no longer has five functional entrants');

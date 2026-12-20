@@ -115,12 +115,16 @@ export class NorthernPlazaScene extends Phaser.Scene {
     this.time.delayedCall(600, () => { this.spawnGuard = false; });
 
     this.px = CENTRE_COL * TILE; this.py = 22 * TILE + 16;
-    const rx = this.registry.get('northPlazaReturnX') as number | undefined;
-    const ry = this.registry.get('northPlazaReturnY') as number | undefined;
-    if (rx !== undefined) { this.px = rx; this.py = ry as number; }
+    const savedRx = this.registry.get('NorthernPlazaSceneReturnX') as number | undefined;
+    const savedRy = this.registry.get('NorthernPlazaSceneReturnY') as number | undefined;
+    const rx = (this.registry.get('northPlazaReturnX') as number | undefined) ?? savedRx;
+    const ry = (this.registry.get('northPlazaReturnY') as number | undefined) ?? savedRy;
+    if (rx !== undefined && ry !== undefined) { this.px = rx; this.py = ry; }
     this.registry.remove('northPlazaReturnX'); this.registry.remove('northPlazaReturnY');
+    this.registry.remove('NorthernPlazaSceneReturnX'); this.registry.remove('NorthernPlazaSceneReturnY');
 
     this.map = buildMap();
+    this.sanitizeSpawnPosition();
     this.drawMap();
     this.drawPalace();
     this.drawKiosks();
@@ -376,6 +380,26 @@ export class NorthernPlazaScene extends Phaser.Scene {
       if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return true;
       return SOLID.has(this.map[row][col]);
     });
+  }
+
+  /** Auto-rescue any transition or older save that placed the player inside a
+   *  solid wall footprint (such as the old (4, 17) return inside PC_BLD). */
+  private sanitizeSpawnPosition(): void {
+    if (!this.collides(this.px, this.py)) return;
+    const col = Math.floor(this.px / TILE);
+    const row = Math.floor(this.py / TILE);
+    if (col <= 11 && row >= PC_BLD.row - 1) {
+      const pcDoor = doorTile(PC_BLD);
+      this.px = pcDoor.col * TILE + TILE / 2;
+      this.py = (pcDoor.row + 1) * TILE + TILE / 2;
+    } else if (col >= 15 && row >= MART_BLD.row - 1) {
+      const martDoor = doorTile(MART_BLD);
+      this.px = martDoor.col * TILE + TILE / 2;
+      this.py = (martDoor.row + 1) * TILE + TILE / 2;
+    } else {
+      this.px = CENTRE_COL * TILE;
+      this.py = 11 * TILE + 16;
+    }
   }
 
   private doorDist() {

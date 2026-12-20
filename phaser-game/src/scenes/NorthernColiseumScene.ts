@@ -23,8 +23,10 @@ const COLORS: Record<Tile, number> = {
 const SOLID = new Set<Tile>([T.WALL, T.BANNER]);
 const MEMBER_COL = 9, MEMBER_ROW = 6;
 const STAIR_COL = 9, STAIR_ROW = 2;
-const NORTH_CENTER_X = 4 * TILE + 16;
-const NORTH_CENTER_Y = 17 * TILE + 16;
+// NorthernPlazaScene's 26×26 forecourt centres the Coliseum doors and red-carpet
+// parade avenue on col 13 (rows 9..25), while PC_BLD occupies cols 4..9, rows 16..20.
+const NORTH_FORECOURT_RETURN_X = 13 * TILE;
+const NORTH_FORECOURT_RETURN_Y = 11 * TILE + 16;
 
 const ROOMS = [
   { title: 'Stone Foundation Chamber', ko: '암반의 방', floor: 0x403c38, dais: 0x6d604f, accent: 0xc9a86a },
@@ -394,8 +396,8 @@ export class NorthernColiseumScene extends Phaser.Scene {
     if (this.floor === 1 && this.py > (ROWS - 1) * TILE) {
       this.cutsceneActive = true;
       this.cameras.main.fadeOut(400, 0, 0, 0, () => {
-        this.registry.set('northPlazaReturnX', 10 * TILE + 16);
-        this.registry.set('northPlazaReturnY', 11 * TILE + 16);
+        this.registry.set('northPlazaReturnX', NORTH_FORECOURT_RETURN_X);
+        this.registry.set('northPlazaReturnY', NORTH_FORECOURT_RETURN_Y);
         this.scene.start('NorthernPlazaScene');
       });
     }
@@ -428,9 +430,15 @@ export class NorthernColiseumScene extends Phaser.Scene {
     this.cutsceneActive = true;
     PartySystem.healAll(this.registry);
 
-    // Where the forecourt should put the player back down after a re-clear.
-    this.registry.set('northPlazaReturnX', NORTH_CENTER_X);
-    this.registry.set('northPlazaReturnY', NORTH_CENTER_Y);
+    // Where the forecourt should put the player back down after a re-clear
+    // (on the open ceremonial carpet before the Coliseum stairs, never inside PC_BLD).
+    if (rematch) {
+      this.registry.set('northPlazaReturnX', NORTH_FORECOURT_RETURN_X);
+      this.registry.set('northPlazaReturnY', NORTH_FORECOURT_RETURN_Y);
+    } else {
+      this.registry.remove('northPlazaReturnX');
+      this.registry.remove('northPlazaReturnY');
+    }
 
     const farewell = rematch ? [
       'Taewang: You have climbed the Northern League and defeated me once again. Your strength is beyond dispute.',

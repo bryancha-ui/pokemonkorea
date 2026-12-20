@@ -9,6 +9,10 @@ export class NorthernPCScene extends PokemonCenterScene {
     (this as unknown as { sys: { settings: { key: string } } }).sys.settings.key = 'NorthernPCScene';
   }
   protected override exitToWorld() {
+    if (this.registry.get('northPlazaReturnX') === undefined) {
+      this.registry.set('northPlazaReturnX', 6 * 32 + 16);
+      this.registry.set('northPlazaReturnY', 21 * 32 + 16);
+    }
     this.cameras.main.fadeOut(400, 0, 0, 0, () => this.scene.start('NorthernPlazaScene'));
   }
 }
