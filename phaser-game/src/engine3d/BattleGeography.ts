@@ -1,4 +1,5 @@
 import { horizon } from './Atmosphere';
+import { addOutdoorBackdrop3D } from './BattleBackdrop3D';
 import Phaser from 'phaser';
 import * as THREE from 'three';
 import { makeGrassTufts, makePines, makeRocks, makeTrees, toonMat, toonRamp } from './Props';
@@ -376,15 +377,14 @@ function addCrystal(root: THREE.Group, x: number, z: number, color: number, scal
 }
 
 function addMountainBackline(root: THREE.Group, theme: OutdoorBattleTheme, snowCaps = false): void {
-  for (let i = 0; i < 7; i++) {
-    const x = -9 + i * 3;
-    const h = 2.2 + (i % 3) * 0.65;
-    const peak = new THREE.Mesh(new THREE.ConeGeometry(1.7, h, 6), toonMat(theme.rock));
-    peak.position.set(x, h / 2 - 0.1, -10.5 - (i % 2));
+  // Low flanking foothill ridges frame the 3D Nano Banana mountain/snow vista without blocking the center horizon.
+  for (const [x, h] of [[-9.2, 1.85], [-6.8, 1.35], [7.2, 1.45], [9.4, 1.95]] as const) {
+    const peak = new THREE.Mesh(new THREE.ConeGeometry(1.45, h, 6), toonMat(theme.rock));
+    peak.position.set(x, h / 2 - 0.15, -10.4);
     root.add(peak);
     if (snowCaps) {
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.68, 0.9, 6), toonMat(0xf1f6f8));
-      cap.position.set(x, h - 0.42, -10.5 - (i % 2));
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.58, 0.65, 6), toonMat(0xf1f6f8));
+      cap.position.set(x, h - 0.36, -10.4);
       root.add(cap);
     }
   }
@@ -424,11 +424,12 @@ function addDolmens(root: THREE.Group, theme: OutdoorBattleTheme): void {
 }
 
 function addHauntedBackdrop(root: THREE.Group, theme: OutdoorBattleTheme): void {
-  addBox(root, [16, 4.8, 0.35], 0x24202c, [0, 2.3, -8.5]);
-  for (const x of [-6.5, -3.25, 0, 3.25, 6.5]) {
-    addBox(root, [0.55, 4.3, 0.6], 0x352d3d, [x, 2.15, -8.15]);
-    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), glowMat(theme.accent));
-    flame.position.set(x, 2.4, -7.75);
+  // Low stone balustrade + open pillars frame the 3D purple cavern dome instead of blocking it with a solid wall.
+  addBox(root, [16, 0.95, 0.35], 0x24202c, [0, 0.47, -8.5]);
+  for (const x of [-6.5, -3.5, 3.8, 6.8]) {
+    addBox(root, [0.52, 3.6, 0.56], 0x352d3d, [x, 1.8, -8.15]);
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), glowMat(theme.accent));
+    flame.position.set(x, 2.25, -7.75);
     root.add(flame);
   }
 }
@@ -448,22 +449,22 @@ function addVolcanicVents(root: THREE.Group, theme: OutdoorBattleTheme): void {
   root.add(light);
 }
 
-/** A readable mine wall behind cave battles. Previously the 2D backdrop was
- *  correctly hidden for 3D mode, but the cave arena only had a dark floor and
- *  edge rocks, leaving the camera pointed into near-black fog. */
+/** 3D cave arch pillars, low rim boulders and hanging stalactites that frame
+ *  the curved 3D subterranean crystal cavern dome behind the arena. */
 function addCaveBackdrop(root: THREE.Group, theme: OutdoorBattleTheme): void {
   for (let i = 0; i < 9; i++) {
     const x = -8 + i * 2;
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55 + (i % 3) * 0.22, 0), toonMat(i % 2 ? theme.rim : theme.rock));
-    rock.scale.set(1.05, 1.45 + (i % 2) * 0.28, 0.72);
-    rock.position.set(x, 1.65 + (i % 2) * 0.25, -9.1 - (i % 2) * 0.25);
+    const isFlank = Math.abs(x) >= 6;
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(isFlank ? 1.45 : 0.85, 0), toonMat(i % 2 ? theme.rim : theme.rock));
+    rock.scale.set(1.05, isFlank ? 1.55 : 0.72, 0.72);
+    rock.position.set(x, isFlank ? 1.55 : 0.46, -9.2 - (i % 2) * 0.25);
     rock.rotation.set(i * 0.11, i * 0.37, i % 2 ? 0.08 : -0.06);
     root.add(rock);
   }
-  for (const [x, scale] of [[-6.6, 1.1], [-2.4, 0.75], [2.1, 0.95], [6.4, 1.2]] as const) {
-    const stalactite = new THREE.Mesh(new THREE.ConeGeometry(0.42 * scale, 2.3 * scale, 7), toonMat(theme.rim));
+  for (const [x, scale] of [[-6.8, 1.1], [-3.2, 0.68], [3.4, 0.78], [6.8, 1.15]] as const) {
+    const stalactite = new THREE.Mesh(new THREE.ConeGeometry(0.38 * scale, 1.9 * scale, 7), toonMat(theme.rim));
     stalactite.rotation.z = Math.PI;
-    stalactite.position.set(x, 4.25, -8.45);
+    stalactite.position.set(x, 4.45, -8.45);
     root.add(stalactite);
     addCrystal(root, x + 0.55, -8.0, theme.accent, 0.48 * scale);
   }
@@ -550,6 +551,7 @@ export function buildGeographicBattleArena(root: THREE.Group, chosen?: OutdoorBa
   lip.position.y = -0.015;
   root.add(lip);
 
+  addOutdoorBackdrop3D(root, theme);
   horizon(root,theme);
   addScenery(root, theme);
   if (theme.geography === 'mountain' || theme.geography === 'gorge') addMountainBackline(root, theme);

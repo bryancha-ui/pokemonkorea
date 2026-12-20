@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import * as THREE from 'three';
+import { addStadiumBackdrop3D } from './BattleBackdrop3D';
 import { toonMat, toonRamp } from './Props';
 
 type ArenaFamily = 'gym' | 'hanbando' | 'northern' | 'lab';
@@ -316,11 +317,21 @@ function addRoomShell(root: THREE.Group, theme: BattleArenaTheme): void {
   root.add(floor);
   box(root, [18.4, 0.38, 14.4], mixed(theme.floor, 0x000000, 0.38), [0, -0.22, -0.4]);
 
-  // The back and side walls are deliberately outside the battle sightline.
-  box(root, [18.4, 5.8, 0.34], theme.wall, [0, 2.78, -7.25]);
-  box(root, [0.34, 5.8, 14.4], theme.wall, [-9.15, 2.78, -0.4]);
-  box(root, [0.34, 5.8, 14.4], theme.wall, [9.15, 2.78, -0.4]);
-  box(root, [18.5, 0.22, 0.48], theme.accent, [0, 5.55, -7.05]);
+  // Labs stay enclosed rooms; Gyms and League arenas open above a ceremonial
+  // field parapet so the 3D coliseum stadium dome rises behind the colonnade.
+  if (theme.family === 'lab') {
+    box(root, [18.4, 5.8, 0.34], theme.wall, [0, 2.78, -7.25]);
+    box(root, [0.34, 5.8, 14.4], theme.wall, [-9.15, 2.78, -0.4]);
+    box(root, [0.34, 5.8, 14.4], theme.wall, [9.15, 2.78, -0.4]);
+    box(root, [18.5, 0.22, 0.48], theme.accent, [0, 5.55, -7.05]);
+  } else {
+    box(root, [18.4, 1.48, 0.34], theme.wall, [0, 0.62, -7.25]);
+    box(root, [0.34, 1.48, 14.4], theme.wall, [-9.15, 0.62, -0.4]);
+    box(root, [0.34, 1.48, 14.4], theme.wall, [9.15, 0.62, -0.4]);
+    box(root, [18.5, 0.16, 0.48], theme.accent, [0, 1.38, -7.05]);
+    box(root, [16.2, 0.28, 0.56], theme.trim, [0, 5.05, -6.76]);
+    addStadiumBackdrop3D(root, theme);
+  }
   box(root, [18.5, 0.18, 0.48], theme.trim, [0, 0.18, -7.04]);
 
   // Leader's raised background dais and two battle-position floor seals.

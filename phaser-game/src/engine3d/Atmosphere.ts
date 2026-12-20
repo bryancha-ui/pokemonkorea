@@ -5,34 +5,15 @@ import type { BattleArenaTheme } from './BattleArenaThemes';
 import { wildflower } from './Landscape';
 
 // A layered skyline continues behind the playable disc. Negative z is the
-// opponent's side. Only low detail comes forward of the back row.
+// opponent's side. Only low detail comes forward of the back row so the
+// curved 3D panoramic backdrop dome remains unobstructed above the arena rim.
 export function horizon(root: THREE.Group, theme: OutdoorBattleTheme) {
   const k = new InteriorKit(theme.accent);
-  const ocean = ['ocean', 'ferry', 'coast', 'autumnCoast'].includes(theme.geography);
   const snow = theme.environment === 'snow';
   const cave = theme.environment === 'cave';
   const forest = ['forest', 'woodland', 'ruins', 'wetland', 'meadow', 'autumnCoast'].includes(theme.geography);
   let seed = 581;
   const rand = () => ((seed = Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
-  if (!cave) {
-    for (let layer = 0; layer < 3; layer++) {
-      const tint = snow
-        ? [0x96bad6, 0x7595b0, 0x577e97]
-        : ocean
-          ? [0x80b5c8, 0x539db1, 0x47868c]
-          : [0x84b8bc, 0x629e94, 0x46866a];
-      for (let j = 0; j < 14; j++) {
-        const a = -1.19 + j * 0.215;
-        const radius = 33 - 9 * layer + rand() * 2;
-        const x = Math.sin(a) * radius,
-          z = -Math.cos(a) * radius;
-        const h = (1.2 + rand() * 3.15 + (2 - layer) * 2.2) * (ocean ? 0.54 : 1);
-        const size = radius * 0.49;
-        k.part('stone', x, z, -2, size, size * 0.81, h * 2 + 3, tint[layer], a);
-        if (snow) k.part('stone', x, z, h * 0.72, size * 0.5, size * 0.42, h * 0.41, 0xe0efff, a);
-      }
-    }
-  }
   for (let j = 0; j < 82; j++) {
     const a = -1.11 + j * 0.031;
     const r = 7.55 + rand() * 2.65;
@@ -62,7 +43,7 @@ export function horizon(root: THREE.Group, theme: OutdoorBattleTheme) {
           );
       }
     } else if (cave) {
-      k.part('stone', x, z, 0.32, 1 + rand(), 1, 1.05 + rand() * 1.6, theme.rock, a);
+      k.part('stone', x, z, 0.24, 0.85 + rand() * 0.7, 0.85, 0.68 + rand() * 0.75, theme.rock, a);
     }
   }
   // Sidelights and a few close flowers frame attacks without obscuring targets.
@@ -101,17 +82,18 @@ export function arenaInlay(root: THREE.Group, theme: BattleArenaTheme) {
     for (const side of [-1, 1]) {
       for (let j = 0; j < 5; j++) {
         const z = -5.45 + j * 2.31;
-        k.box(side * 8.9, z, 2.03, 0.22, 1.91, 3.73, theme.trim);
-        k.box(side * 8.76, z, 2.09, 0.09, 1.69, 3.39, theme.wall);
+        // Low stadium parapet side panels keep the 3D coliseum vista unobstructed.
+        k.box(side * 8.9, z, 0.66, 0.22, 1.91, 1.24, theme.trim);
+        k.box(side * 8.76, z, 0.68, 0.09, 1.69, 1.06, theme.wall);
         for (const offset of [-0.61, 0.61]) {
-          k.part('light', side * 8.68, z + offset, 2.09, 0.043, 0.068, 3.04, theme.accent);
+          k.part('light', side * 8.68, z + offset, 0.70, 0.043, 0.068, 0.96, theme.accent);
         }
-        k.part('hoop', side * 8.66, z, 2.1, 0.86, 0.86, 0.86, theme.accent, Math.PI / 2);
+        k.part('hoop', side * 8.66, z, 0.76, 0.56, 0.56, 0.56, theme.accent, Math.PI / 2);
         k.box(side * 8.52, z, 0.18, 0.83, 2.23, 0.32, theme.trim);
       }
       for (const x of [4.6, 7.5]) {
-        for (const y of [0.34, 1.03, 4.43]) k.box(side * x, -6.78, y, 0.72, 0.72, 0.076, theme.accent);
-        k.part('light', side * x, -6.4, 2.72, 0.061, 0.061, 2.82, theme.accent);
+        for (const y of [0.34, 1.03]) k.box(side * x, -6.78, y, 0.72, 0.72, 0.076, theme.accent);
+        k.part('light', side * x, -6.4, 0.78, 0.061, 0.061, 1.22, theme.accent);
       }
     }
   root.add(k.finish('arena-inlay'));

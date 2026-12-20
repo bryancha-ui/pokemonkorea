@@ -97,7 +97,7 @@ const NUMERIC_SPECIES_SCALE: Record<number, number> = {
   437: 1.16,  // Bronzong (동탁군 — trimmed wide bronze bell)
   215: 0.72,  // Sneasel (포푸니 0.9m — < 포푸니라)
   445: 1.45,  // Garchomp
-  448: 0.94,  // Lucario (루카리오 1.2m — reduced ~30% with Weavile tier)
+  448: 1.08,  // Lucario (루카리오 1.2m — enlarged 15% in battle)
   452: 0.99,  // Drapion (드래피온 — reduced 20% from 1.24)
   460: 1.26,  // Abomasnow (눈설왕 — reduced ~20%)
   461: 0.84,  // Weavile (포푸니라 1.1m — reduced 30% from 1.19)
@@ -228,7 +228,7 @@ const BATTLE_2D_OVERRIDES: Readonly<Record<string, number>> = {
   '437': 1.16, // 동탁군
   '452': 0.99, // 드래피온 — reduced 20% from 1.24
   '215': 0.70, // 포푸니 (0.9m < 포푸니라)
-  '448': 0.94, // 루카리오 (1.2m — reduced ~30%)
+  '448': 1.08, // 루카리오 (1.2m — enlarged 15% in battle)
   '460': 1.26, // 눈설왕
   '461': 0.84, // 포푸니라 (1.1m — reduced 30%)
   '462': 1.14, // 자포코일 (> 레어코일)
@@ -421,7 +421,7 @@ const BATTLE_3D_SIZE_OVERRIDES: Readonly<Record<string, number>> = {
   '436': 0.52, // 동미러 (0.5m < 동탁군)
   '437': 0.92, // 동탁군 — balanced bronze bell (2.34× width was oversized at 1.38)
   '447': 0.45, // 리오르 (0.7m < 루카리오)
-  '448': 0.67, // 루카리오 — counter 0.6 borrowed shrink
+  '448': 0.77, // 루카리오 — enlarged 15% in battle from 0.67
   '452': 0.87, // 드래피온 — reduced 20% from 1.09
   '454': 0.96, // 독개굴 (1.3m — counter wide stance shrink)
   '458': 0.62, // 타만타 (< 만타인)
