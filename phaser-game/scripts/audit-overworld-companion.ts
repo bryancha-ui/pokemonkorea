@@ -122,8 +122,9 @@ expect(generatedCount === 0 && !registered.has('cheonjisin') && !expectedModels.
 // multi-megabyte source files.
 const hyper3dEntries = [...registered.entries()].filter(([, entry]) =>
   typeof entry !== 'string' && entry.source === 'hyper3d-rodin');
-expect(hyper3dEntries.length === 81,
-  `Hyper3D roster is incomplete: ${hyper3dEntries.length}/81`);
+// 곡예산양 moved from Hyper3D to a Higgsfield remodel on 2026-12-20.
+expect(hyper3dEntries.length === 80,
+  `Hyper3D roster is incomplete: ${hyper3dEntries.length}/80`);
 for (const [key, entry] of hyper3dEntries) {
   if (typeof entry === 'string') continue;
   expect(entry.lightweight === true && entry.optimized === true,

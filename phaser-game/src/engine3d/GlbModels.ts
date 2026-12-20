@@ -562,48 +562,6 @@ function repairSpeciesModel(scene: THREE.Object3D, key: string): void {
     }
     return;
   }
-  if (key === 'gorcobat') {
-    if (scene.getObjectByName('__gorcobatEyeRepair')) return;
-    // 곡예산양: Hyper3D painted a bold dark-charcoal oval eye with a bright white
-    // pupil only on the +X cheek (x≈0.232, y≈0.345, z≈0.729) and left the -X
-    // cheek bare with a small dark smudge near the muzzle. Overlay a matched
-    // symmetric pair of shallow curved eyes on BOTH sockets so both eyes share
-    // identical height, shape, colour and 3D sheen from every angle.
-    const root = new THREE.Group();
-    root.name = '__gorcobatEyeRepair';
-    const irisGeometry = new THREE.SphereGeometry(0.048, 18, 14);
-    const pupilGeometry = new THREE.SphereGeometry(0.0185, 14, 10);
-    const irisMaterial = new THREE.MeshStandardMaterial({ color: 0x1b2124, roughness: 0.42 });
-    const pupilMaterial = new THREE.MeshBasicMaterial({ color: 0xf6faf6 });
-    const sockets = [
-      { position: [-0.1689, 0.3450, 0.7305], normal: [-0.806, 0.168, 0.566] },
-      { position: [0.2322, 0.3450, 0.7285], normal: [0.808, 0.168, 0.566] },
-    ] as const;
-    for (const spec of sockets) {
-      const normal = new THREE.Vector3(...spec.normal).normalize();
-      const socket = new THREE.Group();
-      socket.position.fromArray(spec.position);
-      socket.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
-      const iris = new THREE.Mesh(irisGeometry, irisMaterial);
-      iris.scale.set(0.88, 1.06, 0.28);
-      iris.position.z = 0.003;
-      const pupil = new THREE.Mesh(pupilGeometry, pupilMaterial);
-      pupil.scale.set(0.86, 1.05, 0.24);
-      pupil.position.set(0, 0.003, 0.014);
-      socket.add(iris, pupil);
-      root.add(socket);
-    }
-    const smudgeCap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.026, 12, 10),
-      new THREE.MeshStandardMaterial({ color: 0xf1efe3, roughness: 0.85 }),
-    );
-    smudgeCap.position.set(-0.112, 0.285, 0.836);
-    smudgeCap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-0.55, 0.05, 0.83).normalize());
-    smudgeCap.scale.set(1, 0.85, 0.24);
-    root.add(smudgeCap);
-    scene.add(root);
-    return;
-  }
   const missingEye = MISSING_EYE_REPAIRS[key];
   if (missingEye) {
     if (scene.getObjectByName('__missingEyeRepair')) return;
@@ -841,13 +799,13 @@ export function normalizeKey(key: string): string {
 
 /** Bumped whenever per-species manifest corrections change, so no browser can
  *  keep serving a stale copy of the registry. */
-const MANIFEST_VERSION = '2026-12-19b';
+const MANIFEST_VERSION = '2026-12-20a';
 
 /** Cache-busting tag appended to every local model file URL. GitHub Pages lets
  *  browsers reuse an asset for 10 minutes without revalidating, so a GLB that is
  *  replaced under the same file name kept showing the old model. Bump this
  *  whenever a shipped .glb is regenerated in place. */
-export const MODEL_ASSET_VERSION = '2026-12-19a';
+export const MODEL_ASSET_VERSION = '2026-12-20a';
 
 function parseManifestEntries(entries: readonly Entry[]): Map<string, ModelSpec> {
   const m = new Map<string, ModelSpec>();

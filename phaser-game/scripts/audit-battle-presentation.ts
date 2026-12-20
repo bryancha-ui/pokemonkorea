@@ -167,7 +167,7 @@ expect(typeof balchataek !== 'string' && balchataek?.rotY === 270,
 const doribi = modelManifest.models?.find(entry => typeof entry !== 'string' && entry.key === 'doribi');
 expect(typeof doribi !== 'string' && doribi?.rotY === 180,
   'Doribi no longer faces the shared +Z/front axis');
-expect(glbModels.includes("const MANIFEST_VERSION = '2026-12-19b'"),
+expect(glbModels.includes("const MANIFEST_VERSION = '2026-12-20a'"),
   'the corrected creature orientations can be hidden by a stale browser manifest');
 expect(glbModels.includes("key === '83'") && glbModels.includes('mat.alphaTest = 0.25'),
   "Farfetch'd (#83) lost its opaque Body + alpha-cutout Eye/Iris material repair");
@@ -195,13 +195,12 @@ expect(battleMirror.includes("'350': -34") && battleMirror.includes("'384': -28"
   && battleMirror.includes('squirrel2: 52') && battleMirror.includes('mperodactyl: -40')
   && glbModels.includes('sculptAndCoilRayquaza(scene)'),
   'Milotic/Rayquaza/Soarrel/Mperodactyl 3D presentation fixes regressed');
-expect(glbModels.includes("key === 'gorcobat'")
-  && glbModels.includes('__gorcobatEyeRepair')
-  && glbModels.includes('[-0.1689, 0.3450, 0.7305]')
-  && glbModels.includes('[0.2322, 0.3450, 0.7285]')
+// 곡예산양 was remodelled (Higgsfield, 2026-12-20) with both eyes sculpted in, so
+// its old paired-eye overlay must stay gone.
+expect(!glbModels.includes('__gorcobatEyeRepair')
   && /moranlovebird: \{ pos: \[-0\.372, 0\.280, 0\.700\]/.test(glbModels)
   && glbModels.includes('MISSING_EYE_REPAIRS[key]'),
-  'Gorcobat symmetric paired-eye repair or Moranlovebird eye repair is missing');
+  'Gorcobat eye overlay returned or Moranlovebird eye repair is missing');
 const waterdeerEntry = modelManifest.models?.find(item => typeof item !== 'string' && item.key === 'waterdeer');
 expect(typeof waterdeerEntry !== 'string' && waterdeerEntry?.rotY === 78,
   'Waterdeer lost its +Z presentation-axis orientation correction');
