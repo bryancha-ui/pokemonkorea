@@ -129,7 +129,8 @@ function makeCycloramaMaterial(
       void main() {
         vec4 texel = texture2D(map, vUv);
         vec3 col = mix(texel.rgb, texel.rgb * tint * 1.32, tintMix);
-        float horizonBand = exp(-pow((vUv.y - 0.34) / 0.22, 2.0));
+        float band = (vUv.y - 0.34) / 0.22;
+        float horizonBand = exp(-band * band);
         col += glow * (glowMix * horizonBand);
 
         float fadeBot = smoothstep(0.0, bottomEdge, vUv.y);
@@ -170,7 +171,7 @@ function makeParallaxMistBand(radius: number, height: number, arcRad: number, co
       void main() {
         float bell = sin(clamp(vUv.y, 0.0, 1.0) * 3.14159265);
         float side = smoothstep(0.0, 0.12, vUv.x) * (1.0 - smoothstep(0.88, 1.0, vUv.x));
-        float a = pow(bell, 1.6) * side * maxAlpha;
+        float a = pow(max(bell, 0.0), 1.6) * side * maxAlpha;
         if (a < 0.004) discard;
         gl_FragColor = vec4(mistColor, a);
         #include <tonemapping_fragment>
@@ -261,16 +262,16 @@ function classifyStadiumBiome(theme: BattleArenaTheme): {
 export function addOutdoorBackdrop3D(root: THREE.Group, theme: OutdoorBattleTheme): void {
   const cfg = classifyOutdoorBiome(theme);
   const tex = loadBackdropTexture(cfg.biome);
-  const arc = Math.PI * 1.28;
+  const arc = Math.PI * 0.72;
   const isEnclosedCavern = cfg.biome === 'cave' || cfg.biome === 'volcano' || cfg.biome === 'icecave';
-  const domeGeo = buildCurvedDomeGeometry(25.5, 11.4, arc, 72, 24);
+  const domeGeo = buildCurvedDomeGeometry(25.5, 23.8, arc, 72, 24);
   const domeMat = makeCycloramaMaterial(
     tex, cfg.tint, cfg.tintMix, cfg.glow, cfg.glowMix,
     0.09,
     isEnclosedCavern ? 0.97 : 0.93,
   );
   const dome = new THREE.Mesh(domeGeo, domeMat);
-  dome.position.set(1.8, 2.1, -1.8);
+  dome.position.set(1.8, -0.45, -1.8);
   dome.rotation.y = BATTLE_SIGHTLINE_YAW;
   dome.userData.noShadow = true;
   dome.renderOrder = -2;
@@ -288,13 +289,13 @@ export function addStadiumBackdrop3D(root: THREE.Group, theme: BattleArenaTheme)
   if (theme.family === 'lab') return;
   const cfg = classifyStadiumBiome(theme);
   const tex = loadBackdropTexture(cfg.biome);
-  const arc = Math.PI * 1.26;
-  const domeGeo = buildCurvedDomeGeometry(19.6, 8.8, arc, 72, 24);
+  const arc = Math.PI * 0.72;
+  const domeGeo = buildCurvedDomeGeometry(19.6, 18.3, arc, 72, 24);
   const domeMat = makeCycloramaMaterial(
     tex, theme.accent, cfg.tintMix, theme.accent, cfg.glowMix, 0.08, 0.96,
   );
   const dome = new THREE.Mesh(domeGeo, domeMat);
-  dome.position.set(1.5, 3.3, -1.5);
+  dome.position.set(1.5, 0.6, -1.5);
   dome.rotation.y = BATTLE_SIGHTLINE_YAW;
   dome.userData.noShadow = true;
   dome.renderOrder = -2;

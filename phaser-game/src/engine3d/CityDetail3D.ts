@@ -1,3 +1,4 @@
+import { lanternGlass } from './LocalLight';
 import { bakeJoint, batchStreetProps } from './ModelBatch';
 import * as THREE from 'three';
 import { toonMat, toonRamp } from './Props';
@@ -298,7 +299,7 @@ function makeLampPost(): THREE.Group {
   head.position.set(0.44, 2.4, 0);
   const bulb = new THREE.Mesh(
     new THREE.BoxGeometry(0.26, 0.05, 0.13),
-    new THREE.MeshBasicMaterial({ color: 0xfff2c4 }),
+    lanternGlass(0xfff2c4),
   );
   bulb.position.set(0.44, 2.34, 0);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.16, 6), toonMat(0x2f333a));
@@ -410,7 +411,7 @@ function makeLanternPost(): THREE.Group {
   cap.position.y = 2.22;
   const box = new THREE.Mesh(
     new THREE.BoxGeometry(0.24, 0.28, 0.24),
-    new THREE.MeshBasicMaterial({ color: 0xffe6a8 }),
+    lanternGlass(0xffe6a8),
   );
   box.position.y = 2.0;
   const frame = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.05, 0.27), toonMat(0x4a3524));

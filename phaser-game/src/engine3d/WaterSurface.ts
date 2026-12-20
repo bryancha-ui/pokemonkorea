@@ -14,8 +14,12 @@ export function waterSurface(
 ) {
   const pos: number[] = [],
     edges: number[] = [],
+    reefs: number[] = [],
     indexes: number[] = [];
-  const wet = (x: number, z: number) => x >= 0 && z >= 0 && x < cols && z < rows && cells[z * cols + x] === 'water';
+  const rock = (x: number, z: number) =>
+    ocean && x >= 0 && z >= 0 && x < cols && z < rows && tiles[z * cols + x] === 'ROCK';
+  const wet = (x: number, z: number) =>
+    x >= 0 && z >= 0 && x < cols && z < rows && (cells[z * cols + x] === 'water' || rock(x, z));
   const depth = (x: number, z: number) => {
     let d = 0;
     for (const i of [x - 1, x])
@@ -33,6 +37,18 @@ export function waterSurface(
   for (let z = 0; z < rows; z++)
     for (let x = 0; x < cols; x++) {
       if (!wet(x, z)) continue;
+      // Carry the nearest outcrop centre across its whole surf band. Water
+      // continues beneath the stone, so the solid tile has no square cutout.
+      let rx = -20,
+        rz = -20;
+      if (ocean)
+        for (let j = z - 1; j <= z + 1; j++)
+          for (let k = x - 1; k <= x + 1; k++) {
+            if (rock(k, j)) {
+              rx = k + 0.5;
+              rz = j + 0.5;
+            }
+          }
       const i = pos.length / 3;
       for (const [u, v] of [
         [x, z],
@@ -41,6 +57,7 @@ export function waterSurface(
         [x, z + 1],
       ]) {
         pos.push(u, depth(u, v), v);
+        reefs.push(rx, rz);
         edges.push(
           x > 0 && !wet(x - 1, z) ? 1 : 0,
           x < cols - 1 && !wet(x + 1, z) ? 1 : 0,
@@ -54,6 +71,7 @@ export function waterSurface(
   const geometry = new THREE.BufferGeometry();
   geometry.setIndex(indexes);
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geometry.setAttribute('reef', new THREE.Float32BufferAttribute(reefs, 2));
   geometry.setAttribute('shore', new THREE.Float32BufferAttribute(edges, 4));
   const clock = { value: 0 },
     center = { value: new THREE.Vector2(-50, -50) };
@@ -64,17 +82,22 @@ export function waterSurface(
       shallow: { value: new THREE.Color(alpine ? 0xb4f8f4 : 0x76f3df) },
       deep: { value: new THREE.Color(alpine ? 0x245fa6 : ocean ? 0x155fa8 : 0x1f7fc0) },
       skyTint: { value: new THREE.Color(alpine ? 0xeef9ff : 0xdcf4ff) },
+      twilight: { value: 0 },
+      sunDirection: { value: new THREE.Vector3(-0.48, 0.74, 0.47) },
       sunTint: { value: new THREE.Color(0xfff4d6) },
     },
     vertexShader: `
       uniform float clock;
       attribute vec4 shore;
+      attribute vec2 reef;
       varying vec4 edge;
+      varying vec2 reefCenter;
       varying vec3 vWorldPos;
       centroid varying vec3 water;
       void main() {
         water = position;
         edge = shore;
+        reefCenter = reef;
         float h = 0.052
           + 0.013 * sin(2.35 * position.x + 1.65 * position.z + clock * 1.75)
           + 0.006 * cos(3.9 * position.x - 2.7 * position.z + clock * 2.35);
@@ -84,10 +107,12 @@ export function waterSurface(
       }`,
     fragmentShader: `
       varying vec4 edge;
+      varying vec2 reefCenter;
       varying vec3 vWorldPos;
       centroid varying vec3 water;
       uniform vec2 center;
-      uniform vec3 deep, shallow, skyTint, sunTint;
+      uniform vec3 deep, shallow, skyTint, sunTint, sunDirection;
+      uniform float twilight;
       uniform float clock;
 
       float hash(vec2 p) {
@@ -130,6 +155,8 @@ export function waterSurface(
         vec2 f = fract(p);
         vec4 d = mix(vec4(2.0), vec4(f.x, 1.0 - f.x, f.y, 1.0 - f.y), edge);
         float bank = min(min(d.x, d.y), min(d.z, d.w));
+        float reefDist = length(p-reefCenter);
+        bank = min(bank, reefDist - 0.39 + 0.045 * sin(3.1*t));
         float foam = bank + 0.050 * sin(t * 2.2 + p.x * 4.1 + p.y * 2.1) + 0.095 * (wobble - 0.5);
 
         float ring = length(p - center);
@@ -145,28 +172,33 @@ export function waterSurface(
         float cA = abs(noise(p * 2.15 + vec2(wobble * 0.62, t * 0.21)) - 0.48);
         float cB = abs(noise(p * 2.85 - vec2(t * 0.24, swell * 0.55)) - 0.49);
         float caustic = (1.0 - smoothstep(0.012, 0.088, min(cA, cB)));
-        color += vec3(0.17, 0.25, 0.23) * caustic * clamp(1.05 - water.y * 0.82, 0.12, 1.0);
+        color += vec3(0.092, 0.16, 0.16) * caustic * clamp(1.05 - water.y * 0.82, 0.12, 1.0);
 
+        // Sky bounce on the surface, with moonlight retained in deep water.
+        color *= mix(vec3(1.), vec3(0.052,0.112,0.26), twilight);
+        color *= mix(vec3(1.), sunTint, 0.34);
+        color *= .65 + .35*smoothstep(.27,.94,reefDist);
         // Schlick Fresnel sky reflection + dual-lobe golden sun specular
         vec3 viewDir = normalize(cameraPosition - vWorldPos);
         float ndotv = clamp(dot(viewDir, nrm), 0.0, 1.0);
         float fresnel = 0.04 + 0.96 * pow(1.0 - ndotv, 4.0);
         color = mix(color, skyTint, clamp(fresnel * 0.46, 0.0, 0.44));
 
-        vec3 sunDir = normalize(vec3(-0.48, 0.74, 0.47));
+        vec3 sunDir = sunDirection;
         vec3 halfV = normalize(sunDir + viewDir);
         float ndoth = max(dot(nrm, halfV), 0.0);
         float broadSheen = pow(ndoth, 26.0) * 0.24;
         float crispSparkle = pow(ndoth, 160.0) * 1.15;
-        color += sunTint * (broadSheen + crispSparkle);
+        color += sunTint * (broadSheen + crispSparkle) * (1.0 - 0.61*twilight);
 
         float glitter = smoothstep(0.76, 0.93, cap * 0.66 + wave * 0.34) * 0.55;
         float line = (1.0 - smoothstep(0.011, 0.040, abs(foam - 0.17))) * smoothstep(0.26, 0.58, wobble);
         float surf = 1.0 - smoothstep(0.036, 0.102, foam);
         float foamMask = clamp(glitter + 0.24 * smoothstep(0.74, 0.88, wave) + 0.88 * surf + 0.64 * line + 0.52 * wake, 0.0, 1.0);
-        color = mix(color, vec3(0.96, 0.995, 1.0), foamMask);
+        color = mix(color, mix(vec3(0.96,0.995,1.),vec3(0.16,0.31,0.54),twilight),foamMask);
 
         gl_FragColor = vec4(color, 1.0);
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });

@@ -193,45 +193,7 @@ export function makePines(max:number,needles=0x28645b,trunk=0x65422e):InstancedP
   });
 }
 
-/** A wide low-poly toon mountain range used as a scenic 3D backdrop behind a
- *  town's edge (replaces flat painted 2D mountains). Faceted rock peaks with snow
- *  caps and forested foothills toward the town side. 1 unit = 1 tile; built to fill
- *  a `width`×`depth` footprint. Deterministic (seeded by peak index). */
-export function makeMountainRange(width: number, depth: number): THREE.Group {
-  const g = new THREE.Group();
-  const rock = toonMat(0x8a7a6a), rockDark = toonMat(0x6b5f54);
-  const snow = toonMat(0xeef3f8), forest = toonMat(0x3f7a45);
-  // Run the peaks along the LONGER axis so the range fills tall/narrow plots (an
-  // east-edge range) as well as wide/shallow ones (a north-edge range).
-  const horizontal = width >= depth;
-  const along = horizontal ? width : depth;
-  const across = horizontal ? depth : width;
-  const peaks = Math.max(1, Math.round(along / 5));
-  const hash = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-  const place = (mesh: THREE.Mesh, a: number, y: number, o: number) => {
-    mesh.position.set(horizontal ? a : o, y, horizontal ? o : a);
-  };
-  for (let i = 0; i < peaks; i++) {
-    const t = peaks === 1 ? 0.5 : i / (peaks - 1);
-    const a = (t - 0.5) * along * 0.9;
-    const r1 = hash(i + 1), r2 = hash(i + 7), r3 = hash(i + 13);
-    const h = 2.6 + r1 * 2.8;            // 2.6–5.4 tiles tall
-    const rad = 1.3 + r2 * 1.1;
-    const o = (r3 - 0.5) * across * 0.5;
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 7), i % 2 ? rock : rockDark);
-    place(cone, a, h / 2, o); cone.rotation.y = r1 * Math.PI;
-    g.add(cone);
-    const capH = h * 0.34;
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.44, capH, 7), snow);
-    place(cap, a, h - capH / 2, o); cap.rotation.y = cone.rotation.y;
-    g.add(cap);
-    const fh = 0.9 + r2 * 0.8;           // a forested foothill tucked beside each peak
-    const hill = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.85, fh, 7), forest);
-    place(hill, a + (r2 - 0.5) * rad, fh / 2, o + (r3 - 0.5) * rad * 1.4);
-    g.add(hill);
-  }
-  return g;
-}
+export { makeMountainRange } from './Ridgeline';
 
 /**
  * A true-3D cloud sea for Sacred Peak. It occupies only the sky tiles along

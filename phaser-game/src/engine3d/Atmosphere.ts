@@ -46,6 +46,22 @@ export function horizon(root: THREE.Group, theme: OutdoorBattleTheme) {
       k.part('stone', x, z, 0.24, 0.85 + rand() * 0.7, 0.85, 0.68 + rand() * 0.75, theme.rock, a);
     }
   }
+  // Overlap the edge of the terrace with a second row of lower, hazier
+  // bushes. Vary the skyline but keep the central sightline open.
+  if (forest || snow) {
+    for (let j = 0; j < 48; j++) {
+      const a = -0.63 + j * 0.042;
+      const r = 11.5 + rand() * 1.65;
+      const x = Math.sin(a) * r,
+        z = -Math.cos(a) * r;
+      const h = 0.42 + rand() * 0.82 + 0.39 * Math.sin(a * 11);
+      const tint = snow
+        ? 0xc6e1eb
+        : new THREE.Color(theme.tree).lerp(new THREE.Color(0x98bd8c), 0.26 + rand() * 0.48).getHex();
+      k.part('stone', x, z, h * 0.27, 2.1, 1.63, h * 1.21, tint, a);
+      k.part('stone', x + 0.43, z + 0.22, h * 0.69, 1.14, 1.28, h * 0.77, snow ? 0xe6faff : tint, a + 0.73);
+    }
+  }
   // Sidelights and a few close flowers frame attacks without obscuring targets.
   for (let j = 0; j < 84 && forest; j++) {
     const x = rand() * 11 - 4,
@@ -86,7 +102,7 @@ export function arenaInlay(root: THREE.Group, theme: BattleArenaTheme) {
         k.box(side * 8.9, z, 0.66, 0.22, 1.91, 1.24, theme.trim);
         k.box(side * 8.76, z, 0.68, 0.09, 1.69, 1.06, theme.wall);
         for (const offset of [-0.61, 0.61]) {
-          k.part('light', side * 8.68, z + offset, 0.70, 0.043, 0.068, 0.96, theme.accent);
+          k.part('light', side * 8.68, z + offset, 0.7, 0.043, 0.068, 0.96, theme.accent);
         }
         k.part('hoop', side * 8.66, z, 0.76, 0.56, 0.56, 0.56, theme.accent, Math.PI / 2);
         k.box(side * 8.52, z, 0.18, 0.83, 2.23, 0.32, theme.trim);

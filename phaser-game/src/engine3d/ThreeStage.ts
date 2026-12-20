@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import * as THREE from 'three';
+import { ContactShade } from './ContactShade';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
@@ -64,6 +65,7 @@ export class ThreeStage {
   private cloudMaterial: THREE.SpriteMaterial;
   private indoorEnvTex: THREE.Texture;
   private outdoorEnvTex: THREE.Texture;
+  private contactShade: ContactShade | null = null;
   private composer: EffectComposer | null = null;
   private bloomPass: UnrealBloomPass | null = null;
   private smaaPass: SMAAPass | null = null;
@@ -78,6 +80,8 @@ export class ThreeStage {
   private currentHour = 13;
   private cycleSpeedHoursPerSec = 0.08;
   private starfield: THREE.Points;
+  private lightFields = new Set<THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>>();
+  private waters = new Set<THREE.ShaderMaterial>();
   private lampMaterials = new Set<THREE.MeshStandardMaterial>();
   private currentLampGlow = 0;
   private lastAppliedLampGlow = -1;
@@ -174,10 +178,10 @@ export class ThreeStage {
     this.sun.shadow.mapSize.set(shadowSize, shadowSize);
     this.sun.shadow.bias = -0.00035;
     this.sun.shadow.normalBias = 0.035;
-    // Half-strength shadows: a building's cast shadow on an adjacent road read as
+    // Soft shadows: a building's cast shadow on an adjacent road read as
     // hard black tiles (e.g. beside the So-ol Poké Mart). Softening keeps the 3D
     // depth cue while the shadow blends to grey instead of near-black.
-    this.sun.shadow.intensity = 0.52;
+    this.sun.shadow.intensity = 0.67;
     this.sun.shadow.radius = 2.8;
     const shadowCam = this.sun.shadow.camera;
     shadowCam.left = shadowCam.bottom = -18;
@@ -258,7 +262,7 @@ export class ThreeStage {
     this.starfield = createStarfield(420, 98);
     this.scene.add(this.starfield);
 
-    // AAAA desktop post-processing chain: HalfFloat MSAA RenderPass -> Selective HDR
+    // AAAA desktop post-processing chain: HalfFloat MSAA RenderPass -> contact shadows -> HDR
     // UnrealBloomPass -> linear-sRGB SMAAPass -> ACES OutputPass -> Filmic CAS
     // Micro-Sharpening, Perceptual Vibrance & Warm/Cool Split-Tone ShaderPass.
     if (highGpuBudget && !this.performance.constrained) {
@@ -266,10 +270,13 @@ export class ThreeStage {
         const rt = new THREE.WebGLRenderTarget(1280, 720, {
           type: THREE.HalfFloatType,
           samples: 4,
+          depthTexture: new THREE.DepthTexture(1280, 720),
         });
         const composer = new EffectComposer(this.renderer, rt);
         composer.setPixelRatio(this.currentPixelRatio);
         composer.addPass(new RenderPass(this.scene, this.camera));
+        this.contactShade = new ContactShade(this.camera);
+        composer.addPass(this.contactShade);
         const bloom = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.07, 0.28, 1.45);
         composer.addPass(bloom);
         const smaa = new SMAAPass();
@@ -352,6 +359,8 @@ export class ThreeStage {
 
   setEnvironment(profile: EnvProfile): void {
     this.currentEnv = profile;
+    // Indoor and battle cameras must not inherit exposure from the last route.
+    this.renderer.toneMappingExposure = profile === 'interior' ? 0.90 : 0.94;
     this.battleWeatherActive = false;
     const e = ENVS[profile];
     (this.skyMat.uniforms.top.value as THREE.Color).set(e.skyTop);
@@ -442,6 +451,7 @@ export class ThreeStage {
     } else if (this.timeMode === 'cycle' && dt > 0) {
       this.currentHour = (this.currentHour + dt * this.cycleSpeedHoursPerSec) % 24;
     }
+    if (this.battleWeatherActive || (this.currentEnv !== 'day' && this.currentEnv !== 'snow')) return;
     const hourChanged = force || !Number.isFinite(this.lastAppliedHour) || Math.abs(this.currentHour - this.lastAppliedHour) >= 0.0002;
     if (hourChanged) {
       this.lastAppliedHour = this.currentHour;
@@ -479,9 +489,22 @@ export class ThreeStage {
     }
   }
 
+  private lightWater(water: THREE.ShaderMaterial) {
+    const u = water.uniforms;
+    u.skyTint.value.copy(this.skyMat.uniforms.bottom.value);
+    u.sunTint.value.copy(this.sun.color);
+    u.sunDirection.value.copy(this.activeSunOffset).normalize();
+    u.twilight.value = this.currentLampGlow;
+  }
+
   private updateLampGlow(glow: number, force = false): void {
+    for (const water of this.waters) this.lightWater(water);
     if (!force && Math.abs(glow - this.lastAppliedLampGlow) < 0.002) return;
     this.lastAppliedLampGlow = glow;
+    for (const field of this.lightFields) {
+      field.material.uniforms.night.value = glow;
+      field.visible = glow > .005 || field.userData.minerals > 0;
+    }
     const intensity = glow * 2.4;
     for (const mat of this.lampMaterials) {
       mat.emissiveIntensity = intensity;
@@ -583,6 +606,8 @@ export class ThreeStage {
     this.game.scale.off(Phaser.Scale.Events.RESIZE, this.onScaleResize);
     window.removeEventListener('resize', this.onWindowResize);
     this.canvas.remove();
+    try { this.contactShade?.dispose(); } catch { /* context may already be gone */ }
+    try { this.bloomPass?.dispose(); } catch { /* context may already be gone */ }
     try { this.smaaPass?.dispose(); } catch { /* context may already be gone */ }
     try { this.gradePass?.dispose(); } catch { /* context may already be gone */ }
     try { this.composer?.dispose(); } catch { /* context may already be gone */ }
@@ -634,6 +659,8 @@ export class ThreeStage {
     this.scene.add(this.worldRoot);
     this.preparedMeshes = new WeakSet<THREE.Mesh>();
     this.lampMaterials.clear();
+    this.waters.clear();
+    this.lightFields.clear();
     this.nextMeshPreparationAt = 0;
     this.meshWarmUntil = performance.now() + 10_000;
     this.lastShadowAt = -Infinity;
@@ -703,6 +730,15 @@ export class ThreeStage {
       tuneModelTextures(mesh, this.maxAnisotropy);
       const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as THREE.Material[];
       for (const m of mats) {
+        if (m instanceof THREE.ShaderMaterial && m.userData.lightField) {
+          this.lightFields.add(mesh as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>);
+          m.uniforms.night.value = this.currentLampGlow;
+          mesh.visible = this.currentLampGlow > .005 || mesh.userData.minerals > 0;
+        }
+        if (mesh.name === 'tidal-water' && m instanceof THREE.ShaderMaterial) {
+          this.waters.add(m);
+          this.lightWater(m);
+        }
         if (m instanceof THREE.MeshStandardMaterial && m.userData?.dioramaLamp === true) {
           m.emissiveIntensity = this.currentLampGlow * 2.4;
           this.lampMaterials.add(m);

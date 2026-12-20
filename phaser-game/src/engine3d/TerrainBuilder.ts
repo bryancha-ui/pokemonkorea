@@ -1,3 +1,4 @@
+import { localLight } from './LocalLight';
 import { atmosphere } from './Atmosphere';
 import { waterSurface } from './WaterSurface';
 import { landscape, waterTiles, groundTiles } from './Landscape';
@@ -368,7 +369,7 @@ export function buildTerrain(
     normalScale: new THREE.Vector2(0.16, 0.16),
     emissive: new THREE.Color(0xffffff),
     emissiveMap: tex,
-    emissiveIntensity: 0.13,
+    emissiveIntensity: interior ? 0.13 : 0.062,
     envMapIntensity: 0.30,
   });
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(cols, rows), groundMat);
@@ -446,7 +447,7 @@ export function buildTerrain(
   const cavey = caveNamed
     ? darkCells / total > 0.3
     : darkCells / total > 0.45 && vividCells / total < 0.02;   // dark-toned outdoor towns (basalt Jeju: vivid≈5%) stay daylight; true caves have almost no vivid color
-  const env: EnvProfile = cavey ? 'cave' : snowy ? 'snow' : 'day';
+  const env: EnvProfile = (cavey || /^(DolmoeMine|HamhungMine|RangrimCavern|JejuVent)Scene$/.test(sceneKey)) ? 'cave' : snowy ? 'snow' : 'day';
   // The cave-floor rule (don't extrude dark walkable floor) applies to real dark
   // caves AND to mixed scenes that ask for it via caveFloorHint — without
   // turning the whole scene's lighting to cave mode.
@@ -823,7 +824,7 @@ export function buildTerrain(
           if (n < 2) return snowy ? '#dfe7ec' : '#6f7a5c';
           return `rgb(${Math.round(sr / n)},${Math.round(sg / n)},${Math.round(sb / n)})`;
         };
-        const fillStyle = b.model === 'mountainrange' ? rangeGround() : sampleGround(b);
+        const fillStyle = b.model === 'mountainrange' ? (snowy ? '#c7dae9' : rangeGround()) : sampleGround(b);
         // 2D roofs overhang upward; the painted DOOR / steps / red-cross sign sits
         // at the bottom edge and often spills a tile below and to the sides. Pad the
         // wipe in every direction so no "ghost entrance" of the old flat art peeks
@@ -965,7 +966,7 @@ export function buildTerrain(
   // while giving forests and rocky areas authored silhouettes and variation.
   primeProps();
   const sceneryDefs = propsFor('scenery').filter(d => d.tags?.includes('naturefree'));
-  const natureTreeDefs = sceneryDefs.filter(d => d.tags?.includes('tree') && (!snowy || d.tags?.includes('pine')));
+  const natureTreeDefs = sceneryDefs.filter(d => d.tags?.includes('tree') && !d.tags?.includes('pine'));
   const natureRockDefs = sceneryDefs.filter(d => d.tags?.includes('rock'));
   const pendingScenery: {
     group: THREE.Group;
@@ -1023,10 +1024,10 @@ export function buildTerrain(
             const x = cx + (rnd() - 0.5) * 0.3;
             const z = cz + (rnd() - 0.5) * 0.3;
             const rot = rnd() * Math.PI * 2;
-            // Prefer an authored Kenney tree for most trees (clean, Pokémon-style
-            // silhouettes); fall back to the cheap instanced blob for the rest.
+            // Keep snow on every pine. Generic evergreen props have bare
+            // green branches, so use the instanced snow-laden model here.
             const tileKind = kinds[r * cols + c] ?? '';
-            const natureDef = tileKind !== 'PALM' && tileKind !== 'TANGERINE' && communityNatureCount < NATURE_BUDGET && rnd() > 0.42
+            const natureDef = !snowy && tileKind !== 'PALM' && tileKind !== 'TANGERINE' && communityNatureCount < NATURE_BUDGET && rnd() > 0.42
               ? pickProp(natureTreeDefs, c * 31 + r * 17)
               : null;
             if (natureDef) {
@@ -1423,7 +1424,7 @@ export function buildTerrain(
     if (b.model === 'mountainrange') {
       const holder = new THREE.Group();
       holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
-      holder.add(makeMountainRange(b.w, b.d));
+      holder.add(makeMountainRange(b.w, b.d, snowy, b.z * cols + b.x));
       group.add(holder);
       continue;
     }
@@ -1863,6 +1864,14 @@ export function buildTerrain(
   if (garden) {
     group.add(garden);
     tex.needsUpdate = true;
+  }
+  if (!interior) {
+    const minerals: THREE.Vector3[] = [];
+    kinds.forEach((kind,i) => {
+      if (kind === 'ORE' || (mine && kind === 'BOULDER'))
+        minerals.push(new THREE.Vector3(i % cols + .5,kind === 'ORE' ? .74 : .56,Math.floor(i/cols)+.5));
+    });
+    localLight(group, minerals);
   }
   // ── Ambient townsfolk ──
   const crowd = (!interior && crowdPlots.length) ? buildAmbientCrowd(crowdPlots) : null;

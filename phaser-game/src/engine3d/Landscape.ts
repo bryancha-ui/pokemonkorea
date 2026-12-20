@@ -311,6 +311,12 @@ export function landscape(site: Site) {
     const trail = isTrail(t);
     const tree = cells[i] === 'tree' || cells[i] === 'pine';
     const bank = waterTiles.has(t);
+    // Soft overlapping patches break up wide stretches of single-colour turf.
+    // Bake these into the terrain texture so they stay fixed as the camera pans.
+    if ((meadow || (!city && trail) || t === 'SNOW') && a < 0.26) {
+      shade(x, z, 1.15 + b * 1.9, snowy ? '#6489b22c' : trail ? '#994e2b24' : '#225f5034');
+      shade(x + 0.67, z - 0.44, 0.51 + a * 2, snowy ? '#ffffff42' : '#fff49b30');
+    }
     if (tree || pinned.has(i)) shade(x, z, tree ? 1.31 : 0.83);
     if (meadow || cells[i] === 'grass' || t === 'SNOW' || sand.has(t)) {
       // Low-frequency dapple and a scattering of broad, two-tone blades.
@@ -431,7 +437,29 @@ export function landscape(site: Site) {
               h * 4,
             );
         }
-        if (a < 0.24 && !snowy && !cave && !volcanic)
+        if (!snowy && !cave && !volcanic && !city && !pinned.has(i)) {
+          // Blades and clusters of low wildflowers follow the path itself.
+          shade(u, v, 0.73, '#70462545');
+          for (let j = 0; j < 6; j++) {
+            const offset = hash(i, j) - 0.5;
+            const x1 = u + dz * offset,
+              z1 = v + dx * offset;
+            const angle = hash(j, i) * 6.28;
+            k.part('bead', x1, z1, 0.066, 0.066, 0.085, 0.226, j % 2 ? 0x88b24f : 0xb5c85b, angle, 0.85);
+            fleck(x1 - dx * 0.18, z1 - dz * 0.18, 0.072, 0.033, '#935c323b', angle);
+          }
+          if (a < 0.42) {
+            for (let j = -1; j <= 1; j++) {
+              wildflower(
+                k,
+                u + dx * 0.091 + dz * j * 0.21,
+                v + dz * 0.091 + dx * j * 0.21,
+                j === 0 ? 0.37 : 0.24,
+                j !== 0 ? cream : b < 0.5 ? rose : butter,
+              );
+            }
+          }
+        } else if (a < 0.24 && !snowy && !cave && !volcanic)
           wildflower(k, u + dx * 0.13, v + dz * 0.13, 0.24, b > 0.4 ? cream : butter);
       }
       if (!city && a > 0.6)
@@ -541,14 +569,20 @@ export function landscape(site: Site) {
   }
   for (const p of knownPlots) {
     // Cozy Pokémon-town flowerboxes + miniature white picket edging on the building's front apron.
-    if (!p.model || p.w < 3 || p.h < 3 || /mountain|statue|obelisk|ferry|village|shrine|jongmyo/.test(p.model) || p.doorCol === undefined)
+    if (
+      !p.model ||
+      p.w < 3 ||
+      p.h < 3 ||
+      /mountain|statue|obelisk|ferry|village|shrine|jongmyo/.test(p.model) ||
+      p.doorCol === undefined
+    )
       continue;
     const z = p.y + p.h - 0.14;
     for (const x of [p.x + 0.48, p.x + p.w - 0.48]) {
       if (Math.abs(x - p.doorCol - 0.5) < 1.15) continue;
       shade(x, z, 0.66);
-      k.soft(x, z, 0.14, 0.80, 0.42, 0.28, 0xc2774e);
-      k.soft(x, z, 0.25, 0.86, 0.46, 0.10, 0xedb47e);
+      k.soft(x, z, 0.14, 0.8, 0.42, 0.28, 0xc2774e);
+      k.soft(x, z, 0.25, 0.86, 0.46, 0.1, 0xedb47e);
       k.box(x, z, 0.305, 0.76, 0.36, 0.026, 0x573a32);
       // Miniature white picket trim along the front of the planter
       for (let pf = -2; pf <= 2; pf++) {
@@ -558,7 +592,7 @@ export function landscape(site: Site) {
       for (let j = -1; j <= 1; j++) {
         k.part('stone', x + j * 0.22, z, 0.36, 0.35, 0.34, 0.26, 0x549c52);
         const petalTone = j === 0 ? butter : j < 0 ? (snowy ? 0x8fd8ff : rose) : cream;
-        k.blossom(x + j * 0.22, z + 0.048, 0.48, 0.20, petalTone);
+        k.blossom(x + j * 0.22, z + 0.048, 0.48, 0.2, petalTone);
       }
     }
   }

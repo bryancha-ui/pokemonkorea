@@ -1837,6 +1837,8 @@ export class OverworldMirror {
   // Any building standing between the camera and the player fades to a ghost
   // so tall city blocks never hide the hero (the classic third-person fix).
   private tmpA = new THREE.Vector3();
+  private sight = new THREE.Ray();
+  private blockerBounds = new WeakMap<THREE.Object3D, { box: THREE.Box3; count: number }>();
   private fadeOccluders(playerPos: THREE.Vector3, dt: number): void {
     const t = this.terrain;
     if (!t || !t.blockers.length) return;
@@ -1853,7 +1855,23 @@ export class OverworldMirror {
       const k = Math.max(0, Math.min(1, ((bx - cx) * dx + (bz - cz) * dz) / segLen2));
       const qx = cx + dx * k, qz = cz + dz * k;
       const dist = Math.hypot(bx - qx, bz - qz);
-      const blocking = k > 0.04 && k < 0.985 && dist < b.r;
+      let blocking = k > 0.04 && k < 0.985 && dist < b.r;
+      // Broad circles overestimate long buildings. Verify that the actual
+      // facade cuts the view before making a whole house transparent.
+      if (blocking && b.r > 1.5) {
+        const count = b.node.children.length;
+        let bounds = this.blockerBounds.get(b.node);
+        if (!bounds || bounds.count !== count) {
+          const box = new THREE.Box3();
+          for (const child of b.node.children) if (child.visible) box.expandByObject(child);
+          box.expandByScalar(0.28);
+          bounds = { box, count };
+          this.blockerBounds.set(b.node, bounds);
+        }
+        this.sight.origin.copy(cam);
+        this.sight.direction.subVectors(playerPos, cam).normalize();
+        blocking = bounds.box.isEmpty() || this.sight.intersectsBox(bounds.box);
+      }
       const target = blocking ? 1 : 0;
       if (Math.abs(b.fade - target) < 0.01 && target === 0 && b.fade === 0) continue;
       b.fade += (target - b.fade) * Math.min(1, dt * 8);

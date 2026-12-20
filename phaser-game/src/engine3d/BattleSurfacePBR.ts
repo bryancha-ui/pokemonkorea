@@ -691,13 +691,32 @@ export function addSunbeamShafts(
   opacity = 0.085,
   tiltZ = -0.24,
 ): void {
-  const mat = new THREE.MeshBasicMaterial({
-    color: colorHex,
-    transparent: true,
-    opacity,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide,
+  // Approximate the optical path through a shaft. A flat cylinder with a
+  // constant opacity produces hard polygon edges as the camera pans.
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { tint: { value: new THREE.Color(colorHex) }, strength: { value: opacity } },
+    vertexShader: `
+      varying vec3 n, eye;
+      varying float h;
+      void main() {
+        vec4 p = modelViewMatrix * vec4(position, 1.);
+        eye = -p.xyz;
+        n = normalMatrix * normal;
+        h = uv.y;
+        gl_Position = projectionMatrix * p;
+      }`,
+    fragmentShader: `
+      uniform vec3 tint;
+      uniform float strength;
+      varying vec3 n, eye;
+      varying float h;
+      void main() {
+        float edge = max(0., dot(normalize(n), normalize(eye)));
+        float taper = smoothstep(0.,0.25,h) * (1. - smoothstep(.68,1.,h));
+        gl_FragColor = vec4(tint, strength * edge * edge * taper * 1.85);
+        #include <colorspace_fragment>
+      }`,
   });
   const beams: THREE.Mesh[] = [];
   for (const [x, y, z] of positions) {
@@ -709,7 +728,7 @@ export function addSunbeamShafts(
     beams.push(beam);
   }
   registerArenaAnimator(root, (t) => {
-    mat.opacity = opacity * (0.82 + 0.18 * Math.sin(t * 0.9));
+    mat.uniforms.strength.value = opacity * (0.82 + 0.18 * Math.sin(t * 0.9));
   });
 }
 
