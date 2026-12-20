@@ -541,11 +541,73 @@ function applySerpentRestPose(scene: THREE.Object3D, key: string): void {
   }
 }
 
+/** Feldaconda (비얌마담, feldaconda.glb) was reconstructed from a 3/4 portrait
+ *  with a wide dark hat brim pitched steeply downward over her brow. Smoothly
+ *  tilt the upper neck, head and hat brim upward (-12° about X above the white
+ *  collar) so elevated 3D battle and showcase cameras see her eyes and face. */
+function deformFeldacondaHeadPose(scene: THREE.Object3D): void {
+  if (scene.userData.__feldacondaHeadLifted) return;
+  scene.userData.__feldacondaHeadLifted = true;
+  let y0 = Infinity;
+  let y1 = -Infinity;
+  scene.traverse(obj => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
+    if (!pos) return;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  });
+  const spanY = y1 - y0;
+  if (!Number.isFinite(spanY) || spanY < 0.01) return;
+  const yPivot = y0 + 0.52 * spanY;
+  const zPivot = 0.06;
+  const maxTiltRad = THREE.MathUtils.degToRad(-12);
+
+  scene.traverse(obj => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
+    if (!pos) return;
+    const norm = mesh.geometry.getAttribute('normal') as THREE.BufferAttribute | undefined;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      const s = (y - y0) / spanY;
+      const w = smoothStep01(0.46, 0.62, s);
+      if (w <= 0) continue;
+      const ang = maxTiltRad * w;
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      const dy = y - yPivot;
+      const dz = pos.getZ(i) - zPivot;
+      pos.setY(i, yPivot + dy * ca - dz * sa);
+      pos.setZ(i, zPivot + dy * sa + dz * ca);
+      if (norm) {
+        const oy = norm.getY(i);
+        const oz = norm.getZ(i);
+        norm.setY(i, oy * ca - oz * sa);
+        norm.setZ(i, oy * sa + oz * ca);
+      }
+    }
+    pos.needsUpdate = true;
+    if (norm) norm.needsUpdate = true;
+    mesh.geometry.computeBoundingBox();
+    mesh.geometry.computeBoundingSphere();
+  });
+}
+
 /** Repair small, known reconstruction defects without replacing the authored
  * model. These caps are attached before normalization, so battle and companion
  * views share the same corrected face. */
 function repairSpeciesModel(scene: THREE.Object3D, key: string): void {
   applySerpentRestPose(scene, key);
+  if (key === 'feldaconda') {
+    deformFeldacondaHeadPose(scene);
+    return;
+  }
   if (key === 'squirrel2') {
     if (!scene.userData.__squirrel2Volumized) {
       scene.userData.__squirrel2Volumized = true;

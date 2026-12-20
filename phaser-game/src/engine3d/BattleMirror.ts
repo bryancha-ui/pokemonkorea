@@ -162,6 +162,10 @@ const BATTLE_YAW_OVERRIDES_DEG: Readonly<Record<string, number>> = {
   // 풍백's 2D art is a side-profile swallow; a three-quarter turn keeps the
   // regenerated model's wings and forked tail reading like that artwork.
   poongbaek: -45,
+  // 비얌마담's sculpted face and red-gold eye sit on her -X/+Z three-quarter
+  // side while +X is covered by dark curls; override the automatic -40° turn
+  // so her face and hat silhouette clearly face the player and battle camera.
+  feldaconda: 58,
 };
 
 /** Player-side yaw adjustments for side-profile / broad-wingspan GLBs whose
@@ -172,6 +176,9 @@ const BATTLE_PLAYER_YAW_OVERRIDES_DEG: Readonly<Record<string, number>> = {
   // 해남익룡's GLB head is on +Z; turn the player side into a profile whose
   // beak points toward the opponent instead of out at the camera.
   mperodactyl: -40,
+  // Angle player-side 비얌마담 into an over-the-shoulder 3/4 battle stance so
+  // her face and glowing eye peek clearly out beneath her wide dark hat brim.
+  feldaconda: -34,
 };
 
 // Borrowed Pokémon-3D-API models are authored large and read oversized in the

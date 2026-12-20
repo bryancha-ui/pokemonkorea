@@ -11,6 +11,7 @@ import {
   isCompanionOnlyModel,
   hasModel,
   modelBaseYawRad,
+  normalizeKey,
   pinModel,
   unpinModel,
   primeManifest,
@@ -360,7 +361,8 @@ export function featureModel(scene: Phaser.Scene, image: Phaser.GameObjects.Imag
     if (!s) return false;
     const { group, extent } = loaded;
     const model = new THREE.Group();
-    group.rotation.y = modelBaseYawRad(key);
+    group.rotation.y = modelBaseYawRad(key)
+      + (normalizeKey(key) === 'feldaconda' ? THREE.MathUtils.degToRad(52) : 0);
     group.scale.setScalar(1 / Math.max(0.001, modelNormalizedHeight(key)));
     group.position.y = -extent.y * 0.5;
     model.add(group);

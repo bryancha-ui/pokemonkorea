@@ -193,8 +193,10 @@ for (const groundedKey of ['prowlnox', 'prowlrock', 'samdumae', 'thunderon', 'ga
 }
 expect(battleMirror.includes("'350': -34") && battleMirror.includes("'384': -28")
   && battleMirror.includes('squirrel2: 52') && battleMirror.includes('mperodactyl: -40')
+  && battleMirror.includes('feldaconda: 58') && battleMirror.includes('feldaconda: -34')
+  && glbModels.includes('deformFeldacondaHeadPose(scene)')
   && glbModels.includes('sculptAndCoilRayquaza(scene)'),
-  'Milotic/Rayquaza/Soarrel/Mperodactyl 3D presentation fixes regressed');
+  'Milotic/Rayquaza/Soarrel/Mperodactyl/Feldaconda 3D presentation fixes regressed');
 // 곡예산양 was remodelled (Higgsfield, 2026-12-20) with both eyes sculpted in, so
 // its old paired-eye overlay must stay gone.
 expect(!glbModels.includes('__gorcobatEyeRepair')
