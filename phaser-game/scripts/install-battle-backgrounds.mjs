@@ -2,7 +2,7 @@
 /**
  * Convert and install any Nano Banana / custom battle background images placed in
  * `public/assets/` or `public/assets/battle/` (`.jpg`, `.jpeg`, `.png`, `.webp`)
- * into `public/assets/battle/battle_bg_{meadow,coast,snow,cave,stadium}.webp`.
+ * into `public/assets/battle/battle_bg_<biome>.webp` across all 13 3D battle worlds.
  * Loose source images dropped directly in `public/assets/` are archived to
  * `../build/battle_bg_sources/` after conversion so Vite does not duplicate raw
  * source JPEGs/PNGs into `dist/assets/`.
@@ -17,7 +17,21 @@ const assetsDir = path.join(root, 'public', 'assets');
 const archiveDir = path.resolve(root, '..', 'build', 'battle_bg_sources');
 mkdirSync(battleDir, { recursive: true });
 
-const BIOMES = ['meadow', 'coast', 'snow', 'cave', 'stadium'];
+const BIOMES = [
+  'meadow',
+  'forest',
+  'coast',
+  'autumn',
+  'snow',
+  'cave',
+  'volcano',
+  'icecave',
+  'ruins',
+  'haunted',
+  'stadium',
+  'idol',
+  'northern',
+];
 const cwebpCandidates = ['/opt/homebrew/bin/cwebp', '/usr/local/bin/cwebp', 'cwebp'];
 const cwebp = cwebpCandidates.find(bin => bin === 'cwebp' || existsSync(bin)) ?? 'cwebp';
 
@@ -39,8 +53,6 @@ for (const biome of BIOMES) {
   if (!srcPath) continue;
   const dstWebp = path.join(battleDir, `${baseName}.webp`);
   try {
-    // Resize width to 2560 (keeping 21:9 aspect -> 2560x1098) at q=90 for crisp 3D dome fidelity
-    // and optimal GPU texture upload speed across desktop and mobile WebGL2.
     execFileSync(cwebp, ['-quiet', '-q', '90', '-resize', '2560', '0', srcPath, '-o', dstWebp]);
     console.log(`Converted ${path.relative(root, srcPath)} -> ${path.relative(root, dstWebp)}`);
     converted++;
@@ -50,7 +62,6 @@ for (const biome of BIOMES) {
     converted++;
   }
 
-  // Archive loose source files from public/assets/ so Vite doesn't bundle duplicate JPEGs/PNGs.
   if (path.dirname(srcPath) === assetsDir) {
     mkdirSync(archiveDir, { recursive: true });
     const archivedPath = path.join(archiveDir, path.basename(srcPath));

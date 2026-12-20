@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { CameraRig } from './CameraRig';
 import { buildThemedBattleArena, resolveBattleArenaTheme } from './BattleArenaThemes';
 import { buildGeographicBattleArena, resolveOutdoorBattleTheme } from './BattleGeography';
+import { tickArenaAnimations } from './BattleSurfacePBR';
 import { buildCharacterModel, ChoreoPose, PlayerModel } from './CharacterModel';
 import { CreatureAnimator, MoveCategory } from './CreatureAnimator';
 import { getModel, hasModel, isBorrowedApiModel, isCompanionOnlyModel, isRenderableModel, manifestReady, modelLoadStatus, modelNormalizedHeight, normalizeKey, pinModel, preloadModel, primeManifest, unpinModel } from './GlbModels';
@@ -1610,6 +1611,7 @@ export class BattleMirror {
     }
     this.time += dt;
     this.motes?.(this.time);
+    tickArenaAnimations(this.root, this.time);
     // Slow only the particles/projectiles; input, UI and camera remain crisp.
     this.fx.update(dt * BATTLE_PACING.threeDEffectTimeScale);
     this.updateTrainers(dt);
