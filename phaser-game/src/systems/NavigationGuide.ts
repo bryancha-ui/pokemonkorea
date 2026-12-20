@@ -67,6 +67,7 @@ const SCENE_NAMES: Record<string, [string, string, string]> = {
   PokemonCenterScene: ['Pokémon Center', '포켓몬센터', 'ポケモンセンター'],
   RouteScene: ['Route 1', '1번도로', '1番道路'],
   CapitolCityScene: ['Capitol City', '수도시티', 'スドシティ'],
+  CapitolShrineScene: ['State Shrine (Jongmyo)', '수도시티 종묘 (정전)', '宗廟（正殿）'],
   SudoLabScene: ["Prof. Song's Lab (Capitol)", '송 박사 연구소 (수도)', 'ソン博士の研究所'],
   CapitolGymScene: ['Capitol Shadow Gym', '수도 섀도우 체육관', 'スド・シャドージム'],
   CapitolGymMirrorRoomScene: ['Shadow Gym · Mirror Room', '수도 체육관 · 거울의 방', 'シャドージム・鏡の間'],
@@ -171,6 +172,9 @@ const WORLD_GRAPH: Record<string, NavEdge[]> = {
   RouteScene: [
     edge('WorldMapScene', '↑', 'North road to Waterfall City', '북쪽 길 (폭포시티)', '北の道（ウォーターフォールシティ）'),
     edge('CapitolCityScene', '↑', 'Follow Route 1 into Capitol City', '1번도로를 따라 수도시티 진입', '1番道路を進みスドシティへ'),
+  ],
+  CapitolShrineScene: [
+    edge('CapitolCityScene', '↓', 'Step outside Jongmyo to Capitol City', '종묘 밖(수도시티)으로 나가기', '宗廟の外（スドシティ）へ出る'),
   ],
   SudoLabScene: [
     edge('CapitolCityScene', '↓', 'Exit the Lab to Capitol City', '연구소 밖(수도시티)으로 나가기', '研究所の外へ出る'),

@@ -500,6 +500,15 @@
       "url": "assets/map3d/diorama/sacred_shrine_gate.glb"
     },
     {
+      "id": "royal_incense_ding",
+      "role": "scenery",
+      "tags": [
+        "diorama",
+        "shrine"
+      ],
+      "url": "assets/map3d/diorama/royal_incense_ding.glb"
+    },
+    {
       "id": "nature_tree_default",
       "role": "scenery",
       "tags": [

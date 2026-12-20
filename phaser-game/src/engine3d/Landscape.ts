@@ -15,7 +15,7 @@ export const waterTiles = new Set([
   'FOAM',
   'DEEP',
 ]);
-const lawns = new Set(['GRASS', 'PARK', 'MEADOW', 'MOSS', 'FLOWERS', 'FLOWER', 'GARDEN', 'CANOLA', 'GLOW']);
+const lawns = new Set(['GRASS', 'PARK', 'MEADOW', 'MOSS', 'ROOT', 'FLOWERS', 'FLOWER', 'GARDEN', 'CANOLA', 'GLOW']);
 const timber = new Set(['PIER', 'DOCK', 'DECK', 'BOARDWALK', 'GANGWAY']);
 const sand = new Set(['SAND', 'DUNE', 'WET_SAND']);
 export const groundTiles = new Set([
@@ -541,7 +541,7 @@ export function landscape(site: Site) {
   }
   for (const p of knownPlots) {
     // Cozy Pokémon-town flowerboxes + miniature white picket edging on the building's front apron.
-    if (!p.model || p.w < 3 || p.h < 3 || /mountain|statue|obelisk|ferry|village/.test(p.model) || p.doorCol === undefined)
+    if (!p.model || p.w < 3 || p.h < 3 || /mountain|statue|obelisk|ferry|village|shrine|jongmyo/.test(p.model) || p.doorCol === undefined)
       continue;
     const z = p.y + p.h - 0.14;
     for (const x of [p.x + 0.48, p.x + p.w - 0.48]) {

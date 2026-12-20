@@ -117,6 +117,7 @@ const SYNCHRONOUS_PROP_CATALOG: PropDef[] = [
   { id: 'poke_mailbox', role: 'scenery', tags: ['diorama', 'town'], url: 'assets/map3d/diorama/poke_mailbox.glb' },
   { id: 'poke_flower_cart', role: 'scenery', tags: ['diorama', 'town'], url: 'assets/map3d/diorama/poke_flower_cart.glb' },
   { id: 'sacred_shrine_gate', role: 'scenery', tags: ['diorama', 'shrine'], url: 'assets/map3d/diorama/sacred_shrine_gate.glb' },
+  { id: 'royal_incense_ding', role: 'scenery', tags: ['diorama', 'shrine'], url: 'assets/map3d/diorama/royal_incense_ding.glb' },
   { id: 'nature_tree_default', role: 'scenery', tags: ['naturefree', 'tree', 'temperate'], url: 'assets/map3d/kenney-nature/tree_default.obj', mtl: 'assets/map3d/kenney-nature/tree_default.mtl' },
   { id: 'nature_tree_oak', role: 'scenery', tags: ['naturefree', 'tree', 'temperate'], url: 'assets/map3d/kenney-nature/tree_oak.obj', mtl: 'assets/map3d/kenney-nature/tree_oak.mtl' },
   { id: 'nature_tree_pine', role: 'scenery', tags: ['naturefree', 'tree', 'pine'], url: 'assets/map3d/kenney-nature/tree_pineRoundA.obj', mtl: 'assets/map3d/kenney-nature/tree_pineRoundA.mtl' },

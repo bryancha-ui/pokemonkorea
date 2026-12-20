@@ -424,7 +424,8 @@ const JA_SPEAKER_ROLE_PREFIXES: Array<[RegExp, string]> = [
   [/^Picnicker\b/i, 'ピクニックガール'], [/^Psychic\b/i, 'サイキッカー'],
   [/^Veteran\b/i, 'ベテラントレーナー'], [/^Miner\b/i, 'こうふ'], [/^Digger\b/i, '発掘家'],
   [/^Prospector\b/i, '探鉱家'], [/^Herder\b/i, '牧童'], [/^Deckhand\b/i, '甲板員'],
-  [/^Medium\b/i, 'きとうし'], [/^Scholar\b/i, '学者'], [/^Ranger\b/i, 'レンジャー'],
+  [/^Medium\b/i, 'きとうし'], [/^Scholar-Trainer\b/i, '学者トレーナー'], [/^Scholar\b/i, '学者'], [/^Ranger\b/i, 'レンジャー'],
+  [/^Photographer\b/i, 'カメラマン'], [/^Shadow Trainer\b/i, 'シャドウトレーナー'], [/^Shade Trainer\b/i, 'シェイドトレーナー'], [/^Worker\b/i, '作業員'],
   [/^Disciple\b/i, '弟子'], [/^Dock ?worker\b/i, '港湾作業員'], [/^Reporter\b/i, '記者'],
   [/^Leader\b/i, 'ジムリーダー'], [/^Grand Champion\b/i, '北方チャンピオン'], [/^Northern Champion\b/i, '北方チャンピオン'], [/^Champion\b/i, 'チャンピオン'],
 ];
@@ -456,7 +457,8 @@ const KO_SPEAKER_ROLE_PREFIXES: Array<[RegExp, string]> = [
   [/^Veteran\b/i, '베테랑'], [/^Miner\b/i, '광부'], [/^Digger\b/i, '굴착꾼'],
   [/^Prospector\b/i, '탐광꾼'], [/^Herder\b/i, '목동'], [/^Deckhand\b/i, '갑판원'],
   [/^Boatswain\b/i, '갑판장'], [/^Engineer\b/i, '기관사'], [/^Medium\b/i, '영매'],
-  [/^Scholar\b/i, '학자'], [/^Ranger\b/i, '레인저'], [/^Disciple\b/i, '제자'],
+  [/^Scholar-Trainer\b/i, '선비 트레이너'], [/^Scholar\b/i, '학자'], [/^Ranger\b/i, '레인저'], [/^Disciple\b/i, '제자'],
+  [/^Photographer\b/i, '사진사'], [/^Shadow Trainer\b/i, '그림자 트레이너'], [/^Shade Trainer\b/i, '장막 트레이너'], [/^Worker\b/i, '작업반원'],
   [/^Dock ?worker\b/i, '부두 인부'], [/^Reporter\b/i, '기자'],
   [/^Leader\b/i, '관장'], [/^Grand Champion\b/i, '북방 챔피언'], [/^Northern Champion\b/i, '북방 챔피언'], [/^Champion\b/i, '챔피언'],
 ];

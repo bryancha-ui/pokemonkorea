@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 
 /** A continuous wave field clipped to the actual shore. Adjacent cells share
- * world-space phase and depth, including narrow streams and gaps under piers. */
+ * world-space phase and depth, including narrow streams and gaps under piers.
+ * Upgraded with dual-cascade analytical wave normals, sun-path Fresnel glints,
+ * turquoise shore-shallows transmission, and dual-ribbon shoreline surf. */
 export function waterSurface(
   cols: number,
   rows: number,
@@ -59,9 +61,10 @@ export function waterSurface(
     uniforms: {
       clock,
       center,
-      shallow: { value: new THREE.Color(alpine ? 0xb8f6f2 : 0x82f2e0) },
-      deep: { value: new THREE.Color(alpine ? 0x2c68ad : ocean ? 0x1a6bb8 : 0x2689c7) },
-      skyTint: { value: new THREE.Color(alpine ? 0xeaf8ff : 0xd9f3ff) },
+      shallow: { value: new THREE.Color(alpine ? 0xb4f8f4 : 0x76f3df) },
+      deep: { value: new THREE.Color(alpine ? 0x245fa6 : ocean ? 0x155fa8 : 0x1f7fc0) },
+      skyTint: { value: new THREE.Color(alpine ? 0xeef9ff : 0xdcf4ff) },
+      sunTint: { value: new THREE.Color(0xfff4d6) },
     },
     vertexShader: `
       uniform float clock;
@@ -70,9 +73,12 @@ export function waterSurface(
       varying vec3 vWorldPos;
       centroid varying vec3 water;
       void main() {
-        water=position; edge=shore;
-        float h=.050+.013*sin(2.4*position.x+1.7*position.z+clock*1.7);
-        vec4 wp = modelMatrix * vec4(position.x, h, position.z, 1.);
+        water = position;
+        edge = shore;
+        float h = 0.052
+          + 0.013 * sin(2.35 * position.x + 1.65 * position.z + clock * 1.75)
+          + 0.006 * cos(3.9 * position.x - 2.7 * position.z + clock * 2.35);
+        vec4 wp = modelMatrix * vec4(position.x, h, position.z, 1.0);
         vWorldPos = wp.xyz;
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
@@ -81,46 +87,86 @@ export function waterSurface(
       varying vec3 vWorldPos;
       centroid varying vec3 water;
       uniform vec2 center;
-      uniform vec3 deep, shallow, skyTint;
+      uniform vec3 deep, shallow, skyTint, sunTint;
       uniform float clock;
+
       float hash(vec2 p) {
-        vec3 v=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
-        v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);
+        vec3 v = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+        v += dot(v, v.yzx + 33.33);
+        return fract((v.x + v.y) * v.z);
       }
       float noise(vec2 p) {
-        vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
-        return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1)),u.x),u.y);
+        vec2 i = floor(p), u = fract(p);
+        u = u * u * (3.0 - 2.0 * u);
+        return mix(
+          mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
       }
-      void main(){
-        vec2 p=water.xz;
-        float t=clock*.50;
-        float swell=noise(p*.5+vec2(t*.14,t*.05));
-        float wobble=noise(p*2.3+vec2(.1,t*.44));
-        vec2 q=p+vec2(swell,wobble*.14);
-        float wave=noise(q*vec2(1.7,8.)-vec2(t*.43,t));
-        float cap=noise(q*vec2(3.8,18.)+vec2(t*.26,-t));
-        vec2 f=fract(p);
-        vec4 d=mix(vec4(2.),vec4(f.x,1.-f.x,f.y,1.-f.y),edge);
-        float bank=min(min(d.x,d.y),min(d.z,d.w));
-        float foam=bank+.052*sin(t*2.1+p.x*4.+p.y*2.)+.1*(wobble-.5);
-        float ring=length(p-center);
-        float crest=abs(fract(ring*2.5-t*1.6)-.5);
-        float wake=(1.-smoothstep(.015,.08,crest))*(1.-smoothstep(.42,1.24,ring));
-        vec3 color=mix(shallow,deep,clamp(.02+water.y*.88+(swell-.5)*.58+.09*wave,0.,1.));
-        color=mix(color,shallow,(1.-smoothstep(.0,.48,bank))*.80);
+      float waveHeight(vec2 p, float t) {
+        float h1 = noise(p * 1.35 + vec2(t * 0.34, t * 0.19));
+        float h2 = noise(p * 3.10 - vec2(t * 0.52, -t * 0.31));
+        float h3 = noise(p * 6.40 + vec2(-t * 0.41, t * 0.67));
+        return h1 * 0.55 + h2 * 0.31 + h3 * 0.14;
+      }
+
+      void main() {
+        vec2 p = water.xz;
+        float t = clock * 0.54;
+        float swell = noise(p * 0.52 + vec2(t * 0.14, t * 0.05));
+        float wobble = noise(p * 2.35 + vec2(0.1, t * 0.45));
+        vec2 q = p + vec2(swell, wobble * 0.15);
+        float wave = noise(q * vec2(1.7, 7.8) - vec2(t * 0.43, t));
+        float cap = noise(q * vec2(3.9, 17.5) + vec2(t * 0.27, -t));
+
+        // Analytical dual-cascade wave normal for crisp sun-path specular glints
+        float eps = 0.065;
+        float hc = waveHeight(p, t);
+        float hx = waveHeight(p + vec2(eps, 0.0), t);
+        float hz = waveHeight(p + vec2(0.0, eps), t);
+        vec3 nrm = normalize(vec3((hc - hx) * 2.35, 1.0, (hc - hz) * 2.35));
+
+        vec2 f = fract(p);
+        vec4 d = mix(vec4(2.0), vec4(f.x, 1.0 - f.x, f.y, 1.0 - f.y), edge);
+        float bank = min(min(d.x, d.y), min(d.z, d.w));
+        float foam = bank + 0.050 * sin(t * 2.2 + p.x * 4.1 + p.y * 2.1) + 0.095 * (wobble - 0.5);
+
+        float ring = length(p - center);
+        float crest = abs(fract(ring * 2.5 - t * 1.65) - 0.5);
+        float wake = (1.0 - smoothstep(0.015, 0.08, crest)) * (1.0 - smoothstep(0.42, 1.28, ring));
+
+        // Depth-graded emerald-turquoise shallows to sapphire deep water
+        float depthMix = clamp(0.02 + water.y * 0.88 + (swell - 0.5) * 0.52 + 0.08 * wave, 0.0, 1.0);
+        vec3 color = mix(shallow, deep, depthMix);
+        color = mix(color, shallow, (1.0 - smoothstep(0.0, 0.52, bank)) * 0.82);
+
+        // Refracted sunlight caustics dancing across shallow riverbeds & coastlines
+        float cA = abs(noise(p * 2.15 + vec2(wobble * 0.62, t * 0.21)) - 0.48);
+        float cB = abs(noise(p * 2.85 - vec2(t * 0.24, swell * 0.55)) - 0.49);
+        float caustic = (1.0 - smoothstep(0.012, 0.088, min(cA, cB)));
+        color += vec3(0.17, 0.25, 0.23) * caustic * clamp(1.05 - water.y * 0.82, 0.12, 1.0);
+
+        // Schlick Fresnel sky reflection + dual-lobe golden sun specular
         vec3 viewDir = normalize(cameraPosition - vWorldPos);
-        vec3 nrm = normalize(vec3((wobble - .5) * .22, 1.0, (swell - .5) * .22));
-        float fresnel = pow(1.0 - clamp(dot(viewDir, nrm), 0.0, 1.0), 3.0);
-        color = mix(color, skyTint, fresnel * 0.34);
-        vec3 sunDir = normalize(vec3(-0.46, 0.72, 0.52));
-        float spec = pow(max(dot(reflect(-sunDir, nrm), viewDir), 0.0), 42.0);
-        float caustic=1.-smoothstep(.014,.095,abs(noise(p*2.1+vec2(wobble*.67,t*.19))-.48));
-        color+=vec3(.15,.22,.20)*caustic*(1.-water.y*.85);
-        float glitter=smoothstep(.73,.92,cap*.66+wave*.34);
-        float line=(1.-smoothstep(.012,.042,abs(foam-.17)))*smoothstep(.27,.60,wobble);
-        float surf=1.-smoothstep(.038,.105,foam);
-        color=mix(color,vec3(.95,.995,1.),clamp(glitter+.30*smoothstep(.72,.86,wave)+.86*surf+.62*line+.48*wake+spec*.55,0.,1.));
-        gl_FragColor=vec4(color,1.);
+        float ndotv = clamp(dot(viewDir, nrm), 0.0, 1.0);
+        float fresnel = 0.04 + 0.96 * pow(1.0 - ndotv, 4.0);
+        color = mix(color, skyTint, clamp(fresnel * 0.46, 0.0, 0.44));
+
+        vec3 sunDir = normalize(vec3(-0.48, 0.74, 0.47));
+        vec3 halfV = normalize(sunDir + viewDir);
+        float ndoth = max(dot(nrm, halfV), 0.0);
+        float broadSheen = pow(ndoth, 26.0) * 0.24;
+        float crispSparkle = pow(ndoth, 160.0) * 1.15;
+        color += sunTint * (broadSheen + crispSparkle);
+
+        float glitter = smoothstep(0.76, 0.93, cap * 0.66 + wave * 0.34) * 0.55;
+        float line = (1.0 - smoothstep(0.011, 0.040, abs(foam - 0.17))) * smoothstep(0.26, 0.58, wobble);
+        float surf = 1.0 - smoothstep(0.036, 0.102, foam);
+        float foamMask = clamp(glitter + 0.24 * smoothstep(0.74, 0.88, wave) + 0.88 * surf + 0.64 * line + 0.52 * wake, 0.0, 1.0);
+        color = mix(color, vec3(0.96, 0.995, 1.0), foamMask);
+
+        gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
       }`,
   });

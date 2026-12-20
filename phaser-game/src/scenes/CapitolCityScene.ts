@@ -54,7 +54,6 @@ interface CapitalLandmark {
  *  published to the overworld mirror, which fits the named GLB to the plot. */
 const CAPITAL_LANDMARKS: CapitalLandmark[] = [
   { label: 'Onnuri National Museum', x: 52, y: 44, w: 10, h: 7,  model: 'contesthall', wallColor: 0xd8d1c5, roofColor: 0x4b6078 },
-  { label: 'State Shrine',           x: 5,  y: 72, w: 12, h: 7,  model: 'jongmyo',     wallColor: 0xcaa574, roofColor: 0x314d3a },
   { label: 'So-ol Central Station',  x: 51, y: 72, w: 10, h: 7,  model: 'soolstation', wallColor: 0xc85a49, roofColor: 0x57a895 },
 ];
 
@@ -177,9 +176,9 @@ function buildCityMap(): CTile[][] {
 
   // ── Entry arch markers ────────────────────────────────────────────────────
   fill(69, 2, CROWS - 2, CCOLS - 2, SW);
-  // Southern cultural ward: shrine gardens to the west and a civic forecourt
-  // with the national library and central station to the east.
-  fill(71, 2, 81, 20, PK);
+  // Southern cultural ward: open park grounds (no raised sidewalk kerbs) all
+  // around Jongmyo (State Shrine) to the west, and a civic forecourt to the east.
+  fill(70, 2, CROWS - 2, 22, PK);
   fill(71, 33, 81, CCOLS - 2, PL);
   for (let c = 22; c < 26; c++) map[70][c] = R;
 
@@ -213,6 +212,8 @@ function buildCityMap(): CTile[][] {
   // Landmark footprints are placed last so district paving cannot overwrite
   // their solid collision area. None intersects an exit or boulevard.
   for (const lm of CAPITAL_LANDMARKS) fill(lm.y, lm.x, lm.y + lm.h, lm.x + lm.w, B);
+  // State Shrine (Jongmyo) is enterable from the flat park sanctuary grounds.
+  fill(72, 5, 79, 17, B);
   // Professor Song's lab replaces the old non-enterable Royal Archives. Keep
   // the south-facing door walkable while the remaining footprint is solid.
   fill(4, 52, 14, 61, B);
@@ -227,8 +228,9 @@ function buildCityMap(): CTile[][] {
   // wedged between the character and the door (you can walk straight in).
   for (const loc of LOCATIONS) {
     const dr = loc.doorRow, dc = loc.doorCol;
+    const doorFloor = loc.scene === 'CapitolShrineScene' ? PK : SW;
     for (const [rr, cc] of [[dr, dc], [dr, dc - 1], [dr, dc + 1], [dr + 1, dc], [dr - 1, dc]] as [number, number][]) {
-      if (rr >= 0 && rr < CROWS && cc >= 0 && cc < CCOLS && (map[rr][cc] === B || map[rr][cc] === C.TOWER)) map[rr][cc] = SW;
+      if (rr >= 0 && rr < CROWS && cc >= 0 && cc < CCOLS && (map[rr][cc] === B || map[rr][cc] === C.TOWER)) map[rr][cc] = doorFloor;
     }
   }
 
@@ -266,6 +268,9 @@ const LOCATIONS: CityLocation[] = [
   { label: 'National Library', scene: 'CapitolLibraryScene', model: 'palace',
     doorRow: 71, doorCol: 40,
     x: 35, y: 72, w: 10, h: 7, roofColor: 0x315a70, wallColor: 0xe0cfaa },
+  { label: 'State Shrine',     scene: 'CapitolShrineScene', model: 'jongmyo',
+    doorRow: 78, doorCol: 11,
+    x: 5, y: 72, w: 12, h: 7, roofColor: 0x314d3a, wallColor: 0xcaa574 },
   { label: "Central Market",   scene: 'CapitolMarketScene', model: 'mart',
     doorRow: 51, doorCol: 17,
     x: 15, y: 44, w: 6, h: 8, roofColor: 0xee8833, wallColor: 0xffcc88 },
@@ -1164,7 +1169,7 @@ export class CapitolCityScene extends Phaser.Scene {
     for (const loc of LOCATIONS) {
       const dx2 = this.px - (loc.doorCol * TILE + TILE / 2);
       const dy2 = this.py - (loc.doorRow * TILE + TILE / 2);
-      const triggerR = (loc.model === 'tower' || loc.model === 'league' || loc.model === 'deptstore')
+      const triggerR = (loc.model === 'tower' || loc.model === 'league' || loc.model === 'deptstore' || loc.model === 'jongmyo')
         ? TILE * 2.15
         : TILE * 1.45;
       if (Math.sqrt(dx2 * dx2 + dy2 * dy2) < triggerR) { near = loc; break; }

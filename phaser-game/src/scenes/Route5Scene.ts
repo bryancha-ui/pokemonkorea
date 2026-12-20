@@ -56,12 +56,9 @@ function buildMap(): Tile[][] {
   // Giant trees walling both sides
   fill(0, ROWS, 0, 4, T.TREE);
   fill(0, ROWS, 20, COLS, T.TREE);
-  // Gnarled roots & scattered ancient trees (removed from grass areas)
-  for (const [r, c] of [[8,6],[16,17],[34,6],[46,17],[52,6],[20,17],[40,6]] as [number,number][]) m[r][c] = T.ROOT;
-  // Trees removed from grass areas - keeping only border trees and roots
-  // for (const [r, c] of [[6,16],[12,6],[28,17],[50,16],[55,6],[10,17]] as [number,number][]) m[r][c] = T.TREE;
-  // The Forest Shrine just behind the choke (rows 20-23)
-  fill(20, 23, 9, 15, T.SHRINE);
+  // Keep moss clearings beside the road free of square root obstacle blocks.
+  // The Forest Shrine sits centered on its compact 4×3 plinth so the side lanes stay clean.
+  fill(20, 23, 10, 14, T.SHRINE);
   m[23][11] = T.PATH; m[23][12] = T.PATH;   // shrine steps
   // Bioluminescent glow patches + flowers
   for (const [r, c] of [[14,16],[30,6],[44,17]] as [number,number][]) m[r][c] = T.GLOW;
@@ -83,7 +80,9 @@ export class Route5Scene extends Phaser.Scene {
    *  heuristics hallucinate from dense foliage shading, but DO raise the one
    *  real landmark: the Forest Shrine's exterior on its stone steps. */
   public onlyNamedBuildings = true;
-  public buildingPlots = [{ x: 9, y: 20, w: 6, h: 3, model: 'shrine', doorCol: 11.5, doorRow: 23 }];
+  public noRocks3D = true;
+  public noVehicles = true;
+  public buildingPlots = [{ x: 10, y: 20, w: 4, h: 3, model: 'shrine', doorCol: 11.5, doorRow: 23 }];
   // The authored tall-grass id overrides colour sampling so its dark painted
   // blades can never be mistaken for trees.  Dense crossed tufts make each
   // clearing read as real 3D grass and retain the existing walk-through rustle.
@@ -263,7 +262,7 @@ export class Route5Scene extends Phaser.Scene {
   }
 
   private drawShrineScene() {
-    const rope = this.add.graphics().setDepth(6);
+    const rope = this.add.graphics().setDepth(6).setData('no3d', true);
     rope.lineStyle(3, 0x884422, 1);
     rope.lineBetween(9 * TILE, 24 * TILE + 16, 15 * TILE, 24 * TILE + 16);
     // Admin Chaeyeon at the shrine

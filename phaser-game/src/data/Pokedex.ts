@@ -248,7 +248,7 @@ export const POKEDEX: DexEntry[] = [
   // ── Forest Shrine event boss (the possessed 목탁) ─────────────────────────
   { num: 169, key: 'moktakgwi', name: 'Moktakgwi', type1: 'ghost', type2: 'grass', ability: 'Cursed Body',
     dexText: 'The grief-spirit of a temple 목탁. For a century a monk drummed the forest to sleep with it; when he passed, it kept his rhythm alone so the woods would not wake in sorrow.',
-    spriteUrl: D + 'moktakgwi.png', dist: 'Legendary', where: 'Forest Shrine' },
+    spriteUrl: D + 'moktakgwi.png', dist: 'Legendary', where: 'Forest Shrine', legendary: true },
 
   // ── Moran line (Grass/Flying) ────────────────────────────────────────────
   { num: 27, key: 'moranlovebird', name: 'Moran Lovebird', type1: 'grass', type2: 'flying', ability: 'Friend Guard',

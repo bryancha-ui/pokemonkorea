@@ -1,29 +1,33 @@
-// ── Legendary / mythical guard ──────────────────────────────────────────────
-// Ordinary trainers must never field a box-legendary. Any National-Dex legendary
-// that slips into a trainer team is swapped for a strong NON-legendary of similar
+// ── Legendary / mythical / Ultra Beast / Paradox guard ──────────────────────
+// Ordinary trainers must never field a box-legendary, and Legendary / Mythical
+// species can never breed or hatch from Eggs. Any National-Dex legendary that
+// slips into a trainer team is swapped for a strong NON-legendary of similar
 // tier. (Custom creatures — nabihalmang, hwanwoong, etc. — are the game's own
-// species, not National-Dex legendaries, and are handled via `custom` keys, so
-// they are unaffected.)
+// species, not National-Dex legendaries, and are handled via `custom` keys.)
 
 export const LEGENDARY_IDS = new Set<number>([
-  // Gen 1
+  // Gen 1 (Articuno, Zapdos, Moltres, Mewtwo, Mew)
   144, 145, 146, 150, 151,
-  // Gen 2
+  // Gen 2 (Raikou, Entei, Suicune, Lugia, Ho-Oh, Celebi)
   243, 244, 245, 249, 250, 251,
-  // Gen 3
+  // Gen 3 (Regis, Eon Duo, Weather Trio, Jirachi, Deoxys)
   377, 378, 379, 380, 381, 382, 383, 384, 385, 386,
-  // Gen 4
+  // Gen 4 (Lake Trio, Creation Trio, Heatran, Regigigas, Cresselia, Phione, Manaphy, Darkrai, Shaymin, Arceus)
   480, 481, 482, 483, 484, 485, 486, 487, 488, 489, 490, 491, 492, 493,
-  // Gen 5
+  // Gen 5 (Victini, Swords of Justice, Forces of Nature, Tao Trio, Keldeo, Meloetta, Genesect)
   494, 638, 639, 640, 641, 642, 643, 644, 645, 646, 647, 648, 649,
-  // Gen 6
+  // Gen 6 (Xerneas, Yveltal, Zygarde, Diancie, Hoopa, Volcanion)
   716, 717, 718, 719, 720, 721,
-  // Gen 7
-  772, 773, 785, 786, 787, 788, 789, 790, 791, 792, 800, 801, 802, 807, 808, 809,
-  // Gen 8
+  // Gen 7 (Type: Null, Silvally, Tapus, Cosmog line, Ultra Beasts, Necrozma, Magearna, Marshadow, Zeraora, Meltan, Melmetal)
+  772, 773, 785, 786, 787, 788, 789, 790, 791, 792,
+  793, 794, 795, 796, 797, 798, 799,
+  800, 801, 802, 803, 804, 805, 806, 807, 808, 809,
+  // Gen 8 (Zacian, Zamazenta, Eternatus, Kubfu, Urshifu, Zarude, Regieleki, Regidrago, Glastrier, Spectrier, Calyrex, Enamorus)
   888, 889, 890, 891, 892, 893, 894, 895, 896, 897, 898, 905,
-  // Gen 9
-  1001, 1002, 1003, 1004, 1007, 1008, 1014, 1015, 1016, 1017, 1024, 1025,
+  // Gen 9 (Paradox species, Treasures of Ruin, Koraidon, Miraidon, Loyal Three, Ogerpon, Terapagos, Pecharunt)
+  984, 985, 986, 987, 988, 989, 990, 991, 992, 993, 994, 995,
+  1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010,
+  1014, 1015, 1016, 1017, 1020, 1021, 1022, 1023, 1024, 1025,
 ]);
 
 export function isLegendary(id: number): boolean {

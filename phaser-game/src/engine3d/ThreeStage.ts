@@ -4,6 +4,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { clearReliefCache } from './Extruder';
 import { allowsHeavy3DAssets, releaseModelGpuResources } from './GlbModels';
@@ -53,11 +55,19 @@ export class ThreeStage {
   private fill: THREE.DirectionalLight;
   private sky: THREE.Mesh;
   private skyMat: THREE.ShaderMaterial;
+  private horizonPanorama: THREE.Mesh;
+  private horizonMat: THREE.MeshBasicMaterial;
+  private horizonTex: THREE.Texture;
+  private readonly horizonTintScratch = new THREE.Color();
   private clouds = new THREE.Group();
   private cloudBaseX: number[] = [];
   private cloudMaterial: THREE.SpriteMaterial;
+  private indoorEnvTex: THREE.Texture;
+  private outdoorEnvTex: THREE.Texture;
   private composer: EffectComposer | null = null;
   private bloomPass: UnrealBloomPass | null = null;
+  private smaaPass: SMAAPass | null = null;
+  private gradePass: ShaderPass | null = null;
   private preparedMeshes = new WeakSet<THREE.Mesh>();
   private viewDir = new THREE.Vector3();
   private lightFocus = new THREE.Vector3();
@@ -144,9 +154,13 @@ export class ThreeStage {
     this.scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     const room = new RoomEnvironment();
-    this.scene.environment = pmrem.fromScene(room, 0.04).texture;
+    this.indoorEnvTex = pmrem.fromScene(room, 0.04).texture;
     room.dispose();
+    const outdoorEnv = this.buildOutdoorEnvironmentScene();
+    this.outdoorEnvTex = pmrem.fromScene(outdoorEnv.scene, 0.032).texture;
+    outdoorEnv.dispose();
     pmrem.dispose();
+    this.scene.environment = this.outdoorEnvTex;
     this.camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 200);
     this.worldRoot = new THREE.Group();
     this.scene.add(this.worldRoot);
@@ -204,8 +218,27 @@ export class ThreeStage {
     this.sky.frustumCulled = false;
     this.scene.add(this.sky);
 
-    // Soft illustrated cloud banks add the spacious, toy-like horizon that the
-    // handheld games use to keep low-detail scenery from reading as voxel art.
+    // 360-degree sunlit cumulus horizon panorama ring surrounding outdoor routes & cities.
+    this.horizonTex = new THREE.TextureLoader().load('assets/textures3d/cumulus_horizon.png');
+    this.horizonTex.colorSpace = THREE.SRGBColorSpace;
+    this.horizonTex.wrapS = THREE.RepeatWrapping;
+    this.horizonTex.wrapT = THREE.ClampToEdgeWrapping;
+    this.horizonTex.repeat.set(3, 1);
+    this.horizonTex.userData.pkSharedDetailTexture = true;
+    this.horizonMat = new THREE.MeshBasicMaterial({
+      map: this.horizonTex,
+      color: 0xffffff,
+      side: THREE.BackSide,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+      fog: false,
+    });
+    this.horizonPanorama = new THREE.Mesh(new THREE.CylinderGeometry(106, 106, 30, 48, 1, true), this.horizonMat);
+    this.horizonPanorama.frustumCulled = false;
+    this.scene.add(this.horizonPanorama);
+
+    // Soft illustrated cloud banks add layered parallax in front of the cumulus horizon.
     this.cloudMaterial = new THREE.SpriteMaterial({
       map: this.makeCloudTexture(), color: 0xffffff, transparent: true,
       opacity: 0.72, depthWrite: false, fog: false,
@@ -225,8 +258,9 @@ export class ThreeStage {
     this.starfield = createStarfield(420, 98);
     this.scene.add(this.starfield);
 
-    // Soft tilt-shift diorama bloom on desktop GPUs gives sunlit roofs, lanterns,
-    // water glints and Poké Ball emblems a warm mainline Pokémon glow.
+    // AAAA desktop post-processing chain: HalfFloat MSAA RenderPass -> Selective HDR
+    // UnrealBloomPass -> linear-sRGB SMAAPass -> ACES OutputPass -> Filmic CAS
+    // Micro-Sharpening, Perceptual Vibrance & Warm/Cool Split-Tone ShaderPass.
     if (highGpuBudget && !this.performance.constrained) {
       try {
         const rt = new THREE.WebGLRenderTarget(1280, 720, {
@@ -236,16 +270,22 @@ export class ThreeStage {
         const composer = new EffectComposer(this.renderer, rt);
         composer.setPixelRatio(this.currentPixelRatio);
         composer.addPass(new RenderPass(this.scene, this.camera));
-        // High threshold: only lanterns, emissive glints and sun-hot specks glow;
-        // the old 0.88 threshold bloomed every sunlit path and white wall into haze.
         const bloom = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.07, 0.28, 1.45);
         composer.addPass(bloom);
+        const smaa = new SMAAPass();
+        composer.addPass(smaa);
         composer.addPass(new OutputPass());
+        const grade = new ShaderPass(ThreeStage.makeFilmicPolishShader(1280 * this.currentPixelRatio, 720 * this.currentPixelRatio));
+        composer.addPass(grade);
         this.composer = composer;
         this.bloomPass = bloom;
+        this.smaaPass = smaa;
+        this.gradePass = grade;
       } catch {
         this.composer = null;
         this.bloomPass = null;
+        this.smaaPass = null;
+        this.gradePass = null;
       }
     }
 
@@ -298,6 +338,9 @@ export class ThreeStage {
       this.renderer.setSize(w, h, false);
       this.composer?.setSize(w, h);
       this.bloomPass?.resolution.set(w, h);
+      const effW = Math.max(1, w * this.currentPixelRatio);
+      const effH = Math.max(1, h * this.currentPixelRatio);
+      (this.gradePass?.uniforms?.texelSize?.value as THREE.Vector2 | undefined)?.set(1 / effW, 1 / effH);
     }
     const aspect = rect.width / Math.max(1, rect.height);
     if (Math.abs(this.camera.aspect - aspect) > 0.0001) {
@@ -323,15 +366,24 @@ export class ThreeStage {
     this.sun.intensity = e.sunIntensity;
     this.clouds.visible = e.cloudOpacity > 0;
     this.cloudMaterial.opacity = e.cloudOpacity;
+    this.horizonPanorama.visible = e.showSky && e.cloudOpacity > 0;
+    this.horizonMat.opacity = Math.min(0.88, e.cloudOpacity * 0.96);
+    this.horizonMat.color.set(0xffffff);
+    const indoorLike = profile === 'interior' || profile === 'cave';
+    this.scene.environment = indoorLike ? this.indoorEnvTex : this.outdoorEnvTex;
     const battle = profile === 'battle';
     this.rim.color.set(battle ? 0x79cfff : 0x9ed8ff);
-    this.rim.intensity = battle ? 0.82 : profile === 'interior' ? 0.28 : 0.2;
+    this.rim.intensity = battle ? 0.84 : profile === 'interior' ? 0.28 : 0.24;
     this.fill.color.set(battle ? 0xffa55f : 0xffdab0);
-    this.fill.intensity = battle ? 0.32 : profile === 'interior' ? 0.3 : 0.18;
-    this.scene.environmentIntensity = battle ? 0.34 : profile === 'interior' ? 0.36 : 0.3;
+    this.fill.intensity = battle ? 0.34 : profile === 'interior' ? 0.3 : 0.2;
+    this.scene.environmentIntensity = battle ? 0.44 : profile === 'interior' ? 0.38 : profile === 'cave' ? 0.28 : 0.4;
     this.activeSunOffset.copy(this.sunOffset);
     if (this.bloomPass) {
       this.bloomPass.strength = profile === 'cave' ? 0.12 : battle ? 0.09 : 0.07;
+    }
+    if (this.gradePass?.uniforms) {
+      this.gradePass.uniforms.warmCool.value = profile === 'snow' || profile === 'cave' ? 0.28 : 0.54;
+      this.gradePass.uniforms.vibrance.value = profile === 'cave' ? 0.10 : 0.14;
     }
     this.lastAppliedHour = NaN;
     this.lastAppliedLampGlow = -1;
@@ -408,8 +460,12 @@ export class ThreeStage {
       this.sun.color.copy(s.sunColor);
       this.sun.intensity = snow ? s.sunIntensity * 0.92 : s.sunIntensity;
       this.activeSunOffset.copy(s.sunOffset);
-      this.clouds.visible = s.cloudOpacity > 0.02;
-      this.cloudMaterial.opacity = snow ? Math.max(0.22, s.cloudOpacity) : s.cloudOpacity;
+      const effCloud = snow ? Math.max(0.22, s.cloudOpacity) : s.cloudOpacity;
+      this.clouds.visible = effCloud > 0.02;
+      this.cloudMaterial.opacity = effCloud;
+      this.horizonPanorama.visible = effCloud > 0.02;
+      this.horizonMat.opacity = Math.min(0.88, effCloud * 0.96);
+      this.horizonMat.color.copy(this.horizonTintScratch.copy(skyBottom).lerp(new THREE.Color(0xffffff), 0.56));
       this.renderer.toneMappingExposure = s.exposure;
       if (this.bloomPass) this.bloomPass.strength = 0.07 + s.bloomBoost;
       this.currentLampGlow = s.lampGlow;
@@ -450,6 +506,7 @@ export class ThreeStage {
       this.sun.color.set(0xe8f2ff);
       this.sun.intensity = 0.92;
       this.cloudMaterial.opacity = 0.9;
+      this.horizonMat.opacity = 0.85;
     } else if (weather === 'sun') {
       (this.skyMat.uniforms.top.value as THREE.Color).set(0x168ee8);
       (this.skyMat.uniforms.bottom.value as THREE.Color).set(0xffefb4);
@@ -461,6 +518,7 @@ export class ThreeStage {
       this.sun.color.set(0xffd276);
       this.sun.intensity = 3.15;
       this.cloudMaterial.opacity = 0.12;
+      this.horizonMat.opacity = 0.24;
     } else if (weather === 'rain') {
       (this.skyMat.uniforms.top.value as THREE.Color).set(0x405775);
       (this.skyMat.uniforms.bottom.value as THREE.Color).set(0x9eb4c5);
@@ -468,6 +526,8 @@ export class ThreeStage {
       this.scene.fog = new THREE.Fog(0x899ead, 24, 68);
       this.sun.intensity = 0.62;
       this.cloudMaterial.opacity = 0.94;
+      this.horizonMat.opacity = 0.88;
+      this.horizonMat.color.set(0xbfd0de);
     } else if (weather === 'sand') {
       (this.skyMat.uniforms.top.value as THREE.Color).set(0xad7943);
       (this.skyMat.uniforms.bottom.value as THREE.Color).set(0xe4c184);
@@ -476,6 +536,8 @@ export class ThreeStage {
       this.sun.color.set(0xffce83);
       this.sun.intensity = 1.18;
       this.cloudMaterial.opacity = 0.18;
+      this.horizonMat.opacity = 0.28;
+      this.horizonMat.color.set(0xf0d2a2);
     }
   }
 
@@ -521,9 +583,20 @@ export class ThreeStage {
     this.game.scale.off(Phaser.Scale.Events.RESIZE, this.onScaleResize);
     window.removeEventListener('resize', this.onWindowResize);
     this.canvas.remove();
+    try { this.smaaPass?.dispose(); } catch { /* context may already be gone */ }
+    try { this.gradePass?.dispose(); } catch { /* context may already be gone */ }
     try { this.composer?.dispose(); } catch { /* context may already be gone */ }
     this.composer = null;
     this.bloomPass = null;
+    this.smaaPass = null;
+    this.gradePass = null;
+    try {
+      this.indoorEnvTex.dispose();
+      this.outdoorEnvTex.dispose();
+      this.horizonPanorama.geometry.dispose();
+      this.horizonMat.dispose();
+      this.horizonTex.dispose();
+    } catch { /* context may already be gone */ }
     try { disposeDeep(this.worldRoot); } catch { /* context may already be gone */ }
     releaseModelGpuResources();
     releasePropGpuResources(true);
@@ -580,6 +653,8 @@ export class ThreeStage {
     if (++this.rectTimer >= 180) { this.rectTimer = 0; this.syncRect(); }
     const now = performance.now();
     this.sky.position.copy(this.camera.position);
+    this.horizonPanorama.position.set(this.camera.position.x, this.camera.position.y + 6.5, this.camera.position.z);
+    this.horizonPanorama.rotation.y = now * 0.000014;
     this.clouds.position.copy(this.camera.position);
     this.starfield.position.copy(this.camera.position);
     if (this.clouds.visible) {
@@ -664,6 +739,108 @@ export class ThreeStage {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.minFilter = THREE.LinearFilter;
     return tex;
+  }
+
+  /** Outdoor sunlit sky + golden sun + emerald ground-bounce scene for PMREM HDRI reflections. */
+  private buildOutdoorEnvironmentScene(): { scene: THREE.Scene; dispose: () => void } {
+    const envScene = new THREE.Scene();
+    const geo = new THREE.SphereGeometry(20, 32, 16);
+    const mat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      uniforms: {},
+      vertexShader: `varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        varying vec3 vDir;
+        void main() {
+          vec3 d = normalize(vDir);
+          vec3 skyZenith = vec3(0.16, 0.52, 0.96);
+          vec3 skyHorizon = vec3(0.94, 0.97, 1.02);
+          vec3 groundBounce = vec3(0.38, 0.48, 0.31);
+          vec3 col = d.y >= 0.0
+            ? mix(skyHorizon, skyZenith, pow(clamp(d.y, 0.0, 1.0), 0.58))
+            : mix(skyHorizon * 0.85, groundBounce, pow(clamp(-d.y, 0.0, 1.0), 0.45));
+          float horizonGlow = exp(-abs(d.y) * 9.0);
+          col += vec3(0.22, 0.17, 0.09) * horizonGlow;
+          vec3 sunDir = normalize(vec3(-0.46, 0.62, -0.63));
+          float sunDot = max(dot(d, sunDir), 0.0);
+          col += vec3(0.85, 0.72, 0.46) * pow(sunDot, 16.0) + vec3(7.2, 6.5, 4.9) * pow(sunDot, 180.0);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    envScene.add(new THREE.Mesh(geo, mat));
+    return {
+      scene: envScene,
+      dispose: () => {
+        geo.dispose();
+        mat.dispose();
+      },
+    };
+  }
+
+  /** Contrast-Adaptive Micro-Sharpening (CAS) + Perceptual Vibrance + Sunlit Split-Toning shader. */
+  private static makeFilmicPolishShader(effW: number, effH: number) {
+    return {
+      name: 'AAAAFilmicPolishShader',
+      uniforms: {
+        tDiffuse: { value: null as THREE.Texture | null },
+        texelSize: { value: new THREE.Vector2(1 / Math.max(1, effW), 1 / Math.max(1, effH)) },
+        sharpness: { value: 0.32 },
+        vibrance: { value: 0.14 },
+        warmCool: { value: 0.54 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform vec2 texelSize;
+        uniform float sharpness;
+        uniform float vibrance;
+        uniform float warmCool;
+        varying vec2 vUv;
+
+        float luma(vec3 c) {
+          return dot(c, vec3(0.2126, 0.7152, 0.0722));
+        }
+
+        void main() {
+          vec4 centerSample = texture2D(tDiffuse, vUv);
+          vec3 c = centerSample.rgb;
+          vec3 n = texture2D(tDiffuse, vUv + vec2(0.0, texelSize.y)).rgb;
+          vec3 s = texture2D(tDiffuse, vUv - vec2(0.0, texelSize.y)).rgb;
+          vec3 e = texture2D(tDiffuse, vUv + vec2(texelSize.x, 0.0)).rgb;
+          vec3 w = texture2D(tDiffuse, vUv - vec2(texelSize.x, 0.0)).rgb;
+
+          vec3 minNbr = min(c, min(min(n, s), min(e, w)));
+          vec3 maxNbr = max(c, max(max(n, s), max(e, w)));
+          vec3 blur = 0.25 * (n + s + e + w);
+          float localContrast = clamp(1.0 - luma(maxNbr - minNbr), 0.0, 1.0);
+          vec3 sharpened = clamp(c + (c - blur) * (sharpness * (0.45 + 0.55 * localContrast)), minNbr, maxNbr);
+
+          float lum = luma(sharpened);
+          float maxCh = max(sharpened.r, max(sharpened.g, sharpened.b));
+          float minCh = min(sharpened.r, min(sharpened.g, sharpened.b));
+          float sat = maxCh - minCh;
+          vec3 col = mix(vec3(lum), sharpened, 1.0 + vibrance * (1.0 - sat));
+
+          vec3 shadowTint = vec3(0.978, 0.992, 1.024);
+          vec3 highlightTint = vec3(1.022, 1.008, 0.978);
+          vec3 splitGraded = col * mix(shadowTint, highlightTint, smoothstep(0.18, 0.84, lum));
+          col = mix(col, splitGraded, warmCool);
+
+          vec2 centered = vUv - 0.5;
+          float vig = 1.0 - dot(centered, centered) * 0.10;
+          col *= clamp(vig, 0.93, 1.0);
+
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), centerSample.a);
+        }
+      `,
+    };
   }
 }
 

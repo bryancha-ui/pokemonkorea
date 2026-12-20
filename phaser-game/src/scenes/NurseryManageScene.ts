@@ -92,7 +92,11 @@ export class NurseryManageScene extends Phaser.Scene {
       .setStrokeStyle(2, parent ? 0x5ba66c : 0x304050);
     this.content.add(bg);
     if (!parent) {
-      this.content.add(this.add.text(x + 135, y + 55, t(`SLOT ${index + 1}\n— empty —`, `자리 ${index + 1}\n— 비어 있음 —`), {
+      this.content.add(this.add.text(x + 135, y + 55, t(
+        `SLOT ${index + 1}\n— empty —`,
+        `자리 ${index + 1}\n— 비어 있음 —`,
+        `枠 ${index + 1}\n— 空き —`,
+      ), {
         fontSize: '14px', color: '#617080', align: 'center',
       }).setOrigin(0.5));
       return;
@@ -104,7 +108,7 @@ export class NurseryManageScene extends Phaser.Scene {
     this.content.add(this.add.text(x + 34, y + 40, mon.type1[0].toUpperCase(), { fontSize: '16px', color: '#fff', fontStyle: 'bold' }).setOrigin(0.5));
     this.content.add(this.add.text(x + 66, y + 18, `${this.monName(mon)}  ${this.genderIcon(gender)}`, { fontSize: '16px', color: '#fff', fontStyle: 'bold' }));
     this.content.add(this.add.text(x + 66, y + 44, `Lv.${mon.level}  ${typeName(mon.type1)}${mon.type2 ? ` / ${typeName(mon.type2)}` : ''}`, { fontSize: '12px', color: '#a9c7b0' }));
-    this.smallButton(t('TAKE BACK', '데려오기'), x + 198, y + 86, () => {
+    this.smallButton(t('TAKE BACK', '데려오기', 'ひきとる'), x + 198, y + 86, () => {
       const r = BreedingSystem.withdraw(this.registry, index); this.message = r.message; this.render();
     });
   }
@@ -123,44 +127,67 @@ export class NurseryManageScene extends Phaser.Scene {
     if (ready) {
       const partyFull = PartySystem.isFull(this.registry);
       this.content.add(this.add.text(x + 80, y + 72, '🥚', { fontSize: '52px' }).setOrigin(0.5));
-      this.content.add(this.add.text(x + 145, y + 35, t('An Egg was found!', '포켓몬의 알을 발견했습니다!'), { fontSize: '18px', color: '#ffe49a', fontStyle: 'bold' }));
+      this.content.add(this.add.text(x + 145, y + 35, t('An Egg was found!', '포켓몬의 알을 발견했습니다!', 'タマゴが 見つかった！'), { fontSize: '18px', color: '#ffe49a', fontStyle: 'bold' }));
       const guidance = carried
-        ? t('You are already carrying another Egg.', '이미 다른 알을 부화시키는 중입니다.')
+        ? t('You are already carrying another Egg.', '이미 다른 알을 부화시키는 중입니다.', 'すでに ほかのタマゴを持っています。')
         : partyFull
-          ? t('Your party is full. Make at least one empty slot first.', '동료가 가득 찼습니다. 먼저 빈자리 한 칸을 만들어 주세요.')
-          : t('The Egg will occupy one party slot until it hatches.', '알은 부화할 때까지 동료 한 자리를 차지합니다.');
+          ? t('Your party is full. Make at least one empty slot first.', '동료가 가득 찼습니다. 먼저 빈자리 한 칸을 만들어 주세요.', 'てもちがいっぱいです。空きを1つ作ってください。')
+          : t('The Egg will occupy one party slot until it hatches.', '알은 부화할 때까지 동료 한 자리를 차지합니다.', 'タマゴがかえるまで てもちの枠を1つ使います。');
       this.content.add(this.add.text(x + 145, y + 66, guidance,
         { fontSize: '13px', color: carried || partyFull ? '#ff9c9c' : '#b8cce0' }));
-      this.smallButton(t('RECEIVE EGG', '알 받기'), x + 385, y + 124, () => {
+      this.smallButton(t('RECEIVE EGG', '알 받기', 'タマゴを受け取る'), x + 385, y + 124, () => {
         const r = BreedingSystem.claimEgg(this.registry); this.message = r.message; this.render();
       }, !carried && !partyFull);
     } else if (carried) {
       const total = Math.max(1, carried.totalSteps);
       const pct = Phaser.Math.Clamp(Math.floor((total - carried.stepsRemaining) / total * 100), 0, 100);
       this.content.add(this.add.text(x + 75, y + 70, '🥚', { fontSize: '48px' }).setOrigin(0.5));
-      this.content.add(this.add.text(x + 135, y + 30, t('Egg in incubation', '알을 부화시키는 중'), { fontSize: '18px', color: '#d8efff', fontStyle: 'bold' }));
-      this.content.add(this.add.text(x + 135, y + 62, t(`${carried.stepsRemaining} steps remaining`, `부화까지 ${carried.stepsRemaining}걸음`), { fontSize: '14px', color: '#9ec4df' }));
+      this.content.add(this.add.text(x + 135, y + 30, t('Egg in incubation', '알을 부화시키는 중', 'タマゴを温めています'), { fontSize: '18px', color: '#d8efff', fontStyle: 'bold' }));
+      this.content.add(this.add.text(x + 135, y + 62, t(
+        `${carried.stepsRemaining} steps remaining`,
+        `부화까지 ${carried.stepsRemaining}걸음`,
+        `孵化まであと${carried.stepsRemaining}歩`,
+      ), { fontSize: '14px', color: '#9ec4df' }));
       this.content.add(this.add.rectangle(x + 285, y + 118, 430, 15, 0x26364a));
       this.content.add(this.add.rectangle(x + 70 + 2.15 * pct, y + 118, 4.3 * pct, 15, 0x7fc9ef));
       this.content.add(this.add.text(x + 285, y + 118, `${pct}%`, { fontSize: '11px', color: '#fff' }).setOrigin(0.5));
     } else {
-      this.content.add(this.add.text(x + 285, y + 72, t('No Egg has been found yet.', '아직 발견된 알이 없습니다.'), { fontSize: '17px', color: '#71869a' }).setOrigin(0.5));
-      this.content.add(this.add.text(x + 285, y + 105, t('Leave a compatible pair and explore the world.', '서로 잘 맞는 두 마리를 맡기고 모험을 계속하세요.'), { fontSize: '13px', color: '#52687b' }).setOrigin(0.5));
+      this.content.add(this.add.text(x + 285, y + 72, t('No Egg has been found yet.', '아직 발견된 알이 없습니다.', 'まだ タマゴは見つかっていません。'), { fontSize: '17px', color: '#71869a' }).setOrigin(0.5));
+      this.content.add(this.add.text(x + 285, y + 105, t('Leave a compatible pair and explore the world.', '서로 잘 맞는 두 마리를 맡기고 모험을 계속하세요.', '相性のよい2匹を預けて 旅を続けましょう。'), { fontSize: '13px', color: '#52687b' }).setOrigin(0.5));
     }
   }
 
-  private candidateSlot(candidate: BreedingCandidate, x: number, y: number, enabled: boolean) {
+  private candidateSlot(candidate: BreedingCandidate, x: number, y: number, hasOpenNurserySlot: boolean) {
     const mon = candidate.mon;
+    const legendary = candidate.legendary;
+    const enabled = hasOpenNurserySlot && !legendary;
     const bg = this.add.rectangle(x + 275, y + 28, 550, 58, enabled ? 0x172333 : 0x111820)
-      .setStrokeStyle(1, enabled ? 0x354b62 : 0x232c36);
+      .setStrokeStyle(1, legendary ? 0x7b6332 : enabled ? 0x354b62 : 0x232c36);
     this.content.add(bg);
     const typeColor = TYPE_COLORS[mon.type1] ?? 0x888888;
     this.content.add(this.add.circle(x + 25, y + 28, 17, typeColor, enabled ? 0.85 : 0.35));
-    this.content.add(this.add.text(x + 50, y + 9, `${this.monName(mon)}  ${this.genderIcon(candidate.gender)}`, { fontSize: '14px', color: enabled ? '#fff' : '#59616b', fontStyle: 'bold' }));
-    this.content.add(this.add.text(x + 50, y + 31, `${candidate.source === 'party' ? t('PARTY', '동료') : t('BOX', '보관함')} · Lv.${mon.level} · ${typeName(mon.type1)}${mon.type2 ? `/${typeName(mon.type2)}` : ''}`, { fontSize: '11px', color: enabled ? '#93aabd' : '#49515a' }));
-    this.smallButton(t('LEAVE', '맡기기'), x + 490, y + 28, () => {
-      const r = BreedingSystem.deposit(this.registry, candidate.source, candidate.index); this.message = r.message; this.render();
-    }, enabled);
+    const titleSuffix = legendary ? `  ★ ${t('Legendary', '전설', '伝説')}` : '';
+    this.content.add(this.add.text(x + 50, y + 9, `${this.monName(mon)}  ${this.genderIcon(candidate.gender)}${titleSuffix}`, {
+      fontSize: '14px', color: legendary ? '#ffd878' : enabled ? '#fff' : '#59616b', fontStyle: 'bold',
+    }));
+    const sourceLabel = candidate.source === 'party' ? t('PARTY', '동료', 'てもち') : t('BOX', '보관함', 'ボックス');
+    const detail = legendary
+      ? `${sourceLabel} · Lv.${mon.level} · ${t('Cannot hatch from Eggs', '전설 포켓몬 알 부화 불가', 'タマゴ孵化不可')}`
+      : `${sourceLabel} · Lv.${mon.level} · ${typeName(mon.type1)}${mon.type2 ? `/${typeName(mon.type2)}` : ''}`;
+    this.content.add(this.add.text(x + 50, y + 31, detail, {
+      fontSize: '11px', color: legendary ? '#c9a66b' : enabled ? '#93aabd' : '#49515a',
+    }));
+    this.smallButton(
+      legendary ? t('NO EGGS', '부화 불가', 'タマゴ不可') : t('LEAVE', '맡기기', 'あずける'),
+      x + 490,
+      y + 28,
+      () => {
+        const r = BreedingSystem.deposit(this.registry, candidate.source, candidate.index);
+        this.message = r.message;
+        this.render();
+      },
+      enabled,
+    );
   }
 
   private genderIcon(gender: BreedingGender): string {

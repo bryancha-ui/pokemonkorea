@@ -1,3 +1,4 @@
+import { buildCapitolShrine3D } from './CapitolShrine3D';
 import { InteriorKit, cream, gold, ink, jade, oak, rose, walnut } from './InteriorKit';
 import { buildPlayerRoom3D } from './PlayerRoom3D';
 import { bed, bicycle, column, hearth, pool, stall, study, terminal } from './RoomFurniture';
@@ -515,6 +516,9 @@ export function buildInteriorRoom(
 ) {
   if (key === 'PlayerRoomScene') {
     return { group: buildPlayerRoom3D(), overlay: false };
+  }
+  if (key === 'CapitolShrineScene') {
+    return { group: buildCapitolShrine3D(), overlay: false };
   }
   if (arenas[key] && bounds) {
     const kit = new InteriorKit(arenas[key]);

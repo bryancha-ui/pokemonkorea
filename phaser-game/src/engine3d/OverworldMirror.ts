@@ -36,6 +36,11 @@ import {
   type StormCliffPropKind,
 } from './StormCliffGym3D';
 import { buildFieldItem3D, type FieldItemModel3D } from './FieldItem3D';
+import {
+  buildMineCartProp3D,
+  type MineCartPropKind,
+  type MineCartPropModel3D,
+} from './MineCartRide3D';
 import { buildCharacterModel, buildPlayerModel, CharacterProfile, PlayerModel } from './CharacterModel';
 import { buildSurfMountModel, type SurfMountModel } from './SurfMountModel';
 import { buildFlatCard, buildRelief, reliefMaterials } from './Extruder';
@@ -73,7 +78,7 @@ interface Tracked {
   relief?: THREE.Mesh;
   mats: THREE.MeshBasicMaterial[] | null;
   shadow: THREE.Mesh | null;
-  kind: 'graphics' | 'character' | 'image' | 'text' | 'rect' | 'badge-scanner' | 'gym-counterweight' | 'lantern-stage-prop' | 'wave-gym-prop' | 'world-tree-prop' | 'strength-quarry-prop' | 'ice-arena-prop' | 'storm-cliff-prop' | 'field-item';
+  kind: 'graphics' | 'character' | 'image' | 'text' | 'rect' | 'badge-scanner' | 'gym-counterweight' | 'lantern-stage-prop' | 'wave-gym-prop' | 'world-tree-prop' | 'strength-quarry-prop' | 'ice-arena-prop' | 'storm-cliff-prop' | 'field-item' | 'mine-cart-prop';
   hash: number;
   /** px offset from object origin to art horizontal center. */
   offsetX?: number;
@@ -124,6 +129,8 @@ interface Tracked {
   stormCliffProp?: StormCliffModel3D;
   /** Lightweight Poké Ball pickup and rarity beam used across overworld maps. */
   fieldItem?: FieldItemModel3D;
+  /** Animated Dolmoe Mine 3D ore cart & steel railroad track assembly. */
+  mineCartProp?: MineCartPropModel3D;
   fixedWorld?: { x: number; z: number };
 }
 
@@ -693,6 +700,15 @@ export class OverworldMirror {
     if (!('x' in obj) || obj.x === undefined) return;
 
     if (obj instanceof Phaser.GameObjects.Graphics) {
+      const mineCartProp = obj.getData?.('mineCartProp3D') as { kind?: MineCartPropKind; tiles?: number } | undefined;
+      if (mineCartProp?.kind) {
+        this.adoptMineCartProp(
+          obj as GO & Phaser.GameObjects.Graphics,
+          mineCartProp.kind,
+          Number(mineCartProp.tiles) || 11,
+        );
+        return;
+      }
       const fieldItem = obj.getData?.('fieldItem3D') as { color?: number; rare?: number } | undefined;
       if (fieldItem) {
         this.adoptFieldItem(
@@ -1171,6 +1187,30 @@ export class OverworldMirror {
     this.hideFrom2D(g);
   }
 
+  private adoptMineCartProp(
+    g: GO & Phaser.GameObjects.Graphics,
+    kind: MineCartPropKind,
+    tiles: number,
+  ): void {
+    const mineCartProp = buildMineCartProp3D(kind, tiles);
+    this.root.add(mineCartProp.group);
+    this.tracked.set(g, {
+      obj: g,
+      mesh: mineCartProp.group,
+      mats: null,
+      shadow: null,
+      kind: 'mine-cart-prop',
+      hash: 0,
+      footY: 0,
+      halfW: kind === 'track' ? 0.85 : 0.62,
+      baseColor: new THREE.Color(0xffffff),
+      phase: 0,
+      aspect: 1,
+      mineCartProp,
+    });
+    this.hideFrom2D(g);
+  }
+
   /** Infer a safe procedural palette for legacy hand-drawn human Graphics. */
   private inferCharacterProfile(
     canvas: HTMLCanvasElement,
@@ -1557,6 +1597,17 @@ export class OverworldMirror {
         const baseElevation = Number(o.getData?.('stormBaseElevation3D') ?? 0);
         if (Number.isFinite(baseElevation)) t.mesh.position.y += baseElevation;
         if (t.mesh.visible) t.stormCliffProp.update(this.time);
+        continue;
+      }
+      if (t.mineCartProp) {
+        const speed = Number(o.getData?.('mineCartSpeed3D') ?? 0);
+        const wheelPhase = Number(o.getData?.('mineCartWheelPhase3D') ?? 0);
+        const braking = Number(o.getData?.('mineCartBraking3D') ?? 0);
+        const sparks = Number(o.getData?.('mineCartSparks3D') ?? 0);
+        const dir = Number(o.getData?.('mineCartDir3D') ?? -1);
+        const occupied = Number(o.getData?.('mineCartOccupied3D') ?? 0);
+        t.mineCartProp.setState(speed, wheelPhase, braking, sparks, dir, occupied);
+        if (t.mesh.visible) t.mineCartProp.update(this.time);
         continue;
       }
       if (t.fieldItem) {

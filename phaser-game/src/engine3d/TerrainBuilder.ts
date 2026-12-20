@@ -48,6 +48,23 @@ export interface PropPlot {
 import { getProp, pickProp, primeProps, propById, propFailed, propLoading, propsFor } from './PropModels';
 import type { EnvProfile } from './ThreeStage';
 
+let sharedTerrainNormalBase: THREE.Texture | null = null;
+function getTerrainMicroNormal(cols: number, rows: number): THREE.Texture | null {
+  if (typeof document === 'undefined') return null;
+  if (!sharedTerrainNormalBase) {
+    sharedTerrainNormalBase = new THREE.TextureLoader().load('assets/textures3d/terrain_micro_normal.png');
+    sharedTerrainNormalBase.wrapS = sharedTerrainNormalBase.wrapT = THREE.RepeatWrapping;
+    sharedTerrainNormalBase.colorSpace = THREE.NoColorSpace;
+    sharedTerrainNormalBase.userData.pkSharedDetailTexture = true;
+  }
+  const t = sharedTerrainNormalBase.clone();
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(Math.max(4, cols * 0.65), Math.max(4, rows * 0.65));
+  t.userData.pkSharedDetailTexture = true;
+  t.needsUpdate = true;
+  return t;
+}
+
 /** Procedural warm-soil texture for the diorama slab sides: layered earth
  *  bands with darker strata lines and scattered pebble speckles (low-poly). */
 function makeSoilTexture(): THREE.CanvasTexture {
@@ -339,11 +356,20 @@ export function buildTerrain(
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
   tex.anisotropy = 8;
-  // A small emissive share preserves dark authored maps, while Lambert lighting
-  // lets people, trees and buildings cast soft grounding shadows onto them.
-  const groundMat = new THREE.MeshLambertMaterial({
-    map: tex, color: 0xffffff, emissive: 0xffffff,
-    emissiveMap: tex, emissiveIntensity: 0.14,
+  // PBR micro-normal terrain surface catches grazing sunlight and soft cast
+  // shadows while preserving every map's authored palette via gentle emissive.
+  const microNormal = interior ? null : getTerrainMicroNormal(cols, rows);
+  const groundMat = new THREE.MeshStandardMaterial({
+    map: tex,
+    color: 0xffffff,
+    roughness: 0.85,
+    metalness: 0.02,
+    normalMap: microNormal,
+    normalScale: new THREE.Vector2(0.16, 0.16),
+    emissive: new THREE.Color(0xffffff),
+    emissiveMap: tex,
+    emissiveIntensity: 0.13,
+    envMapIntensity: 0.30,
   });
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(cols, rows), groundMat);
   plane.name = 'generated-terrain-ground';
@@ -674,7 +700,7 @@ export function buildTerrain(
   // tile-grid buildings) — wild routes' busy mountain/cave shading otherwise
   // sprouts phantom buildings all over the field.
   const urbanEvidence = knownPlots.length > 0 || buildings.length >= 2;
-  if (!interior && !cavey && urbanEvidence) {
+  if (!interior && !cavey && !onlyNamedBuildings && urbanEvidence) {
     // Seeds: busy cells (window grids, roof tiling, signage) sitting on
     // otherwise walkable ground.
     const cand = new Uint8Array(cols * rows);
@@ -1564,9 +1590,7 @@ export function buildTerrain(
       if (dir !== 'south') return null;
       switch (b.model) {
         case 'lab':         return 'lab';
-        case 'gym':         return 'capitol-gym';
-        // tidalgym / palace / deptstore / home / rival GLBs ship a native front door — no procedural overlay.
-        case 'shrine':      return 'forest-shrine';
+        // gym / shrine / tidalgym / palace / deptstore / home / rival GLBs ship native entrances — no procedural door box overlay.
         case 'alpinelodge': return 'alpine-lodge';
         default:            return null;
       }

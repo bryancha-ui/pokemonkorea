@@ -482,7 +482,7 @@ export class NorthernPlazaScene extends Phaser.Scene {
     let near: typeof targets[number] | null = null;
     for (const t of targets) { if (Math.hypot(this.px - t.x, this.py - t.y) < t.r) { near = t; break; } }
     if (!near) { this.enterPrompt.setVisible(false); return; }
-    this.enterPrompt.setText(near.prompt).setVisible(true);
+    this.enterPrompt.setText(tr(near.prompt)).setVisible(true);
     if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) { this.enterPrompt.setVisible(false); near.act(); }
   }
 
@@ -552,22 +552,56 @@ export class NorthernPlazaScene extends Phaser.Scene {
     const badges = !!this.registry.get('sunriseGymDefeated');
     if (held >= MAPAE.length && badges) {
       return [
-        `마패 Inspector: Tablets, please... ${held} of ${MAPAE.length}. Every seal of the 어사대.`,
-        '마패 Inspector: Songhyeon, Parangpo, Haesol, Gangcheoldo, Muyeonhang, Binghagwan, Samho — and the Supreme Commander\'s own.',
-        '마패 Inspector: Verified. The Warden will open the doors for you. Climb well, southerner.',
+        t(
+          `Medallion Inspector: Tablets, please... ${held} of ${MAPAE.length}. Every seal of the Royal Inspectorate.`,
+          `마패 검사관: 마패를 확인하겠습니다... ${MAPAE.length}개 중 ${held}개. 어사대의 모든 인장이 모였군요.`,
+          `馬牌検査官: 馬牌を拝見します……${MAPAE.length}個中${held}個。王室監察隊のすべての印が揃っていますね。`,
+        ),
+        t(
+          "Medallion Inspector: Songhyeon, Parangpo, Haesol, Gangcheoldo, Muyeonhang, Binghagwan, Samho — and the Supreme Commander's own.",
+          '마패 검사관: 송현, 파랑포, 해솔, 강철도, 무연항, 빙하관, 삼호 — 그리고 어사대 총수님의 마패까지 모두 확인했습니다.',
+          '馬牌検査官: ソンヒョン、パランポ、ヘソル、カンチョルド、ムヨンハン、ビンハグァン、サムホ――そして総帥閣下の馬牌まで確認しました。',
+        ),
+        t(
+          'Medallion Inspector: Verified. The Warden will open the doors for you. Climb well, southerner.',
+          '마패 검사관: 검증 완료입니다. 문지기가 대문을 열어 줄 것입니다. 건승을 빕니다, 남쪽의 챔피언.',
+          '馬牌検査官: 確認完了です。門番が大扉を開けます。健闘を祈ります、南のチャンピオン。',
+        ),
       ];
     }
     if (!badges) {
       return [
-        '마패 Inspector: Tablets, please... and your southern case as well.',
-        '마패 Inspector: The north admits no one who has not first taken all eight badges of Onnuri. Come back a Champion.',
+        t(
+          'Medallion Inspector: Tablets, please... and your southern badge case as well.',
+          '마패 검사관: 마패와 함께 남부 배지 케이스도 보여 주십시오.',
+          '馬牌検査官: 馬牌とあわせて南部のバッジケースも拝見します。',
+        ),
+        t(
+          'Medallion Inspector: The north admits no one who has not first taken all eight badges of Onnuri. Come back a Champion.',
+          '마패 검사관: 온누리의 여덟 배지를 모두 얻지 못한 자는 북방 리그에 설 수 없습니다. 챔피언이 되어 돌아오십시오.',
+          '馬牌検査官: オンヌリの8つのバッジをすべて手にしていない者は北方リーグに入れません。チャンピオンになって戻ってきてください。',
+        ),
       ];
     }
     const next = missing[0];
+    const nextCityEn = tr(next.city);
+    const nextCityJa = tr(next.city);
     return [
-      `마패 Inspector: Tablets, please... ${held} of ${MAPAE.length}.`,
-      `마패 Inspector: You are ${MAPAE.length - held} short. The nearest seal you lack is ${next.cityKo} — ${next.chiefKo} holds it.`,
-      '마패 Inspector: Eight tablets, no exceptions. The 어사대 vouches for a trainer, or the doors stay shut.',
+      t(
+        `Medallion Inspector: Tablets, please... ${held} of ${MAPAE.length}.`,
+        `마패 검사관: 마패를 확인하겠습니다... ${MAPAE.length}개 중 ${held}개군요.`,
+        `馬牌検査官: 馬牌を拝見します……${MAPAE.length}個中${held}個ですね。`,
+      ),
+      t(
+        `Medallion Inspector: You are ${MAPAE.length - held} short. The nearest seal you lack is ${nextCityEn} — ${tr(next.chief)} holds it.`,
+        `마패 검사관: 아직 ${MAPAE.length - held}개가 부족합니다. 가장 가까운 미획득 마패는 ${next.cityKo}에 있으며, ${next.chiefKo}께서 지니고 계십니다.`,
+        `馬牌検査官: あと${MAPAE.length - held}個足りません。最も近い未取得の馬牌は${nextCityJa}にあり、${speakerName(next.chief)}が持っています。`,
+      ),
+      t(
+        'Medallion Inspector: Eight tablets, no exceptions. The Royal Inspectorate vouches for a trainer, or the doors stay shut.',
+        '마패 검사관: 여덟 개의 마패에 예외란 없습니다. 어사대의 보증이 없다면 저 문은 결코 열리지 않습니다.',
+        '馬牌検査官: 8つの馬牌に例外はありません。王室監察隊の保証がなければ、あの扉は開かれません。',
+      ),
     ];
   }
 

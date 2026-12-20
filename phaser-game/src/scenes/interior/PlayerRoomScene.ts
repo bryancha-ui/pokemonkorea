@@ -275,7 +275,7 @@ export class PlayerRoomScene extends BaseInteriorScene {
     const safe = mobileSafeInsets(W, H);
     const badge = this.add.text(
       W - safe.right - 16,
-      safe.top + 14,
+      safe.top + 78,
       t('🏠 2F · Your Room', '🏠 2층 · 주인공의 방', '🏠 2F · 自分の部屋'),
       {
         fontSize: '12px',

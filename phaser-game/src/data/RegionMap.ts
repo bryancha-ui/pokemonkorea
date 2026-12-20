@@ -97,7 +97,8 @@ export const REGION_NODES: RegionNode[] = [
     kind: 'city', fly: true, region: 'south', returnKey: 'capital',
     scenes: ['CapitolCityScene', 'CapitolTowerScene', 'CapitolGymScene',
              'CapitolGymMirrorRoomScene', 'CapitolGymVeilRoomScene', 'CapitolGymSanctumScene', 'CapitolPCScene',
-             'CapitolPalaceScene', 'CapitolMarketScene', 'SudoLabScene', 'SeoulScene', 'HanRiverParkScene'] },
+             'CapitolPalaceScene', 'CapitolAssemblyScene', 'CapitolLibraryScene', 'CapitolShrineScene',
+             'CapitolMarketScene', 'SudoLabScene', 'SeoulScene', 'HanRiverParkScene'] },
 
   { id: 'scholars', scene: 'ScholarsRoadScene', name: "Scholar's Road", kr: '선비의 길', ja: 'ソンビの道',
     nx: 0.4600, ny: 0.5380, southNx: 0.4142, southNy: 0.1743,

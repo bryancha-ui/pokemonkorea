@@ -193,7 +193,7 @@ export class Route4Scene extends Phaser.Scene {
   }
 
   private drawRyeo() {
-    const rope = this.add.graphics().setDepth(6);
+    const rope = this.add.graphics().setDepth(6).setData('no3d', true);
     rope.lineStyle(3, 0x222244, 1);
     rope.lineBetween(9 * TILE, 24 * TILE + 16, 15 * TILE, 24 * TILE + 16);
     const g = this.add.graphics().setDepth(8);

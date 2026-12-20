@@ -64,7 +64,7 @@ export const STORY_SCENE_KEYS = [
   'WildBattleScene', 'SeoulScene', 'TrainerBattleScene', 'CapitolCityScene',
   'CapitolTowerScene', 'CapitolGymScene', 'CapitolGymMirrorRoomScene',
   'CapitolGymVeilRoomScene', 'CapitolGymSanctumScene', 'GymLeaderBattleScene', 'CapitolPCScene',
-  'CapitolPalaceScene', 'CapitolAssemblyScene', 'CapitolLibraryScene',
+  'CapitolPalaceScene', 'CapitolAssemblyScene', 'CapitolLibraryScene', 'CapitolShrineScene',
   'CapitolMarketScene', 'EvolutionScene', 'EggHatchScene', 'Route2Scene',
   'PineNeedleTownScene', 'PineNeedlePCScene', 'PineNeedleStudioScene',
   'NurseryScene', 'NurseryManageScene', 'PokedexScene', 'ShopScene', 'BoxScene',

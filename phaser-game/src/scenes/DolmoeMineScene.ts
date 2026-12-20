@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { tr, speakerName } from '../systems/i18n';
+import { t, tr, speakerName } from '../systems/i18n';
 import { playBgm } from '../systems/Music';
 import { vanishesAfterDefeat } from '../data/Villains';
 import { drawTrainerBody, markProceduralCharacter3D, playerDesign } from '../data/CharacterSprite';
@@ -7,15 +7,21 @@ import { DialogBox } from '../ui/DialogBox';
 import { SaveManager } from '../utils/SaveManager';
 import { maybeLaunchEvolution } from '../systems/EvolutionSystem';
 import { EncounterEntry, pickEncounter, randomLevel } from '../data/CustomPokemon';
+import { isTouchDevice, MOBILE_ACTION_EVENT } from '../systems/TouchControls';
 
 // ── Dolmoe Mine ──────────────────────────────────────────────────────────────
 // The quarry tunnels bore up through the mountain from Dolmoe City toward the
-// snowline. A mine-cart ride skips a shaft, a collapsed tunnel forces a detour,
-// and rock/ground/steel Pokémon (with the first ice near the top) roam the dark.
+// snowline. A realistic bidirectional 3D steel-rail mine-cart ride connects the
+// lower shaft (row 34) and upper shaft (row 24), a collapsed tunnel forces a
+// west detour, and rock/ground/steel Pokémon (with ice near the top) roam.
 
 const T = { FLOOR: 0, WALL: 1, ORE: 2, RUBBLE: 3, RAIL: 4, CART: 5 } as const;
 type Tile = typeof T[keyof typeof T];
 const TILE = 32, COLS = 20, ROWS = 44;
+const RAIL_COL = 10;
+const RAIL_NORTH_ROW = 24;
+const RAIL_SOUTH_ROW = 34;
+
 const COLORS: Record<Tile, number> = {
   [T.FLOOR]: 0x4a4038, [T.WALL]: 0x2a2420, [T.ORE]: 0x5a5262, [T.RUBBLE]: 0x3a322a, [T.RAIL]: 0x5a4a38, [T.CART]: 0x6a5a44,
 };
@@ -52,12 +58,12 @@ function buildMap(): Tile[][] {
   fill(20, 22, 2, 5, T.FLOOR);   // the open west detour
   fill(16, 22, 2, 4, T.FLOOR);   // a short west gallery leading into the detour
 
-  // ── Mine-cart rail (a shaft ride): rails climb from row 34 up to row 24. ──
-  for (let r = 24; r <= 34; r++) m[r][10] = T.RAIL;
-  m[34][10] = T.CART;   // board here (south end of the rail)
+  // ── Mine-cart rail shaft: continuous railbed from row 24 to row 34.
+  //    The live 3D track & animated ore cart are spawned dynamically so no ghost
+  //    2D cart decal remains painted behind when the cart rolls away.
+  for (let r = RAIL_NORTH_ROW; r <= RAIL_SOUTH_ROW; r++) m[r][RAIL_COL] = T.RAIL;
 
   // Entrance (south) & exit (north) corridors — carved through to the very edges
-  // so the north/south exit triggers are actually reachable (the border is wall).
   fill(ROWS - 4, ROWS, 9, 11, T.FLOOR);
   fill(0, 4, 9, 11, T.FLOOR);
   return m;
@@ -74,10 +80,12 @@ export class DolmoeMineScene extends Phaser.Scene {
   /** A mine: force cave-floor treatment so the dark floor stays walkable ground
    *  and its walls stay low, instead of tall tiles that hide the player. */
   public caveFloorHint = true;
-  // The ore-cart at the foot of the rail shaft, as a 3D mine cart (ore pillars
-  // already rise as 3D boulders from their rock tiles).
-  public propPlots = [{ x: 10, y: 34, kind: 'minecart' as const }];
+  /** Dynamic 3D track + animated mine cart replace the old static prop. */
+  public propPlots: import('../engine3d/TerrainBuilder').PropPlot[] = [];
   private playerG!: Phaser.GameObjects.Graphics;
+  private railTrackG!: Phaser.GameObjects.Graphics;
+  private mineCartG!: Phaser.GameObjects.Graphics;
+  private cartPrompt!: Phaser.GameObjects.Text;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd!: Record<string, Phaser.Input.Keyboard.Key>;
   private shiftKey!: Phaser.Input.Keyboard.Key;
@@ -87,6 +95,10 @@ export class DolmoeMineScene extends Phaser.Scene {
   private py = (ROWS - 2) * TILE + 16;
   private facing = 1; private walkFrame = 0; private walkTimer = 0;
   private cutsceneActive = false;
+  private ridingCart = false;
+  private cartRow: number = RAIL_SOUTH_ROW;
+  private cartWheelPhase = 0;
+  private mobileActionQueued = false;
   private spawnGuard = false;
   private spawnPx = 0; private spawnPy = 0;
   private steps = 0; private nextEnc = 10;
@@ -106,9 +118,21 @@ export class DolmoeMineScene extends Phaser.Scene {
 
   constructor() { super('DolmoeMineScene'); }
 
+  private readonly onMobileAction = () => {
+    if (!this.sys.isActive()) return;
+    if (this.cutsceneActive) {
+      if (!this.ridingCart) this.dialog?.advance();
+      return;
+    }
+    this.mobileActionQueued = true;
+  };
+
   create() {
-    playBgm(this, 'dolmoemine');   // dolmoemine theme
-    this.cutsceneActive = false; this.walkFrame = 0; this.walkTimer = 0; this.steps = 0;
+    playBgm(this, 'dolmoemine');
+    this.cutsceneActive = false;
+    this.ridingCart = false;
+    this.mobileActionQueued = false;
+    this.walkFrame = 0; this.walkTimer = 0; this.steps = 0;
     this.input.keyboard?.resetKeys();
     this.px = 10 * TILE + 16; this.py = (ROWS - 4) * TILE + 16;
     const rx = this.registry.get('dolmoeMineReturnX') as number | undefined;
@@ -116,17 +140,32 @@ export class DolmoeMineScene extends Phaser.Scene {
     if (rx !== undefined) { this.px = rx; this.py = ry as number; }
     this.registry.remove('dolmoeMineReturnX'); this.registry.remove('dolmoeMineReturnY');
 
+    // Park the cart near whichever half of the mine the player entered or last left it at
+    const savedCartRow = this.registry.get('dolmoeCartRow') as number | undefined;
+    if (savedCartRow === RAIL_NORTH_ROW || savedCartRow === RAIL_SOUTH_ROW) {
+      this.cartRow = savedCartRow;
+    } else {
+      this.cartRow = this.py < 27 * TILE ? RAIL_NORTH_ROW : RAIL_SOUTH_ROW;
+    }
+
     this.spawnPx = this.px; this.spawnPy = this.py;
     this.spawnGuard = true;
     this.time.delayedCall(500, () => { this.spawnGuard = false; });
 
     this.map = buildMap();
     this.drawMap();
+    this.createMineRailAndCart();
     this.drawTrainers();
     this.createPlayer();
     this.setupCamera();
     this.setupInput();
     this.createUI();
+
+    window.addEventListener(MOBILE_ACTION_EVENT, this.onMobileAction);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener(MOBILE_ACTION_EVENT, this.onMobileAction);
+    });
+
     this.cameras.main.fadeIn(400);
     SaveManager.save(this.registry, this.px, this.py, 'DolmoeMineScene');
 
@@ -144,17 +183,16 @@ export class DolmoeMineScene extends Phaser.Scene {
     }
   }
 
-  // ── Map ─────────────────────────────────────────────────────────────────
+  // ── Map & 3D Mine-Cart Track ─────────────────────────────────────────────
   private drawMap() {
     const g = this.make.graphics({ x: 0, y: 0 });
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      const t = this.map[r][c];
-      g.fillStyle(COLORS[t], 1); g.fillRect(c * TILE, r * TILE, TILE, TILE);
-      if (t === T.WALL)   { g.fillStyle(0x1e1a16); g.fillRect(c*TILE+2, r*TILE+2, TILE-4, TILE-4); }
-      if (t === T.ORE)    { g.fillStyle(0x8ad0ff, 0.7); g.fillRect(c*TILE+8, r*TILE+8, 6, 6); g.fillRect(c*TILE+18, r*TILE+16, 5, 5); }
-      if (t === T.RUBBLE) { g.fillStyle(0x2a241c); g.fillTriangle(c*TILE+16, r*TILE+4, c*TILE+4, r*TILE+28, c*TILE+28, r*TILE+28); }
-      if (t === T.RAIL)   { g.fillStyle(0x3a2e22); g.fillRect(c*TILE+8, r*TILE, 3, TILE); g.fillRect(c*TILE+21, r*TILE, 3, TILE); for (let i=0;i<3;i++) g.fillRect(c*TILE+6, r*TILE+4+i*10, 20, 3); }
-      if (t === T.CART)   { g.fillStyle(0x8a6a3a); g.fillRect(c*TILE+5, r*TILE+8, 22, 16); g.fillStyle(0x3a2a18); g.fillRect(c*TILE+7, r*TILE+22, 6, 6); g.fillRect(c*TILE+19, r*TILE+22, 6, 6); }
+      const tile = this.map[r][c];
+      g.fillStyle(COLORS[tile], 1); g.fillRect(c * TILE, r * TILE, TILE, TILE);
+      if (tile === T.WALL)   { g.fillStyle(0x1e1a16); g.fillRect(c*TILE+2, r*TILE+2, TILE-4, TILE-4); }
+      if (tile === T.ORE)    { g.fillStyle(0x8ad0ff, 0.7); g.fillRect(c*TILE+8, r*TILE+8, 6, 6); g.fillRect(c*TILE+18, r*TILE+16, 5, 5); }
+      if (tile === T.RUBBLE) { g.fillStyle(0x2a241c); g.fillTriangle(c*TILE+16, r*TILE+4, c*TILE+4, r*TILE+28, c*TILE+28, r*TILE+28); }
+      if (tile === T.RAIL)   { g.fillStyle(0x3a2e22); g.fillRect(c*TILE+8, r*TILE, 3, TILE); g.fillRect(c*TILE+21, r*TILE, 3, TILE); for (let i=0;i<3;i++) g.fillRect(c*TILE+6, r*TILE+4+i*10, 20, 3); }
     }
     const key = '__dolmoeMineMap__';
     if (this.textures.exists(key)) this.textures.remove(key);
@@ -167,33 +205,73 @@ export class DolmoeMineScene extends Phaser.Scene {
     this.add.text(10 * TILE, 0.6 * TILE, tr('↑ Seorae Pass'), {
       fontSize: '10px', color: '#cfefff', backgroundColor: '#00000099', padding: { x: 4, y: 2 },
     }).setOrigin(0.5).setDepth(5);
-    this.add.text(10 * TILE, 34.9 * TILE, tr('⛏ SPACE: ride the cart'), {
-      fontSize: '8px', color: '#ffe9a0', backgroundColor: '#00000099', padding: { x: 3, y: 1 },
+    this.add.text(10 * TILE + 16, 35.1 * TILE, tr('⛏ Lower Cart Station'), {
+      fontSize: '8px', color: '#ffe9a0', backgroundColor: '#000000aa', padding: { x: 4, y: 1 },
+    }).setOrigin(0.5).setDepth(5);
+    this.add.text(10 * TILE + 16, 23.1 * TILE, tr('⛏ Upper Cart Station'), {
+      fontSize: '8px', color: '#cfefff', backgroundColor: '#000000aa', padding: { x: 4, y: 1 },
     }).setOrigin(0.5).setDepth(5);
   }
 
+  private createMineRailAndCart() {
+    const midRow = (RAIL_NORTH_ROW + RAIL_SOUTH_ROW) / 2;
+    const spanTiles = RAIL_SOUTH_ROW - RAIL_NORTH_ROW + 1;
+
+    // 1. 3D Steel Rail Track, Oak Sleepers, Buffer Stops & Station Lanterns
+    this.railTrackG = this.add.graphics().setDepth(4);
+    this.railTrackG.setPosition(RAIL_COL * TILE + 16, midRow * TILE + 16);
+    this.railTrackG.setData('mineCartProp3D', { kind: 'track', tiles: spanTiles });
+
+    // 2. Live Animated 3D Riveted-Iron & Oak Mine Cart (with 2D fallback silhouette)
+    this.mineCartG = this.add.graphics().setDepth(14);
+    this.drawCart2D(this.mineCartG);
+    this.mineCartG.setPosition(RAIL_COL * TILE + 16, this.cartRow * TILE + 16);
+    this.mineCartG.setData('mineCartProp3D', { kind: 'cart' });
+    this.syncCart3DState(0, 0, 0, this.cartRow === RAIL_SOUTH_ROW ? -1 : 1, 0);
+  }
+
+  private drawCart2D(g: Phaser.GameObjects.Graphics) {
+    g.clear();
+    g.fillStyle(0x000000, 0.28); g.fillEllipse(0, 12, 24, 8);
+    g.fillStyle(0x3a3e46, 1); g.fillRoundedRect(-11, -12, 22, 22, 3);
+    g.fillStyle(0x6b4a2e, 1); g.fillRect(-9, -10, 18, 18);
+    g.fillStyle(0xe3b44c, 1); g.fillCircle(0, -12, 3);
+  }
+
+  private syncCart3DState(speed: number, braking: number, sparks: number, dir: number, occupied: number) {
+    this.mineCartG.setData('mineCartSpeed3D', speed);
+    this.mineCartG.setData('mineCartWheelPhase3D', this.cartWheelPhase);
+    this.mineCartG.setData('mineCartBraking3D', braking);
+    this.mineCartG.setData('mineCartSparks3D', sparks);
+    this.mineCartG.setData('mineCartDir3D', dir);
+    this.mineCartG.setData('mineCartOccupied3D', occupied);
+  }
+
   private drawTrainers() {
-    for (const tr of this.TRAINERS) {
-      if (this.registry.get(`trainerDefeated_${tr.key}`) && vanishesAfterDefeat(tr.key)) continue;
+    for (const trn of this.TRAINERS) {
+      if (this.registry.get(`trainerDefeated_${trn.key}`) && vanishesAfterDefeat(trn.key)) continue;
       const g = this.add.graphics().setDepth(8);
-      g.setPosition(tr.col * TILE + 16, tr.row * TILE + 16);
+      g.setPosition(trn.col * TILE + 16, trn.row * TILE + 16);
       g.fillStyle(0x000000, 0.25); g.fillEllipse(0, 13, 16, 5);
-      g.fillStyle(tr.color); g.fillRect(-7, -8, 14, 11); g.fillRect(-11, -7, 5, 8); g.fillRect(6, -7, 5, 8);
+      g.fillStyle(trn.color); g.fillRect(-7, -8, 14, 11); g.fillRect(-11, -7, 5, 8); g.fillRect(6, -7, 5, 8);
       g.fillStyle(0x2a2a2a); g.fillRect(-6, 3, 5, 9); g.fillRect(1, 3, 5, 9);
       g.fillStyle(0xffcc99); g.fillRect(-6, -22, 12, 12);
       g.fillStyle(0xffe066); g.fillRect(-5, -23, 10, 4);   // miner's headlamp band
       g.fillStyle(0x000000); g.fillRect(-3, -16, 2, 2); g.fillRect(1, -16, 2, 2);
-      markProceduralCharacter3D(g, { outfit: tr.color, outfitStyle: 'coat' });
-      this.add.text(tr.col * TILE + 16, tr.row * TILE - 12, speakerName(tr.name), {
+      markProceduralCharacter3D(g, { outfit: trn.color, outfitStyle: 'coat' });
+      this.add.text(trn.col * TILE + 16, trn.row * TILE - 12, speakerName(trn.name), {
         fontSize: '8px', color: '#fff', backgroundColor: '#00000088', padding: { x: 2, y: 1 }, align: 'center',
-      }).setOrigin(0.5).setDepth(9).setName(`${tr.key}__label`)
+      }).setOrigin(0.5).setDepth(9).setName(`${trn.key}__label`)
         .setData('characterLabel3D', true)
         .setData('characterLabelTarget3D', g);
     }
   }
 
   private createPlayer() { this.playerG = this.add.graphics().setDepth(20); this.drawChar(); }
-  private drawChar() { drawTrainerBody(this.playerG, this.facing, this.walkFrame, playerDesign(this.registry)); this.playerG.setPosition(this.px, this.py); }
+  private drawChar() {
+    drawTrainerBody(this.playerG, this.facing, this.walkFrame, playerDesign(this.registry));
+    this.playerG.setPosition(this.px, this.py);
+  }
   private setupCamera() {
     this.cameras.main.setBounds(0, 0, COLS * TILE, ROWS * TILE);
     this.cameras.main.setZoom(1.6);
@@ -213,6 +291,10 @@ export class DolmoeMineScene extends Phaser.Scene {
     this.add.text(this.scale.width / 2, 22, tr('⛏ Dolmoe Mine (돌뫼 광산)'), {
       fontSize: '13px', color: '#fff', fontStyle: 'bold',
     }).setOrigin(0.5).setScrollFactor(0).setDepth(51);
+    this.cartPrompt = this.add.text(this.scale.width / 2, this.scale.height - 40, '', {
+      fontSize: '13px', color: '#ffe57f', fontStyle: 'bold',
+      backgroundColor: '#091428dd', padding: { x: 10, y: 5 },
+    }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(55).setVisible(false);
     this.add.text(this.scale.width / 2, this.scale.height - 8, tr('WASD: move  SHIFT: run  SPACE: talk/ride  M: menu'), {
       fontSize: '10px', color: '#ccc', backgroundColor: '#00000088', padding: { x: 5, y: 2 },
     }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(51);
@@ -221,7 +303,8 @@ export class DolmoeMineScene extends Phaser.Scene {
   // ── Update ───────────────────────────────────────────────────────────────
   update(_: number, delta: number) {
     if (this.cutsceneActive) {
-      if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) this.dialog.advance();
+      this.cartPrompt?.setVisible(false);
+      if (!this.ridingCart && Phaser.Input.Keyboard.JustDown(this.spaceKey)) this.dialog.advance();
       return;
     }
     const dt = delta / 1000; let dx = 0, dy = 0;
@@ -250,7 +333,16 @@ export class DolmoeMineScene extends Phaser.Scene {
     this.checkTrainers();
     if (!this.cutsceneActive && tookStep) this.checkEncounter();
     if (this.cutsceneActive) return;
-    if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) this.checkCart();
+
+    const nearStation = this.detectNearbyStation();
+    this.updateCartPrompt(nearStation);
+
+    const actionTriggered = Phaser.Input.Keyboard.JustDown(this.spaceKey) || this.mobileActionQueued;
+    this.mobileActionQueued = false;
+    if (actionTriggered && nearStation !== null) {
+      this.startMineCartSequence(nearStation);
+      return;
+    }
     this.checkExits();
   }
 
@@ -263,42 +355,311 @@ export class DolmoeMineScene extends Phaser.Scene {
     });
   }
 
-  // ── Mine-cart ride ─────────────────────────────────────────────────────────
-  private checkCart() {
-    const col = Math.floor(this.px / TILE), row = Math.floor(this.py / TILE);
-    if (this.map[row]?.[col] !== T.CART && !(Math.abs(row - 34) <= 1 && col === 10)) return;
+  private detectNearbyStation(): typeof RAIL_SOUTH_ROW | typeof RAIL_NORTH_ROW | null {
+    const sx = RAIL_COL * TILE + 16;
+    const southY = RAIL_SOUTH_ROW * TILE + 16;
+    const northY = RAIL_NORTH_ROW * TILE + 16;
+    if (Math.hypot(this.px - sx, this.py - southY) <= TILE * 1.55) return RAIL_SOUTH_ROW;
+    if (Math.hypot(this.px - sx, this.py - northY) <= TILE * 1.55) return RAIL_NORTH_ROW;
+    return null;
+  }
+
+  private updateCartPrompt(station: typeof RAIL_SOUTH_ROW | typeof RAIL_NORTH_ROW | null) {
+    if (!this.cartPrompt) return;
+    if (station === null) {
+      this.cartPrompt.setVisible(false);
+      return;
+    }
+    const keyHint = isTouchDevice() ? t('A / TAP', 'A / 탭', 'A / タップ') : 'SPACE';
+    const label = station === RAIL_SOUTH_ROW
+      ? t(`⛏ ${keyHint} — Board Mine Cart (↑ Upper Shaft)`, `⛏ ${keyHint} — 광차 탑승 (↑ 상층 갱도행)`, `⛏ ${keyHint} — トロッコに乗る（↑ 上層坑道へ）`)
+      : t(`⛏ ${keyHint} — Board Mine Cart (↓ Lower Shaft)`, `⛏ ${keyHint} — 광차 탑승 (↓ 하층 갱도행)`, `⛏ ${keyHint} — トロッコに乗る（↓ 下層坑道へ）`);
+    this.cartPrompt.setText(label).setVisible(true);
+  }
+
+  // ── WebAudio Metallic Rail-Joint Clatter & Brake Screech SFX ─────────────
+  private playCartClunkSfx(pitch = 165) {
+    if (this.game.registry.get('bgmMuted')) return;
+    const ac = (this.sound as Phaser.Sound.WebAudioSoundManager)?.context;
+    if (!ac) return;
+    if (ac.state === 'suspended') void ac.resume().catch(() => {});
+    const now = ac.currentTime + 0.01;
+
+    // Dual-axle metallic "ka-chunk" over rail joint
+    for (const [dt, f, vol] of [[0, pitch, 0.10], [0.055, pitch * 1.24, 0.085]] as [number, number, number][]) {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, now + dt);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.48, now + dt + 0.075);
+      g.gain.setValueAtTime(0.0001, now + dt);
+      g.gain.exponentialRampToValueAtTime(vol, now + dt + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dt + 0.085);
+      osc.connect(g); g.connect(ac.destination);
+      osc.start(now + dt); osc.stop(now + dt + 0.095);
+    }
+  }
+
+  private playBrakeScreechSfx() {
+    if (this.game.registry.get('bgmMuted')) return;
+    const ac = (this.sound as Phaser.Sound.WebAudioSoundManager)?.context;
+    if (!ac) return;
+    if (ac.state === 'suspended') void ac.resume().catch(() => {});
+    const now = ac.currentTime + 0.01;
+    const dur = 0.58;
+
+    // Filtered metallic friction hiss + high steel harmonic squeal
+    const buf = ac.createBuffer(1, Math.max(1, Math.floor(ac.sampleRate * dur)), ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      const env = Math.sin((i / data.length) * Math.PI);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    const noise = ac.createBufferSource();
+    noise.buffer = buf;
+    const bp = ac.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2450, now);
+    bp.frequency.exponentialRampToValueAtTime(1350, now + dur);
+    bp.Q.value = 5.5;
+    const ng = ac.createGain();
+    ng.gain.setValueAtTime(0.075, now);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    noise.connect(bp); bp.connect(ng); ng.connect(ac.destination);
+    noise.start(now); noise.stop(now + dur + 0.02);
+
+    const squeal = ac.createOscillator();
+    const sg = ac.createGain();
+    squeal.type = 'sine';
+    squeal.frequency.setValueAtTime(1880, now);
+    squeal.frequency.exponentialRampToValueAtTime(1240, now + dur * 0.9);
+    sg.gain.setValueAtTime(0.0001, now);
+    sg.gain.exponentialRampToValueAtTime(0.032, now + 0.05);
+    sg.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    squeal.connect(sg); sg.connect(ac.destination);
+    squeal.start(now); squeal.stop(now + dur + 0.02);
+  }
+
+  // ── Realistic 3D Mine-Cart Boarding, Ride & Braking Sequence ─────────────
+  private startMineCartSequence(fromRow: typeof RAIL_SOUTH_ROW | typeof RAIL_NORTH_ROW) {
+    if (this.cutsceneActive || this.ridingCart) return;
     this.cutsceneActive = true;
-    // Snap onto the cart, then rattle up the rail to the top (row 24).
-    this.px = 10 * TILE + 16; this.py = 34 * TILE + 16; this.drawChar();
-    this.cameras.main.shake(2400, 0.004);
+    this.ridingCart = true;
+    this.cartPrompt?.setVisible(false);
+
+    const toRow = fromRow === RAIL_SOUTH_ROW ? RAIL_NORTH_ROW : RAIL_SOUTH_ROW;
+    const railX = RAIL_COL * TILE + 16;
+    const startY = fromRow * TILE + 16;
+    const endY = toRow * TILE + 16;
+
+    // If the cart was parked at the opposite station, winch-roll it smoothly to meet the player first!
+    const ensureCartAtStation = (onReady: () => void) => {
+      if (this.cartRow === fromRow) {
+        onReady();
+        return;
+      }
+      const summonFromY = this.cartRow * TILE + 16;
+      const summonDir = fromRow < this.cartRow ? -1 : 1;
+      const proxy = { y: summonFromY };
+      let lastY = summonFromY;
+      this.playCartClunkSfx(150);
+      this.tweens.add({
+        targets: proxy,
+        y: startY,
+        duration: 720,
+        ease: 'Cubic.easeOut',
+        onUpdate: () => {
+          const dy = proxy.y - lastY;
+          lastY = proxy.y;
+          this.cartWheelPhase += (dy / TILE) * 2.2;
+          this.mineCartG.setPosition(railX, proxy.y);
+          this.syncCart3DState(5.2, Math.abs(startY - proxy.y) < 48 ? 0.8 : 0, 0.45, summonDir, 0);
+        },
+        onComplete: () => {
+          this.cartRow = fromRow;
+          this.mineCartG.setPosition(railX, startY);
+          this.syncCart3DState(0, 0, 0, toRow < fromRow ? -1 : 1, 0);
+          this.playCartClunkSfx(135);
+          onReady();
+        },
+      });
+    };
+
+    ensureCartAtStation(() => {
+      const dir = toRow < fromRow ? -1 : 1; // -1 = North (up shaft), +1 = South (down shaft)
+      this.facing = dir < 0 ? 1 : 0;
+      this.hideCompanionDuringRide(true);
+      this.playCartClunkSfx(185);
+
+      // Phase 1: Protagonist hops cleanly over the rim into the 3D mine-cart bay!
+      const hopStart = { x: this.px, y: this.py };
+      const hopState = { p: 0 };
+      this.tweens.add({
+        targets: hopState,
+        p: 1,
+        duration: 280,
+        ease: 'Quad.easeOut',
+        onUpdate: () => {
+          const k = hopState.p;
+          this.px = Phaser.Math.Linear(hopStart.x, railX, k);
+          this.py = Phaser.Math.Linear(hopStart.y, startY, k);
+          // Parabolic hop arc settling at 0.22 tiles inside the timber cart floorboard
+          const arc = Math.sin(k * Math.PI) * 0.24 + k * 0.22;
+          this.playerG.setData('characterElevation3D', arc);
+          this.playerG.setData('characterLookAt3D', { x: railX, y: endY });
+          this.drawChar();
+        },
+        onComplete: () => {
+          this.px = railX;
+          this.py = startY;
+          this.playerG.setData('characterElevation3D', 0.22);
+          this.syncCart3DState(0.4, 0, 0, dir, 1);
+          this.playCartClunkSfx(145);
+          this.runCartRailRun(railX, startY, endY, toRow, dir);
+        },
+      });
+    });
+  }
+
+  private hideCompanionDuringRide(hidden: boolean) {
+    (this as unknown as { hideLeadCompanion3D?: boolean }).hideLeadCompanion3D = hidden;
+  }
+
+  private runCartRailRun(railX: number, startY: number, endY: number, toRow: number, dir: number) {
+    const totalDistPx = endY - startY;
+    const durationMs = 2450;
+    const ride = { t: 0 };
+    let prevY = startY;
+    let nextJointDist = 18;
+    let distAccum = 0;
+    let brakeSfxPlayed = false;
+
+    // Custom realistic heavy-rail physics curve: slow heavy iron release -> fast haul -> hard brake
+    const railCurve = (u: number): number => {
+      if (u <= 0) return 0;
+      if (u >= 1) return 1;
+      // Smooth quintic ease-in-out biased for heavy inertia start and crisp brake stop
+      return u < 0.5
+        ? 4 * u * u * u
+        : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    };
+
     this.tweens.add({
-      targets: this,
-      py: 24 * TILE + 16,
-      duration: 2400, ease: 'Sine.inOut',
-      onUpdate: () => this.drawChar(),
+      targets: ride,
+      t: 1,
+      duration: durationMs,
+      ease: 'Linear',
+      onUpdate: (_tw, _target) => {
+        const u = ride.t;
+        const s = railCurve(u);
+        const curY = startY + totalDistPx * s;
+        const dy = curY - prevY;
+        prevY = curY;
+
+        const dtSec = Math.max(0.008, this.game.loop.delta / 1000);
+        const tilesPerSec = Math.abs(dy / TILE) / dtSec;
+        this.cartWheelPhase += (dy / TILE) * 2.35;
+
+        const braking = u > 0.74 ? Phaser.Math.Clamp((u - 0.74) / 0.24, 0, 1) : 0;
+        const sparks = braking > 0.05
+          ? Math.min(1, braking * 1.15)
+          : tilesPerSec > 4.6
+            ? Phaser.Math.Clamp((tilesPerSec - 4.6) * 0.28, 0, 0.55)
+            : 0;
+
+        if (braking > 0.14 && !brakeSfxPlayed) {
+          brakeSfxPlayed = true;
+          this.playBrakeScreechSfx();
+          this.cameras.main.shake(420, 0.0042);
+        }
+
+        // Trigger rhythmic "ka-chunk" rail-joint clatter synced to actual distance traveled!
+        distAccum += Math.abs(dy);
+        if (distAccum >= nextJointDist && u < 0.94) {
+          distAccum = 0;
+          nextJointDist = 28;
+          this.playCartClunkSfx(155 + Math.min(95, tilesPerSec * 12));
+          if (tilesPerSec > 3.2) this.cameras.main.shake(90, 0.0018);
+        }
+
+        // Lock player & 3D cart together with subtle suspension bounce
+        const bounce = Math.abs(Math.sin(this.cartWheelPhase * 3.1)) * 0.018 * Math.min(1.2, tilesPerSec / 5.5);
+        this.px = railX;
+        this.py = curY;
+        this.mineCartG.setPosition(railX, curY);
+        this.playerG.setData('characterElevation3D', 0.22 + bounce);
+        this.playerG.setData('characterLookAt3D', { x: railX, y: curY + dir * 96 });
+        this.syncCart3DState(tilesPerSec, braking, sparks, dir, 1);
+        this.drawChar();
+      },
       onComplete: () => {
-        this.dialog.show(['The cart clatters to a stop at the upper gallery. The cave-in is just ahead — detour west around it.'],
-          () => { this.cutsceneActive = false; });
+        this.cartRow = toRow;
+        this.registry.set('dolmoeCartRow', toRow);
+        this.mineCartG.setPosition(railX, endY);
+        this.syncCart3DState(0, 0, 0, -dir, 0);
+        this.playCartClunkSfx(128);
+
+        // Phase 3: Disembark smoothly onto the clear walkway beside/ahead of the buffer stop
+        const exitX = (RAIL_COL - 1) * TILE + 16;
+        const exitY = endY;
+        const hopOut = { p: 0 };
+        this.tweens.add({
+          targets: hopOut,
+          p: 1,
+          duration: 250,
+          ease: 'Quad.easeOut',
+          onUpdate: () => {
+            const k = hopOut.p;
+            this.px = Phaser.Math.Linear(railX, exitX, k);
+            this.py = Phaser.Math.Linear(endY, exitY, k);
+            const arc = (1 - k) * 0.22 + Math.sin(k * Math.PI) * 0.16;
+            this.playerG.setData('characterElevation3D', arc);
+            this.drawChar();
+          },
+          onComplete: () => {
+            this.px = exitX;
+            this.py = exitY;
+            this.facing = dir < 0 ? 1 : 0;
+            this.playerG.setData('characterElevation3D', 0);
+            this.playerG.setData('characterLookAt3D', null);
+            this.hideCompanionDuringRide(false);
+            this.drawChar();
+            this.steps = 0;
+            SaveManager.save(this.registry, this.px, this.py, 'DolmoeMineScene');
+
+            const arrivalLine = toRow === RAIL_NORTH_ROW
+              ? 'The cart clatters to a stop at the upper gallery. The cave-in is just ahead — detour west around it.'
+              : t(
+                  'The ore cart rolls smoothly down the iron rails and locks into the lower shaft bumper.',
+                  '강철 선로를 따라 내려온 광차가 불꽃을 튀기며 하층 갱도 승강장에 멈춰 섰다.',
+                  '鋼のレールを駆け下りたトロッコが火花を散らして下層坑道の乗降場に停車した。',
+                );
+            this.dialog.show([arrivalLine], () => {
+              this.ridingCart = false;
+              this.cutsceneActive = false;
+            });
+          },
+        });
       },
     });
   }
 
   private checkTrainers() {
-    for (const tr of this.TRAINERS) {
-      if (this.registry.get(`trainerDefeated_${tr.key}`)) continue;
-      const wx = tr.col * TILE + 16, wy = tr.row * TILE + 16;
+    for (const trn of this.TRAINERS) {
+      if (this.registry.get(`trainerDefeated_${trn.key}`)) continue;
+      const wx = trn.col * TILE + 16, wy = trn.row * TILE + 16;
       const dx = Math.abs(this.px - wx), dy = Math.abs(this.py - wy);
       const spotted = Math.hypot(dx, dy) < TILE * 1.5
         || (dy < TILE * 0.7 && dx < TILE * 6) || (dx < TILE * 0.7 && dy < TILE * 6);
       if (spotted) {
         this.cutsceneActive = true;
-        this.registry.set('trainerName', tr.name);
-        this.registry.set('trainerKey', tr.key);
-        this.registry.set('trainerPokemon', tr.pokemon);
-        this.registry.set('trainerExpPool', tr.expPool);
+        this.registry.set('trainerName', trn.name);
+        this.registry.set('trainerKey', trn.key);
+        this.registry.set('trainerPokemon', trn.pokemon);
+        this.registry.set('trainerExpPool', trn.expPool);
         this.registry.set('trainerReturnScene', 'DolmoeMineScene');
         this.registry.set('dolmoeMineReturnX', this.px); this.registry.set('dolmoeMineReturnY', this.py);
-        this.dialog.show([tr.line, `${tr.name}: Into the dark, then!`], () => {
+        this.dialog.show([trn.line, `${trn.name}: Into the dark, then!`], () => {
           this.cameras.main.fadeOut(400, 0, 0, 0, () => this.scene.start('TrainerBattleScene'));
         });
         return;
@@ -308,8 +669,8 @@ export class DolmoeMineScene extends Phaser.Scene {
 
   private checkEncounter() {
     const col = Math.floor(this.px / TILE), row = Math.floor(this.py / TILE);
-    const t = this.map[row]?.[col];
-    if (!t || !ENCOUNTER.has(t)) { this.steps = 0; return; }
+    const tile = this.map[row]?.[col];
+    if (!tile || !ENCOUNTER.has(tile)) { this.steps = 0; return; }
     if (this.steps < this.nextEnc) return;
     if (Math.random() > 0.16) return;
     this.steps = 0; this.nextEnc = 9 + Math.floor(Math.random() * 8);

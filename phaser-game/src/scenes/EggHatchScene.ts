@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { BreedingSystem } from '../systems/BreedingSystem';
 import type { PartyEntry } from '../systems/PartySystem';
 import { t } from '../systems/i18n';
 import { preloadModel } from '../engine3d/GlbModels';
@@ -37,10 +38,18 @@ export class EggHatchScene extends Phaser.Scene {
     this.parentKey = data.parentKey ?? 'WorldMapScene';
     this.child = data.child;
     this.destination = data.destination;
-    preloadModel(data.child.spriteKey);
+    if (data.child && !BreedingSystem.isLegendary(data.child)) {
+      preloadModel(data.child.spriteKey);
+    }
   }
 
   create(): void {
+    // Hard safety guard: Legendary Pokémon can never hatch from an Egg.
+    if (!this.child || BreedingSystem.isLegendary(this.child)) {
+      if (this.scene.isPaused(this.parentKey)) this.scene.resume(this.parentKey);
+      this.scene.stop();
+      return;
+    }
     this.scene.bringToTop();
     this.ready = false;
     this.leaving = false;

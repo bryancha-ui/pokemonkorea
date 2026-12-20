@@ -9,7 +9,7 @@
 export const SAFE_RESUME_SCENES = [
   'WorldMapScene', 'PlayerHomeScene', 'PlayerRoomScene', 'TownHallScene',
   'RouteScene', 'Route2Scene', 'Route3Scene', 'Route4Scene', 'Route5Scene', 'Route6Scene',
-  'CapitolCityScene', 'PineNeedleTownScene', 'HanRiverParkScene',
+  'CapitolCityScene', 'CapitolShrineScene', 'PineNeedleTownScene', 'HanRiverParkScene',
   'CapitolGymScene', 'CapitolGymMirrorRoomScene', 'CapitolGymVeilRoomScene', 'CapitolGymSanctumScene',
   'BaekduPassScene', 'BaekduCityScene',
   'GeumgangCityScene', 'GeumgangGymScene',
