@@ -36,7 +36,7 @@ export function installMobileMenuBridge(game: Phaser.Game): void {
     // preserving the existing toggle-to-close behaviour.
     if (game.scene.isActive('MenuScene')) return;
     const source = activeGameplayScene(game);
-    if (!source) return;
+    if (!source || source.scene.key === 'OpenWorldScene') return;
 
     // Claim immediately so the same touch cannot also reach a scene M handler.
     event.preventDefault();

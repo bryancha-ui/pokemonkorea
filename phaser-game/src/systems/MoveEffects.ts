@@ -7,6 +7,9 @@ import {
   blocksSecondaryEffects, extraPpCost, statusBeforeMove,
   battleWeather, setBattleWeather, type BattleWeather,
 } from './AbilitySystem';
+import {
+  commitMoveStyleAfterUse, getActiveMoveStyle, playHisuiStyleBanner, styleModifiers,
+} from './HisuiBattleStyle';
 
 type EffectTarget = 'user' | 'target';
 type TwoTurnMode = 'air' | 'underground' | 'charge';
@@ -228,7 +231,8 @@ function canHit(user: Pokemon, target: Pokemon, move: MoveData): boolean {
   const weather = battleWeather(user, target);
   if (weather === 'rain' && /^(thunder|hurricane)$/.test(key)) return true;
   if (weather === 'snow' && key === 'blizzard') return true;
-  const accuracy = Math.max(1, move.accuracy || 100) * user.accuracyMultiplier()
+  const styleAcc = styleModifiers(getActiveMoveStyle(user)).accuracyMult;
+  const accuracy = Math.max(1, move.accuracy || 100) * styleAcc * user.accuracyMultiplier()
     / (target.evasionMultiplier() * abilityEvasionMultiplier(user, target));
   return Math.random() * 100 < Math.min(100, accuracy);
 }
@@ -358,9 +362,10 @@ function applyEffects(user: Pokemon, target: Pokemon, move: MoveData, damage: nu
     messages.push(`${affected.name}'s lowered stats returned to normal!`);
     changeDirection = 1;
   }
+  const effectBonus = styleModifiers(getActiveMoveStyle(user)).effectChanceBonus;
   const secondaryBlocked = changeTarget === 'target'
     && (blocksSecondaryEffects(target, move) || (move.power > 0 && user.hasAbility('Sheer Force')));
-  if (spec.statChanges?.length && !secondaryBlocked && Math.random() * 100 < (spec.chance ?? 100)) {
+  if (spec.statChanges?.length && !secondaryBlocked && Math.random() * 100 < Math.min(100, (spec.chance ?? 100) + effectBonus)) {
     for (const change of spec.statChanges) {
       const applied = affected.modifyStage(change.stat, change.change);
       if (applied === 0) {
@@ -380,7 +385,7 @@ function applyEffects(user: Pokemon, target: Pokemon, move: MoveData, damage: nu
     }
   }
   if (spec.statusCondition && (move.power === 0 || damage > 0) && !secondaryBlocked
-    && Math.random() * 100 < (spec.statusChance ?? 100)) {
+    && Math.random() * 100 < Math.min(100, (spec.statusChance ?? 100) + effectBonus)) {
     if (target.trySetStatus(spec.statusCondition, user)) {
       const label: Record<string, string> = {
         par: 'was paralyzed', brn: 'was burned', psn: 'was poisoned',
@@ -474,15 +479,32 @@ function effectAnimation(ctx: BattleMoveContext, fx: AppliedEffects, done: () =>
 }
 
 /** Resolve PP, accuracy, two-turn state, damage, healing/drain and rank effects. */
-export function executeBattleMove(ctx: BattleMoveContext): void {
+export function executeBattleMove(rawCtx: BattleMoveContext): void {
+  let styleCommitted = false;
+  const ctx: BattleMoveContext = {
+    ...rawCtx,
+    onComplete: (result) => {
+      if (!styleCommitted) {
+        styleCommitted = true;
+        commitMoveStyleAfterUse(rawCtx.user, rawCtx.scene, rawCtx.move.data.category);
+      }
+      rawCtx.onComplete(result);
+    },
+  };
   const performMove = () => {
+    const activeStyle = getActiveMoveStyle(ctx.user);
+    const styleMods = styleModifiers(activeStyle);
     const phase = beginMove(ctx.user, ctx.move, ctx.target);
     if (phase.consumePP) {
       ctx.user.useMove(ctx.move);
-      for (let i = 0; i < extraPpCost(ctx.target); i++) ctx.user.useMove(ctx.move);
+      for (let i = 0; i < extraPpCost(ctx.target) + styleMods.extraPp; i++) ctx.user.useMove(ctx.move);
       ctx.onPpUsed?.();
     }
-    ctx.showDialog(`${ctx.userLabel} used ${ctx.move.data.name}!`, () => {
+    if (activeStyle !== 'normal') {
+      playHisuiStyleBanner(ctx.scene, ctx.userSprite, ctx.userLabel, activeStyle);
+    }
+    const styleSuffix = activeStyle === 'agile' ? ' (Agile Style)' : activeStyle === 'strong' ? ' (Strong Style)' : '';
+    ctx.showDialog(`${ctx.userLabel} used ${ctx.move.data.name}${styleSuffix}!`, () => {
     if (phase.phase === 'charge') {
       playChargeFX(ctx.scene, ctx.userSprite, ctx.move.data, 'charge', phase.mode!, () => {
         const msg = phase.mode === 'air' ? `${ctx.user.name} flew up high!`

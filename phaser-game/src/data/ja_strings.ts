@@ -806,6 +806,8 @@ export const JA_STRINGS: Record<string, string> = {
   '사천왕 Hanseol': '四天王 ハンソル',
   '사천왕 Cheolgang': '四天王 チョルガン',
   '사천왕 Baekho': '四天王 ベクホ',
+  'Forest Elder: The ancient canopy sings more softly since you quieted the southern vents and earned the Grandmother’s trust.': '森の長老: きみが南の噴気孔を鎮め、ハルマンの信頼を得てから、古木の樹冠が一層やわらかく歌っている。',
+  'Forest Elder: Walk well, young guardian. Both forest and sea remember those who protect the land.': '森の長老: 達者で歩め、若き守護者よ。森も海も、この大地を守った者を決して忘れない。',
 };
 
 export const JA_TYPES: Record<string, string> = {

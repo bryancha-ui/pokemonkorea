@@ -48,12 +48,12 @@ const localBuilding = (id: string, tags: string[] = [], url?: string): PropDef =
  *  The fetch below still refreshes metadata, but every shipped model is known
  *  before the very first terrain pass and remains available offline. */
 const SYNCHRONOUS_PROP_CATALOG: PropDef[] = [
-  localBuilding('home', ['home'], 'assets/models3d/home.glb'),
-  localBuilding('rival', ['home'], 'assets/models3d/rival.glb'),
+  localBuilding('home', ['home']),
+  localBuilding('rival', ['home']),
   localBuilding('lab', ['lab']),
   localBuilding('pokecenter', ['center']),
   localBuilding('hanok', ['traditional'], 'assets/models3d/pinehouse.glb'),
-  localBuilding('house', [], 'assets/models3d/alpinelodge.glb'),
+  localBuilding('house', [], 'assets/models3d/gen_house.glb'),
   localBuilding('deptstore', ['shop']),
   localBuilding('gym', ['gym']),
   // Dolmoe's Stonemason's Quarry gym: Higgsfield granite hall built into the
@@ -62,7 +62,7 @@ const SYNCHRONOUS_PROP_CATALOG: PropDef[] = [
   localBuilding('palace', ['traditional']),
   localBuilding('mart', ['shop']),
   localBuilding('tower', ['landmark']),
-  localBuilding('convenience', ['shop'], 'assets/models3d/mart.glb'),
+  localBuilding('convenience', ['shop'], 'assets/models3d/gen_shop.glb'),
   localBuilding('bikeshop', ['shop'], 'assets/models3d/gearshop.glb'),
   localBuilding('pinehouse', ['home']),
   localBuilding('dojo', ['gym']),
@@ -86,12 +86,12 @@ const SYNCHRONOUS_PROP_CATALOG: PropDef[] = [
   localBuilding('cheonjiyeon', ['pavilion'], 'assets/models3d/palace.glb'),
   ...'ABCD'.split('').map(letter => localBuilding(
     `cityfree_${letter.toLowerCase()}`,
-    ['cityfree', 'generic', 'gen-town', 'gen-coast', 'gen-city'],
+    ['cityfree'],
     `assets/map3d/kaykit-city/building_${letter}.gltf`,
   )),
   ...'EFGH'.split('').map(letter => localBuilding(
     `cityfree_${letter.toLowerCase()}`,
-    ['cityfree', 'generic', 'gen-city', 'gen-north'],
+    ['cityfree'],
     `assets/map3d/kaykit-city/building_${letter}.gltf`,
   )),
   // Higgsfield (Meshy v7) replacements for the former primitive-built landmarks.
@@ -99,14 +99,18 @@ const SYNCHRONOUS_PROP_CATALOG: PropDef[] = [
   localBuilding('onnuri-league', ['landmark']),
   localBuilding('grand-palace', ['landmark']),
   localBuilding('townhall', ['civic']),
-  // Regional pool of generic Higgsfield buildings that replace the old
-  // facade-texture box extrusion on model-less footprints (see TerrainBuilder
-  // genericRegion / placeGenericBuilding). Tags: gen-town / gen-city / gen-coast / gen-snow / gen-north.
-  localBuilding('gen_hanok', ['generic', 'gen-town', 'gen-coast']),
-  localBuilding('gen_house', ['generic', 'gen-town', 'gen-city', 'gen-coast']),
-  localBuilding('gen_shop', ['generic', 'gen-town', 'gen-city', 'gen-coast', 'gen-snow']),
-  localBuilding('gen_apartment', ['generic', 'gen-city', 'gen-north']),
-  localBuilding('gen_office', ['generic', 'gen-city', 'gen-north']),
+  // Keep Arceus props isolated to explicit 'arceus' IDs so generic town footprints
+  // use the original authored gen_* regional building GLBs.
+  localBuilding('arceus_jubilife_house', ['arceus'], 'assets/map3d/arceus/arceus_jubilife_house.glb'),
+  localBuilding('arceus_rival_house', ['arceus'], 'assets/map3d/arceus/arceus_rival_house.glb'),
+  localBuilding('arceus_jubilife_shop', ['arceus'], 'assets/map3d/arceus/arceus_jubilife_shop.glb'),
+  localBuilding('arceus_galaxy_hall', ['arceus'], 'assets/map3d/arceus/arceus_galaxy_hall.glb'),
+  localBuilding('arceus_medical_lodge', ['arceus'], 'assets/map3d/arceus/arceus_medical_lodge.glb'),
+  localBuilding('gen_hanok', ['generic', 'gen-town', 'gen-coast', 'gen-city']),
+  localBuilding('gen_house', ['generic', 'gen-town', 'gen-coast']),
+  localBuilding('gen_shop', ['generic', 'gen-town', 'gen-coast', 'gen-snow']),
+  localBuilding('gen_apartment', ['generic']),
+  localBuilding('gen_office', ['generic']),
   localBuilding('gen_jejuhouse', ['generic', 'gen-coast']),
   localBuilding('gen_snowhouse', ['generic', 'gen-snow']),
   localBuilding('gen_northblock', ['generic', 'gen-north']),
@@ -118,6 +122,14 @@ const SYNCHRONOUS_PROP_CATALOG: PropDef[] = [
   { id: 'poke_flower_cart', role: 'scenery', tags: ['diorama', 'town'], url: 'assets/map3d/diorama/poke_flower_cart.glb' },
   { id: 'sacred_shrine_gate', role: 'scenery', tags: ['diorama', 'shrine'], url: 'assets/map3d/diorama/sacred_shrine_gate.glb' },
   { id: 'royal_incense_ding', role: 'scenery', tags: ['diorama', 'shrine'], url: 'assets/map3d/diorama/royal_incense_ding.glb' },
+  { id: 'arceus_base_camp', role: 'scenery', tags: ['arceus', 'camp'], url: 'assets/map3d/arceus/arceus_base_camp.glb' },
+  { id: 'arceus_fast_travel_flag', role: 'scenery', tags: ['arceus', 'waypost'], url: 'assets/map3d/arceus/arceus_fast_travel_flag.glb' },
+  { id: 'arceus_apricorn_tumblestone', role: 'scenery', tags: ['arceus', 'forage'], url: 'assets/map3d/arceus/arceus_apricorn_tumblestone.glb' },
+  { id: 'arceus_wooden_pokeball_shrine', role: 'scenery', tags: ['arceus', 'shrine'], url: 'assets/map3d/arceus/arceus_wooden_pokeball_shrine.glb' },
+  { id: 'arceus_wardens_watchtower', role: 'scenery', tags: ['arceus', 'landmark'], url: 'assets/map3d/arceus/arceus_wardens_watchtower.glb' },
+  { id: 'arceus_hisui_pokeball', role: 'scenery', tags: ['arceus', 'pokeball'], url: 'assets/map3d/arceus/arceus_hisui_pokeball.glb' },
+  { id: 'arceus_celestica_ruin_pillar', role: 'scenery', tags: ['arceus', 'ruin'], url: 'assets/map3d/arceus/arceus_celestica_ruin_pillar.glb' },
+  { id: 'arceus_jubilife_village_gate', role: 'scenery', tags: ['arceus', 'gate'], url: 'assets/map3d/arceus/arceus_jubilife_village_gate.glb' },
   { id: 'nature_tree_default', role: 'scenery', tags: ['naturefree', 'tree', 'temperate'], url: 'assets/map3d/kenney-nature/tree_default.obj', mtl: 'assets/map3d/kenney-nature/tree_default.mtl' },
   { id: 'nature_tree_oak', role: 'scenery', tags: ['naturefree', 'tree', 'temperate'], url: 'assets/map3d/kenney-nature/tree_oak.obj', mtl: 'assets/map3d/kenney-nature/tree_oak.mtl' },
   { id: 'nature_tree_pine', role: 'scenery', tags: ['naturefree', 'tree', 'pine'], url: 'assets/map3d/kenney-nature/tree_pineRoundA.obj', mtl: 'assets/map3d/kenney-nature/tree_pineRoundA.mtl' },

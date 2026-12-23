@@ -29,6 +29,7 @@ import { sfxCancel, sfxConfirm, sfxMove } from '../systems/UiSfx';
 import { localizedCaughtLocation } from '../data/PokemonOrigin';
 import { completedQuestMilestones, currentQuest } from '../systems/QuestGuide';
 import { hasPendingEvolution } from '../systems/EvolutionSystem';
+import { HisuiSurveySystem, openHisuiCraftingModal } from '../systems/HisuiSurveySystem';
 
 export class MenuScene extends Phaser.Scene {
   private tab: 'pokemon' | 'bag' = 'pokemon';
@@ -100,33 +101,33 @@ export class MenuScene extends Phaser.Scene {
 
     // Cinematic glass overlay: the world remains visible behind a deep blue,
     // production-style panel instead of being replaced by an opaque pause box.
-    this.add.rectangle(this.W / 2, this.H / 2, this.W, this.H, 0x020812, 0.72);
+    this.add.rectangle(this.W / 2, this.H / 2, this.W, this.H, 0x060b16, 0.76);
     const atmosphere = this.add.graphics();
-    atmosphere.fillGradientStyle(0x0d4971, 0x081a32, 0x07101f, 0x112942, 0.32, 0.18, 0.35, 0.24);
+    atmosphere.fillGradientStyle(0x1b2d4a, 0x101c32, 0x0b1220, 0x182740, 0.34, 0.22, 0.38, 0.26);
     atmosphere.fillRect(0, 0, this.W, this.H);
     roundedPanel(this, winLeft, winTop, this.winW, this.winH, {
-      fill: PROD_UI.ink, alpha: 0.94, stroke: 0x5e8bb4, radius: 22,
+      fill: PROD_UI.ink, alpha: 0.95, stroke: PROD_UI.gold, radius: 18,
     });
-    this.add.rectangle(winLeft + 4, this.H / 2, 7, this.winH - 24, PROD_UI.cyan, 0.9);
+    this.add.rectangle(winLeft + 6, this.H / 2, 5, this.winH - 28, PROD_UI.red, 0.95);
 
-    // ── Header ──────────────────────────────────────────────────────────────
+    // ── Header (Legends: Arceus Hisui Survey Satchel) ───────────────────────
     this.add.text(this.W / 2, winTop + 24, t('MAIN MENU', '메인 메뉴'), {
-      fontSize: '19px', color: '#f6fbff', fontStyle: 'bold', letterSpacing: 2,
+      fontSize: '19px', color: '#ffe89c', fontStyle: 'bold', letterSpacing: 2,
     }).setOrigin(0.5);
     this.add.text(this.W / 2, winTop + 44, t('TRAINER CONTROL CENTER', '트레이너 컨트롤 센터'), {
-      fontSize: '8px', color: '#70cce9', letterSpacing: 2,
+      fontSize: '8px', color: '#d8c9a8', letterSpacing: 2,
     }).setOrigin(0.5);
 
     // ── Tab buttons ──────────────────────────────────────────────────────────
     const tabY = winTop + (this.mobileMenu ? 120 : 70);
     this.tabPokemon = this.add.text(this.W / 2 - 102, tabY, t('◈  POKÉMON', '◈  포켓몬'), {
-      fontSize: '14px', color: '#ffffff', backgroundColor: '#267f9f',
+      fontSize: '14px', color: '#fff0ad', backgroundColor: '#253d66',
       padding: { x: 20, y: 9 },
     }).setOrigin(0.5).setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.switchTab('pokemon'));
 
     this.tabBag = this.add.text(this.W / 2 + 102, tabY, t('▣  BAG', '▣  가방'), {
-      fontSize: '14px', color: '#9fb1c3', backgroundColor: '#16283c',
+      fontSize: '14px', color: '#c4b89e', backgroundColor: '#142238',
       padding: { x: 28, y: 9 },
     }).setOrigin(0.5).setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.switchTab('bag'));
@@ -267,10 +268,10 @@ export class MenuScene extends Phaser.Scene {
     if (tab === 'bag') deckHideLeadPicker();
     if (tab === 'bag' && this.tab !== 'bag') this.bagScroll = 0;   // fresh bag view starts at the top
     this.tab = tab;
-    this.tabPokemon.setColor(tab === 'pokemon' ? '#ffffff' : '#9fb1c3')
-      .setBackgroundColor(tab === 'pokemon' ? '#267f9f' : '#16283c');
-    this.tabBag.setColor(tab === 'bag' ? '#ffffff' : '#9fb1c3')
-      .setBackgroundColor(tab === 'bag' ? '#267f9f' : '#16283c');
+    this.tabPokemon.setColor(tab === 'pokemon' ? '#fff0ad' : '#c4b89e')
+      .setBackgroundColor(tab === 'pokemon' ? '#253d66' : '#142238');
+    this.tabBag.setColor(tab === 'bag' ? '#fff0ad' : '#c4b89e')
+      .setBackgroundColor(tab === 'bag' ? '#253d66' : '#142238');
     this.contentContainer.destroy(true);
     this.contentContainer = this.add.container(0, 0);
     if (tab === 'pokemon') this.renderPokemonTab();
@@ -1082,6 +1083,24 @@ export class MenuScene extends Phaser.Scene {
       name: t('Quest Log', '모험 기록'), icon: '❗',
       desc: `${quest.title} · ${quest.destination}${quest.progress ? ` · ${quest.progress}` : ''}`,
       onClick: () => this.showQuestLog(),
+    });
+
+    const surveyRank = HisuiSurveySystem.surveyRank(this.registry);
+    const mats = HisuiSurveySystem.materials(this.registry);
+    rows.push({
+      name: t(`Field Crafting Kit (${surveyRank.starsText})`, `온누리 휴대 공작 (${surveyRank.starsText} ${surveyRank.title})`, `携帯クラフト (${surveyRank.starsText})`),
+      icon: '⚒',
+      desc: t(
+        `Craft Poké Balls, Smoke Bombs & Potions. 🌰${mats.apricorn} · 🔶${mats.tumblestone} · 💨${mats.smoke_bomb}`,
+        `몬스터볼·연막탄·상처약 즉석 공작. 규토리×${mats.apricorn} · 옥돌×${mats.tumblestone} · 연막탄×${mats.smoke_bomb}`,
+        `ボール・煙幕弾・傷薬を作成。🌰${mats.apricorn} · 🔶${mats.tumblestone} · 💨${mats.smoke_bomb}`,
+      ),
+      onClick: () => {
+        openHisuiCraftingModal(this, {
+          allowCampRest: !this.isBattleActive(),
+          onClose: () => { if (this.scene.isActive() && this.tab === 'bag') this.switchTab('bag'); },
+        });
+      },
     });
 
     // Town Map — always available; view the whole region and (post-League) Fly.

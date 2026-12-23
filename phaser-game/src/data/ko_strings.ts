@@ -958,6 +958,8 @@ export const KO_STRINGS: Record<string, string> = {
   '↑ Route 6 · Dolmoe City': '↑ 6번 도로 · 돌뫼 시티',
   'Forest Elder: You wish to walk the southern road once more?': '숲의 어른: 남쪽 길을 다시 한번 걷고 싶으냐?',
   'Forest Elder: Then I shall set the Grandmother free again, that she may test a worthy guardian anew.': '숲의 어른: 그렇다면 할망을 다시 풀어드리마, 합당한 수호자를 새로이 시험하실 수 있도록.',
+  'Forest Elder: The ancient canopy sings more softly since you quieted the southern vents and earned the Grandmother’s trust.': '숲의 어른: 네가 남쪽 분화구를 잠재우고 할망의 신임을 얻은 뒤로 고목의 수관이 한결 포근하게 노래하는구나.',
+  'Forest Elder: Walk well, young guardian. Both forest and sea remember those who protect the land.': '숲의 어른: 평안히 길을 나서거라, 젊은 수호자여. 숲과 바다는 이 땅을 지키는 이를 언제나 기억한단다.',
   '(The voyage to Jeju restarts — your team sails from Haean once more.)': '(제주로의 항해가 다시 시작된다 — 네 팀이 해안에서 또 한 번 출항한다.)',
   '← KEEPER NOKSAEK →': '← 지킴이 녹색 →',
   '(An old keeper rises from the living dais, bark-skinned and calm.)': '(늙은 지킴이가 살아 있는 단상에서 일어선다, 나무껍질 같은 피부에 고요한 모습으로.)',

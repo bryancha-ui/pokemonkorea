@@ -124,15 +124,16 @@ export class ForestCityScene extends Phaser.Scene {
     this.cameras.main.fadeIn(400);
     SaveManager.save(this.registry, this.px, this.py, 'ForestCityScene');
 
-    // Self-heal: if 나비할망 is already owned but the chapter flag never stuck
-    // (a save-timing bug could leave chapter9Done false), close the chapter so the
-    // Jeju call below can't loop forever.
+    // Self-heal: if 나비할망 is actually in party/PC box but the chapter flag never
+    // stuck, close the chapter so the Jeju call below can't loop forever.
     const nabiOwned = this.ownsNabihalmang();
+    const nabiObtained = DexTracker.isCaught(this.registry, 'nabihalmang')
+      || !!this.registry.get('nabiCaughtBeat')
+      || this.registry.get('phase1Legendary') === 'nabihalmang';
     if (nabiOwned && !this.registry.get('chapter9Done')) this.registry.set('chapter9Done', true);
 
-    if (this.registry.get('forestGymDefeated') && DexTracker.isCaught(this.registry, 'nabihalmang')
-        && !nabiOwned && !this.registry.get('chapter9Done')) {
-      // RECOVERY (edge case): 나비할망 was met/caught at the vents but was lost — restore her.
+    if (nabiObtained && !nabiOwned) {
+      // RECOVERY: 나비할망 was met/caught at the vents but is missing from party & PC box — restore her.
       this.grantNabihalmang();
       this.registry.set('chapter9Done', true);
       this.time.delayedCall(600, () => {
@@ -198,25 +199,26 @@ export class ForestCityScene extends Phaser.Scene {
     }
   }
 
-  /** Does the player currently own 나비할망 anywhere (party / PC box / dex)? */
+  /** Does the player currently have 나비할망 in their party or PC box? */
   private ownsNabihalmang(): boolean {
-    return DexTracker.isCaught(this.registry, 'nabihalmang')
-      || PartySystem.get(this.registry).some(e => e.spriteKey === 'nabihalmang')
-      || ((this.registry.get('box') as string) ?? '').includes('nabihalmang');
+    const isNabi = (e: PartyEntry) => e.spriteKey === 'nabihalmang' || e.spriteKey === 'nabicocoon';
+    return PartySystem.get(this.registry).some(isNabi)
+      || PartySystem.getBox(this.registry).some(isNabi);
   }
 
   /** Rebuild 나비할망 from her custom form and return her to the party (or PC box). */
   private grantNabihalmang() {
     const cf = customForm('nabihalmang');
     const entry: PartyEntry = {
-      name: 'Nabihalmang', level: 55, hp: 1, maxHp: 1,
+      name: cf?.data.name ?? 'Nabihalmang', nameKo: '나비할망', level: 55, hp: 1, maxHp: 1,
       type1: cf?.data.type1 ?? 'steel', type2: cf?.data.type2 ?? 'fairy',
-      spriteKey: 'nabihalmang', spriteUrl: cf?.data.spriteUrl ?? 'assets/dex/nabihalmang.jpg',
+      spriteKey: 'nabihalmang', spriteUrl: cf?.data.spriteUrl ?? 'assets/dex/nabihalmang.png',
       isCustom: true,
       moves: (cf?.moves ?? []).map(m => m.name).slice(0, 4),
-      ability: 'Shed Skin',
+      ability: cf?.data.ability ?? 'Shed Skin',
       caughtAt: 'Jeju Volcanic Vent',
       baseStats: cf ? baseStatsFromData(cf.data) : { hp: 106, atk: 106, def: 106, spAtk: 110, spDef: 106, spd: 100 },
+      gender: 'female',
       exp: 0,
     };
     entry.maxHp = recomputeMaxHp(entry); entry.hp = entry.maxHp;
@@ -354,14 +356,11 @@ export class ForestCityScene extends Phaser.Scene {
     const wx = this.elderCol * TILE + 16, wy = this.elderRow * TILE + 16;
     if (Math.hypot(this.px - wx, this.py - wy) < TILE * 1.6 && Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
       this.cutsceneActive = true;
-      // Once Chapter 9 is complete, the Elder can send you to relive the southern
-      // voyage (sets 나비할망 free and restarts Ferry → Port → Climb) — handy for testing.
       if (this.registry.get('chapter9Done')) {
         this.dialog.show([
-          'Forest Elder: You wish to walk the southern road once more?',
-          'Forest Elder: Then I shall set the Grandmother free again, that she may test a worthy guardian anew.',
-          '(The voyage to Jeju restarts — your team sails from Haean once more.)',
-        ], () => this.replayChapter9());
+          'Forest Elder: The ancient canopy sings more softly since you quieted the southern vents and earned the Grandmother’s trust.',
+          'Forest Elder: Walk well, young guardian. Both forest and sea remember those who protect the land.',
+        ], () => { this.cutsceneActive = false; });
       } else {
         this.dialog.show([
           "Forest Elder: The trees whisper of black-coated strangers heading for the eastern coast.",
@@ -369,23 +368,6 @@ export class ForestCityScene extends Phaser.Scene {
         ], () => { this.cutsceneActive = false; });
       }
     }
-  }
-
-  /** Reset Chapter 9 (releases 나비할망, clears voyage flags) and re-board the ferry. */
-  private replayChapter9() {
-    for (const f of ['chapter9Done', 'jejuSummitSeen', 'jejuSummitReturnSeen', 'nabiCaughtBeat',
-      'jejuSeen', 'jejuArrived', 'jejuClimbStarted',
-      'jejuPortVisited', 'ferryBoarded', 'ferryStorm', 'ferryRiggingDone']) this.registry.remove(f);
-    for (const k of ['ferry-hojun', 'ferry-geumdol', 'jeju-suri-1', 'jeju-suri-2'])
-      this.registry.remove('trainerDefeated_' + k);
-    // Release 나비할망 from party, box, and the caught dex so the summit re-offers it.
-    PartySystem.set(this.registry, PartySystem.get(this.registry).filter(e => e.spriteKey !== 'nabihalmang'));
-    PartySystem.setBox(this.registry, PartySystem.getBox(this.registry).filter(e => e.spriteKey !== 'nabihalmang'));
-    try {
-      const c = JSON.parse((this.registry.get('dexCaught') as string) ?? '[]') as string[];
-      this.registry.set('dexCaught', JSON.stringify(c.filter(x => x !== 'nabihalmang')));
-    } catch { /* ignore */ }
-    this.cameras.main.fadeOut(500, 0, 0, 0, () => this.scene.start('FerryScene'));
   }
 
   private checkBuildings() {

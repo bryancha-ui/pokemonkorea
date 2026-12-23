@@ -518,7 +518,7 @@ const COMPANION_3D_HEIGHT_OVERRIDES: Readonly<Record<string, number>> = {
   onnurian: 0.44,
   onnujang: 0.58,
   thanatoat: 1.02,
-  pipetiger: 1.66,
+  pipetiger: 1.04,
   // Official species 3D companion height calibrations (protagonist ≈ 1.10).
   '62': 0.52,
   '67': 0.96,

@@ -107,30 +107,41 @@ function stage(scene: Phaser.Scene) {
 }
 
 function lab(k: InteriorKit) {
-  k.box(0, 0, -0.11, 20, 18, 0.2, 0xc68f69);
-  for (let j = 0; j < 24; j++) k.box(0, j * 0.61 - 6, -0.043, 19, 0.59, 0.08, j % 2 ? 0xe9ba8a : 0xe0ae81);
-  k.box(0, -4.55, 2.84, 20, 0.25, 5.7, 0xffe7be);
-  for (const h of [0.19, 1.23, 3.68]) k.box(0, -4.36, h, 20, 0.22, 0.16, oak);
-  k.box(0, -4.32, 0.67, 20, 0.15, 0.96, jade);
-  k.rug(0, 2.64, 9.9, 7.12, 0x317486);
+  // Hisui Galaxy Hall Survey Study (은하단 조사대 연구실): seasoned hinoki timber floor,
+  // warm hanji-lime plaster walls, dark cedar structural beams, indigo-bordered tatami rug,
+  // apothecary shelves with Apricorn jars & handcrafted wooden Hisui Poké Ball prototypes.
+  k.box(0, 0, -0.11, 20, 18, 0.2, 0x8b5d3b);
+  for (let j = 0; j < 24; j++) k.box(0, j * 0.61 - 6, -0.043, 19, 0.59, 0.08, j % 2 ? 0xb58354 : 0xa67448);
+  k.box(0, -4.55, 2.84, 20, 0.25, 5.7, 0xf3e7cf);
+  for (const h of [0.19, 1.28, 3.68]) k.box(0, -4.36, h, 20, 0.22, 0.16, 0x56351e);
+  for (const bx of [-7.4, -3.9, 0, 3.9, 7.4]) k.box(bx, -4.38, 2.84, 0.18, 0.20, 5.6, 0x56351e);
+  k.box(0, -4.32, 0.67, 20, 0.15, 0.98, 0x72482a);
+  // Woven tatami rush mat framed by deep Survey Corps indigo border
+  k.rug(0, 2.64, 10.2, 7.36, 0x22375c);
+  k.rug(0, 2.64, 9.48, 6.64, 0xcab887);
+  // Central golden Galaxy/Survey medallion above the rear study wall
+  k.disc(0, -4.22, 2.62, 1.28, 1.28, 0.09, gold);
+  k.disc(0, -4.18, 2.62, 0.86, 0.86, 0.10, 0x22375c);
   for (const s of [-1, 1]) {
     k.shelf(s * 6.14, -3.58, 3.53, 0.96, true, 4);
-    k.desk(s * 5.54, -0.67, 3.84, 1.32, 1.19, 0x4c9996);
+    k.desk(s * 5.54, -0.67, 3.84, 1.32, 1.19, 0x7a4e2d);
     k.plant(s * 6.82, -0.61, 1.2, 1.19);
     k.plant(s * 6.97, 1.56, 0, 1.76);
+    // Handcrafted wooden & vermilion-Tumblestone Hisui Poké Ball prototypes + Apricorn jars
     for (let j = 0; j < 4; j++) {
       const x = s * (4.2 + j * 0.49);
-      k.ball(x, -0.68, 1.42, 0.38, 0.38, 0.45, [0xec6b6e, 0x4bc4c9, 0xe9b94e, 0x7caeee][j]);
-      k.disc(x, -0.68, 1.68, 0.145, 0.145, 0.26, cream);
-      k.disc(x, -0.68, 1.84, 0.165, 0.165, 0.08, oak);
+      k.ball(x, -0.68, 1.42, 0.38, 0.38, 0.42, [0xc83e2b, 0xdd8d2e, 0x8e5c34, 0x2b466e][j]);
+      k.disc(x, -0.68, 1.66, 0.14, 0.14, 0.22, gold);
+      k.disc(x, -0.68, 1.80, 0.09, 0.09, 0.08, 0x282428);
     }
+    // Warm sunlit hanji/shoji lattice windows
     const x = s * 2.21;
-    k.soft(x, -4.14, 2.27, 3.54, 0.15, 2.31, oak);
-    k.box(x, -4, 2.28, 3.24, 0.11, 2.07, 0x89d8f2);
-    for (const dx of [-0.79, 0.79]) k.ball(x + dx, -3.94, 1.73, 1.58, 0.1, 0.94, 0x86c879);
-    k.box(x, -3.87, 2.26, 0.095, 0.08, 2.12, cream);
-    k.box(x, -3.87, 2.26, 3.32, 0.08, 0.093, cream);
-    k.lantern(s * 4.09, -3.68, 3.3, 1.61);
+    k.soft(x, -4.14, 2.27, 3.54, 0.15, 2.31, 0x5c3820);
+    k.box(x, -4, 2.28, 3.24, 0.11, 2.07, 0xffebc2);
+    for (const dx of [-0.79, 0.79]) k.ball(x + dx, -3.94, 1.73, 1.42, 0.09, 0.86, 0x7aa86e);
+    for (const lx of [-0.82, 0, 0.82]) k.box(x + lx, -3.87, 2.26, 0.065, 0.08, 2.10, 0x6b4226);
+    for (const lz of [1.74, 2.26, 2.78]) k.box(x, -3.87, lz, 3.28, 0.08, 0.065, 0x6b4226);
+    k.lantern(s * 4.09, -3.68, 3.3, 1.68, 0xffe29a);
   }
 }
 
@@ -267,7 +278,7 @@ export function eventRoom(scene: Phaser.Scene, venue: Venue) {
   else if (venue === 'evolution') starfield(k);
   else auditorium(k, venue);
   const model = k.finish(venue);
-  const frame = s.frame(model, 1280, 720, 16, 1.72, 0.319, venue === 'evolution' ? 0x0c1231 : 0x151b32);
+  const frame = s.frame(model, 1280, 720, 16, 1.72, 0.319, venue === 'evolution' ? 0x0c1231 : isLab ? 0x1e1812 : 0x151b32);
   disposeDeep(model);
   if (!frame) return false;
   const { width, height } = scene.scale;
@@ -288,17 +299,17 @@ export function trainerPreview(
   const s = stage(scene);
   if (!s) return;
   const glbKey = key === 'champion-hwangeum' ? 'npc_hwangeum' : key;
-  const useProtagonistRig = glbKey === 'npc_hwangeum';
+  const useProtagonistRig = glbKey === 'npc_hwangeum' || key === 'trainer_boy' || key === 'trainer_girl';
   primeManifest();
   if (!useProtagonistRig) preloadModel(glbKey);
   const model =
     key === 'npc_song'
       ? buildCharacterModel(key, 'boy', {
-          outfit: 0xf2f1eb,
-          secondary: 0x344962,
-          accent: 0x8db6cb,
+          outfit: 0x7a5c43,
+          secondary: 0x243b64,
+          accent: 0xc84332,
           hairStyle: 'short',
-          trousers: 0x324558,
+          trousers: 0x2d3240,
         })
       : buildCharacterModel(key);
   const node = new THREE.Group();

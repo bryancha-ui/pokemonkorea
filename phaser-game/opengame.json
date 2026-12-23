@@ -1,0 +1,15 @@
+{
+  "$schema": "https://opengame.io/schema/opengame.json",
+  "title": "Pokemon Onnuri",
+  "description": "Explore the full 3D Korean Peninsula of Onnuri, catch and evolve regional creatures, battle eight Gym Leaders and the League, and uncover ancient legends.",
+  "genre": "rpg",
+  "kind": "game",
+  "build": {
+    "command": "npm run build",
+    "output": "dist"
+  },
+  "controls": [
+    "keyboard",
+    "mouse"
+  ]
+}

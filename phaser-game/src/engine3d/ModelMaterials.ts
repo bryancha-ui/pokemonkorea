@@ -17,6 +17,44 @@ function seeded(seed: number): () => number {
   };
 }
 
+/**
+ * Inject Pokémon Legends: Arceus (Hisui) sumi-e brush-ink grazing silhouette contour,
+ * soft cel-stepped watercolor luminance diffusion, and warm sunlit hanji-parchment rim
+ * into Three.js MeshPhysicalMaterial while preserving skinning, morphs, vertex colours,
+ * and authored base-colour textures.
+ */
+function attachHisuiWatercolorShader(
+  material: THREE.MeshPhysicalMaterial,
+  opts: {
+    contourStrength: number;
+    rimStrength: number;
+    celQuantize: number;
+    cacheKey: string;
+  },
+): void {
+  const contourS = opts.contourStrength.toFixed(3);
+  const rimS = opts.rimStrength.toFixed(3);
+  const celQ = opts.celQuantize.toFixed(3);
+
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `float pkNdotV = clamp( dot( geometryNormal, geometryViewDir ), 0.0, 1.0 );
+      float pkRim = 1.0 - pkNdotV;
+      float pkLum = dot( outgoingLight, vec3( 0.299, 0.587, 0.114 ) );
+      float pkSteppedLum = mix( pkLum, floor( pkLum * 4.5 + 0.35 ) / 4.5, ${celQ} );
+      outgoingLight *= ( pkLum > 0.001 ) ? mix( 1.0, clamp( pkSteppedLum / pkLum, 0.80, 1.16 ), 0.62 ) : 1.0;
+      float pkUpBias = clamp( geometryNormal.y * 0.55 + 0.55, 0.0, 1.0 );
+      float pkWarmRim = pow( pkRim, 2.35 ) * pkUpBias * ${rimS};
+      outgoingLight += mix( diffuseColor.rgb, vec3( 1.0, 0.945, 0.80 ), 0.64 ) * pkWarmRim;
+      float pkSumiEdge = smoothstep( 0.70, 0.94, pkRim ) * ${contourS};
+      outgoingLight = mix( outgoingLight, vec3( 0.082, 0.098, 0.135 ), pkSumiEdge );
+      #include <opaque_fragment>`,
+    );
+  };
+  material.customProgramCacheKey = () => opts.cacheKey;
+}
+
 function makeDetails(surface: Surface): DetailPair {
   const cached = detailCache.get(surface);
   if (cached) return cached;
@@ -26,13 +64,13 @@ function makeDetails(surface: Surface): DetailPair {
   colorCanvas.width = colorCanvas.height = heightCanvas.width = heightCanvas.height = size;
   const color = colorCanvas.getContext('2d')!;
   const height = heightCanvas.getContext('2d')!;
-  color.fillStyle = '#f4f4f4'; color.fillRect(0, 0, size, size);
+  color.fillStyle = '#f5f2ea'; color.fillRect(0, 0, size, size);
   height.fillStyle = '#808080'; height.fillRect(0, 0, size, size);
   const random = seeded(surface.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0));
 
   if (surface === 'cloth') {
     for (let p = 0; p < size; p += 5) {
-      color.strokeStyle = p % 10 ? 'rgba(255,255,255,.16)' : 'rgba(24,30,42,.09)';
+      color.strokeStyle = p % 10 ? 'rgba(255,252,244,.16)' : 'rgba(24,30,42,.09)';
       height.strokeStyle = p % 10 ? 'rgba(225,225,225,.28)' : 'rgba(42,42,42,.24)';
       color.beginPath(); color.moveTo(p, 0); color.lineTo(p, size); color.stroke();
       color.beginPath(); color.moveTo(0, p); color.lineTo(size, p); color.stroke();
@@ -45,7 +83,7 @@ function makeDetails(surface: Surface): DetailPair {
       const x = random() * size, y = random() * size;
       const len = (surface === 'fur' ? 2 : 5) + random() * (surface === 'fur' ? 6 : 12);
       const bend = (random() - 0.5) * 2.5;
-      color.strokeStyle = `rgba(${random() > 0.5 ? 255 : 38},${random() > 0.5 ? 255 : 38},${random() > 0.5 ? 255 : 38},${surface === 'fur' ? 0.045 : 0.065})`;
+      color.strokeStyle = `rgba(${random() > 0.5 ? 255 : 34},${random() > 0.5 ? 250 : 38},${random() > 0.5 ? 238 : 46},${surface === 'fur' ? 0.05 : 0.07})`;
       height.strokeStyle = random() > 0.48 ? 'rgba(235,235,235,.22)' : 'rgba(30,30,30,.14)';
       for (const ctx of [color, height]) {
         ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + bend, y + len * 0.5, x + bend * 0.5, y + len); ctx.stroke();
@@ -80,7 +118,7 @@ function makeDetails(surface: Surface): DetailPair {
   } else {
     for (let i = 0; i < 1300; i++) {
       const x = random() * size, y = random() * size, alpha = 0.018 + random() * 0.032;
-      color.fillStyle = random() > 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(24,24,24,${alpha})`;
+      color.fillStyle = random() > 0.5 ? `rgba(255,252,242,${alpha})` : `rgba(24,28,36,${alpha})`;
       height.fillStyle = random() > 0.5 ? 'rgba(210,210,210,.12)' : 'rgba(46,46,46,.1)';
       color.fillRect(x, y, 1.2, 1.2); height.fillRect(x, y, 1.2, 1.2);
     }
@@ -130,24 +168,14 @@ function productionMaterial(source: THREE.MeshStandardMaterial, meshName: string
   }
   const detail = makeDetails(surface);
   // Higgsfield image-to-3D exports carry the Pokémon's painted colours in an
-  // embedded base-colour texture. The earlier remaster pass replaced that map
-  // with the neutral procedural detail texture, which is why textured models
-  // such as Halubang rendered almost completely white. Keep every authored GLB
-  // map and use our procedural texture only when the source truly has no map.
+  // embedded base-colour texture. Keep every authored GLB map and use our
+  // procedural texture only when the source truly has no map.
   const authoredBump = !!source.bumpMap;
-  // Vertex-coloured sculpture meshes (the generated Pokémon models) carry their
-  // colour in COLOR_0 and ship NO UVs. Injecting a procedural detail texture then
-  // samples it at UV (0,0) for every vertex — washing the whole model to one flat
-  // colour (it rendered solid white) and breaking its shading with a UV-less bump
-  // map. Such models keep their vertex colours untouched; only textured (UV'd)
-  // models receive the micro-detail colour/bump pass.
+  // Vertex-coloured sculpture meshes carry their colour in COLOR_0 and ship NO UVs.
   const vertexColoured = source.vertexColors === true && !source.map;
   const detailColor = vertexColoured ? null : detail.color;
   const detailBump = vertexColoured ? null : detail.height;
   const isMetal = surface === 'metal';
-  // Many AI-generated / converted GLBs attach a packed metallicRoughnessTexture
-  // with bright metallic channels and glTF's default metallicFactor = 1.0, turning
-  // organic Pokémon bodies into dark chrome. Strip metalnessMap on non-metal surfaces.
   const sharedPackedRoughness = !isMetal && !!source.metalnessMap && source.roughnessMap === source.metalnessMap;
   const parameters: THREE.MeshPhysicalMaterialParameters = {
     name: source.name,
@@ -175,7 +203,7 @@ function productionMaterial(source: THREE.MeshStandardMaterial, meshName: string
     bumpScale: source.bumpScale,
     roughness: source.roughness,
     metalness: source.metalness,
-    envMapIntensity: surface === 'eye' ? 1.35 : isMetal ? 0.9 : 0.55,
+    envMapIntensity: surface === 'eye' ? 1.35 : isMetal ? 0.85 : 0.48,
   };
   const material = new THREE.MeshPhysicalMaterial(parameters);
   material.userData.pkProductionMaterial = true;
@@ -185,37 +213,70 @@ function productionMaterial(source: THREE.MeshStandardMaterial, meshName: string
     material.roughness = 0.08; material.metalness = 0; if (!authoredBump) material.bumpScale = 0.002;
     material.clearcoat = 1; material.clearcoatRoughness = 0.035; material.specularIntensity = 1;
   } else if (surface === 'metal') {
-    material.roughness = 0.38; material.metalness = 0.45; if (!authoredBump) material.bumpScale = 0.008;
-    material.clearcoat = 0.14; material.clearcoatRoughness = 0.32;
+    material.roughness = 0.40; material.metalness = 0.42; if (!authoredBump) material.bumpScale = 0.008;
+    material.clearcoat = 0.12; material.clearcoatRoughness = 0.34;
+    attachHisuiWatercolorShader(material, {
+      contourStrength: 0.32,
+      rimStrength: 0.22,
+      celQuantize: 0.24,
+      cacheKey: 'pk-hisui-creature-metal-v1',
+    });
   } else if (surface === 'cloth') {
-    material.roughness = 0.84; material.metalness = 0; if (!authoredBump) material.bumpScale = 0.035;
-    material.sheen = 0.18; material.sheenColor.copy(source.color).lerp(new THREE.Color(0xffffff), 0.25);
-    material.sheenRoughness = 0.84; material.specularIntensity = 0.4;
+    material.roughness = 0.86; material.metalness = 0; if (!authoredBump) material.bumpScale = 0.035;
+    material.sheen = 0.22; material.sheenColor.copy(source.color).lerp(new THREE.Color(0xfff5dc), 0.32);
+    material.sheenRoughness = 0.84; material.specularIntensity = 0.36;
+    attachHisuiWatercolorShader(material, {
+      contourStrength: 0.42,
+      rimStrength: 0.20,
+      celQuantize: 0.34,
+      cacheKey: 'pk-hisui-creature-body-v1',
+    });
   } else if (surface === 'fur' || surface === 'feather') {
-    material.roughness = surface === 'fur' ? 0.74 : 0.68; material.metalness = 0;
+    material.roughness = surface === 'fur' ? 0.78 : 0.72; material.metalness = 0;
     if (!authoredBump) material.bumpScale = surface === 'fur' ? 0.024 : 0.032;
-    material.sheen = surface === 'fur' ? 0.2 : 0.26;
-    material.sheenColor.copy(source.color).lerp(new THREE.Color(0xffffff), 0.32);
-    material.sheenRoughness = 0.76; material.specularIntensity = 0.42;
+    material.sheen = surface === 'fur' ? 0.24 : 0.28;
+    material.sheenColor.copy(source.color).lerp(new THREE.Color(0xfff6e2), 0.36);
+    material.sheenRoughness = 0.76; material.specularIntensity = 0.38;
+    attachHisuiWatercolorShader(material, {
+      contourStrength: 0.42,
+      rimStrength: 0.20,
+      celQuantize: 0.34,
+      cacheKey: 'pk-hisui-creature-body-v1',
+    });
   } else if (surface === 'leaf') {
-    material.roughness = 0.62; material.metalness = 0; if (!authoredBump) material.bumpScale = 0.028;
-    material.clearcoat = 0.06; material.clearcoatRoughness = 0.56; material.specularIntensity = 0.5;
+    material.roughness = 0.66; material.metalness = 0; if (!authoredBump) material.bumpScale = 0.028;
+    material.clearcoat = 0.04; material.clearcoatRoughness = 0.58; material.specularIntensity = 0.42;
+    attachHisuiWatercolorShader(material, {
+      contourStrength: 0.42,
+      rimStrength: 0.20,
+      celQuantize: 0.34,
+      cacheKey: 'pk-hisui-creature-body-v1',
+    });
   } else if (surface === 'wood') {
-    material.roughness = 0.66; material.metalness = 0.02; if (!authoredBump) material.bumpScale = 0.038;
-    material.clearcoat = 0.04; material.clearcoatRoughness = 0.6; material.specularIntensity = 0.45;
+    material.roughness = 0.70; material.metalness = 0.02; if (!authoredBump) material.bumpScale = 0.038;
+    material.clearcoat = 0.03; material.clearcoatRoughness = 0.62; material.specularIntensity = 0.40;
+    attachHisuiWatercolorShader(material, {
+      contourStrength: 0.42,
+      rimStrength: 0.20,
+      celQuantize: 0.34,
+      cacheKey: 'pk-hisui-creature-body-v1',
+    });
   } else {
-    material.roughness = THREE.MathUtils.clamp(Math.max(0.58, source.roughness), 0.58, 0.82);
-    // Clamp non-metal creature surfaces unconditionally (even when the source GLB
-    // shipped a baked metallicRoughnessTexture) so Pokémon skin/bodies keep full
-    // diffuse colour and a soft figurine finish rather than dark chrome glare.
-    material.metalness = Math.min(0.04, source.metalness);
+    material.roughness = THREE.MathUtils.clamp(Math.max(0.64, source.roughness), 0.64, 0.86);
+    material.metalness = Math.min(0.03, source.metalness);
     if (!authoredBump) material.bumpScale = 0.01;
     material.clearcoat = 0;
-    material.clearcoatRoughness = 0.68;
-    material.specularIntensity = 0.45;
-    material.sheen = 0.04;
-    material.sheenColor.copy(source.color).lerp(new THREE.Color(0xfff6ea), 0.35);
-    material.sheenRoughness = 0.8;
+    material.clearcoatRoughness = 0.72;
+    material.specularIntensity = 0.38;
+    material.sheen = 0.08;
+    material.sheenColor.copy(source.color).lerp(new THREE.Color(0xfff5df), 0.40);
+    material.sheenRoughness = 0.82;
+    attachHisuiWatercolorShader(material, {
+      contourStrength: 0.42,
+      rimStrength: 0.20,
+      celQuantize: 0.34,
+      cacheKey: 'pk-hisui-creature-body-v1',
+    });
   }
   return material;
 }
@@ -269,11 +330,17 @@ export function paintUntexturedArchitecture(root: THREE.Object3D, propId: string
   const archMat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
     vertexColors: true,
-    roughness: 0.54,
+    roughness: 0.58,
     metalness: 0.04,
-    clearcoat: 0.05,
-    clearcoatRoughness: 0.6,
-    envMapIntensity: 0.75,
+    clearcoat: 0.04,
+    clearcoatRoughness: 0.64,
+    envMapIntensity: 0.72,
+  });
+  attachHisuiWatercolorShader(archMat, {
+    contourStrength: 0.34,
+    rimStrength: 0.15,
+    celQuantize: 0.28,
+    cacheKey: 'pk-hisui-arch-v1',
   });
   archMat.userData.pkArchMaterial = true;
 
@@ -341,8 +408,8 @@ export function paintUntexturedArchitecture(root: THREE.Object3D, propId: string
 }
 
 /**
- * Give 3D environment buildings, KayKit houses, Blender diorama props and Kenney
- * trees a cohesive storybook Pokémon miniature finish.
+ * Give 3D environment buildings, KayKit houses, Blender Legends: Arceus props and
+ * Kenney trees a cohesive Hisui sumi-watercolor finish.
  */
 export function applyArchitecturalMaterials(root: THREE.Object3D, propId: string): void {
   paintUntexturedArchitecture(root, propId);
@@ -375,13 +442,19 @@ export function applyArchitecturalMaterials(root: THREE.Object3D, propId: string
           depthWrite: mat.depthWrite,
           side: mat.side,
           vertexColors: mat.vertexColors,
-          roughness: THREE.MathUtils.clamp(mat.roughness, 0.44, 0.72),
-          metalness: !mat.metalnessMap && mat.metalness > 0.22 ? 0.05 : mat.metalness,
-          clearcoat: 0.05,
-          clearcoatRoughness: 0.6,
-          envMapIntensity: 0.78,
+          roughness: THREE.MathUtils.clamp(mat.roughness, 0.48, 0.78),
+          metalness: !mat.metalnessMap && mat.metalness > 0.22 ? 0.04 : mat.metalness,
+          clearcoat: 0.04,
+          clearcoatRoughness: 0.64,
+          envMapIntensity: 0.72,
         });
-        if (!next.map && !next.vertexColors) next.color.offsetHSL(0, 0.05, 0.02);
+        if (!next.map && !next.vertexColors) next.color.offsetHSL(0, 0.04, 0.015);
+        attachHisuiWatercolorShader(next, {
+          contourStrength: 0.34,
+          rimStrength: 0.15,
+          celQuantize: 0.28,
+          cacheKey: 'pk-hisui-arch-v1',
+        });
         next.userData.pkArchMaterial = true;
         cache.set(mat, next);
         return next;
@@ -389,16 +462,22 @@ export function applyArchitecturalMaterials(root: THREE.Object3D, propId: string
       if (mat instanceof THREE.MeshPhongMaterial || mat instanceof THREE.MeshLambertMaterial) {
         const next = new THREE.MeshPhysicalMaterial({
           name: mat.name,
-          color: mat.color.clone().offsetHSL(0, 0.06, 0.025),
+          color: mat.color.clone().offsetHSL(0, 0.05, 0.02),
           map: mat.map,
           transparent: mat.transparent,
           opacity: mat.opacity,
           alphaTest: mat.alphaTest,
           side: mat.side,
-          roughness: 0.56,
+          roughness: 0.60,
           metalness: 0.02,
-          clearcoat: 0.05,
-          clearcoatRoughness: 0.6,
+          clearcoat: 0.04,
+          clearcoatRoughness: 0.64,
+        });
+        attachHisuiWatercolorShader(next, {
+          contourStrength: 0.34,
+          rimStrength: 0.15,
+          celQuantize: 0.28,
+          cacheKey: 'pk-hisui-arch-v1',
         });
         next.userData.pkArchMaterial = true;
         cache.set(mat, next);
@@ -410,7 +489,7 @@ export function applyArchitecturalMaterials(root: THREE.Object3D, propId: string
   });
 }
 
-/** Replace flat GLTF base-color materials with reusable micro-detailed PBR surfaces. */
+/** Replace flat GLTF base-color materials with Hisui sumi-watercolor PBR surfaces. */
 export function applyProductionMaterials(root: THREE.Object3D): void {
   const materialCache = new Map<THREE.Material, THREE.Material>();
   root.traverse(object => {

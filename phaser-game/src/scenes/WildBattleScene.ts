@@ -15,11 +15,16 @@ import { customForm } from '../data/CustomBattle';
 import { fetchPokemon, fetchMove } from '../data/PokeAPI';
 import { PartySystem, PartyEntry, baseStatsFromData } from '../systems/PartySystem';
 import { blackoutToCenter, blackoutMessage } from '../systems/Blackout';
-import { tr, pokeNameEn} from '../systems/i18n';
+import { t, tr, pokeNameEn } from '../systems/i18n';
 import { awardBenchExp } from '../systems/BattleExp';
 import { buildFromEntry, buildReplacement, ensurePartyTexture, persistMovePP, persistSwitchOut } from '../systems/PartyBattle';
 import { openSwitchPanel } from '../systems/SwitchPanel';
 import { DexTracker } from '../systems/DexTracker';
+import { HisuiSurveySystem } from '../systems/HisuiSurveySystem';
+import {
+  HisuiBattleController, canMasterStyle, chooseEnemyMoveStyle,
+  earnsAgileExtraTurn, setActiveMoveStyle, tagBattleSpecies,
+} from '../systems/HisuiBattleStyle';
 import { LeaderboardProgress } from '../systems/LeaderboardProgress';
 import { ITEMS, Inventory, itemDef, itemName, useItemOnSlot } from '../systems/Items';
 import { SaveManager } from '../utils/SaveManager';
@@ -79,6 +84,9 @@ export class WildBattleScene extends Phaser.Scene {
   private activeSlot = 0;  // which party slot is currently battling
   private participants = new Set<number>([0]);   // all battlers share EXP
   private awaitingForcedSwitch = false;
+  private hisuiBattle?: HisuiBattleController;
+  private wildIsAlpha = false;
+  private backStrikeAdvantage = false;
 
   constructor() { super('WildBattleScene'); }
 
@@ -103,6 +111,10 @@ export class WildBattleScene extends Phaser.Scene {
     this.bagPage = 0;
     this.awaitingForcedSwitch = false;
     this.ballGraphic = undefined;
+    this.wildIsAlpha = !!this.registry.get('wildIsAlpha');
+    this.backStrikeAdvantage = !!this.registry.get('hisuiBackStrikeAdvantage');
+    this.registry.set('wildIsAlpha', false);
+    this.registry.set('hisuiBackStrikeAdvantage', false);
     Inventory.ensureInit(this.registry);   // sync legacy Pokéballs into the item system
     this.registry.set('wildOutcome', 'none');   // set to won/caught/fled on exit (callers may gate on it)
 
@@ -136,6 +148,12 @@ export class WildBattleScene extends Phaser.Scene {
 
     this.createSprites();
     this.createHUDs();
+    this.hisuiBattle = new HisuiBattleController({
+      scene: this,
+      getPlayer: () => this.player,
+      getEnemy: () => this.wild,
+      isMoveSelectionActive: () => this.state === 'playerMove',
+    });
     this.createActionPanel();
     this.createMovePanel();
     this.createBagPanel();
@@ -148,7 +166,14 @@ export class WildBattleScene extends Phaser.Scene {
     this.tweens.add({
       targets: this.wildSprite, x: 560, y: 130, alpha: 1, duration: 400, ease: 'Power2',
       onComplete: () => {
-        this.typeDialog(`A wild ${pokeNameEn(this.wild.name).toUpperCase()} appeared!`, () => {
+        const introText = this.wildIsAlpha
+          ? t(
+              `🔥 A rampaging Alpha ${pokeNameEn(this.wild.name).toUpperCase()} appeared!`,
+              `🔥 붉은 안광의 우두머리 ${pokeNameEn(this.wild.name).toUpperCase()}(이)가 나타났다!`,
+              `🔥 赤い目のオヤブン ${pokeNameEn(this.wild.name).toUpperCase()}が現れた！`,
+            )
+          : `A wild ${pokeNameEn(this.wild.name).toUpperCase()} appeared!`;
+        this.typeDialog(introText, () => {
           playBallSendOut(this, this.playerSprite, {
             side: 'player', targetX: 180, targetY: 244,
             onComplete: () => this.typeDialog(`Go! ${pokeNameEn(this.player.name).toUpperCase()}!`, () => this.playerAction()),
@@ -208,6 +233,13 @@ export class WildBattleScene extends Phaser.Scene {
       this.wild = new Pokemon(data, wildLevel,
         enemyLearnset(moves, `wild-${wildId}`, data.type1, data.type2, wildLevel));
     }
+    if (this.wildIsAlpha) {
+      this.wild.maxHp = Math.round(this.wild.maxHp * 1.65);
+      this.wild.hp = this.wild.maxHp;
+      this.wild.modifyStage('atk', 1);
+      this.wild.modifyStage('spAtk', 1);
+    }
+    tagBattleSpecies(this.wild, wildId);
 
     // Build player Pokémon from party slot 0 (party entry is the source of truth)
     PartySystem.syncSlot0FromStarter(this.registry);
@@ -217,6 +249,7 @@ export class WildBattleScene extends Phaser.Scene {
     if (party.length > 0) {
       this.player = buildFromEntry(party[this.activeSlot]);
       this.participants = new Set<number>([this.activeSlot]);
+      tagBattleSpecies(this.player, party[this.activeSlot]?.spriteKey ?? this.player.data.id);
     } else {
       const starterKey   = (this.registry.get('starterKey')  as string) ?? 'vipour';
       const starterLevel = (this.registry.get('starterLevel') as number) ?? 5;
@@ -224,6 +257,7 @@ export class WildBattleScene extends Phaser.Scene {
       this.player = new Pokemon(def.data, starterLevel,
         mergeLearnset(def.startingMoves, def.spriteKey, def.data.type1, def.data.type2, starterLevel));
       this.player.exp = (this.registry.get('starterExp') as number) ?? 0;
+      tagBattleSpecies(this.player, def.spriteKey);
     }
   }
 
@@ -252,11 +286,12 @@ export class WildBattleScene extends Phaser.Scene {
 
   private wildHudName(): string {
     const wildId = this.registry.get('wildId') as string | number;
-    return genderedName(pokeNameEn(this.wild.name).toUpperCase(), {
+    const base = genderedName(pokeNameEn(this.wild.name).toUpperCase(), {
       name: this.wild.name,
       key: typeof wildId === 'string' ? wildId : `wild-${wildId}`,
       id: this.wild.data.id,
     }, this.wildGenderSeed());
+    return this.wildIsAlpha ? `🔥 ${base}` : base;
   }
 
   private playerHudName(): string {
@@ -308,7 +343,8 @@ export class WildBattleScene extends Phaser.Scene {
                ?? (this.registry.get('starterKey') as string) ?? 'vipour';
 
     this.wildSprite   = this.add.image(900, 60, battlePokemonTextureKey(this, wKey))
-      .setDepth(5).setAlpha(0).setData('battlePokemonSide', 'enemy');
+      .setDepth(5).setAlpha(0).setData('battlePokemonSide', 'enemy')
+      .setData('battleBossThreat', this.wildIsAlpha);
     this.playerSprite = this.add.image(-80, 320, battlePokemonTextureKey(this, pKey))
       .setDepth(5).setFlipX(true).setAlpha(0).setData('battlePokemonSide', 'player');
     setBattlePokemonSprite(this, this.wildSprite, wKey);
@@ -368,7 +404,9 @@ export class WildBattleScene extends Phaser.Scene {
     this.player.moves.forEach((move, i) => {
       modernMoveButton(this, this.movePanel, {
         move, x: 12 + cardW / 2 + i * (cardW + gap), y: 60,
-        width: cardW, height: 102, onPick: () => this.onMoveSelected(move),
+        width: cardW, height: 102,
+        onHover: (hovering) => this.hisuiBattle?.setHoveredMove(hovering ? move : undefined),
+        onPick: () => this.onMoveSelected(move),
       });
     });
     modernButton(this, this.movePanel, {
@@ -499,6 +537,7 @@ export class WildBattleScene extends Phaser.Scene {
       return;
     }
     this.state = 'playerAction';
+    this.hisuiBattle?.resetStyle();
     const balls = (this.registry.get('pokeballs') as number) ?? 0;
     this.typeDialog(`What will ${pokeNameEn(this.player.name).toUpperCase()} do?  🔴×${balls}`);
     this.showActionPanel();
@@ -516,6 +555,7 @@ export class WildBattleScene extends Phaser.Scene {
     this.state = 'playerMove';
     this.refreshMovePanel();   // rebuild so PP counts reflect moves used this battle
     this.showMovePanel();
+    this.hisuiBattle?.refresh();
     this.typeDialog('Choose a move!');
   }
 
@@ -634,10 +674,14 @@ export class WildBattleScene extends Phaser.Scene {
   }
 
   private doCatchShakes(bx: number, by: number) {
+    const researchBonus = HisuiSurveySystem.researchCatchBonus(
+      this.registry,
+      this.registry.get('wildId') as string | number,
+    );
     const catchProb = this.ballRate >= 255 ? 1 : Math.min(0.99,
       (this.wildCatchRate / 255) *
       ((3 * this.wild.maxHp - 2 * this.wild.hp) / (3 * this.wild.maxHp)) *
-      this.ballRate,
+      this.ballRate * researchBonus,
     );
     const caught = Math.random() < catchProb;
     const shakes = caught ? 3 : Math.floor(Math.random() * 3);
@@ -717,6 +761,12 @@ export class WildBattleScene extends Phaser.Scene {
 
     DexTracker.markCaught(this.registry, this.registry.get('wildId') as string | number);
     LeaderboardProgress.recordWildCatch(this.registry);
+    HisuiSurveySystem.recordTask(this.registry, wildId, 'caught', 1, this);
+    if (this.wildIsAlpha) {
+      HisuiSurveySystem.recordTask(this.registry, wildId, 'evolvedOrAlpha', 1);
+      HisuiSurveySystem.addMaterial(this.registry, 'tumblestone', 3);
+      HisuiSurveySystem.addMaterial(this.registry, 'iron_chunk', 2);
+    }
     const name = pokeNameEn(this.wild.name).toUpperCase();
     const captureExp = Math.round(this.wild.level * 12 * expMultiplierFor(this.registry));   // capture rewards EXP to all battlers too (northern boost applies)
     // A full-party capture may replace a slot that participated in this battle.
@@ -807,16 +857,29 @@ export class WildBattleScene extends Phaser.Scene {
 
   // ── Turn logic ────────────────────────────────────────────────────────────
 
+  private recordWildDefeated(): void {
+    const wid = this.registry.get('wildId') as string | number;
+    HisuiSurveySystem.recordTask(this.registry, wid, 'defeated', 1, this);
+    if (this.wildIsAlpha) {
+      HisuiSurveySystem.recordTask(this.registry, wid, 'evolvedOrAlpha', 1);
+      HisuiSurveySystem.addMaterial(this.registry, 'tumblestone', 2);
+      HisuiSurveySystem.addMaterial(this.registry, 'iron_chunk', 1);
+    }
+  }
+
   private runTurn(playerMove: Move) {
     this.state = 'busy';
+    if (this.backStrikeAdvantage) {
+      this.backStrikeAdvantage = false;
+      this.wild.modifyStage('spd', -1);
+    }
     const available = this.wild.moves.filter(m => m.pp > 0);
     const wildMove = pendingMoveFor(this.wild)
       ?? (available.length
-        ? chooseBattleMove(this.wild, this.player, available, 'wild', this.battleTurn, this.lastWildMove)
+        ? chooseBattleMove(this.wild, this.player, available, this.wildIsAlpha ? 'boss' : 'wild', this.battleTurn, this.lastWildMove)
         : createStruggleMove());
     this.lastWildMove = wildMove.data.name;
-    // Two-turn moves span two FULL turns — the opponent acts on both the charge and
-    // release turns (its charge-turn move misses a dug-in/airborne target).
+    // Traditional turn-based battle: each side executes one move ordered by Priority & Speed.
     const playerFirst = actsBefore(this.player, playerMove, this.wild, wildMove);
     if (playerFirst) {
       this.doPlayerMove(playerMove, () => this.doWildMove(() => this.finishTurn(() => this.playerAction()), wildMove));
@@ -840,10 +903,12 @@ export class WildBattleScene extends Phaser.Scene {
       onPpUsed: () => persistMovePP(this.registry, this.activeSlot, this.player),
       onComplete: () => {
         PartySystem.updateSlotHP(this.registry, this.activeSlot, this.player.hp, this.player.status, this.player.heldItem ?? null);
+        this.hisuiBattle?.refreshTimeline();
         if (this.wild.isKO) {
+          this.recordWildDefeated();
           this.typeDialog(`${pokeNameEn(this.wild.name).toUpperCase()} fainted!`, () => {
             this.registry.set('wildOutcome', 'won');
-            const gained = Math.round(this.wild.level * 15 * expMultiplierFor(this.registry));
+            const gained = Math.round(this.wild.level * (this.wildIsAlpha ? 22 : 15) * expMultiplierFor(this.registry));
             this.showExpAndLevelUp(gained, () => this.returnToRoute());
           });
           return;
@@ -864,7 +929,7 @@ export class WildBattleScene extends Phaser.Scene {
     const available = this.wild.moves.filter(m => m.pp > 0);
     const move = selectedMove ?? pendingMoveFor(this.wild)
       ?? (available.length
-        ? chooseBattleMove(this.wild, this.player, available, 'wild', this.battleTurn, this.lastWildMove)
+        ? chooseBattleMove(this.wild, this.player, available, this.wildIsAlpha ? 'boss' : 'wild', this.battleTurn, this.lastWildMove)
         : createStruggleMove());
     this.lastWildMove = move.data.name;
     executeBattleMove({
@@ -880,10 +945,12 @@ export class WildBattleScene extends Phaser.Scene {
       animateTargetHp: done => this.animateHpBar('player', done),
       onComplete: () => {
         PartySystem.updateSlotHP(this.registry, this.activeSlot, this.player.hp, this.player.status, this.player.heldItem ?? null);
+        this.hisuiBattle?.refreshTimeline();
         if (this.wild.isKO) {
+          this.recordWildDefeated();
           this.typeDialog(`${pokeNameEn(this.wild.name).toUpperCase()} fainted!`, () => {
             this.registry.set('wildOutcome', 'won');
-            const gained = Math.round(this.wild.level * 15 * expMultiplierFor(this.registry));
+            const gained = Math.round(this.wild.level * (this.wildIsAlpha ? 22 : 15) * expMultiplierFor(this.registry));
             this.showExpAndLevelUp(gained, () => this.returnToRoute());
           });
           return;
@@ -909,9 +976,10 @@ export class WildBattleScene extends Phaser.Scene {
         this.battleTurn++;
         PartySystem.updateSlotHP(this.registry, this.activeSlot, this.player.hp, this.player.status, this.player.heldItem ?? null);
         if (this.wild.isKO) {
+          this.recordWildDefeated();
           this.typeDialog(`${pokeNameEn(this.wild.name).toUpperCase()} fainted!`, () => {
             this.registry.set('wildOutcome', 'won');
-            const gained = Math.round(this.wild.level * 15 * expMultiplierFor(this.registry));
+            const gained = Math.round(this.wild.level * (this.wildIsAlpha ? 22 : 15) * expMultiplierFor(this.registry));
             this.showExpAndLevelUp(gained, () => this.returnToRoute());
           });
         } else if (this.player.isKO) {
@@ -923,9 +991,10 @@ export class WildBattleScene extends Phaser.Scene {
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
-  update(): void {
+  update(_time?: number, delta?: number): void {
     this.wildStatusBadge?.sync(this.wild?.status);
     this.playerStatusBadge?.sync(this.player?.status);
+    this.hisuiBattle?.update((delta ?? 16) / 1000);
     if (this.state === 'playerAction' && this.aKey && Phaser.Input.Keyboard.JustDown(this.aKey)) {
       if (Inventory.count(this.registry, 'pokeball') > 0) this.throwBall('pokeball');
       else this.onBag();
@@ -946,9 +1015,20 @@ export class WildBattleScene extends Phaser.Scene {
     this.actionPanel.setVisible(!onDeck);
     this.movePanel.setVisible(false);
     this.bagPanel.setVisible(false);
+    this.hisuiBattle?.refresh();
   }
-  private showMovePanel()   { const onDeck = deckShowMoves(this.player.moves, i => this.onMoveSelected(this.player.moves[i]), () => this.playerAction()); this.movePanel.setVisible(!onDeck); this.actionPanel.setVisible(false); this.bagPanel.setVisible(false); }
-  private hideAllPanels()   { deckHideBattleActions(); this.actionPanel.setVisible(false); this.movePanel.setVisible(false); this.bagPanel.setVisible(false); }
+  private showMovePanel() {
+    const onDeck = deckShowMoves(
+      this.player.moves,
+      i => this.onMoveSelected(this.player.moves[i]),
+      () => this.playerAction(),
+    );
+    this.movePanel.setVisible(!onDeck);
+    this.actionPanel.setVisible(false);
+    this.bagPanel.setVisible(false);
+    this.hisuiBattle?.refresh();
+  }
+  private hideAllPanels()   { deckHideBattleActions(); this.actionPanel.setVisible(false); this.movePanel.setVisible(false); this.bagPanel.setVisible(false); this.hisuiBattle?.refresh(); }
   private refreshMovePanel() { this.movePanel.destroy(true); this.createMovePanel(); this.movePanel.setVisible(false); }
 
   private animateHpBar(who: 'player' | 'wild', onDone: () => void) {
@@ -1041,6 +1121,7 @@ export class WildBattleScene extends Phaser.Scene {
     const party = PartySystem.get(this.registry);
     const entry = party[slotIdx];
     this.player = buildReplacement(this.player, entry);
+    tagBattleSpecies(this.player, entry.spriteKey ?? this.player.data.id);
     syncBattleHudTypes(this.playerBattleHud, [this.player.data.type1, this.player.data.type2]);
     this.refreshMovePanel();
 
@@ -1101,6 +1182,7 @@ export class WildBattleScene extends Phaser.Scene {
     this.participants.add(nextIdx);
     const nextEntry = PartySystem.get(this.registry)[nextIdx];
     this.player = buildReplacement(this.player, nextEntry);
+    tagBattleSpecies(this.player, nextEntry.spriteKey ?? this.player.data.id);
     syncBattleHudTypes(this.playerBattleHud, [this.player.data.type1, this.player.data.type2]);
     this.refreshMovePanel();
 
@@ -1129,7 +1211,8 @@ export class WildBattleScene extends Phaser.Scene {
 
   private returnToRoute() {
     const back = (this.registry.get('wildReturnScene') as string) ?? 'RouteScene';
-    SaveManager.save(this.registry, this.px, this.py, back);
+    const trip = back === 'OpenWorldScene' ? this.registry.get('openTrip') : undefined;
+    SaveManager.save(this.registry, trip ? trip.x * 32 : this.px, trip ? trip.z * 32 : this.py, back);
     this.cameras.main.fadeOut(400, 255, 255, 255, () => this.scene.start(back));
   }
 }

@@ -6,7 +6,6 @@ import {
 } from '../systems/TouchControls';
 import { createStruggleMove, executeBattleMove, pendingMoveFor } from '../systems/MoveEffects';
 import { battle2DSpriteScale } from '../data/SpriteScale';
-import { performanceProfile } from '../engine3d/PerformanceProfile';
 import { HWANGEUM_FRAMES, hwangeumFramesReady, playHwangeumIntro, preloadHwangeumFrames, throwChampionBall } from '../systems/HwangeumIntro2D';
 import { runLevelUpLearning, runBenchLevelUpLearning } from '../systems/MoveLearning';
 import type { BenchLevelUp } from '../systems/BattleExp';
@@ -17,7 +16,7 @@ import { customForm } from '../data/CustomBattle';
 import { SIGNATURE_MOVE_BY_SPECIES } from '../data/SignatureMoves';
 import { PartySystem } from '../systems/PartySystem';
 import { blackoutToCenter, blackoutMessage } from '../systems/Blackout';
-import { tr, pokeNameEn} from '../systems/i18n';
+import { t, tr, pokeNameEn } from '../systems/i18n';
 import { fontScaleForScene } from '../systems/UiScale';
 import { awardBenchExp } from '../systems/BattleExp';
 import { buildFromEntry, buildReplacement, ensurePartyTexture, persistMovePP, persistSwitchOut, transferReplacementState } from '../systems/PartyBattle';
@@ -27,6 +26,11 @@ import { portraitFor, fitPortrait } from '../data/BattlePortraits';
 import { trainerClassPortrait } from '../data/TrainerClassPortrait';
 import { AVATAR_URL, rivalAvatarKey } from '../data/PlayerAvatar';
 import { DexTracker } from '../systems/DexTracker';
+import { HisuiSurveySystem } from '../systems/HisuiSurveySystem';
+import {
+  HisuiBattleController, canMasterStyle, chooseEnemyMoveStyle,
+  earnsAgileExtraTurn, setActiveMoveStyle, tagBattleSpecies,
+} from '../systems/HisuiBattleStyle';
 import { Inventory, formatMoney, ITEMS, useItemOnSlot, itemDef, itemName } from '../systems/Items';
 import { tmForMove } from '../data/TMs';
 import { SaveManager } from '../utils/SaveManager';
@@ -175,6 +179,7 @@ export class TrainerBattleScene extends Phaser.Scene {
   private bagPanel!: Phaser.GameObjects.Container;
   private bagPage = 0;
   private spaceKey!: Phaser.Input.Keyboard.Key;
+  private hisuiBattle?: HisuiBattleController;
 
   private W = 1280;
   private H = 720;
@@ -284,6 +289,12 @@ export class TrainerBattleScene extends Phaser.Scene {
     // The HP cards only need battle data. Show them even if portrait or
     // battler image loading takes longer than expected.
     this.createHUDs();
+    this.hisuiBattle = new HisuiBattleController({
+      scene: this,
+      getPlayer: () => this.player,
+      getEnemy: () => this.enemy,
+      isMoveSelectionActive: () => this.state === 'playerMove',
+    });
     this.preparedTrainerPortrait = await this.prepareTrainerPortrait();
 
     // Guarantee the lead's sprite texture is loaded before we build the battler.
@@ -317,33 +328,20 @@ export class TrainerBattleScene extends Phaser.Scene {
       }
       playBallSendOut(this, this.enemySprite, {
         side: 'enemy', targetX: ENEMY_STAGE_X, targetY: ENEMY_STAGE_Y,
-        // The Champion's 3D routine already threw a real ball across the arena;
-        // drawing the flat one on top would show two balls for one send-out.
-        // The Champion already threw a real ball across the arena — in 3D, or as
-        // his own 2D frames. Drawing the flat one on top would show two balls
-        // for one send-out.
-        skipBall: (this.isChampionHwangeum && this.using3D) || this.hwangeum2D,
+        skipBall: this.hwangeum2D,
         onComplete: () => this.typeDialog(`${this.trainerName} sent out ${pokeNameEn(this.enemy.name).toUpperCase()}!`, leadPlayer),
       });
     };
-    // Hold the trainer's portrait on screen for ~3s before the Pokémon come out. Rival
-    // showdowns already made their challenge in the overworld, so they skip the
-    // "wants to battle!" card; everyone else still gets it.
+    // Hold the trainer's 2D portrait on screen for ~3s before the Pokémon come out.
     if (this.trainerPortrait) this.tweens.add({ targets: this.trainerPortrait, alpha: 1, duration: 300 });
     if (!this.trainerKey.startsWith('rival')) this.typeDialog(`${this.trainerName} wants to battle!`);
 
     if (this.hwangeum2D && this.trainerPortrait) {
-      // Dance, then throw — on his own artwork. The send-out is fired from the
-      // release frame itself rather than a fixed delay, so the Pokémon always
-      // emerges exactly when the ball leaves his hand no matter how the routine
-      // is retimed later.
       const portrait = this.trainerPortrait;
       this.time.delayedCall(420, () => {
         if (!portrait.scene) return;
         this.stopHwangeumIntro = playHwangeumIntro(this, portrait, {
           onRelease: () => {
-            // Launch from his hand, not the middle of the picture: on the release
-            // frame the ball is up and to his right.
             throwChampionBall(this,
               portrait.x + portrait.displayWidth * 0.19,
               portrait.y - portrait.displayHeight * 0.20,
@@ -354,11 +352,7 @@ export class TrainerBattleScene extends Phaser.Scene {
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.stopHwangeumIntro?.());
       return;
     }
-    // The Champion's 3D routine releases the ball at 3.50s and it lands ~0.30s
-    // later. Fire the send-out to coincide with that landing so the Pokémon
-    // emerges FROM the ball it was thrown in, instead of appearing a beat after
-    // the ball has already opened and faded.
-    this.time.delayedCall(this.isChampionHwangeum && this.using3D ? 3780 : 3000, sendOut);
+    this.time.delayedCall(3000, sendOut);
   }
 
   // ── Pokémon loading ───────────────────────────────────────────────────────
@@ -371,6 +365,7 @@ export class TrainerBattleScene extends Phaser.Scene {
     if (party.length > 0) {
       this.player = buildFromEntry(party[this.activeSlot]);
       this.participants = new Set<number>([this.activeSlot]);
+      tagBattleSpecies(this.player, party[this.activeSlot]?.spriteKey ?? this.player.data.id);
     } else {
       const key   = (this.registry.get('starterKey')   as string) ?? 'vipour';
       const level = (this.registry.get('starterLevel') as number) ?? 5;
@@ -378,6 +373,7 @@ export class TrainerBattleScene extends Phaser.Scene {
       this.player = new Pokemon(def.data, level,
         mergeLearnset(def.startingMoves, def.spriteKey, def.data.type1, def.data.type2, level));
       this.player.exp = (this.registry.get('starterExp') as number) ?? 0;
+      tagBattleSpecies(this.player, def.spriteKey);
     }
   }
 
@@ -402,6 +398,7 @@ export class TrainerBattleScene extends Phaser.Scene {
           this.isElite
             ? eliteMovesForTypes(form.data.type1, form.data.type2, entry.custom)
             : enemyLearnset(form.moves, texKey, form.data.type1, form.data.type2, entry.level));
+        tagBattleSpecies(this.enemy, entry.custom);
         return;
       }
       // Starter / evolved-starter forms (munklift, scorpent, banderado…) live in StarterData.
@@ -418,6 +415,7 @@ export class TrainerBattleScene extends Phaser.Scene {
           this.isElite
             ? eliteMovesForTypes(sf.data.type1, sf.data.type2, entry.custom)
             : enemyLearnset(sf.startingMoves, texKey, sf.data.type1, sf.data.type2, entry.level));
+        tagBattleSpecies(this.enemy, entry.custom);
         return;
       }
     }
@@ -435,6 +433,7 @@ export class TrainerBattleScene extends Phaser.Scene {
         ? eliteMovesForTypes(data.type1, data.type2)
         : enemyLearnset([FALLBACK_MOVE], texKey, data.type1, data.type2, entry.level));
     this.enemy.data.spriteUrl = data.spriteUrl;
+    tagBattleSpecies(this.enemy, entry.id);
   }
 
   // ── Background ────────────────────────────────────────────────────────────
@@ -535,30 +534,10 @@ export class TrainerBattleScene extends Phaser.Scene {
         .setDepth(6)
         .setScrollFactor(0)
         .setData('battleUi2D', true)
+        .setData('no3d', true)
+        .setData('battleTrainer2DAnchor', 'enemy')
         .setAlpha(0);
-      if (useFrames) {
-        // Hand-posed 2D frames of the champion himself — stand, four dance beats,
-        // five throwing frames. This replaces the rigged GLB's baked dance clip:
-        // that figure moved, but it was a different drawing from the Hwangeum the
-        // rest of the game shows, and on mobile the clip often never played at
-        // all. Frames run on every device, phone included.
-        this.trainerPortrait
-          .setData('no3d', true)
-          .setData('battleTrainer2DAnchor', 'enemy');
-        this.hwangeum2D = true;
-      } else if (this.isChampionHwangeum && !performanceProfile().mobile) {
-        // The frames are not on this build; fall back to the 3D figure so the
-        // Champion still gets an entrance rather than a static portrait.
-        this.trainerPortrait
-          .setData('battleTrainerEnemyAnchor', true)
-          .setData('characterModel3DKey', 'npc_hwangeum')
-          .setData('characterGender3D', 'boy')
-          .setData('battleChoreo', true);
-      } else {
-        this.trainerPortrait
-          .setData('no3d', true)
-          .setData('battleTrainer2DAnchor', 'enemy');
-      }
+      if (useFrames) this.hwangeum2D = true;
       fitPortrait(this.trainerPortrait);
     }
 
@@ -733,7 +712,9 @@ export class TrainerBattleScene extends Phaser.Scene {
     this.player.moves.forEach((move, i) => {
       modernMoveButton(this, this.movePanel, {
         move, x: 12 + cardW / 2 + i * (cardW + gap), y: 60,
-        width: cardW, height: 102, onPick: () => this.onMoveSelected(move),
+        width: cardW, height: 102,
+        onHover: (hovering) => this.hisuiBattle?.setHoveredMove(hovering ? move : undefined),
+        onPick: () => this.onMoveSelected(move),
       });
     });
     modernButton(this, this.movePanel, {
@@ -754,9 +735,19 @@ export class TrainerBattleScene extends Phaser.Scene {
     this.actionPanel.setVisible(!onDeck);
     this.movePanel.setVisible(false);
     this.bagPanel.setVisible(false);
+    this.hisuiBattle?.refresh();
   }
-  private showMovePanel()   { const onDeck = deckShowMoves(this.player.moves, i => this.onMoveSelected(this.player.moves[i]), () => this.playerAction()); this.movePanel.setVisible(!onDeck); this.actionPanel.setVisible(false); }
-  private hideAllPanels()   { deckHideBattleActions(); this.actionPanel.setVisible(false); this.movePanel.setVisible(false); this.bagPanel.setVisible(false); }
+  private showMovePanel() {
+    const onDeck = deckShowMoves(
+      this.player.moves,
+      i => this.onMoveSelected(this.player.moves[i]),
+      () => this.playerAction(),
+    );
+    this.movePanel.setVisible(!onDeck);
+    this.actionPanel.setVisible(false);
+    this.hisuiBattle?.refresh();
+  }
+  private hideAllPanels()   { deckHideBattleActions(); this.actionPanel.setVisible(false); this.movePanel.setVisible(false); this.bagPanel.setVisible(false); this.hisuiBattle?.refresh(); }
 
   // ── Bag panel (heal / status / revive items — no balls in trainer battles) ──
   private createBagPanel() {
@@ -877,6 +868,7 @@ export class TrainerBattleScene extends Phaser.Scene {
       return;
     }
     this.state = 'playerAction';
+    this.hisuiBattle?.resetStyle();
     this.typeDialog(`What will ${pokeNameEn(this.player.name).toUpperCase()} do?`);
     this.showActionPanel();
   }
@@ -893,6 +885,7 @@ export class TrainerBattleScene extends Phaser.Scene {
     this.state = 'playerMove';
     this.refreshMovePanel();   // rebuild so PP counts reflect moves used this battle
     this.showMovePanel();
+    this.hisuiBattle?.refresh();
     this.typeDialog('Choose a move!');
   }
 
@@ -916,10 +909,7 @@ export class TrainerBattleScene extends Phaser.Scene {
     const enemyMoves = this.enemy.moves.filter(m => m.pp > 0);
     const enemyMove = pendingMoveFor(this.enemy)
       ?? (enemyMoves.length ? this.pickEnemyMove(enemyMoves) : createStruggleMove());
-    // Two-turn moves (Dig/Fly/Solar Beam) span two FULL turns — the opponent acts on
-    // BOTH the charge turn and the release turn (its charge-turn move simply misses a
-    // dug-in / airborne target via semi-invulnerability). The release auto-runs on the
-    // next turn from playerAction() via pendingMoveFor.
+    // Traditional turn-based battle: both sides execute one action ordered by Priority & Speed.
     const playerFirst = actsBefore(this.player, playerMove, this.enemy, enemyMove);
     if (playerFirst) {
       this.doPlayerMove(playerMove, () => this.doEnemyMove(() => this.finishTurn(() => this.playerAction()), enemyMove));
@@ -979,18 +969,7 @@ export class TrainerBattleScene extends Phaser.Scene {
         this.typeDialog(`${name} restored ${use.healed} HP!`, onDone)));
   }
 
-  /** Hwangeum is an idol before he is a battler: he gets a real 3D figure on the
-   *  arena floor, a choreographed opening and a hand-thrown ball. */
   private get isChampionHwangeum() { return this.trainerKey === 'champion-hwangeum'; }
-
-  /** True only while the 3D battle mirror is actually drawing this scene. The 2D
-   *  presentation stays byte-for-byte unchanged when it is not. */
-  private get using3D() {
-    const engine = (window as unknown as {
-      __pk3d?: { isRendering(scene: Phaser.Scene): boolean };
-    }).__pk3d;
-    return !!engine?.isRendering(this);
-  }
 
   /** Enemy move choice. E4/Champion pick a WEIGHTED-random move (weight = power ×
    *  type effectiveness vs the player), so they mix their own STAB with super-effective
@@ -1063,6 +1042,12 @@ export class TrainerBattleScene extends Phaser.Scene {
     if (this.advancingEnemy) return;
     this.advancingEnemy = true;
     this.state = 'busy';
+    const defeatedSpec = this.enemyQueue[this.enemyIdx];
+    const defeatedId = defeatedSpec?.custom ?? defeatedSpec?.id ?? this.enemy.data.id;
+    HisuiSurveySystem.recordTask(this.registry, defeatedId, 'defeated', 1, this);
+    if (this.isBossThreat) {
+      HisuiSurveySystem.recordTask(this.registry, defeatedId, 'evolvedOrAlpha', 1);
+    }
 
     // Award EXP to the active Pokémon for this defeated enemy, mid-battle.
     // Northern (Phase 2) battles award extra EXP to keep up with the steep level curve.
@@ -1442,6 +1427,7 @@ export class TrainerBattleScene extends Phaser.Scene {
     this.participants.add(slotIdx);
     const entry = PartySystem.get(this.registry)[slotIdx];
     this.player = buildReplacement(this.player, entry);
+    tagBattleSpecies(this.player, entry.spriteKey ?? this.player.data.id);
     syncBattleHudTypes(this.playerBattleHud, [this.player.data.type1, this.player.data.type2]);
     this.refreshMovePanel();
 
@@ -1470,6 +1456,7 @@ export class TrainerBattleScene extends Phaser.Scene {
     const party = PartySystem.get(this.registry);
     const entry = party[slotIdx];
     this.player = buildReplacement(this.player, entry);
+    tagBattleSpecies(this.player, entry.spriteKey ?? this.player.data.id);
     syncBattleHudTypes(this.playerBattleHud, [this.player.data.type1, this.player.data.type2]);
     this.refreshMovePanel();
 
@@ -1542,6 +1529,7 @@ export class TrainerBattleScene extends Phaser.Scene {
     this.participants.add(nextIdx);
     const entry = PartySystem.get(this.registry)[nextIdx];
     this.player = buildReplacement(this.player, entry);
+    tagBattleSpecies(this.player, entry.spriteKey ?? this.player.data.id);
     syncBattleHudTypes(this.playerBattleHud, [this.player.data.type1, this.player.data.type2]);
     this.refreshMovePanel();
 
@@ -1574,9 +1562,10 @@ export class TrainerBattleScene extends Phaser.Scene {
 
   // ── Shared HP animation ───────────────────────────────────────────────────
 
-  update(): void {
+  update(_time?: number, delta?: number): void {
     this.enemyStatusBadge?.sync(this.enemy?.status);
     this.playerStatusBadge?.sync(this.player?.status);
+    this.hisuiBattle?.update((delta ?? 16) / 1000);
   }
 
   private animateHpBar(who: 'player' | 'enemy', onDone: () => void) {

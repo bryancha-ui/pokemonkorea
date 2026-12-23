@@ -41,13 +41,14 @@
     },
     "balchataek": {
       "beforeBytes": 41599292,
-      "afterBytes": 207240,
-      "reductionPercent": 99.5,
+      "afterBytes": 265932,
+      "reductionPercent": 99.36,
       "beforeVertices": 748453,
-      "afterVertices": 273211,
+      "afterVertices": 26770,
       "beforeSha256": "8201c380cdd94d7a3be09a9b66de015e21a4b3cd3622d227a8fa44366015621f",
-      "afterSha256": "6fb7017be8b3883628ae335f1838ff01706d5a8e712f1b43aa56d5caa59a946f",
-      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)"
+      "afterSha256": "ab25a9759fce8cd06a502648fb572be0fc56ca0d3f1192aed6891d694757fe64",
+      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)",
+      "repaired": "2026-12-23 one-sided eyes/markings, floating sketch fragments or flat geometry repaired (previous file in tmp/models3d-backup-20261223)"
     },
     "banderado": {
       "beforeBytes": 55536112,
@@ -62,13 +63,14 @@
     },
     "blazekunk": {
       "beforeBytes": 40329240,
-      "afterBytes": 248440,
-      "reductionPercent": 99.38,
+      "afterBytes": 241744,
+      "reductionPercent": 99.4,
       "beforeVertices": 729381,
-      "afterVertices": 271796,
+      "afterVertices": 25757,
       "beforeSha256": "5418d10985940ee9a3ce9731f5beb2f56a28d5291c33f886ae082453eb77c710",
-      "afterSha256": "46ac3a4411558d9c1df82cbefac16954852f6f9ea1e65ff02aa5532033cc1b4b",
-      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)"
+      "afterSha256": "644eb59cad39ba4247e0ad076e90393d9a2516de40ae8a7e15552d6c958cce5c",
+      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)",
+      "repaired": "2026-12-23 one-sided eyes/markings, floating sketch fragments or flat geometry repaired (previous file in tmp/models3d-backup-20261223)"
     },
     "bonejoillion": {
       "beforeBytes": 40564628,
@@ -102,13 +104,14 @@
     },
     "cerrapin": {
       "beforeBytes": 40656064,
-      "afterBytes": 202812,
-      "reductionPercent": 99.5,
+      "afterBytes": 215428,
+      "reductionPercent": 99.47,
       "beforeVertices": 730953,
-      "afterVertices": 265964,
+      "afterVertices": 27356,
       "beforeSha256": "5af7dfdf09daac29c8c632bcd477e12b31ffb312861681372e3261f64dba3442",
-      "afterSha256": "91c88c325bd3a6443ee8c1be0084a1116d829b345483934535deffa74d937b3d",
-      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)"
+      "afterSha256": "8e099eb98ee814081eec1aa80a7c7c445ae4b6f9ec4bc6f7b63b3c7434df1d3b",
+      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)",
+      "repaired": "2026-12-23 one-sided eyes/markings, floating sketch fragments or flat geometry repaired (previous file in tmp/models3d-backup-20261223)"
     },
     "daejangseung": {
       "beforeBytes": 41343536,
@@ -162,13 +165,14 @@
     },
     "kidstrel": {
       "beforeBytes": 42501536,
-      "afterBytes": 213128,
-      "reductionPercent": 99.5,
+      "afterBytes": 221912,
+      "reductionPercent": 99.48,
       "beforeVertices": 764196,
-      "afterVertices": 278233,
+      "afterVertices": 26389,
       "beforeSha256": "9be63f08fcca861b3119c957bd08f78882c16ebd14de48e264b8afbc8867538b",
-      "afterSha256": "70a405635a85349c8a836eabd8e9b9231e91a02a78ddf7a93a8f2d9a428cb870",
-      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)"
+      "afterSha256": "d59105bce153671fc9b6143eeea69a8a0b4ed0d6bbe627677c74abfec2e847b3",
+      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)",
+      "repaired": "2026-12-23 one-sided eyes/markings, floating sketch fragments or flat geometry repaired (previous file in tmp/models3d-backup-20261223)"
     },
     "nabihalmang": {
       "beforeBytes": 41102132,
@@ -337,13 +341,14 @@
     "idolena": {
       "sourceFile": "idolena/idolena.glb",
       "beforeBytes": 23788200,
-      "afterBytes": 308752,
-      "reductionPercent": 98.7,
+      "afterBytes": 344840,
+      "reductionPercent": 98.55,
       "beforeVertices": 288251,
-      "afterVertices": 122012,
+      "afterVertices": 45606,
       "beforeSha256": "856b48edbb5a0654dad3560d94256790ead1863f65c851644c8c53b281dcaf18",
-      "afterSha256": "4dab2d43df9e2f9f847a22906b4c9c78eecd0efd56293a727a079a8738423690",
-      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)"
+      "afterSha256": "8d566057a50909f9a2c4feb897a834844922515b0bda4085e0f50754b8e4105d",
+      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)",
+      "repaired": "2026-12-23 one-sided eyes/markings, floating sketch fragments or flat geometry repaired (previous file in tmp/models3d-backup-20261223)"
     },
     "hwidoribi": {
       "sourceFile": "hwidoribi/hwidoribi.glb",
@@ -371,13 +376,14 @@
     "kingfisher": {
       "sourceFile": "kingfisher/kingfisher.glb",
       "beforeBytes": 23470748,
-      "afterBytes": 304724,
-      "reductionPercent": 98.7,
+      "afterBytes": 348776,
+      "reductionPercent": 98.51,
       "beforeVertices": 302316,
-      "afterVertices": 135236,
+      "afterVertices": 62205,
       "beforeSha256": "35da6738b6a96c42cd7a612ab3845dc6c7a7d12a885c302b9c99be2066aaa344",
-      "afterSha256": "1aa956c198a3017b7aa8d80c65cd1cde2cb97fd0828c067c34eaddb55c7a7ef9",
-      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)"
+      "afterSha256": "4c01f51fa7d2bef6d31ad3f185a2276263c98339b13f8ef0d872bd75567f80ac",
+      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)",
+      "repaired": "2026-12-23 one-sided eyes/markings, floating sketch fragments or flat geometry repaired (previous file in tmp/models3d-backup-20261223)"
     },
     "longroffe": {
       "sourceFile": "longroffe/longroffe.glb",

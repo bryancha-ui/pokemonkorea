@@ -65,7 +65,7 @@ export function buildAmbientCrowd(plots: CrowdPlot[]): AmbientCrowdResult {
     const model = buildCharacterModel(look, i % 2 ? 'girl' : 'boy', plot.profile);
     const holder = new THREE.Group();
     holder.position.set(plot.x + 0.5, 0, plot.y + 0.5);
-    if (plot.scale) model.group.scale.setScalar(plot.scale);
+    model.group.scale.setScalar(plot.scale ?? 0.88);
     holder.add(model.group);
     group.add(holder);
     model.face(Math.sin(plot.rot ?? 0), Math.cos(plot.rot ?? 0), 1);
@@ -101,7 +101,7 @@ export function buildAmbientCrowd(plots: CrowdPlot[]): AmbientCrowdResult {
           const dz = m.group.position.z - m.lastPos.z;
           m.lastPos.copy(m.group.position);
           const moving = Math.hypot(dx, dz) > 1e-4;
-          m.model.setWalk(m.t * (moving ? 7.5 : 2.0) + m.phase, moving, dt);
+          m.model.setWalk(m.t * (moving ? 7.5 : 2.0) + m.phase, moving, dt, speed);
           m.model.face(dx, dz, dt);
         } else {
           // Standing: idle breathing only, holding the authored facing.

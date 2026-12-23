@@ -488,7 +488,10 @@ export function buildCityDetail(
   const cols = tileMap[0]?.length ?? 0;
   const rnd = mulberry(opts.seed ?? 90210);
 
-  const scenic = spec.style === 'scenic';
+  // Legends: Arceus Hisui / Jubilife Village aesthetic: every settlement uses
+  // hand-laid river cobbles, wooden Survey lantern posts, timber benches & flower beds
+  // rather than modern tyre-polished black asphalt, yellow traffic lanes or traffic lights.
+  const scenic = true;
   const at = (x: number, y: number): number =>
     (x < 0 || y < 0 || x >= cols || y >= rows) ? -1 : tileMap[y][x];
   const isRoad = (x: number, y: number) =>

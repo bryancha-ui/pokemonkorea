@@ -7,20 +7,20 @@ import * as THREE from 'three';
 
 let gradientMap: THREE.DataTexture | null = null;
 
-/** Five-step pastel ramp. The extra mid-tones keep curved silhouettes readable
- * without the hard cubic bands that made the procedural world feel voxelled. */
+/** Six-step Pokémon Legends: Arceus (Hisui) sumi-watercolor cel ramp.
+ * Cool pine-indigo ink shadows transition through sage-washi midtones into
+ * sunlit hanji-parchment highlights for a hand-painted wilderness look. */
 export function toonRamp(): THREE.DataTexture {
   if (gradientMap) return gradientMap;
-  // Warm storybook pastel ramp (soft lavender-sky shadow bounce -> creamy sunlit top)
-  // so trees, houses and chibi characters read like a cheerful Pokémon diorama.
   const data = new Uint8Array([
-    106, 102, 122, 255,
-    150, 148, 164, 255,
-    194, 194, 204, 255,
-    230, 229, 234, 255,
-    255, 254, 249, 255,
+    78,  86,  108, 255,
+    122, 132, 148, 255,
+    168, 174, 180, 255,
+    210, 210, 204, 255,
+    242, 237, 224, 255,
+    255, 251, 238, 255,
   ]);
-  gradientMap = new THREE.DataTexture(data, 5, 1, THREE.RGBAFormat);
+  gradientMap = new THREE.DataTexture(data, 6, 1, THREE.RGBAFormat);
   gradientMap.magFilter = THREE.LinearFilter;
   gradientMap.minFilter = THREE.LinearFilter;
   gradientMap.needsUpdate = true;
@@ -283,8 +283,40 @@ export function makeRocks(max: number, color = 0x8d8578): InstancedProp {
   ], max);
 }
 
+const foliageWindUniform = { value: 0 };
+
+/** Advance the shared GPU vertex wind uniform driving all 3D grass tufts & wildflowers. */
+export function advanceFoliageWind(timeSec: number): void {
+  foliageWindUniform.value = timeSec;
+}
+
+function attachFoliageWindShader(mat: THREE.Material, amplitude = 0.24): void {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uPkWindTime = foliageWindUniform;
+    shader.vertexShader =
+      'uniform float uPkWindTime;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vec2 pkAnchor = instanceMatrix[3].xz;
+        #else
+          vec2 pkAnchor = vec2(0.0);
+        #endif
+        float pkBend = max(0.0, position.y);
+        pkBend = pkBend * pkBend * ${amplitude.toFixed(3)};
+        float pkWave = sin(dot(pkAnchor, vec2(0.72, 0.46)) + uPkWindTime * 2.15);
+        float pkGust = cos(dot(pkAnchor, vec2(0.31, -0.58)) + uPkWindTime * 1.42) * 0.45;
+        transformed.x += pkBend * (pkWave + pkGust);
+        transformed.z += pkBend * 0.42 * cos(dot(pkAnchor, vec2(0.54, 0.63)) + uPkWindTime * 1.88);`,
+      );
+  };
+  mat.customProgramCacheKey = () => `pk-foliage-wind-${amplitude.toFixed(3)}`;
+}
+
 // Tapered, swept blades are solid from above and bend around the same
-// root when the player pushes past. One tuft uses 60 triangles.
+// root when the player pushes past, while a zero-CPU GPU wind wave ripples
+// continuously across fields like Scarlet & Violet (Switch 2).
 export function makeGrassTufts(max:number,tone=0x49b23a,snowy=false):InstancedProp {
   const pos:number[]=[],rgb:number[]=[],idx:number[]=[];
   const base=new THREE.Color(tone);
@@ -306,11 +338,12 @@ export function makeGrassTufts(max:number,tone=0x49b23a,snowy=false):InstancedPr
   geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
   geo.computeVertexNormals();
   const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  attachFoliageWindShader(mat, snowy ? 0.16 : 0.25);
   return makeInstanced([{geo,mat,y:0}],max);
 }
 
 export function makeFlowers(max:number,petal=0xffcc4a):InstancedProp {
-  return botanical(max,add=>{
+  const inst = botanical(max,add=>{
     for(let i=-1;i<=1;i++){
       const x=.18*i,z=i===0?-.095:.05,h=i===0?.396:.271;
       add(new THREE.CylinderGeometry(.014,.018,h,5),0x41874c,x,h/2,z);
@@ -322,6 +355,8 @@ export function makeFlowers(max:number,petal=0xffcc4a):InstancedProp {
       add(new THREE.IcosahedronGeometry(.054),0xffaf35,x,h+.018,z);
     }
   });
+  for (const m of inst.meshes) attachFoliageWindShader(m.material as THREE.Material, 0.20);
+  return inst;
 }
 
 export function mixColor(a: number, b: number, t: number): number {
@@ -721,68 +756,168 @@ function hipRoof(w: number, d: number, h: number, yBottom: number, color: number
  */
 export function makePokemonCenter(width: number, depth: number, doorOffsetX = 0): THREE.Group {
   const g = new THREE.Group();
-  const h = Math.max(2.6, Math.min(3.8, Math.min(width, depth) * 0.7));
+  const h = Math.max(3.15, Math.min(4.45, Math.min(width, depth) * 0.84));
   const frontZ = depth / 2;
-  const body = new THREE.Mesh(new THREE.BoxGeometry(width, h, depth), toonMat(0xf4ead6));
-  body.position.y = h / 2; g.add(body);
-  g.add(hipRoof(width + 0.7, depth + 0.7, Math.min(1.5, width * 0.35), h, 0xcc2a3a));
-  // White cross on the facade.
-  const doorX = Math.max(-width * 0.3, Math.min(width * 0.3, doorOffsetX));
-  const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.0, 0.14), toonMat(0xffffff));
-  crossV.position.set(0, h * 0.68, frontZ + 0.08); g.add(crossV);
-  const crossH = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.34, 0.14), toonMat(0xffffff));
-  crossH.position.set(0, h * 0.68, frontZ + 0.08); g.add(crossH);
-  // Sleek flush automatic glass sliding doors integrated directly into the Center facade.
-  const doorW = Math.min(1.46, width * 0.27), doorH = h * 0.44;
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.14, doorH + 0.08, 0.10), toonMat(0xd63646));
-  frame.position.set(doorX, (doorH + 0.08) / 2, frontZ + 0.03); g.add(frame);
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.11), new THREE.MeshBasicMaterial({ color: 0xaee8ff }));
-  glass.position.set(doorX, doorH / 2, frontZ + 0.045); g.add(glass);
-  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.04, doorH, 0.12), toonMat(0xeef4fa));
-  seam.position.set(doorX, doorH / 2, frontZ + 0.05); g.add(seam);
-  const winW = width * 0.17;
-  for (const baseSx of [-width * 0.32, width * 0.32]) {
-    const sx = Math.abs(baseSx - doorX) < (doorW / 2 + winW / 2 + 0.12)
-      ? (baseSx < 0 ? Math.max(-width * 0.4, doorX - doorW / 2 - winW / 2 - 0.14) : Math.min(width * 0.4, doorX + doorW / 2 + winW / 2 + 0.14))
+  const doorX = Math.max(-width * 0.28, Math.min(width * 0.28, doorOffsetX));
+
+  const stoneMat = toonMat(0x938d80);
+  const plasterMat = toonMat(0xf5ebda);
+  const wainscotMat = toonMat(0x825330);
+  const timberMat = toonMat(0x5e3a20);
+  const roofCrimson = 0xa8382c;
+  const goldMat = toonMat(0xe2b44e);
+  const shojiMat = new THREE.MeshBasicMaterial({ color: 0xffe6a6 });
+
+  // River-stone plinth + warm hinoki plaster hall + cedar wainscot & corner posts
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(width + 0.20, 0.24, depth + 0.20), stoneMat);
+  plinth.position.y = 0.12; g.add(plinth);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(width, h, depth), plasterMat);
+  body.position.y = 0.24 + h / 2; g.add(body);
+  const wainscot = new THREE.Mesh(new THREE.BoxGeometry(width + 0.04, h * 0.28, depth + 0.04), wainscotMat);
+  wainscot.position.y = 0.24 + h * 0.14; g.add(wainscot);
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.16, h + 0.04, 0.16), timberMat);
+      pil.position.set(sx * (width / 2 - 0.05), 0.24 + h / 2, sz * (depth / 2 - 0.05));
+      g.add(pil);
+    }
+  }
+  const topBeam = new THREE.Mesh(new THREE.BoxGeometry(width + 0.08, 0.11, depth + 0.08), timberMat);
+  topBeam.position.y = 0.24 + h * 0.96; g.add(topBeam);
+
+  // Sweeping Hisui Medical Relief vermilion-terracotta hip roof + gold ridge finial
+  const roofH = Math.min(1.68, width * 0.35);
+  g.add(hipRoof(width + 0.72, depth + 0.72, roofH, 0.24 + h, roofCrimson));
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), goldMat);
+  finial.position.set(0, 0.24 + h + roofH + 0.08, 0); g.add(finial);
+
+  // Handcrafted Hisui Poké Ball healing emblem & vermilion noren header over doorway
+  const ballSign = makePokeBallProp();
+  ballSign.scale.setScalar(1.45);
+  ballSign.position.set(doorX, 0.24 + h * 0.69, frontZ + 0.14);
+  g.add(ballSign);
+
+  const doorW = Math.min(1.52, width * 0.30), doorH = Math.max(1.52, h * 0.48);
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.56, 0.11, 0.38), toonMat(roofCrimson));
+  canopy.position.set(doorX, 0.24 + doorH + 0.14, frontZ + 0.16); g.add(canopy);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.16, doorH + 0.08, 0.10), timberMat);
+  frame.position.set(doorX, 0.24 + (doorH + 0.08) / 2, frontZ + 0.03); g.add(frame);
+  for (const s of [-1, 1]) {
+    const leafW = doorW / 2 - 0.03;
+    const lx = doorX + s * (doorW / 4 + 0.005);
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, doorH - 0.04, 0.08), wainscotMat);
+    leaf.position.set(lx, 0.24 + doorH / 2, frontZ + 0.05);
+    const shoji = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.10, doorH * 0.58, 0.09), shojiMat);
+    shoji.position.set(lx, 0.24 + doorH * 0.58, frontZ + 0.055);
+    g.add(leaf, shoji);
+  }
+  const noren = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.06, 0.26, 0.05), toonMat(0xc83e2e));
+  noren.position.set(doorX, 0.24 + doorH - 0.12, frontZ + 0.11); g.add(noren);
+
+  // Warm glowing shoji lattice windows & hanging paper lanterns
+  const winW = width * 0.17, winH = h * 0.26;
+  for (const baseSx of [-width * 0.33, width * 0.33]) {
+    const sx = Math.abs(baseSx - doorX) < (doorW / 2 + winW / 2 + 0.14)
+      ? (baseSx < 0 ? Math.max(-width * 0.41, doorX - doorW / 2 - winW / 2 - 0.15) : Math.min(width * 0.41, doorX + doorW / 2 + winW / 2 + 0.15))
       : baseSx;
     if (Math.abs(sx) + winW / 2 <= width * 0.47) {
-      const win = new THREE.Mesh(new THREE.BoxGeometry(winW, h * 0.24, 0.1), toonMat(0x88ccff));
-      win.position.set(sx, h * 0.5, frontZ + 0.06); g.add(win);
+      const wf = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.08, winH + 0.08, 0.09), timberMat);
+      wf.position.set(sx, 0.24 + h * 0.54, frontZ + 0.04);
+      const wg = new THREE.Mesh(new THREE.BoxGeometry(winW, winH, 0.10), shojiMat);
+      wg.position.set(sx, 0.24 + h * 0.54, frontZ + 0.05);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.03, winH, 0.11), timberMat);
+      bar.position.set(sx, 0.24 + h * 0.54, frontZ + 0.055);
+      g.add(wf, wg, bar);
     }
   }
   return g;
 }
 
 /**
- * Recognizable Poké Mart — cream hall, blue hip roof, yellow signboard, glass doors.
- * Everywhere-safe procedural counterpart to the Mart GLB. Front faces +Z.
+ * Hisui General Store & Craftworks (프렌들리숍 / 공작 상점) — stone plinth, warm
+ * plaster & dark cedar framing, Survey-indigo giwa hip roof, 3-panel indigo noren
+ * curtains with golden emblems, and warm glowing shoji lattice doors. Front faces +Z.
  */
 export function makePokeMart(width: number, depth: number, doorOffsetX = 0): THREE.Group {
   const g = new THREE.Group();
-  const h = Math.max(2.6, Math.min(3.8, Math.min(width, depth) * 0.7));
+  const h = Math.max(3.15, Math.min(4.45, Math.min(width, depth) * 0.84));
   const frontZ = depth / 2;
-  const body = new THREE.Mesh(new THREE.BoxGeometry(width, h, depth), toonMat(0xeae0cc));
-  body.position.y = h / 2; g.add(body);
-  g.add(hipRoof(width + 0.7, depth + 0.7, Math.min(1.5, width * 0.35), h, 0x2a6aaa));
-  // Yellow signboard band across the top of the facade.
-  const doorX = Math.max(-width * 0.3, Math.min(width * 0.3, doorOffsetX));
-  const sign = new THREE.Mesh(new THREE.BoxGeometry(width * 0.6, 0.5, 0.12), toonMat(0xffe44e));
-  sign.position.set(0, h * 0.78, frontZ + 0.08); g.add(sign);
-  const doorW = Math.min(1.46, width * 0.27), doorH = h * 0.44;
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.14, doorH + 0.08, 0.10), toonMat(0x2a6aaa));
-  frame.position.set(doorX, (doorH + 0.08) / 2, frontZ + 0.03); g.add(frame);
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.11), new THREE.MeshBasicMaterial({ color: 0xb5efff }));
-  glass.position.set(doorX, doorH / 2, frontZ + 0.045); g.add(glass);
-  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.04, doorH, 0.12), toonMat(0xeef4fa));
-  seam.position.set(doorX, doorH / 2, frontZ + 0.05); g.add(seam);
-  const winW = width * 0.17;
-  for (const baseSx of [-width * 0.32, width * 0.32]) {
-    const sx = Math.abs(baseSx - doorX) < (doorW / 2 + winW / 2 + 0.12)
-      ? (baseSx < 0 ? Math.max(-width * 0.4, doorX - doorW / 2 - winW / 2 - 0.14) : Math.min(width * 0.4, doorX + doorW / 2 + winW / 2 + 0.14))
+  const doorX = Math.max(-width * 0.28, Math.min(width * 0.28, doorOffsetX));
+
+  const stoneMat = toonMat(0x8e887b);
+  const plasterMat = toonMat(0xefe2c8);
+  const wainscotMat = toonMat(0x7c4e2d);
+  const timberMat = toonMat(0x57351d);
+  const roofIndigo = 0x2c4b68;
+  const norenIndigo = toonMat(0x233b64);
+  const goldMat = toonMat(0xe6b84e);
+  const shojiMat = new THREE.MeshBasicMaterial({ color: 0xffe5a4 });
+
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(width + 0.20, 0.24, depth + 0.20), stoneMat);
+  plinth.position.y = 0.12; g.add(plinth);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(width, h, depth), plasterMat);
+  body.position.y = 0.24 + h / 2; g.add(body);
+  const wainscot = new THREE.Mesh(new THREE.BoxGeometry(width + 0.04, h * 0.28, depth + 0.04), wainscotMat);
+  wainscot.position.y = 0.24 + h * 0.14; g.add(wainscot);
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.16, h + 0.04, 0.16), timberMat);
+      pil.position.set(sx * (width / 2 - 0.05), 0.24 + h / 2, sz * (depth / 2 - 0.05));
+      g.add(pil);
+    }
+  }
+
+  const roofH = Math.min(1.68, width * 0.35);
+  g.add(hipRoof(width + 0.72, depth + 0.72, roofH, 0.24 + h, roofIndigo));
+
+  // Traditional wooden guild plaque with brushed-gold trim
+  const signBoard = new THREE.Mesh(new THREE.BoxGeometry(width * 0.56, 0.48, 0.11), timberMat);
+  signBoard.position.set(0, 0.24 + h * 0.78, frontZ + 0.08);
+  const signFace = new THREE.Mesh(new THREE.BoxGeometry(width * 0.50, 0.36, 0.12), goldMat);
+  signFace.position.set(0, 0.24 + h * 0.78, frontZ + 0.085);
+  g.add(signBoard, signFace);
+
+  const doorW = Math.min(1.52, width * 0.30), doorH = Math.max(1.52, h * 0.48);
+  const awning = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.68, 0.10, 0.44), toonMat(roofIndigo));
+  awning.position.set(doorX, 0.24 + doorH + 0.16, frontZ + 0.18);
+  awning.rotation.x = 0.16;
+  g.add(awning);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.16, doorH + 0.08, 0.10), timberMat);
+  frame.position.set(doorX, 0.24 + (doorH + 0.08) / 2, frontZ + 0.03); g.add(frame);
+  for (const s of [-1, 1]) {
+    const leafW = doorW / 2 - 0.03;
+    const lx = doorX + s * (doorW / 4 + 0.005);
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, doorH - 0.04, 0.08), wainscotMat);
+    leaf.position.set(lx, 0.24 + doorH / 2, frontZ + 0.05);
+    const shoji = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.10, doorH * 0.56, 0.09), shojiMat);
+    shoji.position.set(lx, 0.24 + doorH * 0.58, frontZ + 0.055);
+    g.add(leaf, shoji);
+  }
+  // 3-panel Survey Indigo Noren curtains
+  for (const idx of [-1, 0, 1]) {
+    const panelW = doorW / 3 - 0.04;
+    const nx = doorX + idx * (doorW / 3);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(panelW, 0.30, 0.045), norenIndigo);
+    panel.position.set(nx, 0.24 + doorH - 0.13, frontZ + 0.12);
+    const crest = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.05, 10), goldMat);
+    crest.rotation.x = Math.PI / 2;
+    crest.position.set(nx, 0.24 + doorH - 0.13, frontZ + 0.125);
+    g.add(panel, crest);
+  }
+
+  const winW = width * 0.17, winH = h * 0.26;
+  for (const baseSx of [-width * 0.33, width * 0.33]) {
+    const sx = Math.abs(baseSx - doorX) < (doorW / 2 + winW / 2 + 0.14)
+      ? (baseSx < 0 ? Math.max(-width * 0.41, doorX - doorW / 2 - winW / 2 - 0.15) : Math.min(width * 0.41, doorX + doorW / 2 + winW / 2 + 0.15))
       : baseSx;
     if (Math.abs(sx) + winW / 2 <= width * 0.47) {
-      const win = new THREE.Mesh(new THREE.BoxGeometry(winW, h * 0.24, 0.1), toonMat(0x88ccff));
-      win.position.set(sx, h * 0.5, frontZ + 0.06); g.add(win);
+      const wf = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.08, winH + 0.08, 0.09), timberMat);
+      wf.position.set(sx, 0.24 + h * 0.54, frontZ + 0.04);
+      const wg = new THREE.Mesh(new THREE.BoxGeometry(winW, winH, 0.10), shojiMat);
+      wg.position.set(sx, 0.24 + h * 0.54, frontZ + 0.05);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.03, winH, 0.11), timberMat);
+      bar.position.set(sx, 0.24 + h * 0.54, frontZ + 0.055);
+      g.add(wf, wg, bar);
     }
   }
   return g;
@@ -795,7 +930,7 @@ export function makePokeMart(width: number, depth: number, doorOffsetX = 0): THR
  */
 export function makeTownHall(width: number, depth: number, doorOffsetX = 0): THREE.Group {
   const g = new THREE.Group();
-  const h = Math.max(2.5, Math.min(3.4, Math.min(width, depth) * 0.72));
+  const h = Math.max(3.3, Math.min(4.5, Math.min(width, depth) * 0.88));
   const frontZ = depth / 2;
   const doorX = Math.max(-width * 0.26, Math.min(width * 0.26, doorOffsetX));
 
@@ -997,7 +1132,7 @@ export function makeNosdanHQ(width: number, depth: number): THREE.Group {
  */
 export function makeFrostGym(width: number, depth: number): THREE.Group {
   const g = new THREE.Group();
-  const h = Math.max(3.2, Math.min(4.6, Math.min(width, depth) * 0.8));
+  const h = Math.max(4.0, Math.min(5.6, Math.min(width, depth) * 0.94));
   const frontZ = depth / 2;
   const ICE = 0xcfe8f5, ICE_DEEP = 0x7fb4d4, ICE_GLASS = 0x9fd8f0, GOLD = 0xe8c34a;
 
@@ -2228,34 +2363,49 @@ export function makeStarterBenchProp(): THREE.Group {
   const g = new THREE.Group();
   const W = 2.8, D = 1.0, H = 0.62;
 
+  // Hisui Survey Corps seasoned zelkova & cedar crafting/starter presentation table
   const body = new THREE.Mesh(
     new THREE.BoxGeometry(W, H, D),
-    new THREE.MeshToonMaterial({ color: 0xe7ecf5 }),
+    toonMat(0x7c502d),
   );
   body.position.y = H / 2;
   body.castShadow = body.receiveShadow = true;
   g.add(body);
 
-  // Brushed-steel worktop with a slight overhang.
+  // Hand-planed warm walnut plank worktop with forged brass corner bindings
   const top = new THREE.Mesh(
-    new THREE.BoxGeometry(W + 0.12, 0.08, D + 0.12),
-    new THREE.MeshToonMaterial({ color: 0xb4bfd2 }),
+    new THREE.BoxGeometry(W + 0.14, 0.09, D + 0.14),
+    toonMat(0x9a673b),
   );
-  top.position.y = H + 0.04;
+  top.position.y = H + 0.045;
   top.castShadow = top.receiveShadow = true;
   g.add(top);
 
-  // Navy felt tray the balls sit in.
-  const tray = new THREE.Mesh(
-    new THREE.BoxGeometry(2.0, 0.06, 0.52),
-    new THREE.MeshToonMaterial({ color: 0x2c4a6e }),
+  const brassMat = toonMat(0xe0b24a);
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const corner = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.10, 0.14), brassMat);
+      corner.position.set(sx * (W / 2 + 0.01), H + 0.045, sz * (D / 2 + 0.01));
+      g.add(corner);
+    }
+  }
+
+  // Survey Corps deep-indigo woven cloth presentation runner with gold border
+  const trayBorder = new THREE.Mesh(
+    new THREE.BoxGeometry(2.08, 0.045, 0.58),
+    brassMat,
   );
-  tray.position.set(0, H + 0.11, 0.02);
-  g.add(tray);
+  trayBorder.position.set(0, H + 0.10, 0.02);
+  const tray = new THREE.Mesh(
+    new THREE.BoxGeometry(1.98, 0.06, 0.50),
+    toonMat(0x233960),
+  );
+  tray.position.set(0, H + 0.112, 0.02);
+  g.add(trayBorder, tray);
 
   for (let i = 0; i < 3; i++) {
     const ball = makePokeBallProp();
-    ball.scale.setScalar(1.15);
+    ball.scale.setScalar(1.16);
     ball.position.set(-0.66 + i * 0.66, H + 0.14, 0.02);
     g.add(ball);
   }
@@ -2265,28 +2415,39 @@ export function makeStarterBenchProp(): THREE.Group {
 export function makePokeBallProp(): THREE.Group {
   const g = new THREE.Group();
   const R = 0.17;
+  // Legends: Arceus handcrafted Hisui Poké Ball: vermilion Tumblestone upper dome + carved zelkova wood lower bowl
   const top = new THREE.Mesh(
-    new THREE.SphereGeometry(R, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-    toonMat(0xd8342c),
+    new THREE.SphereGeometry(R, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+    toonMat(0xc83a28),
   );
   const bottom = new THREE.Mesh(
-    new THREE.SphereGeometry(R, 14, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
-    toonMat(0xf2f2f0),
+    new THREE.SphereGeometry(R, 16, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+    toonMat(0x986437),
   );
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.01, R * 1.01, R * 0.14, 16), toonMat(0x24262b));
-  const button = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.3, R * 0.3, R * 0.16, 12), toonMat(0x24262b));
-  button.rotation.x = Math.PI / 2;
-  button.position.set(0, 0, R * 0.94);
+  // Dark forged iron equatorial seam band
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.025, R * 1.025, R * 0.16, 18), toonMat(0x252226));
+  // Front hinged brass latch clasp & warm ivory release stud
+  const clasp = new THREE.Mesh(new THREE.BoxGeometry(R * 0.44, R * 0.50, R * 0.16), toonMat(0xe0b048));
+  clasp.position.set(0, 0, R * 0.96);
   const lens = new THREE.Mesh(
-    new THREE.CylinderGeometry(R * 0.17, R * 0.17, R * 0.2, 12),
-    new THREE.MeshBasicMaterial({ color: 0xfdfdfa }),
+    new THREE.CylinderGeometry(R * 0.13, R * 0.13, R * 0.18, 12),
+    new THREE.MeshBasicMaterial({ color: 0xfff4d8 }),
   );
   lens.rotation.x = Math.PI / 2;
-  lens.position.set(0, 0, R * 1.0);
-  for (const part of [top, bottom, band, button, lens]) { part.position.y += R; g.add(part); }
-  // A shallow cradle so the ball sits on the bench instead of floating.
-  const cradle = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.8, R * 0.9, 0.04, 14), toonMat(0x8f9aa8));
-  cradle.position.y = 0.02;
+  lens.position.set(0, -R * 0.04, R * 1.02);
+  // Signature Hisui top brass steam-vent chimney & dark exhaust bore
+  const chimney = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.17, R * 0.22, R * 0.20, 14), toonMat(0xdca946));
+  chimney.position.set(0, R * 0.98, 0);
+  const bore = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.085, R * 0.085, R * 0.06, 10), toonMat(0x201d22));
+  bore.position.set(0, R * 1.08, 0);
+
+  for (const part of [top, bottom, band, clasp, lens, chimney, bore]) {
+    part.position.y += R;
+    g.add(part);
+  }
+  // Dark zelkova wood presentation ring cradle
+  const cradle = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.78, R * 0.90, 0.045, 16), toonMat(0x5c3a20));
+  cradle.position.y = 0.022;
   g.add(cradle);
   return g;
 }
@@ -2685,5 +2846,195 @@ export function makeElementalShrineGate(accent = 0x8fd8ff, active = true): THREE
     aura.add(core, halo);
     g.add(aura);
   }
+  return g;
+}
+
+// ── Pokémon Legends: Arceus (Hisui × Onnuri) Frame-0 fallback props ─────────
+
+/** Survey Corps Field Base Camp fallback while Blender arceus_base_camp.glb streams in. */
+export function makeArceusBaseCamp(): THREE.Group {
+  const g = new THREE.Group();
+  const canvasMat = toonMat(0xede3cc);
+  const indigoTrim = toonMat(0x2d4368);
+  const cedarMat = toonMat(0x6e4a2c);
+  const stoneMat = toonMat(0x7c766c);
+  const tent = new THREE.Mesh(new THREE.ConeGeometry(0.92, 1.18, 4), canvasMat);
+  tent.rotation.y = Math.PI / 4;
+  tent.scale.set(1.15, 1, 0.92);
+  tent.position.set(-0.22, 0.59, -0.18);
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.09, 0.14), indigoTrim);
+  ridge.position.set(-0.22, 1.16, -0.18);
+  g.add(tent, ridge);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.09, 0), stoneMat);
+    rock.position.set(0.48 + Math.cos(a) * 0.24, 0.06, 0.34 + Math.sin(a) * 0.24);
+    g.add(rock);
+  }
+  const ember = new THREE.Mesh(
+    new THREE.ConeGeometry(0.14, 0.26, 7),
+    new THREE.MeshBasicMaterial({ color: 0xff8a30 }),
+  );
+  ember.position.set(0.48, 0.17, 0.34);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.92, 6), cedarMat);
+  pole.position.set(0.48, 0.46, 0.12);
+  pole.rotation.x = 0.22;
+  g.add(ember, pole);
+  return g;
+}
+
+/** Survey Corps Fast-Travel Waypost Flag fallback while Blender arceus_fast_travel_flag.glb streams in. */
+export function makeArceusFastTravelFlag(): THREE.Group {
+  const g = new THREE.Group();
+  const cedar = toonMat(0x6b472a);
+  const indigo = toonMat(0x273f6b);
+  const gold = toonMat(0xe2b64c);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.26, 0.16, 8), toonMat(0x7c776e));
+  base.position.y = 0.08;
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 2.05, 8), cedar);
+  mast.position.y = 1.08;
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.06, 0.06), cedar);
+  arm.position.set(0.24, 1.98, 0);
+  const banner = new THREE.Mesh(new THREE.BoxGeometry(0.44, 1.08, 0.035), indigo);
+  banner.position.set(0.25, 1.40, 0);
+  const crest = new THREE.Mesh(new THREE.OctahedronGeometry(0.10, 0), gold);
+  crest.scale.set(1, 1, 0.35);
+  crest.position.set(0.25, 1.54, 0.025);
+  const lantern = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08, 0.08, 0.20, 8),
+    new THREE.MeshBasicMaterial({ color: 0xffe29a }),
+  );
+  lantern.position.set(-0.14, 1.72, 0);
+  g.add(base, mast, arm, banner, crest, lantern);
+  return g;
+}
+
+/** Apricorn & Tumblestone forage outcrop fallback while Blender arceus_apricorn_tumblestone.glb streams in. */
+export function makeArceusApricornTumblestone(): THREE.Group {
+  const g = new THREE.Group();
+  const basalt = toonMat(0x5c5854);
+  const crystalMat = toonMat(0xd96b28);
+  const leafMat = toonMat(0x4b8748);
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 0), basalt);
+  rock.scale.set(1.2, 0.78, 1.05);
+  rock.position.set(-0.08, 0.24, 0);
+  const shardA = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.62, 6), crystalMat);
+  shardA.position.set(-0.10, 0.52, -0.04);
+  shardA.rotation.z = 0.18;
+  const shardB = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.46, 6), toonMat(0xf09a36));
+  shardB.position.set(0.12, 0.40, 0.10);
+  shardB.rotation.z = -0.26;
+  const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.26, 1), leafMat);
+  bush.position.set(0.26, 0.28, -0.10);
+  const apricorn = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), toonMat(0xd9412a));
+  apricorn.position.set(0.34, 0.38, 0.04);
+  g.add(rock, shardA, shardB, bush, apricorn);
+  return g;
+}
+
+/** Ancient Wooden Poké Ball Shrine fallback while Blender arceus_wooden_pokeball_shrine.glb streams in. */
+export function makeArceusWoodenPokeballShrine(): THREE.Group {
+  const g = new THREE.Group();
+  const stone = toonMat(0x888378);
+  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.62, 8), stone);
+  pedestal.position.y = 0.31;
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.10, 0.76), stone);
+  cap.position.y = 0.66;
+  const lower = new THREE.Mesh(
+    new THREE.SphereGeometry(0.24, 14, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+    toonMat(0x8c5a32),
+  );
+  const upper = new THREE.Mesh(
+    new THREE.SphereGeometry(0.24, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+    toonMat(0xb83b28),
+  );
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.245, 0.05, 14), toonMat(0x2a2622));
+  const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.06), toonMat(0xdfb24a));
+  lower.position.y = upper.position.y = band.position.y = 0.94;
+  clasp.position.set(0, 0.94, 0.23);
+  g.add(pedestal, cap, lower, upper, band, clasp);
+  return g;
+}
+
+/** Hisui Warden's Timber Watchtower fallback while Blender arceus_wardens_watchtower.glb streams in. */
+export function makeArceusWardensWatchtower(): THREE.Group {
+  const g = new THREE.Group();
+  const cedar = toonMat(0x6b472b);
+  const roofMat = toonMat(0x364a46);
+  for (const sx of [-0.62, 0.62]) {
+    for (const sz of [-0.62, 0.62]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 3.4, 7), cedar);
+      post.position.set(sx, 1.7, sz);
+      post.rotation.z = -sx * 0.06;
+      post.rotation.x = sz * 0.06;
+      g.add(post);
+    }
+  }
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.14, 1.62), toonMat(0x8c623c));
+  deck.position.y = 2.45;
+  const roof = hipRoof(2.05, 2.05, 0.68, 3.35, 0x364a46);
+  roof.material = roofMat;
+  const banner = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.05, 0.04), toonMat(0x28416e));
+  banner.position.set(0.76, 2.1, 0.68);
+  g.add(deck, roof, banner);
+  return g;
+}
+
+/** Ancient Hisui Wooden & Tumblestone Poké Ball fallback while Blender arceus_hisui_pokeball.glb streams in. */
+export function makeArceusHisuiPokeball(): THREE.Group {
+  return makePokeBallProp();
+}
+
+/** Ancient Celestica Ruin Pillar fallback while Blender arceus_celestica_ruin_pillar.glb streams in. */
+export function makeArceusCelesticaRuinPillar(): THREE.Group {
+  const g = new THREE.Group();
+  const stone = toonMat(0xb8b2a2);
+  const darkStone = toonMat(0x8f8a7c);
+  const gold = toonMat(0xe6b84c);
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.24, 1.1), darkStone);
+  plinth.position.y = 0.12;
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.33, 1.85, 12), stone);
+  shaft.position.y = 1.14;
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.18, 0.72), stone);
+  cap.position.set(-0.03, 2.12, 0.02);
+  cap.rotation.z = 0.09;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.04, 6, 18), gold);
+  ring.position.set(0, 2.48, 0);
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), new THREE.MeshBasicMaterial({ color: 0x72ebe0 }));
+  gem.position.set(0, 2.48, 0);
+  g.add(plinth, shaft, cap, ring, gem);
+  return g;
+}
+
+/** Jubilife Village Lashed-Timber Gate fallback while Blender arceus_jubilife_village_gate.glb streams in. */
+export function makeArceusJubilifeVillageGate(): THREE.Group {
+  const g = new THREE.Group();
+  const cedar = toonMat(0x6e4427);
+  const roofMat = toonMat(0x365c54);
+  const indigo = toonMat(0x253c64);
+  const gold = toonMat(0xe2b44a);
+  for (const sx of [-1.32, 1.32]) {
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.26, 10), toonMat(0x888276));
+    foot.position.set(sx, 0.13, 0);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 2.95, 10), cedar);
+    col.position.set(sx, 1.65, 0);
+    const banner = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.1, 0.04), indigo);
+    banner.position.set(sx * 1.18, 1.68, 0.08);
+    const lantern = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 0.26, 0.18),
+      new THREE.MeshBasicMaterial({ color: 0xffe39c }),
+    );
+    lantern.position.set(sx * 0.76, 2.06, 0.12);
+    g.add(foot, col, banner, lantern);
+  }
+  const tieBeam = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.16, 0.18), cedar);
+  tieBeam.position.y = 2.34;
+  const topBeam = new THREE.Mesh(new THREE.BoxGeometry(3.75, 0.22, 0.24), cedar);
+  topBeam.position.y = 2.78;
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.18, 0.72), roofMat);
+  roof.position.y = 3.02;
+  const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.36, 0.14), gold);
+  plaque.position.y = 2.56;
+  g.add(tieBeam, topBeam, roof, plaque);
   return g;
 }

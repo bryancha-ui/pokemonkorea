@@ -17,9 +17,10 @@ function ensureVignette(scene: Phaser.Scene): void {
   const c = document.createElement('canvas');
   c.width = size; c.height = size;
   const ctx = c.getContext('2d')!;
-  const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.30, size / 2, size / 2, size * 0.62);
-  g.addColorStop(0, 'rgba(10,6,20,0)');
-  g.addColorStop(1, 'rgba(10,6,20,0.42)');
+  const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.32, size / 2, size / 2, size * 0.64);
+  // Legends: Arceus sumi-indigo & hanji-parchment scroll framing
+  g.addColorStop(0, 'rgba(24,32,52,0)');
+  g.addColorStop(1, 'rgba(20,28,46,0.38)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
   scene.textures.addCanvas(VIGNETTE_KEY, c);

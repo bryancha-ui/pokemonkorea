@@ -319,19 +319,13 @@ function buildCapital3DBuildingPlots(): CapitalBuildingPlot[] {
   const authored: CapitalBuildingPlot[] = [
     ...LOCATIONS.map(l => ({
       x: l.x, y: l.y, w: l.w, h: l.h,
-      // These two generated GLBs contain large dark exterior fragments. The clean
-      // procedural versions retain their identity without spilling geometry into streets.
-      model: l.model === 'mart' ? 'mart-procedural'
-        : l.model === 'pokecenter' ? 'pokecenter-procedural'
-          : l.model,
+      model: l.model,
       doorCol: l.doorCol,
       doorRow: l.doorRow,
     })),
     ...CAPITAL_LANDMARKS.map(l => ({
       x: l.x, y: l.y, w: l.w, h: l.h,
-      model: l.model === 'mart' ? 'mart-procedural'
-        : l.model === 'pokecenter' ? 'pokecenter-procedural'
-          : l.model,
+      model: l.model,
     })),
   ];
   const apartments: CapitalBuildingPlot[] = [

@@ -48,6 +48,7 @@ export class ConvenienceStoreScene extends Phaser.Scene {
   // A complete Higgsfield-built Han River convenience store (floor, walls,
   // fridges, shelves, till). The 2D map stays authoritative for collision.
   public interiorModel3D = {
+    actorScale: 1.48,
     id: 'han-river-convenience-store',
     url: 'assets/map3d/interiors/convenience_store.glb',
     x: 1, z: 1, width: COLS, maxDepth: ROWS - 1, entranceZ: ROWS,

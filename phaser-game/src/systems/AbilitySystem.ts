@@ -53,9 +53,7 @@ export function transferBattleWeather(from: Pokemon, to: Pokemon): void {
   entered.delete(from);
 }
 
-/** Apply switch-in abilities lazily the first time a combatant participates.
- * This also covers replacements without requiring every battle scene to
- * duplicate Intimidate/weather/custom-ability handling. */
+/** Apply switch-in abilities lazily the first time a combatant participates. */
 export function activateEntryAbilities(a: Pokemon, b: Pokemon): string[] {
   const messages: string[] = [];
   const activate = (mon: Pokemon, foe: Pokemon) => {
@@ -221,10 +219,6 @@ export function applySwitchOutAbility(mon: Pokemon): string | undefined {
   return message;
 }
 
-// Priority (선공기) by move name. Moves built by the Learnset/custom factories
-// don't carry a `priority` field (it stays undefined → 0), so a Quick Attack user
-// only moved first if it was already faster. PokéAPI moves DO carry priority, so
-// this is a fallback used only when the move data didn't specify one.
 const MOVE_PRIORITY: Record<string, number> = {
   'quick attack': 1, 'shadow sneak': 1, 'sucker punch': 1, 'aqua jet': 1,
   'bullet punch': 1, 'mach punch': 1, 'ice shard': 1, 'vacuum wave': 1,
@@ -239,12 +233,15 @@ export function abilityPriority(mon: Pokemon, move: Move): number {
   return priority;
 }
 
+/** Traditional turn-based Pokémon move order: Move/Ability Priority → Quick Claw → Effective Speed. */
 export function actsBefore(a: Pokemon, aMove: Move, b: Pokemon, bMove?: Move): boolean {
-  const ap = abilityPriority(a, aMove), bp = bMove ? abilityPriority(b, bMove) : 0;
+  const ap = abilityPriority(a, aMove);
+  const bp = bMove ? abilityPriority(b, bMove) : 0;
   if (ap !== bp) return ap > bp;
   const aClaw = a.heldItemActive('quickclaw') && Math.random() < 0.2;
   const bClaw = b.heldItemActive('quickclaw') && Math.random() < 0.2;
   if (aClaw !== bClaw) return aClaw;
-  const as = effectiveBattleSpeed(a, b), bs = effectiveBattleSpeed(b, a);
+  const as = effectiveBattleSpeed(a, b);
+  const bs = effectiveBattleSpeed(b, a);
   return as > bs || (as === bs && Math.random() < 0.5);
 }

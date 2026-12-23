@@ -189,15 +189,18 @@ export function waterSurface(
         vec3 sunDir = sunDirection;
         vec3 halfV = normalize(sunDir + viewDir);
         float ndoth = max(dot(nrm, halfV), 0.0);
-        float broadSheen = pow(ndoth, 26.0) * 0.24;
-        float crispSparkle = pow(ndoth, 160.0) * 1.15;
-        color += sunTint * (broadSheen + crispSparkle) * (1.0 - 0.61*twilight);
+        float broadSheen = pow(ndoth, 24.0) * 0.22;
+        // Legends: Arceus ukiyo-e cel-stepped sun ribbons across wave crests
+        float celRibbon = floor(pow(ndoth, 18.0) * 4.5) / 4.5 * 0.26;
+        float crispSparkle = step(0.986, ndoth) * 0.92 + pow(ndoth, 160.0) * 0.78;
+        color += sunTint * (broadSheen + celRibbon + crispSparkle) * (1.0 - 0.61*twilight);
 
-        float glitter = smoothstep(0.76, 0.93, cap * 0.66 + wave * 0.34) * 0.55;
-        float line = (1.0 - smoothstep(0.011, 0.040, abs(foam - 0.17))) * smoothstep(0.26, 0.58, wobble);
-        float surf = 1.0 - smoothstep(0.036, 0.102, foam);
-        float foamMask = clamp(glitter + 0.24 * smoothstep(0.74, 0.88, wave) + 0.88 * surf + 0.64 * line + 0.52 * wake, 0.0, 1.0);
-        color = mix(color, mix(vec3(0.96,0.995,1.),vec3(0.16,0.31,0.54),twilight),foamMask);
+        float glitter = smoothstep(0.76, 0.93, cap * 0.66 + wave * 0.34) * 0.52;
+        float line = (1.0 - smoothstep(0.010, 0.036, abs(foam - 0.155))) * smoothstep(0.24, 0.56, wobble);
+        float outerLine = (1.0 - smoothstep(0.008, 0.030, abs(foam - 0.275))) * smoothstep(0.32, 0.66, wave) * 0.72;
+        float surf = 1.0 - smoothstep(0.034, 0.098, foam);
+        float foamMask = clamp(glitter + 0.22 * smoothstep(0.74, 0.88, wave) + 0.90 * surf + 0.68 * line + 0.54 * outerLine + 0.52 * wake, 0.0, 1.0);
+        color = mix(color, mix(vec3(0.97,0.992,0.98),vec3(0.18,0.33,0.56),twilight),foamMask);
 
         gl_FragColor = vec4(color, 1.0);
         #include <tonemapping_fragment>

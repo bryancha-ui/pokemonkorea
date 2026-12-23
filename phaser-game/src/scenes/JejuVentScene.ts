@@ -153,10 +153,12 @@ export class JejuVentScene extends Phaser.Scene {
   }
 
   private get caught() {
+    const isNabi = (e: { spriteKey?: string }) =>
+      e.spriteKey === 'nabihalmang' || e.spriteKey === 'nabicocoon';
     return !!this.registry.get('ryeoBattleTest')
       || DexTracker.isCaught(this.registry, 'nabihalmang')
-      || PartySystem.get(this.registry).some(e => e.spriteKey === 'nabihalmang')
-      || (this.registry.get('box') as string ?? '').includes('nabihalmang');
+      || PartySystem.get(this.registry).some(isNabi)
+      || PartySystem.getBox(this.registry).some(isNabi);
   }
 
   create() {
@@ -202,9 +204,18 @@ export class JejuVentScene extends Phaser.Scene {
     this.cameras.main.fadeIn(400);
     SaveManager.save(this.registry, this.px, this.py, 'JejuVentScene');
 
-    // Eerie volcanic ambience for the vent climb — except during the capture finale,
-    // which swaps to 나비할망's dancheong theme just below.
-    if (!(this.caught && !this.registry.get('nabiCaughtBeat'))) playBgm(this, 'vents');
+    // Eerie volcanic ambience for the vent climb until Nosdan is cleared; after
+    // clearing Nosdan on Jeju, play the peaceful Jeju City theme ('jejudo').
+    const nosdanCleared = !!(
+      this.registry.get('commanderRyeoDefeated')
+      || this.registry.get('ryeoDefeatScene')
+      || this.registry.get('trainerDefeated_jeju-ryeo-final')
+      || this.registry.get('trainerDefeated_nosdan-sovereign')
+      || this.registry.get('trueEndDone')
+    );
+    if (!(this.caught && !this.registry.get('nabiCaughtBeat'))) {
+      playBgm(this, nosdanCleared ? 'jejudo' : 'vents');
+    }
 
     // Returned from the legendary battle having CAUGHT 나비할망 → Commander Ryeo confrontation.
     if (this.registry.get('ryeoBattleTest')) {
@@ -341,6 +352,7 @@ export class JejuVentScene extends Phaser.Scene {
     ], () => {
       recordHwangeumBeat(this.registry, HWANGEUM_STORY.jejuRescue);
       this.registry.set('commanderRyeoDefeated', true);
+      playBgm(this, 'jejudo');
       SaveManager.save(this.registry, this.px, this.py, 'JejuVentScene');
       this.playerG.setData('characterLookAt3D', null);
       this.tweens.add({ targets: [actor.graphic, actor.label], alpha: 0, duration: 340,

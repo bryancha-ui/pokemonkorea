@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-export const oak = 0xba784b,
-  walnut = 0x734333,
-  cream = 0xffedc7,
-  gold = 0xffbf54;
-export const jade = 0x34877c,
-  rose = 0xd95462,
-  ink = 0x34415a;
+export const oak = 0xc08350,
+  walnut = 0x693e2a,
+  cream = 0xf8ebd0,
+  gold = 0xe4b64e;
+export const jade = 0x3b7d6e,
+  rose = 0xc84335,
+  ink = 0x20314f;
 const shapes = {
   stone: () => new THREE.DodecahedronGeometry(0.5, 0),
   sprig: () => new THREE.ConeGeometry(0.5, 1, 5),

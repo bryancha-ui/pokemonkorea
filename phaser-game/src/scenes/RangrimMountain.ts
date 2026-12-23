@@ -496,7 +496,7 @@ const CAVERN: RgConfig = {
   encTiles: [T.CAVE], enc: [
     { id: 'oribioass',    weight: 13, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 105 },
     { id: 'silicutis',    weight: 12, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 100 },
-    { id: 'bonejoillion', weight: 2, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 75  },
+    { id: 'bonejoillion', weight: 1, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 25  },
     { id: 'groundzomber', weight: 10, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 105 },
     { id: 'dracoelido',   weight: 3, minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 85  },
     { id: 'supiryeong',   weight: 3,  minLevel: 74, maxLevel: 76, isCustom: true,  catchRate: 85  },
@@ -519,7 +519,7 @@ const ALTAR: RgConfig = {
   encTiles: [T.CAVE], enc: [
     { id: 'supiryeong',   weight: 3, minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 85 },
     { id: 'unsilgami',    weight: 11, minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 80 },
-    { id: 'bonejoillion', weight: 2, minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 75 },
+    { id: 'bonejoillion', weight: 1, minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 25 },
     { id: 'corrpanda',    weight: 9,  minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 110 },
     { id: 'tokkigongju',  weight: 9,  minLevel: 75, maxLevel: 76, isCustom: true,  catchRate: 80 },
     { id: 437, weight: 6, minLevel: 75, maxLevel: 76, isCustom: false, catchRate: 90 },
@@ -593,7 +593,7 @@ const SUMMIT: RgConfig = {
     { id: 'mperodactyl',    weight: 2,  minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 75 },
     { id: 'halubang',       weight: 9,  minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 95 },
     { id: 'kkaakdang',      weight: 2,  minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 75 },
-    { id: 'bonejoillion',   weight: 2,  minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 75 },
+    { id: 'bonejoillion',   weight: 1,  minLevel: 76, maxLevel: 78, isCustom: true,  catchRate: 25 },
     { id: 478, weight: 6, minLevel: 76, maxLevel: 78, isCustom: false, catchRate: 90 },
     { id: 359, weight: 5, minLevel: 76, maxLevel: 78, isCustom: false, catchRate: 60 },
   ],

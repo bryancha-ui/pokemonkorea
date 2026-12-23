@@ -38,7 +38,7 @@ const HM_BASE_ENCOUNTERS: EncounterEntry[] = [
   { id: 'silicutis',    weight: 13, minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 105 }, // Rock/Steel
   { id: 'zoltile',      weight: 12, minLevel: 71, maxLevel: 72, isCustom: true,  catchRate: 115 }, // Electric/Rock
   { id: 'martbadger',   weight: 12, minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 105 }, // Dark/Steel
-  { id: 'bonejoillion', weight: 2, minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 75  }, // Electric/Steel
+  { id: 'bonejoillion', weight: 1, minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 25  }, // Electric/Steel (rare)
   { id: 'groundzomber', weight: 10, minLevel: 71, maxLevel: 73, isCustom: true,  catchRate: 110 }, // Ground/Ghost
   { id: 'hallowknight', weight: 3,  minLevel: 72, maxLevel: 73, isCustom: true,  catchRate: 70  }, // Bug/Steel
   { id: 'pipetiger',    weight: 7,  minLevel: 72, maxLevel: 73, isCustom: true,  catchRate: 65  }, // Fire/Steel (molten runoff)

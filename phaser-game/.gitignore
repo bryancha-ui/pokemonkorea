@@ -18,3 +18,10 @@ Thumbs.db
 
 # Development files
 sprite_backup_orig/
+.opengame/
+
+# Local environment secrets (Hyper3D Rodin API keys, etc.)
+.env
+.env.local
+.env.*.local
+

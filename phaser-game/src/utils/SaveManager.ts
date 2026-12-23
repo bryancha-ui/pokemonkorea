@@ -199,7 +199,7 @@ export const SaveManager = {
     if (source === 'auto' && !this.isAutoSaveEnabled()) return false;
     // The Commander Ryeo popup is an isolated rehearsal. Never let its copied
     // party, battle damage, rewards, or debug flags reach the real save slot.
-    if (registry.get('ryeoBattleTest') || registry.get('sceneFlowTest')) return false;
+    if (registry.get('previewTour') || registry.get('ryeoBattleTest') || registry.get('sceneFlowTest')) return false;
     // Commit the current session segment before taking the registry snapshot.
     // The private segment start is transient; only the durable total is saved.
     const totalPlayTime = this.playTimeMs(registry);

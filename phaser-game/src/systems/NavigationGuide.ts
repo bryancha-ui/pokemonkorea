@@ -25,6 +25,7 @@ import { HWANGEUM_STORY } from './HwangeumStory';
 //      the complete 134-scene Onnuri + Jeju + Northern 어사대 world graph.
 
 const NON_OVERWORLD_SCENES = new Set<string>([
+  'OpenWorldScene',
   'TitleScene',
   'IntroScene',
   'GenderSelectScene',
@@ -953,6 +954,23 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
   hud.setData('no3d', true);
 
   let modal: Phaser.GameObjects.Container | null = null;
+  const field = scene as Phaser.Scene & {terrainTiles3D?: unknown; interior3D?: boolean};
+  const outdoor = !!field.terrainTiles3D && !field.interior3D && scene.scene.key !== 'DolmoeRuinsScene';
+  const toggleView = () => scene.registry.set('overheadView', !scene.registry.get('overheadView'));
+  const tools = tagUi(scene.add.container(0, 0));
+  if (outdoor) {
+    const button = (label: string, x: number, callback: () => void) => {
+      const text = tagUi(scene.add.text(x, 0, label, {
+        fontSize: isMobile ? '11px' : '13px', color: '#ffe6a2', fontStyle: 'bold',
+        padding: { x: 12, y: 8 },
+      })).setInteractive({ useHandCursor: true }).on('pointerdown', callback);
+      const bg = tagUi(scene.add.graphics()).fillStyle(0x091428, .87).fillRoundedRect(x, 0, text.width, text.height, 12);
+      tools.add([bg, text]);
+      return text.width;
+    };
+    button(t('View', '시점', '視点') + (isMobile ? '' : '  V'), 0, toggleView);
+    hud.add(tools);
+  }
   let lastSig = '';
   let lastZoom = -1;
 
@@ -1034,6 +1052,7 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
       totalH = compassText.y + Math.ceil(compassText.height) + padTop;
     }
 
+    tools.y = totalH + 7;
     const radius = Math.round(13 + (S - 1) * 4);
     panel.clear();
     panel.fillStyle(0x020612, 0.42);
@@ -1292,6 +1311,9 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
     if (!scene.sys.isActive()) return;
     const tag = (ev.target as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (outdoor && !ev.repeat && !ev.metaKey && !ev.ctrlKey && !ev.altKey && !modal) {
+      if (ev.code === 'KeyV' && hud.visible) toggleView();
+    }
     if (ev.key === 'n' || ev.key === 'N') {
       openGuideModal();
     } else if (ev.key === 'Escape' && modal) {
@@ -1318,13 +1340,16 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
 /** Globally install the beginner-friendly Navigation Guide across all overworld scenes. */
 export function installNavigationGuide(game: Phaser.Game): void {
   const attachToScene = (scene: Phaser.Scene) => {
-    if (!shouldMountOnScene(scene)) return;
-    scene.events.on(Phaser.Scenes.Events.CREATE, () => {
+    if (!shouldMountOnScene(scene) || '__deferredScene' in scene) return;
+    const onCreate = () => {
       // Defer one tick so the scene's own UI & camera zoom are initialized.
       scene.time.delayedCall(20, () => {
         if (scene.sys.isActive()) mountSceneNavigationHud(scene);
       });
-    });
+    };
+    scene.events.on(Phaser.Scenes.Events.CREATE, onCreate);
+    // A lazily loaded scene can complete create() between two STEP scans.
+    if (scene.sys.isActive()) onCreate();
   };
 
   const hooked = new WeakSet<Phaser.Scene>();

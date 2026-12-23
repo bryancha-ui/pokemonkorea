@@ -1,6 +1,7 @@
 import { getEffectiveness, PokemonType } from './TypeChart';
 import { hpAfterMaxHpIncrease } from './LevelUpHp';
 import type { BattleWeather } from '../systems/AbilitySystem';
+import { getBattlePartnerBond, tryConsumeBondEndure } from './HisuiStyleState';
 
 export type MoveCategory = 'physical' | 'special' | 'status';
 export type BattleStat = 'atk' | 'def' | 'spAtk' | 'spDef' | 'spd' | 'accuracy' | 'evasion';
@@ -443,8 +444,10 @@ export class Pokemon {
       return { dmg: 0, critical: false, effectiveness: 0, abilityMessages: messages };
     }
 
-    const critRate = attacker.hasAbility('Merciless') && (this.status === 'psn' || this.status === 'tox')
+    const bondCritBonus = getBattlePartnerBond(attacker) >= 75 ? 0.0625 : 0;
+    const baseCritRate = attacker.hasAbility('Merciless') && (this.status === 'psn' || this.status === 'tox')
       ? 1 : attacker.hasAbility('Fate Weaver') ? 0.125 : 0.0625;
+    const critRate = Math.min(1, baseCritRate + bondCritBonus);
     const blocksCritical = this.hasAbility('Battle Armor') || this.hasAbility('Shell Armor');
     const isCritical = effectiveness > 0 && !blocksCritical && Math.random() < critRate;
     const critical = isCritical ? 1.5 : 1;
@@ -527,6 +530,9 @@ export class Pokemon {
       this.consumeHeldItem();
       dmg = Math.max(0, this.hp - 1);
       messages.push(`${this.name} hung on using its Focus Sash!`);
+    } else if (dmg >= this.hp && tryConsumeBondEndure(this)) {
+      dmg = Math.max(0, this.hp - 1);
+      messages.push(`${this.name} toughly endured the hit out of bond with you!`);
     }
 
     this.hp = Math.max(0, this.hp - dmg);

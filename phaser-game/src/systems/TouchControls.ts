@@ -750,17 +750,17 @@ function buildMoveLayer(): void {
   layer.style.cssText = 'position:absolute;left:0;right:0;top:50%;bottom:0;height:auto;display:none;flex-direction:column;padding:calc(var(--u)*0.5) max(env(safe-area-inset-right),calc(var(--u)*0.5)) max(env(safe-area-inset-bottom),calc(var(--u)*0.5)) max(env(safe-area-inset-left),calc(var(--u)*0.5));box-sizing:border-box;pointer-events:none;background:linear-gradient(180deg,rgba(11,15,30,0.08) 0%,rgba(11,15,30,0.32) 24%,rgba(11,15,30,0.5) 100%);';
   const title = document.createElement('div');
   localize(() => { title.textContent = t('CHOOSE A MOVE', '기술을 선택하세요'); });
-  // Title + BACK are deliberately compact: on a 390px-tall landscape phone the
-  // layer is capped by 60vh, and the old sizes ate so much of it that each move
-  // cell collapsed to ~41px and clipped its own type/PP line away entirely.
   title.style.cssText = `color:#ffe44e;font-weight:800;font-size:clamp(11px,calc(var(--u)*0.7),18px);text-shadow:${GLASS_TEXT_SHADOW};text-align:center;letter-spacing:2px;margin:0 0 clamp(2px,calc(var(--u)*0.16),6px);flex:0 0 auto;`;
+  const styleRow = document.createElement('div');
+  styleRow.className = '__stylerow';
+  styleRow.style.cssText = 'display:none;gap:calc(var(--u)*0.35);margin:0 0 clamp(2px,calc(var(--u)*0.2),6px);flex:0 0 auto;pointer-events:auto;';
   const grid = document.createElement('div');
   grid.className = '__movegrid';
   grid.style.cssText = 'flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:calc(var(--u)*0.5);pointer-events:auto;';
   const back = document.createElement('div');
   back.style.cssText = btnBase + 'flex:0 0 auto;margin-top:clamp(2px,calc(var(--u)*0.3),9px);height:clamp(26px,calc(var(--u)*1.5),44px);border-radius:calc(var(--u)*0.4);font-size:clamp(12px,calc(var(--u)*0.8),20px);pointer-events:auto;background:rgba(60,70,100,0.24);';
   back.dataset.role = 'back';
-  layer.append(title, grid, back);
+  layer.append(title, styleRow, grid, back);
   moveLayer = layer;
   // deckShowMoves swaps BACK for a fresh clone each time (to shed stale tap
   // handlers), so resolve the LIVE node by role rather than capturing this one.
@@ -953,9 +953,48 @@ export function deckHideBattleActions(): void {
  * showMovePanel; it returns true when the deck handled it (touch/mobile), so the
  * scene can hide its on-canvas move panel and keep the top screen clean.
  */
-export function deckShowMoves(moves: DeckMove[], onPick: (i: number) => void, onBack: () => void): boolean {
+export interface DeckMoveStyleOptions {
+  current: 'normal' | 'agile' | 'strong';
+  canMaster: boolean;
+  onSelect: (style: 'normal' | 'agile' | 'strong') => void;
+}
+
+export function deckShowMoves(
+  moves: DeckMove[],
+  onPick: (i: number) => void,
+  onBack: () => void,
+  styleOpts?: DeckMoveStyleOptions,
+): boolean {
   if (!mobile || !moveLayer || !controlLayer || !battleActionLayer || !partyLeadLayer) return false;
   releaseMovement?.();
+  const styleRow = moveLayer.querySelector('.__stylerow') as HTMLElement | null;
+  if (styleRow) {
+    styleRow.textContent = '';
+    if (styleOpts) {
+      styleRow.style.display = 'grid';
+      styleRow.style.gridTemplateColumns = '1fr 1fr 1fr';
+      const defs: Array<{ id: 'normal' | 'agile' | 'strong'; label: string; border: string; bg: string; enabled: boolean }> = [
+        { id: 'normal', label: t('● Normal', '● 일반', '● 通常'), border: '#d8b254', bg: 'rgba(22,38,64,0.45)', enabled: true },
+        { id: 'agile',  label: t('⚡ Agile', '⚡ 속공', '⚡ 早業'), border: '#4fd2f2', bg: 'rgba(19,61,84,0.52)', enabled: styleOpts.canMaster },
+        { id: 'strong', label: t('🔥 Strong', '🔥 강공', '🔥 力業'), border: '#ee643e', bg: 'rgba(77,29,24,0.52)', enabled: styleOpts.canMaster },
+      ];
+      defs.forEach(d => {
+        const pill = document.createElement('div');
+        const active = styleOpts.current === d.id;
+        pill.style.cssText = btnBase +
+          `height:clamp(22px,calc(var(--u)*1.25),36px);border-radius:calc(var(--u)*0.35);font-size:clamp(10px,calc(var(--u)*0.62),15px);` +
+          `border-color:${active ? '#fff0a8' : d.border};background:${active ? d.bg : GLASS_BG};opacity:${d.enabled ? 1 : 0.45};`;
+        pill.textContent = d.label;
+        if (d.enabled) bindTap(pill, () => {
+          styleOpts.onSelect(d.id);
+          deckShowMoves(moves, onPick, onBack, { ...styleOpts, current: d.id });
+        });
+        styleRow.append(pill);
+      });
+    } else {
+      styleRow.style.display = 'none';
+    }
+  }
   const grid = moveLayer.querySelector('.__movegrid') as HTMLElement;
   grid.textContent = '';
   moves.slice(0, 4).forEach((m, i) => {

@@ -61,5 +61,68 @@ export function purgeLegacyRemovedSpecies(registry: Phaser.Data.DataManager): bo
     registry.remove('phase2Legendary');
     changed = true;
   }
+  changed = recoverMissingNabihalmang(registry) || changed;
   return changed;
+}
+
+/**
+ * Recover 나비할망 (nabihalmang) if a save records that the player already
+ * caught or completed her Chapter 9 encounter, but she is missing from both
+ * the active party and PC box (e.g. wiped by the old Forest Elder replay bug).
+ */
+export function recoverMissingNabihalmang(registry: Phaser.Data.DataManager): boolean {
+  let dexCaught = false;
+  try {
+    const raw = (registry.get('dexCaught') as string | undefined) ?? '[]';
+    const values = JSON.parse(raw) as unknown;
+    dexCaught = Array.isArray(values) && values.includes('nabihalmang');
+  } catch { /* ignore malformed dex data */ }
+
+  const obtained = dexCaught
+    || !!registry.get('nabiCaughtBeat')
+    || registry.get('phase1Legendary') === 'nabihalmang';
+  if (!obtained) return false;
+
+  const isNabi = (entry: PartyEntry | null | undefined) =>
+    entry?.spriteKey === 'nabihalmang' || entry?.spriteKey === 'nabicocoon';
+  const inParty = PartySystem.get(registry).some(isNabi);
+  const inBox = PartySystem.getBox(registry).some(isNabi);
+  if (inParty || inBox) return false;
+
+  const cf = customForm('nabihalmang');
+  const entry: PartyEntry = {
+    name: cf?.data.name ?? 'Nabihalmang',
+    nameKo: '나비할망',
+    level: 55,
+    hp: 1,
+    maxHp: 1,
+    type1: cf?.data.type1 ?? 'steel',
+    type2: cf?.data.type2 ?? 'fairy',
+    spriteKey: 'nabihalmang',
+    spriteUrl: cf?.data.spriteUrl ?? 'assets/dex/nabihalmang.png',
+    isCustom: true,
+    moves: (cf?.moves ?? []).map(m => m.name).slice(0, 4),
+    ability: cf?.data.ability ?? 'Shed Skin',
+    caughtAt: 'Jeju Volcanic Vent',
+    baseStats: cf
+      ? baseStatsFromData(cf.data)
+      : { hp: 106, atk: 106, def: 106, spAtk: 110, spDef: 106, spd: 100 },
+    gender: 'female',
+    exp: 0,
+  };
+  entry.maxHp = recomputeMaxHp(entry);
+  entry.hp = entry.maxHp;
+  PartySystem.add(registry, entry);
+
+  if (!dexCaught) {
+    try {
+      const raw = (registry.get('dexCaught') as string | undefined) ?? '[]';
+      const values = JSON.parse(raw) as string[];
+      if (Array.isArray(values) && !values.includes('nabihalmang')) {
+        values.push('nabihalmang');
+        registry.set('dexCaught', JSON.stringify(values));
+      }
+    } catch { /* ignore malformed dex data */ }
+  }
+  return true;
 }

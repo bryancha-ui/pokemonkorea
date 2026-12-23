@@ -81,7 +81,14 @@ export class JejuVentsPortScene extends Phaser.Scene {
     this.setupInput();
     this.createUI();
     this.cameras.main.fadeIn(400);
-    playBgm(this, 'vents');   // Transition from city to volcanic vents
+    const nosdanCleared = !!(
+      this.registry.get('commanderRyeoDefeated')
+      || this.registry.get('ryeoDefeatScene')
+      || this.registry.get('trainerDefeated_jeju-ryeo-final')
+      || this.registry.get('trainerDefeated_nosdan-sovereign')
+      || this.registry.get('trueEndDone')
+    );
+    playBgm(this, nosdanCleared ? 'jejudo' : 'vents');
 
     SaveManager.save(this.registry, this.px, this.py, 'JejuVentsPortScene');
 

@@ -200,9 +200,9 @@ expect(battleMirror.includes("'350': -34") && battleMirror.includes("'384': -28"
 // 곡예산양 was remodelled (Higgsfield, 2026-12-20) with both eyes sculpted in, so
 // its old paired-eye overlay must stay gone.
 expect(!glbModels.includes('__gorcobatEyeRepair')
-  && /moranlovebird: \{ pos: \[-0\.372, 0\.280, 0\.700\]/.test(glbModels)
+  && !/moranlovebird: \{ pos:/.test(glbModels)
   && glbModels.includes('MISSING_EYE_REPAIRS[key]'),
-  'Gorcobat eye overlay returned or Moranlovebird eye repair is missing');
+  'Gorcobat or Moranlovebird eye overlay returned on top of the eyes sculpted in the model');
 const waterdeerEntry = modelManifest.models?.find(item => typeof item !== 'string' && item.key === 'waterdeer');
 expect(typeof waterdeerEntry !== 'string' && waterdeerEntry?.rotY === 78,
   'Waterdeer lost its +Z presentation-axis orientation correction');
@@ -238,9 +238,8 @@ expect(companion3DTargetHeight('banderado', 0.9) === 1.24
 expect(companion3DTargetHeight('owned-ottermudang', 0.58) === 0.70,
   'Ottermudang companion lost its requested readability size');
 expect(battleMirror.includes('kingfisher: 24')
-  && glbModels.includes("key !== 'kingfisher'")
-  && glbModels.includes('__kingfisherEyeRepair'),
-  'Kingfisher is missing its three-quarter yaw or paired-eye reconstruction repair');
+  && !glbModels.includes('__kingfisherEyeRepair'),
+  'Kingfisher is missing its three-quarter yaw or its old eye overlay returned on top of the repaired model');
 expect(glbModels.includes("key === '35'")
   && glbModels.includes('__clefairyEyeRepair')
   && glbModels.includes('[-0.067, 0.390, 0.199]')

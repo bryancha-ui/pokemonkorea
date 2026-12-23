@@ -12,6 +12,7 @@ import {
   makeBellFrame, makeFirewoodStack, makeMeditationRock, makeSchoolBanner, makeSparringRing,
   makeStrawDummy, makeTrainingPost, makeWeaponRack,
   makeDioramaFlowerCart, makeDioramaMailbox, makeElementalShrineGate,
+  makeArceusApricornTumblestone, makeArceusBaseCamp, makeArceusCelesticaRuinPillar, makeArceusFastTravelFlag, makeArceusJubilifeVillageGate, makeArceusWardensWatchtower, makeArceusWoodenPokeballShrine,
   makeRocks, makeScenicRock, makeFerry, makeFrostGym, makeGrandPalace, makeHanokPalace, makeMountainRange, makeOnnuriLeague, makeNosdanHQ, makePalmTree, makePokemonCenter, makePokeMart, makeTownHall, makeSacredPeakCloudSea, makeStall, makeStoneLantern, makeStoreFixture, makeStreetlamp, makeTrees, makeTriumphalArch, makeWaterfall, makeWoodBridge, makeBoat, toonRamp,
   type StoreFixtureKind,
 } from './Props';
@@ -30,12 +31,24 @@ export interface BuildingPlot {
   doorDir?: 'south' | 'north' | 'east' | 'west';
 }
 
+export type DioramaPropKind =
+  | 'mailbox'
+  | 'flowercart'
+  | 'shrinegate'
+  | 'arceus_camp'
+  | 'arceus_flag'
+  | 'arceus_forage'
+  | 'arceus_ballshrine'
+  | 'arceus_watchtower'
+  | 'arceus_ruinpillar'
+  | 'arceus_villagegate';
+
 /** A decorative procedural prop the scene pins to an exact tile. */
 export interface PropPlot {
   x: number; y: number;
   kind: 'tree' | 'pine' | 'palm' | 'lantern' | 'rock' | 'flower' | 'glowplant' | 'woodbridge' | 'icestatue' | 'rail' | 'obelisk' | 'statue' | 'arch' | 'pot' | 'streetlamp' | 'minecart' | 'cherry' | 'stall' | 'waterfall' | 'boat' | 'fishstall' | 'crates' | 'dryingrack' | 'bollard' | 'buoy' | 'net'
   | 'trainingpost' | 'strawdummy' | 'weaponrack' | 'sparringring' | 'banner' | 'bellframe' | 'meditationrock' | 'firewood' | 'pokeball' | 'starterbench' | 'ferry'
-  | 'mailbox' | 'flowercart' | 'shrinegate'
+  | DioramaPropKind
   | StoreFixtureKind;
   scale?: number; rot?: number;
   len?: number;   // rail span or ferry length in tiles
@@ -211,7 +224,7 @@ function classify(hsl: HSL, snowy: boolean, variance = 0, cavey = false, interio
  *  plots get taller buildings so a landmark GLB fills its footprint instead of
  *  sitting as a small box on a large lot (e.g. the palace / gym / dept store). */
 function plotHeight(w: number, d: number): number {
-  return Math.max(2.0, Math.min(10, 1.2 + Math.sqrt(w * d) * 0.72));
+  return Math.max(3.2, Math.min(13.5, 1.9 + Math.sqrt(w * d) * 0.98));
 }
 
 /** A compact hipped roof with a central ridge. Replacing the old perfectly flat
@@ -355,19 +368,64 @@ export function buildTerrain(
   // PBR micro-normal terrain surface catches grazing sunlight and soft cast
   // shadows while preserving every map's authored palette via gentle emissive.
   const microNormal = interior ? null : getTerrainMicroNormal(cols, rows);
+  const arceusCloudTime = { value: 0 };
+  const arceusCloudStrength = { value: 0 };
+  const arceusMapSpan = { value: new THREE.Vector2(cols, rows) };
   const groundMat = new THREE.MeshStandardMaterial({
     map: tex,
     color: 0xffffff,
-    roughness: 0.85,
+    roughness: 0.86,
     metalness: 0.02,
     normalMap: microNormal,
     normalScale: new THREE.Vector2(0.16, 0.16),
     emissive: new THREE.Color(0xffffff),
     emissiveMap: tex,
-    emissiveIntensity: interior ? 0.13 : 0.062,
-    envMapIntensity: 0.30,
+    emissiveIntensity: interior ? 0.13 : 0.056,
+    envMapIntensity: 0.28,
   });
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(cols, rows), groundMat);
+  if (!interior) {
+    groundMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uArceusCloudTime = arceusCloudTime;
+      shader.uniforms.uArceusCloudStrength = arceusCloudStrength;
+      shader.uniforms.uArceusMapSpan = arceusMapSpan;
+      shader.fragmentShader =
+        'uniform float uArceusCloudTime;\nuniform float uArceusCloudStrength;\nuniform vec2 uArceusMapSpan;\n' +
+        shader.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `#ifdef USE_MAP
+          if ( uArceusCloudStrength > 0.001 ) {
+            vec2 pkWorldXZ = vMapUv * uArceusMapSpan;
+            vec2 pkDriftA = pkWorldXZ * 0.075 + vec2( uArceusCloudTime * 0.032, uArceusCloudTime * 0.019 );
+            vec2 pkDriftB = pkWorldXZ * 0.135 - vec2( uArceusCloudTime * 0.021, -uArceusCloudTime * 0.026 );
+            float pkCloud = 0.5 + 0.30 * sin( pkDriftA.x + cos( pkDriftA.y * 1.3 ) )
+                                + 0.20 * cos( pkDriftB.y + sin( pkDriftB.x * 1.2 ) );
+            float pkShadowMask = smoothstep( 0.34, 0.72, pkCloud );
+            vec3 pkCloudShade = mix( vec3( 0.81, 0.86, 0.96 ), vec3( 1.04, 1.02, 0.97 ), pkShadowMask );
+            outgoingLight *= mix( vec3( 1.0 ), pkCloudShade, uArceusCloudStrength * 1.35 );
+          }
+          #endif
+          #include <opaque_fragment>`,
+        );
+    };
+    groundMat.customProgramCacheKey = () => 'pk-hisui-terrain-cloud-v1';
+  }
+  const segX = !interior && !flatTerrain3D ? Math.min(64, Math.max(8, cols * 2)) : 1;
+  const segZ = !interior && !flatTerrain3D ? Math.min(64, Math.max(8, rows * 2)) : 1;
+  const groundGeo = new THREE.PlaneGeometry(cols, rows, segX, segZ);
+  if (!interior && !flatTerrain3D && !cityTiles3D && segX > 1 && segZ > 1) {
+    // Organic Hisui meadow micro-relief: subtle undulating earth normals that catch
+    // golden-hour grazing light while staying flush at map edges and building plots.
+    const posAttr = groundGeo.getAttribute('position') as THREE.BufferAttribute;
+    for (let vi = 0; vi < posAttr.count; vi++) {
+      const lx = posAttr.getX(vi) + cols * 0.5;
+      const lz = rows * 0.5 - posAttr.getY(vi);
+      const edgeFade = Math.min(1, lx * 0.5, (cols - lx) * 0.5, lz * 0.5, (rows - lz) * 0.5);
+      const swell = (Math.sin(lx * 0.62 + lz * 0.41) * 0.55 + Math.cos(lx * 1.15 - lz * 0.88) * 0.45) * 0.024 * Math.max(0, edgeFade);
+      posAttr.setZ(vi, swell);
+    }
+    groundGeo.computeVertexNormals();
+  }
+  const plane = new THREE.Mesh(groundGeo, groundMat);
   plane.name = 'generated-terrain-ground';
   plane.userData.noShadow = true;
   plane.rotation.x = -Math.PI / 2;
@@ -445,6 +503,7 @@ export function buildTerrain(
     ? darkCells / total > 0.3
     : darkCells / total > 0.45 && vividCells / total < 0.02;   // dark-toned outdoor towns (basalt Jeju: vivid≈5%) stay daylight; true caves have almost no vivid color
   const env: EnvProfile = (cavey || /^(DolmoeMine|HamhungMine|RangrimCavern|JejuVent)Scene$/.test(sceneKey)) ? 'cave' : snowy ? 'snow' : 'day';
+  arceusCloudStrength.value = !interior && env !== 'cave' ? (env === 'snow' ? 0.12 : 0.18) : 0;
   // The cave-floor rule (don't extrude dark walkable floor) applies to real dark
   // caves AND to mixed scenes that ask for it via caveFloorHint — without
   // turning the whole scene's lighting to cave mode.
@@ -1140,7 +1199,7 @@ export function buildTerrain(
   /** Facade+roof volume built from the original painted art (always available). */
   const extrudeBuilding = (b: typeof buildings[number], into: THREE.Object3D, local = false) => {
     const h = plotHeight(b.w, b.d);
-    const floors = Math.max(1, Math.round(h / 1.15));
+    const floors = Math.max(1, Math.round(h / 1.95));
     const cx = local ? 0 : b.x + b.w / 2, cz = local ? 0 : b.z + b.d / 2;
     const wallMat = facadeMaterial(b.tint, Math.max(1, Math.round((b.w + b.d) / 2 * 0.8)), floors);
     const wallsBox = new THREE.Mesh(new THREE.BoxGeometry(b.w, h, b.d), wallMat);
@@ -1214,11 +1273,11 @@ export function buildTerrain(
     const wall = new THREE.MeshToonMaterial({ color: wallColor, gradientMap: toonRamp() });
     const dark = new THREE.MeshToonMaterial({ color: roofColor, gradientMap: toonRamp() });
     const accent = new THREE.MeshToonMaterial({ color: accentColor, gradientMap: toonRamp() });
-    const bodyH = Math.max(1.15, Math.min(2.3, Math.min(w, d) * 0.42));
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, bodyH, d * 0.82), wall);
+    const bodyH = Math.max(2.6, Math.min(4.2, Math.min(w, d) * 0.68));
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, bodyH, d * 0.84), wall);
     body.position.y = bodyH / 2;
     root.add(body);
-    const roof = new THREE.Mesh(makeHipRoofGeometry(w, d * 0.92, Math.max(0.55, bodyH * 0.38)), dark);
+    const roof = new THREE.Mesh(makeHipRoofGeometry(w * 1.04, d * 0.96, Math.max(0.85, bodyH * 0.38)), dark);
     roof.position.y = bodyH;
     root.add(roof);
     const portico = new THREE.Mesh(new THREE.BoxGeometry(w * 0.46, bodyH * 0.62, 0.34), dark);
@@ -1251,8 +1310,8 @@ export function buildTerrain(
     const base = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, baseH, d * 0.82), stone);
     base.position.y = baseH / 2;
     root.add(base);
-    const hallH = Math.max(0.8, Math.min(1.7, Math.min(w, d) * 0.34));
-    const hall = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, hallH, d * 0.62), plaster);
+    const hallH = Math.max(2.1, Math.min(3.2, Math.min(w, d) * 0.58));
+    const hall = new THREE.Mesh(new THREE.BoxGeometry(w * 0.76, hallH, d * 0.66), plaster);
     hall.position.y = baseH + hallH / 2;
     root.add(hall);
     for (const side of [-1, 1]) {
@@ -1296,15 +1355,16 @@ export function buildTerrain(
     const wall = new THREE.MeshToonMaterial({ color: wallColor, gradientMap: toonRamp() });
     const roofMat = new THREE.MeshToonMaterial({ color: roofColor, gradientMap: toonRamp() });
     const accent = new THREE.MeshToonMaterial({ color: accentColor, gradientMap: toonRamp() });
-    const h = Math.max(1, Math.min(isLandmark ? 3.2 : 2.25, plotHeight(w, d)));
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, h, d * 0.82), wall);
+    const h = Math.max(2.5, Math.min(isLandmark ? 4.8 : 3.45, plotHeight(w, d)));
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, h, d * 0.84), wall);
     body.position.y = h / 2;
     root.add(body);
-    const roof = new THREE.Mesh(makeHipRoofGeometry(w, d * 0.94, Math.max(0.46, Math.min(w, d) * 0.2)), roofMat);
+    const roof = new THREE.Mesh(makeHipRoofGeometry(w * 1.04, d * 0.96, Math.max(0.76, Math.min(w, d) * 0.28)), roofMat);
     roof.position.y = h;
     root.add(roof);
-    const door = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.36, w * 0.18), h * 0.48, 0.12), roofMat);
-    door.position.set(0, h * 0.24, d * 0.42);
+    const doorH = Math.max(1.52, Math.min(2.05, h * 0.52));
+    const door = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.56, w * 0.2), doorH, 0.12), roofMat);
+    door.position.set(0, doorH / 2, d * 0.43);
     root.add(door);
     for (const side of [-1, 1]) {
       const window = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.3, w * 0.15), h * 0.22, 0.08), accent);
@@ -1465,7 +1525,7 @@ export function buildTerrain(
       if (hq) {
         holder.name = `building:${hq.id}`;
         b.holder = holder;
-        pendingProps.push({ group: holder, fallback: procedural, def: hq, b: { ...b, w: safeW + 0.3, d: safeD + 0.3 }, h: plotHeight(b.w, b.d), rot: 0 });
+        pendingProps.push({ group: holder, fallback: procedural, def: hq, b, h: plotHeight(b.w, b.d), rot: 0 });
       }
       continue;
     }
@@ -1481,12 +1541,13 @@ export function buildTerrain(
         const box = new THREE.Box3().setFromObject(cachedModel);
         const size = new THREE.Vector3();
         box.getSize(size);
-        const fit = Math.min(
-          b.w / Math.max(0.001, size.x),
-          b.d / Math.max(0.001, size.z),
+        const fitXZ = Math.min(
+          (b.w + 0.55) / Math.max(0.001, size.x),
+          (b.d + 0.42) / Math.max(0.001, size.z),
           h,
         );
-        cachedModel.scale.multiplyScalar(fit);
+        const fitY = Math.min(h * 1.15, fitXZ * 1.12);
+        cachedModel.scale.multiply(new THREE.Vector3(fitXZ, fitY, fitXZ));
         holder.add(cachedModel);
         group.add(holder);
         blockers.push({ node: holder, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
@@ -1588,8 +1649,13 @@ export function buildTerrain(
     wait: number;
   }[] = [];
   const shrineAuras: THREE.Object3D[] = [];
+  const isDioramaKind = (k: string): k is DioramaPropKind =>
+    k === 'mailbox' || k === 'flowercart' || k === 'shrinegate' ||
+    k === 'arceus_camp' || k === 'arceus_flag' || k === 'arceus_forage' ||
+    k === 'arceus_ballshrine' || k === 'arceus_watchtower';
+
   const spawnDioramaProp = (
-    kind: 'mailbox' | 'flowercart' | 'shrinegate',
+    kind: DioramaPropKind,
     wx: number,
     wz: number,
     scale = 1,
@@ -1602,7 +1668,21 @@ export function buildTerrain(
       ? makeDioramaMailbox()
       : kind === 'flowercart'
         ? makeDioramaFlowerCart()
-        : makeElementalShrineGate(color ?? 0x8fd8ff, active);
+        : kind === 'shrinegate'
+          ? makeElementalShrineGate(color ?? 0x8fd8ff, active)
+          : kind === 'arceus_camp'
+            ? makeArceusBaseCamp()
+            : kind === 'arceus_flag'
+              ? makeArceusFastTravelFlag()
+              : kind === 'arceus_forage'
+                ? makeArceusApricornTumblestone()
+                : kind === 'arceus_ballshrine'
+                  ? makeArceusWoodenPokeballShrine()
+                  : kind === 'arceus_ruinpillar'
+                    ? makeArceusCelesticaRuinPillar()
+                    : kind === 'arceus_villagegate'
+                      ? makeArceusJubilifeVillageGate()
+                      : makeArceusWardensWatchtower();
     holder.add(fallback);
     holder.position.set(wx, 0, wz);
     if (scale !== 1) holder.scale.setScalar(scale);
@@ -1617,8 +1697,40 @@ export function buildTerrain(
       ? 'poke_mailbox'
       : kind === 'flowercart'
         ? 'poke_flower_cart'
-        : 'sacred_shrine_gate';
-    const glbScale = kind === 'mailbox' ? 0.92 : kind === 'flowercart' ? 1.18 : 2.15;
+        : kind === 'shrinegate'
+          ? 'sacred_shrine_gate'
+          : kind === 'arceus_camp'
+            ? 'arceus_base_camp'
+            : kind === 'arceus_flag'
+              ? 'arceus_fast_travel_flag'
+              : kind === 'arceus_forage'
+                ? 'arceus_apricorn_tumblestone'
+                : kind === 'arceus_ballshrine'
+                  ? 'arceus_wooden_pokeball_shrine'
+                  : kind === 'arceus_ruinpillar'
+                    ? 'arceus_celestica_ruin_pillar'
+                    : kind === 'arceus_villagegate'
+                      ? 'arceus_jubilife_village_gate'
+                      : 'arceus_wardens_watchtower';
+    const glbScale = kind === 'mailbox'
+      ? 0.92
+      : kind === 'flowercart'
+        ? 1.18
+        : kind === 'shrinegate'
+          ? 2.15
+          : kind === 'arceus_camp'
+            ? 1.48
+            : kind === 'arceus_flag'
+              ? 2.15
+              : kind === 'arceus_forage'
+                ? 0.95
+                : kind === 'arceus_ballshrine'
+                  ? 1.28
+                  : kind === 'arceus_ruinpillar'
+                    ? 2.55
+                    : kind === 'arceus_villagegate'
+                      ? 2.85
+                      : 3.45;
     const def = propById(glbId);
     if (def) {
       const swapTarget = fallback.getObjectByName('shrine-fallback-body') ?? fallback;
@@ -1626,6 +1738,16 @@ export function buildTerrain(
     }
     return holder;
   };
+
+  // Sacred Peak (신성봉 — Spear Pillar / Temple of Sinnoh homage): line the outer cloud-sea flanks with Blender Celestica Ruin Pillars
+  if (sacredPeakNature3D && cols >= 12 && rows >= 24) {
+    for (const rz of [5.5, 13.5, 22.5, 31.5]) {
+      if (rz < rows - 3) {
+        spawnDioramaProp('arceus_ruinpillar', 3.4, rz, 0.98, Math.PI * 0.5);
+        spawnDioramaProp('arceus_ruinpillar', cols - 3.4, rz, 0.98, -Math.PI * 0.5);
+      }
+    }
+  }
 
   if (!interior && !flatTerrain3D) {
     const mailboxModels = new Set(['home', 'rival', 'pinehouse', 'alpinelodge', 'hanok', 'lab', 'townhall']);
@@ -1646,6 +1768,72 @@ export function buildTerrain(
         if (Math.abs(pickX - doorX) >= 1.35) {
           spawnDioramaProp('flowercart', pickX, frontZ, 0.92, pickX < doorX ? 0.18 : -0.18);
         }
+      }
+    }
+
+    // ── Pokémon Legends: Arceus non-blocking wilderness trail-margin dressing ──
+    // Placed ONLY on already-solid obstacle margin cells (tree/pine/rock) directly
+    // bordering an open trail (`flat`) away from map entry/exit borders, so walkable
+    // paths, tall grass, doorways and collision remain 100% untouched.
+    if (!urbanEvidence && env !== 'cave' && !/OceanScene|FerryScene|SacredPeakScene/i.test(sceneKey) && cols >= 14 && rows >= 14) {
+      const occupiedProps = new Set<string>(
+        propPlots.map((p) => `${Math.floor(p.x)}:${Math.floor(p.y)}`),
+      );
+      const candidates: Array<{ c: number; r: number; yaw: number; score: number }> = [];
+      let seedH = 2166136261 >>> 0;
+      for (let i = 0; i < sceneKey.length; i++) {
+        seedH = Math.imul(seedH ^ sceneKey.charCodeAt(i), 16777619) >>> 0;
+      }
+      for (let r = 3; r <= rows - 4; r++) {
+        for (let c = 3; c <= cols - 4; c++) {
+          const cell = cells[r * cols + c];
+          if (cell !== 'tree' && cell !== 'pine' && cell !== 'rock') continue;
+          if (occupiedProps.has(`${c}:${r}`)) continue;
+          let trailDx = 0, trailDz = 0, hasOpenNeighbor = false;
+          for (const [dx, dz] of [[0, 1], [1, 0], [-1, 0], [0, -1]] as const) {
+            if (cells[(r + dz) * cols + (c + dx)] === 'flat') {
+              trailDx = dx; trailDz = dz; hasOpenNeighbor = true;
+              break;
+            }
+          }
+          if (!hasOpenNeighbor) continue;
+          const hash = (Math.imul(c * 73856093 ^ r * 19349663, 2654435761) ^ seedH) >>> 0;
+          candidates.push({
+            c,
+            r,
+            yaw: Math.atan2(trailDx, trailDz),
+            score: hash,
+          });
+        }
+      }
+      candidates.sort((a, b) => a.score - b.score);
+      const isRuinOrAltar = /Ruins|Altar|Shrine|Peak|Summit/i.test(sceneKey);
+      const isVillageTown = /Town|Village/i.test(sceneKey);
+      const isExpeditionPass = /Pass|Highlands|Plateau|Valley|Foothills|Reaches/i.test(sceneKey);
+      const arceusLoadout: DioramaPropKind[] = isRuinOrAltar
+        ? ['arceus_ruinpillar', 'arceus_ballshrine', 'arceus_ruinpillar', 'arceus_flag']
+        : isVillageTown
+          ? ['arceus_flag', 'arceus_villagegate', 'arceus_ballshrine', 'arceus_forage']
+          : isExpeditionPass
+            ? ['arceus_flag', 'arceus_camp', 'arceus_forage', 'arceus_ballshrine']
+            : ['arceus_flag', 'arceus_forage', 'arceus_ballshrine', 'arceus_forage'];
+      const chosenSpots: Array<{ c: number; r: number }> = [];
+      for (const cand of candidates) {
+        if (chosenSpots.length >= arceusLoadout.length) break;
+        if (chosenSpots.some((s) => Math.hypot(s.c - cand.c, s.r - cand.r) < 7.5)) continue;
+        const kind = arceusLoadout[chosenSpots.length]!;
+        const propScale =
+          kind === 'arceus_camp'
+            ? 0.82
+            : kind === 'arceus_villagegate'
+              ? 0.72
+              : kind === 'arceus_ruinpillar'
+                ? 0.88
+                : kind === 'arceus_flag'
+                  ? 0.92
+                  : 0.95;
+        spawnDioramaProp(kind, cand.c + 0.5, cand.r + 0.5, propScale, cand.yaw);
+        chosenSpots.push({ c: cand.c, r: cand.r });
       }
     }
   }
@@ -1675,7 +1863,7 @@ export function buildTerrain(
   // Scene-pinned decorative props (pines, stone lanterns, ice statues), placed
   // at the centre of their tile.
   for (const p of propPlots) {
-    if (p.kind === 'mailbox' || p.kind === 'flowercart' || p.kind === 'shrinegate') {
+    if (isDioramaKind(p.kind)) {
       const obj = spawnDioramaProp(
         p.kind,
         p.x + 0.5,
@@ -1685,7 +1873,7 @@ export function buildTerrain(
         p.color,
         p.active ?? true,
       );
-      blockers.push({ node: obj, r: Math.max(0.7, p.kind === 'shrinegate' ? 1.15 : (p.scale ?? 1)), fade: 0 });
+      blockers.push({ node: obj, r: Math.max(0.7, p.kind === 'shrinegate' || p.kind === 'arceus_watchtower' ? 1.25 : (p.scale ?? 1)), fade: 0 });
       continue;
     }
     const storeFixture = p.kind.startsWith('store-');
@@ -1747,7 +1935,7 @@ export function buildTerrain(
       const streetIds = new Set<number>([
         ...cityTiles3D.road, ...cityTiles3D.sidewalk, ...(cityTiles3D.bridge ?? []),
       ]);
-      gctx.fillStyle = '#4a4a50';
+      gctx.fillStyle = '#9c8f7a';
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           if (!streetIds.has(tileMap[r][c])) continue;
@@ -1793,6 +1981,7 @@ export function buildTerrain(
     update(t: number, playerPos?: { x: number; z: number } | null) {
       const dt = lastT < 0 ? 0 : Math.max(0, Math.min(0.5, t - lastT));
       lastT = t;
+      arceusCloudTime.value = t;
       cityDetail?.update(t);
       crowd?.update(dt);
       sacredPeakNature?.update(t);
@@ -1810,8 +1999,8 @@ export function buildTerrain(
       if (playerPos) {
         const bx = Math.floor(playerPos.x / grassBucketSize);
         const bz = Math.floor(playerPos.z / grassBucketSize);
-        for (let oz = -1; oz <= 1; oz++) {
-          for (let ox = -1; ox <= 1; ox++) {
+        for (let oz = -3; oz <= 3; oz++) {
+          for (let ox = -3; ox <= 3; ox++) {
             const bucket = grassBuckets.get(`${bx + ox}:${bz + oz}`);
             if (bucket) for (const index of bucket) activeGrass.add(index);
           }
@@ -1825,7 +2014,8 @@ export function buildTerrain(
         const pdx = playerPos ? playerPos.x - p.x : 99;
         const pdz = playerPos ? playerPos.z - p.z : 99;
         const distSq = pdx * pdx + pdz * pdz;
-        const near = distSq < 0.82 * 0.82;
+        const near = distSq < 0.86 * 0.86;
+        const inWindField = distSq < 9.5 * 9.5;
         motion.age += dt;
         if (near && moving && (!motion.near || motion.age > 0.2)) {
           motion.age = 0;
@@ -1835,15 +2025,18 @@ export function buildTerrain(
         motion.near = near;
 
         const energy = Math.exp(-motion.age * 3.8);
-        if (!near && energy < 0.0008 && Math.abs(motion.pitch) < 0.001 && Math.abs(motion.roll) < 0.001) {
+        if (!near && !inWindField && energy < 0.0008 && Math.abs(motion.pitch) < 0.001 && Math.abs(motion.roll) < 0.001) {
           activeGrass.delete(i);
           continue;
         }
-        const kick = Math.sin(motion.age * 19) * 0.34 * energy;
-        const breeze = distSq < 2.4 * 2.4 ? Math.sin(t * 3.1 + motion.phase) * 0.025 : 0;
-        const pitch = -motion.dirZ * kick + breeze;
-        const roll = motion.dirX * kick + breeze * 0.55;
-        if (Math.abs(pitch - motion.pitch) > 0.001 || Math.abs(roll - motion.roll) > 0.001) {
+        const kick = Math.sin(motion.age * 19) * 0.36 * energy;
+        const gustWave = inWindField
+          ? (Math.sin(t * 2.35 - p.x * 0.52 - p.z * 0.36 + motion.phase * 0.18) * 0.085
+            + Math.cos(t * 3.8 - p.x * 0.85 + motion.phase * 0.35) * 0.032)
+          : 0;
+        const pitch = -motion.dirZ * kick + gustWave;
+        const roll = motion.dirX * kick + gustWave * 0.68;
+        if (Math.abs(pitch - motion.pitch) > 0.0015 || Math.abs(roll - motion.roll) > 0.0015) {
           motion.pitch = pitch;
           motion.roll = roll;
           grass.setSway(i, pitch, roll);
@@ -1870,12 +2063,13 @@ export function buildTerrain(
         box.getSize(size);
         // Model is 1 unit tall; scale so its footprint fills the plot without
         // overflowing, then let height follow (capped to the plot-derived h).
-        const fit = Math.min(
-          p.b.w / Math.max(0.001, size.x),
-          p.b.d / Math.max(0.001, size.z),
+        const fitXZ = Math.min(
+          (p.b.w + 0.55) / Math.max(0.001, size.x),
+          (p.b.d + 0.42) / Math.max(0.001, size.z),
           p.h,
         );
-        model.scale.multiplyScalar(fit);
+        const fitY = Math.min(p.h * 1.15, fitXZ * 1.12);
+        model.scale.multiply(new THREE.Vector3(fitXZ, fitY, fitXZ));
         model.rotation.y = p.rot;
         p.fallback.visible = false;
         p.group.add(model);

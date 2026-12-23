@@ -12,37 +12,26 @@ import { StarterPreview3D } from '../engine3d/StarterPreview3D';
 import { preloadModel } from '../engine3d/GlbModels';
 
 // ── Desk + reveal geometry (the lab's authored 800×500 space) ─────────────────
-// The three balls sit in a row on the desk, and the reveal stage is anchored
-// DIRECTLY ABOVE whichever one is selected — the starter has to look like it came
-// out of the ball the player is pointing at, not out of a fixed spot on the wall.
 const BALL_XS = [230, 400, 570];
 const BALL_REST_Y = 330;
-const BALL_LIFT_Y = 322;          // the selected ball rises slightly
+const BALL_LIFT_Y = 322;
 const BALL_RADIUS = 21;
-/** The artwork's footprint, stacked up from just above the lifted ball. */
 const ARTWORK_MAX = 176;
-const STAGE_BOTTOM = BALL_LIFT_Y - BALL_RADIUS - 5;   // 5px of air over the ball
-const ARTWORK_Y = STAGE_BOTTOM - ARTWORK_MAX / 2;
+const STAGE_BOTTOM = BALL_LIFT_Y - BALL_RADIUS - 5;
 const STAGE_TOP = STAGE_BOTTOM - ARTWORK_MAX;
 const NAME_BASELINE = STAGE_TOP - 22;
 const BADGE_Y = STAGE_TOP - 12;
-/** The caption band: ability, flavour and the control hint, laid out upward from
- *  the bottom edge of the view by MEASURED height (see layoutInfoBand). */
 const BAND_BOTTOM = 497;
 
 export class StarterSelectScene extends Phaser.Scene {
   private selectedIdx = 0;
-  /** One Poké Ball per starter, resting on the lab desk. */
   private balls: Phaser.GameObjects.Container[] = [];
-  /** Dedicated 3D starter turntable stage above the selected Poké Ball. */
   private preview3D?: StarterPreview3D;
-  /** Spotlight pool behind the reveal; slides along the desk with the selection. */
   private revealGlow!: Phaser.GameObjects.Container;
   private nameText!: Phaser.GameObjects.Text;
   private typeBadges: Phaser.GameObjects.GameObject[] = [];
   private abilityText!: Phaser.GameObjects.Text;
   private hintText!: Phaser.GameObjects.Text;
-  /** Backing plate behind the caption band; redrawn to fit its measured text. */
   private infoPanel!: Phaser.GameObjects.Graphics;
   private openedIdx = -1;
   private flavText!: Phaser.GameObjects.Text;
@@ -52,7 +41,7 @@ export class StarterSelectScene extends Phaser.Scene {
   private confirmPanel!: Phaser.GameObjects.Container;
   private confirmIdx = 0;
   private confirming = false;
-  private transitioning = false;  // guard against double-confirm
+  private transitioning = false;
 
   private leftKey!: Phaser.Input.Keyboard.Key;
   private rightKey!: Phaser.Input.Keyboard.Key;
@@ -90,10 +79,6 @@ export class StarterSelectScene extends Phaser.Scene {
     this.professorTyping = false;
     this.professorFullPage = '';
     this.cameras.main.fadeIn(500);
-    // The lab is authored in an 800×500 space; scale it up to fill the game view's
-    // height and centre it, so the selection screen fills the screen instead of
-    // sitting in the top-left with black borders. The background is extended to
-    // cover the wider sides that the zoom then reveals.
     this.cameras.main.setZoom(this.scale.height / 500);
     this.cameras.main.centerOn(400, 250);
     this.drawBackground();
@@ -107,7 +92,6 @@ export class StarterSelectScene extends Phaser.Scene {
     this.setDialogueMode(false);
     this.refreshSelection(false);
 
-    // Prof speech bubble — animated
     this.time.delayedCall(300, () => {
       this.showProfessorDialogue([
         'Prof. Song: Welcome! Three Pokémon from this region are waiting for a trainer.\nChoose the one who calls to you.',
@@ -118,125 +102,118 @@ export class StarterSelectScene extends Phaser.Scene {
   // ── Background / professor ────────────────────────────────────────────────
 
   private drawBackground() {
-    if (eventRoom(this,'lab')) {
-      this.add.text(30,18,tr("Prof. Song's Pokémon Lab"),{
-        fontSize:'14px',color:'#ffe994',fontStyle:'bold',backgroundColor:'#172c46ef',padding:{x:12,y:7},
-      });
+    if (eventRoom(this, 'lab')) {
+      const badge = this.add.graphics().setDepth(4);
+      badge.fillStyle(0x132036, 0.92);
+      badge.fillRoundedRect(22, 12, 232, 32, 9);
+      badge.lineStyle(1.5, 0xe2b653, 0.9);
+      badge.strokeRoundedRect(22, 12, 232, 32, 9);
+      this.add.text(36, 19, tr("Prof. Song's Pokémon Lab"), {
+        fontSize: '13px', color: '#ffe89c', fontStyle: 'bold',
+      }).setDepth(5);
       return;
     }
     const g = this.add.graphics();
-    // Floor / wall / wainscot — extended well past the authored 800px width so the
-    // zoomed-to-fill camera (see create) shows lab surfaces, not black, on the sides.
-    // Floor
-    g.fillStyle(0xd4c9a8, 1); g.fillRect(-120, 0, 1040, 500);
-    // Wall
-    g.fillStyle(0xe8e0cc, 1); g.fillRect(-120, 0, 1040, 160);
-    // Wainscot
-    g.fillStyle(0xc4b898, 1); g.fillRect(-120, 155, 1040, 8);
-    // Bookshelves left
+    g.fillStyle(0xb99262, 1); g.fillRect(-120, 0, 1040, 500);
+    g.fillStyle(0xf1e5ce, 1); g.fillRect(-120, 0, 1040, 160);
+    g.fillStyle(0x6b4326, 1); g.fillRect(-120, 155, 1040, 8);
     this.drawShelf(g, 10, 20);
-    // Lab bench right
-    g.fillStyle(0x8b7355, 1); g.fillRect(640, 20, 150, 130);
-    g.fillStyle(0x6b5a44, 1); g.fillRect(640, 140, 150, 10);
-    for (let i = 0; i < 3; i++) {
-      g.fillStyle([0xaaddff, 0xffeebb, 0xddffaa][i], 0.9);
-      g.fillEllipse(660 + i * 40, 100, 22, 34);
-      g.fillStyle(0x888888, 1); g.fillRect(668 + i * 40, 116, 6, 20);
-    }
-    this.add.text(720, 50, '🔬', { fontSize: '28px' });
-    // Window
-    g.fillStyle(0x99ddff, 0.5); g.fillRect(330, 10, 140, 100);
-    g.lineStyle(3, 0xffffff, 1); g.strokeRect(330, 10, 140, 100);
+    g.fillStyle(0x7d5130, 1); g.fillRect(640, 20, 150, 130);
+    g.fillStyle(0x58371f, 1); g.fillRect(640, 140, 150, 10);
+    g.fillStyle(0xffebc2, 0.85); g.fillRect(330, 10, 140, 100);
+    g.lineStyle(3, 0x5c3820, 1); g.strokeRect(330, 10, 140, 100);
     g.lineBetween(400, 10, 400, 110); g.lineBetween(330, 60, 470, 60);
-    // Title banner
-    g.fillStyle(0x1a3a5c, 0.88); g.fillRect(50, 8, 270, 38);
-    this.add.text(185, 27, tr("Prof. Song's Pokémon Lab"), {
-      fontSize: '14px', color: '#ffe44e', fontStyle: 'bold',
+    g.fillStyle(0x132036, 0.92); g.fillRoundedRect(50, 8, 270, 36, 9);
+    g.lineStyle(1.5, 0xe2b653, 0.9); g.strokeRoundedRect(50, 8, 270, 36, 9);
+    this.add.text(185, 26, tr("Prof. Song's Pokémon Lab"), {
+      fontSize: '14px', color: '#ffe89c', fontStyle: 'bold',
     }).setOrigin(0.5);
   }
 
   private drawShelf(g: Phaser.GameObjects.Graphics, x: number, y: number) {
-    g.fillStyle(0x7a5c38, 1); g.fillRect(x, y, 120, 130);
-    const bookColors = [0xcc3333, 0x3355cc, 0x33aa44, 0xddaa22, 0xaa33bb, 0x33aacc, 0xdd6622];
+    g.fillStyle(0x684226, 1); g.fillRect(x, y, 120, 130);
+    const bookColors = [0xb83b2b, 0x243b64, 0x457a54, 0xd4a23e, 0x7c4e2d, 0x365c68, 0xc86d2d];
     bookColors.forEach((c, i) => {
       g.fillStyle(c, 1); g.fillRect(x + 4 + i * 16, y + 8, 13, 50);
     });
-    g.fillStyle(0x9a7a58, 1); g.fillRect(x, y + 58, 120, 6);
+    g.fillStyle(0x8a5b36, 1); g.fillRect(x, y + 58, 120, 6);
     bookColors.slice(0, 5).forEach((c, i) => {
       g.fillStyle(c, 1); g.fillRect(x + 4 + i * 22, y + 68, 18, 55);
     });
   }
 
   private drawProfessor() {
-    // Prof. Song — drawn character (female scientist)
     const g = this.add.graphics().setDepth(5);
     const x = 100, y = 135;
-    g.fillStyle(0x000000, 0.15); g.fillEllipse(x, y + 12, 36, 8);
-    // Lab coat
-    g.fillStyle(0xffffff, 1); g.fillRect(x - 18, y - 22, 36, 35);
-    g.fillStyle(0xdddddd, 1); g.fillRect(x - 2, y - 20, 4, 14);
-    g.fillStyle(0xffffff, 1); g.fillRect(x - 24, y - 20, 8, 22); g.fillRect(x + 16, y - 20, 8, 22);
-    g.fillStyle(0x3355aa, 1); g.fillRect(x - 14, y + 13, 12, 18); g.fillRect(x + 2, y + 13, 12, 18);
-    g.fillStyle(0x222222, 1); g.fillRect(x - 14, y + 31, 10, 5); g.fillRect(x + 4, y + 31, 10, 5);
-    g.fillStyle(0xffcc99, 1); g.fillRect(x - 14, y - 3, 6, 10); g.fillRect(x + 8, y - 3, 6, 10);
+    g.fillStyle(0x000000, 0.18); g.fillEllipse(x, y + 12, 36, 8);
+    // Hisui Survey Scholar tweed coat + indigo waistcoat + crimson scarf
+    g.fillStyle(0x7a5c43, 1); g.fillRect(x - 18, y - 22, 36, 35);
+    g.fillStyle(0x243b64, 1); g.fillRect(x - 7, y - 18, 14, 26);
+    g.fillStyle(0xc84332, 1); g.fillRect(x - 8, y - 22, 16, 6);
+    g.fillStyle(0x7a5c43, 1); g.fillRect(x - 24, y - 20, 8, 22); g.fillRect(x + 16, y - 20, 8, 22);
+    g.fillStyle(0x2d3240, 1); g.fillRect(x - 14, y + 13, 12, 18); g.fillRect(x + 2, y + 13, 12, 18);
+    g.fillStyle(0x221e1c, 1); g.fillRect(x - 14, y + 31, 10, 5); g.fillRect(x + 4, y + 31, 10, 5);
     g.fillStyle(0xffcc99, 1); g.fillRect(x - 10, y - 34, 20, 16);
-    g.fillStyle(0x222222, 1); g.fillRect(x - 10, y - 34, 20, 6);
-    // Glasses
-    g.lineStyle(2, 0x333333, 1);
-    g.strokeRect(x - 8, y - 26, 6, 5); g.strokeRect(x + 2, y - 26, 6, 5);
-    g.lineBetween(x - 2, y - 24, x + 2, y - 24);
-    const professor=trainerPreview(this,'npc_song',86,290,148);
-    if(professor) {
+    g.fillStyle(0x3a2a20, 1); g.fillRect(x - 10, y - 34, 20, 6);
+
+    const professor = trainerPreview(this, 'npc_song', 86, 290, 148);
+    if (professor) {
       g.setVisible(false);
-      this.add.ellipse(86,350,78,15,0x442839,.22).setDepth(2);
+      this.add.ellipse(86, 350, 78, 15, 0x241812, 0.26).setDepth(2);
       professor.setDepth(4);
     }
-    // Speech bubble — anchored along the BOTTOM of the screen. It used to sit
-    // across the upper third, which is exactly where the chosen starter now
-    // appears, so the professor was talking over the Pokémon. It lives on its
-    // own graphics layer so it can be hidden while the player is browsing.
+
+    // Legends: Arceus Hanji / Washi Parchment speech scroll
     const bx = 24, by = 380, bw = 752, bh = 96;
     const bub = this.add.graphics().setDepth(5);
     this.bubbleGfx = bub;
-    bub.fillStyle(0xffffff, 0.97); bub.fillRoundedRect(bx, by, bw, bh, 12);
-    bub.lineStyle(3, 0x334466, 1); bub.strokeRoundedRect(bx, by, bw, bh, 12);
-    bub.fillStyle(0xffffff, 0.95);
-    bub.fillTriangle(bx + 40, by + 6, bx + 96, by + 6, bx + 52, by - 26);
-    this.profText = this.add.text(bx + 18, by + 14, '', {
-      fontSize: '14px', color: '#1a2a4a',
-      wordWrap: { width: bw - 36, useAdvancedWrap: true }, lineSpacing: 6,
+    bub.fillStyle(0x060a14, 0.34); bub.fillRoundedRect(bx + 3, by + 4, bw, bh, 12);
+    bub.fillStyle(0xf6efe0, 0.98); bub.fillRoundedRect(bx, by, bw, bh, 12);
+    bub.lineStyle(2.8, 0x1d2d4a, 1); bub.strokeRoundedRect(bx, by, bw, bh, 12);
+    bub.lineStyle(1.2, 0xd8ab4c, 0.88); bub.strokeRoundedRect(bx + 5, by + 5, bw - 10, bh - 10, 9);
+    bub.fillStyle(0xc83e2e, 0.95); bub.fillRoundedRect(bx + 11, by + 14, 4, bh - 28, 2);
+    bub.fillStyle(0xf6efe0, 0.98);
+    bub.fillTriangle(bx + 44, by + 4, bx + 92, by + 4, bx + 54, by - 22);
+    bub.lineStyle(2.4, 0x1d2d4a, 1);
+    bub.lineBetween(bx + 44, by + 1, bx + 54, by - 22);
+    bub.lineBetween(bx + 54, by - 22, bx + 92, by + 1);
+
+    this.profText = this.add.text(bx + 24, by + 14, '', {
+      fontSize: '14px', color: '#1b2538', fontStyle: 'bold',
+      wordWrap: { width: bw - 46, useAdvancedWrap: true }, lineSpacing: 6,
     }).setDepth(6);
-    this.profAdvance = this.add.text(bx + bw - 18, by + bh - 14, tr('▼  ENTER'), {
-      fontSize: '11px', color: '#315886', fontStyle: 'bold',
-    }).setOrigin(1, 1).setDepth(7).setVisible(false).setData('baseY', by + bh - 14);
+    this.profAdvance = this.add.text(bx + bw - 18, by + bh - 13, tr('▼  ENTER'), {
+      fontSize: '11px', color: '#b83b2b', fontStyle: 'bold',
+    }).setOrigin(1, 1).setDepth(7).setVisible(false).setData('baseY', by + bh - 13);
   }
 
-  // ── Cards ─────────────────────────────────────────────────────────────────
+  // ── Zelkova Crafting Desk & Handcrafted Hisui Poké Balls ──────────────────
 
-  /** The lab desk the three Poké Balls rest on. */
   private createDesk() {
     const g = this.add.graphics().setDepth(3);
     const top = 330, h = 26;
-    // Table top with a lit front edge, and legs receding into shadow.
-    g.fillStyle(0x000000, 0.16); g.fillEllipse(400, top + h + 26, 560, 26);
-    g.fillStyle(0x9c7a52, 1); g.fillRect(120, top, 560, h);
-    g.fillStyle(0xb8935f, 1); g.fillRect(120, top, 560, 7);           // polished highlight
-    g.fillStyle(0x6f5436, 1); g.fillRect(120, top + h, 560, 8);       // shadowed lip
-    g.fillStyle(0x7d603d, 1);
-    g.fillRect(150, top + h + 8, 16, 42); g.fillRect(634, top + h + 8, 16, 42);
-    // A felt runner so the balls read as "presented", not just placed.
-    g.fillStyle(0x2c4a6e, 0.9); g.fillRect(150, top + 6, 500, 14);
-    g.fillStyle(0x3f6796, 0.9); g.fillRect(150, top + 6, 500, 3);
+    g.fillStyle(0x000000, 0.22); g.fillEllipse(400, top + h + 26, 566, 26);
+    // Seasoned dark zelkova timber table + brass corner studs
+    g.fillStyle(0x7c4f2d, 1); g.fillRect(120, top, 560, h);
+    g.fillStyle(0x9c683d, 1); g.fillRect(120, top, 560, 6);
+    g.fillStyle(0x52321b, 1); g.fillRect(120, top + h, 560, 8);
+    g.fillStyle(0x5e3a20, 1);
+    g.fillRect(150, top + h + 8, 18, 42); g.fillRect(632, top + h + 8, 18, 42);
+    // Deep Hisui Survey Indigo presentation cloth runner with gold & crimson border
+    g.fillStyle(0x1b2f52, 0.96); g.fillRect(148, top + 5, 504, 16);
+    g.fillStyle(0xe2b653, 0.92); g.fillRect(148, top + 5, 504, 2);
+    g.fillStyle(0xc83e2e, 0.88); g.fillRect(148, top + 19, 504, 2);
+    for (const bx of BALL_XS) {
+      g.lineStyle(1.2, 0xe2b653, 0.55);
+      g.strokeEllipse(bx, top + 13, 56, 11);
+    }
   }
 
-  /** Where the chosen starter appears once its ball opens. */
   private createRevealStage() {
-    // Soft spotlight pool behind the reveal. It lives in a container rather than
-    // baked graphics so it can slide along the desk with the selection.
     this.revealGlow = this.add.container(0, 0).setDepth(2);
     this.revealGlow.add([
-      this.add.ellipse(0, STAGE_BOTTOM - 66, 300, 196, 0xffffff, 0.13),
-      this.add.ellipse(0, STAGE_BOTTOM - 44, 210, 132, 0xffe9b8, 0.10),
+      this.add.ellipse(0, STAGE_BOTTOM - 66, 304, 198, 0xfff0c4, 0.16),
+      this.add.ellipse(0, STAGE_BOTTOM - 44, 212, 134, 0xe8bc52, 0.13),
     ]);
 
     this.preview3D = new StarterPreview3D(this, {
@@ -247,12 +224,11 @@ export class StarterSelectScene extends Phaser.Scene {
     });
 
     this.nameText = this.add.text(BALL_XS[0], NAME_BASELINE, '', {
-      fontSize: '22px', color: '#ffffff', fontStyle: 'bold',
-      stroke: '#1a2a4a', strokeThickness: 5,
+      fontSize: '22px', color: '#fff6dc', fontStyle: 'bold',
+      stroke: '#142034', strokeThickness: 5,
     }).setOrigin(0.5, 1).setDepth(12);
   }
 
-  /** Slide the whole reveal stage over the ball at `idx`. */
   private positionRevealStage(idx: number, animated: boolean) {
     const anchorX = BALL_XS[idx] ?? 400;
     this.preview3D?.setRect({
@@ -269,12 +245,11 @@ export class StarterSelectScene extends Phaser.Scene {
     }
   }
 
-  /** Three Poké Balls in a row on the desk — the actual selectors. */
   private createBalls() {
     STARTERS.forEach((s, i) => {
       const ball = this.buildBall(BALL_XS[i], BALL_REST_Y);
       ball.setInteractive(
-        new Phaser.Geom.Rectangle(-30, -34, 60, 60),
+        new Phaser.Geom.Rectangle(-30, -38, 60, 66),
         Phaser.Geom.Rectangle.Contains,
       );
       ball.on('pointerdown', () => {
@@ -293,70 +268,91 @@ export class StarterSelectScene extends Phaser.Scene {
     });
   }
 
-  /** A Poké Ball drawn from primitives, with its own shadow and shine. */
+  /** Handcrafted Legends: Arceus Hisui Wooden & Vermilion-Tumblestone Poké Ball
+   *  with forged iron equatorial ring, front brass latch clasp & top steam chimney! */
   private buildBall(x: number, y: number): Phaser.GameObjects.Container {
     const c = this.add.container(x, y).setDepth(11);
-    const shadow = this.add.ellipse(0, 20, 44, 12, 0x000000, 0.28);
+    const shadow = this.add.ellipse(0, 21, 46, 12, 0x120c08, 0.34);
     const g = this.add.graphics();
     const R = 21;
-    g.fillStyle(0xd8342c, 1);
+
+    // Dark zelkova wood presentation ring cradle on desk
+    g.fillStyle(0x4f311b, 1);
+    g.fillEllipse(0, 18, 34, 8);
+    g.lineStyle(1.2, 0xd8a644, 0.85);
+    g.strokeEllipse(0, 17, 30, 6);
+
+    // Upper dome: carved vermilion-crimson Apricorn / Tumblestone shell
+    g.fillStyle(0xc83a28, 1);
     g.slice(0, 0, R, Phaser.Math.DegToRad(180), Phaser.Math.DegToRad(360), false);
     g.fillPath();
-    g.fillStyle(0xf2f2f0, 1);
+
+    // Lower bowl: seasoned carved zelkova wood with subtle grain highlight
+    g.fillStyle(0x9a6638, 1);
     g.slice(0, 0, R, Phaser.Math.DegToRad(0), Phaser.Math.DegToRad(180), false);
     g.fillPath();
-    g.fillStyle(0x24262b, 1); g.fillRect(-R, -3, R * 2, 6);
-    g.lineStyle(2, 0x24262b, 1); g.strokeCircle(0, 0, R);
-    g.fillStyle(0x24262b, 1); g.fillCircle(0, 0, 7);
-    g.fillStyle(0xf2f2f0, 1); g.fillCircle(0, 0, 4.4);
-    // specular highlight
-    g.fillStyle(0xffffff, 0.5); g.fillEllipse(-7, -9, 9, 6);
+    g.lineStyle(1.3, 0xb8814d, 0.65);
+    g.beginPath();
+    g.arc(0, 1, R * 0.72, Phaser.Math.DegToRad(22), Phaser.Math.DegToRad(158), false);
+    g.strokePath();
+
+    // Top brass steam-vent chimney (signature Hisuian Poké Ball silhouette!)
+    g.fillStyle(0xd9a443, 1);
+    g.fillRoundedRect(-5.5, -R - 4.5, 11, 5.5, 2);
+    g.fillStyle(0xf2c864, 1);
+    g.fillRect(-3.8, -R - 6.2, 7.6, 2.4);
+    g.fillStyle(0x221e22, 1);
+    g.fillRect(-2.2, -R - 6.5, 4.4, 1.4);
+
+    // Forged dark-iron equatorial seam band + brass rivets + ink contour
+    g.fillStyle(0x252228, 1);
+    g.fillRect(-R, -3.2, R * 2, 6.4);
+    g.fillStyle(0xe2b44e, 0.95);
+    g.fillCircle(-13, 0, 1.4);
+    g.fillCircle(13, 0, 1.4);
+    g.lineStyle(2.2, 0x1e1a20, 1);
+    g.strokeCircle(0, 0, R);
+
+    // Front hinged forged-brass clasp plate & ivory-gold release stud
+    g.fillStyle(0xdda848, 1);
+    g.fillRoundedRect(-5.6, -6.4, 11.2, 12.8, 3);
+    g.lineStyle(1.4, 0x4b3118, 1);
+    g.strokeRoundedRect(-5.6, -6.4, 11.2, 12.8, 3);
+    g.fillStyle(0x7a4e2a, 1);
+    g.fillRect(-3.2, -4.4, 6.4, 3.2);
+    g.fillStyle(0xfff4d6, 1);
+    g.fillCircle(0, 2.1, 2.7);
+
+    // Soft watercolor specular sheen on upper Tumblestone dome
+    g.fillStyle(0xffead2, 0.42);
+    g.fillEllipse(-7.5, -9.5, 8.5, 5.2);
+
     c.add([shadow, g]);
     c.setData('shadow', shadow);
     return c;
   }
 
-
-
   // ── Info area (bottom) ────────────────────────────────────────────────────
 
-  /**
-   * The caption band under the desk: ability, flavour text, control hint.
-   *
-   * These used to sit at fixed y offsets (402 / 428 / 490) with a rule ruled
-   * across 420. That only ever fitted at 1×. Touch devices enlarge on-canvas
-   * fonts by up to 2× (see UiScale), which grew the ability line and turned the
-   * flavour into a taller paragraph — so the three overlapped each other and the
-   * rule was drawn straight through the words. Everything here is therefore
-   * positioned by MEASURED height in layoutInfoBand(), never by a fixed offset.
-   */
   private createInfoArea() {
     this.infoPanel = this.add.graphics().setDepth(8);
 
     this.abilityText = this.add.text(400, BAND_BOTTOM, '', {
-      fontSize: '11px', color: '#ffe9a8', fontStyle: 'bold', align: 'center',
+      fontSize: '11px', color: '#ffe89c', fontStyle: 'bold', align: 'center',
     }).setOrigin(0.5, 0).setDepth(9);
 
     this.flavText = this.add.text(400, BAND_BOTTOM, '', {
-      fontSize: '12px', color: '#f2ede2', wordWrap: { width: 700 }, align: 'center',
+      fontSize: '12px', color: '#f6efe0', wordWrap: { width: 700 }, align: 'center',
       lineSpacing: 2,
     }).setOrigin(0.5, 0).setDepth(9);
 
-    // A phone has no SPACE key and no arrow keys, so it gets the gesture it can
-    // actually perform — and one line instead of two things to read.
     this.hintText = this.add.text(400, BAND_BOTTOM, isTouchDevice()
       ? t('Tap a Poké Ball, then tap again to choose', '몬스터볼을 탭하고 다시 탭하면 결정')
       : t('◀ ▶ to browse     SPACE / ENTER to choose', '◀ ▶ 둘러보기     SPACE / ENTER 선택'), {
-      fontSize: '11px', color: '#ffe44e', align: 'center',
+      fontSize: '11px', color: '#e6c160', align: 'center',
     }).setOrigin(0.5, 0).setDepth(9);
   }
 
-  /**
-   * Stack the caption band upward from the bottom of the view, then draw its
-   * backing plate to whatever height the text actually needed. Called after every
-   * text change, because the flavour paragraph's line count varies by starter and
-   * by font scale.
-   */
   private layoutInfoBand() {
     if (!this.infoPanel) return;
     const GAP = 3;
@@ -375,12 +371,10 @@ export class StarterSelectScene extends Phaser.Scene {
 
     this.infoPanel.clear();
     if (!shown) return;
-    // The plate is opaque behind the text: the flavour used to be light type on
-    // the pale lab floor, held together only by a stroke.
-    const top = Math.round(y - 3);
-    this.infoPanel.fillStyle(0x16233c, 0.92);
+    const top = Math.round(y - 4);
+    this.infoPanel.fillStyle(0x111c2f, 0.94);
     this.infoPanel.fillRect(-120, top, 1040, 500 - top);
-    this.infoPanel.lineStyle(2, 0x5577aa, 1);
+    this.infoPanel.lineStyle(2, 0xe2b653, 0.92);
     this.infoPanel.lineBetween(-120, top, 920, top);
   }
 
@@ -388,14 +382,16 @@ export class StarterSelectScene extends Phaser.Scene {
 
   private createConfirmPanel() {
     this.confirmPanel = this.add.container(400, 380).setDepth(50).setVisible(false);
-    const bg = this.add.rectangle(0, 0, 300, 100, 0x0d0d2e, 0.97)
-      .setStrokeStyle(2, 0xffffff);
+    const bg = this.add.rectangle(0, 0, 316, 104, 0x132036, 0.98)
+      .setStrokeStyle(2.4, 0xe2b653);
+    const inner = this.add.rectangle(0, 0, 304, 92, 0x000000, 0)
+      .setStrokeStyle(1, 0xf6ecd6, 0.32);
     const q = this.add.text(0, -25, '', {
-      fontSize: '14px', color: '#ffffff', align: 'center',
+      fontSize: '14px', color: '#fbf5e6', fontStyle: 'bold', align: 'center',
     }).setOrigin(0.5);
-    const yes = this.add.text(-60, 12, tr('▶ YES'), { fontSize: '16px', color: '#ffffff' }).setOrigin(0.5);
-    const no  = this.add.text(60,  12, tr('  NO'),  { fontSize: '16px', color: '#888888' }).setOrigin(0.5);
-    this.confirmPanel.add([bg, q, yes, no]);
+    const yes = this.add.text(-62, 14, tr('▶ YES'), { fontSize: '16px', color: '#ffe89c', fontStyle: 'bold' }).setOrigin(0.5);
+    const no  = this.add.text(62,  14, tr('  NO'),  { fontSize: '16px', color: '#9aa8be', fontStyle: 'bold' }).setOrigin(0.5);
+    this.confirmPanel.add([bg, inner, q, yes, no]);
     this.confirmPanel.setData('q', q);
     this.confirmPanel.setData('yes', yes);
     this.confirmPanel.setData('no', no);
@@ -440,18 +436,14 @@ export class StarterSelectScene extends Phaser.Scene {
     if (advancePressed) this.openConfirm();
   }
 
-  // ── Selection refresh ─────────────────────────────────────────────────────
+  // ── Selection refresh & Hisui Steam-Vent Ball Release ─────────────────────
 
-  /** The bubble and the starter's own text share the lower band, so exactly one
-   *  of them is on screen at a time and nothing ever overlaps. */
   private setDialogueMode(active: boolean) {
     this.bubbleGfx?.setVisible(active);
     this.profText?.setVisible(active);
     if (!active) this.profAdvance?.setVisible(false);
     this.flavText?.setVisible(!active);
     this.abilityText?.setVisible(!active);
-    // The hint goes too: the professor's bubble reaches down to y=476, and a
-    // caption plate tall enough to hold the hint would clip its lower edge.
     this.hintText?.setVisible(!active);
     this.layoutInfoBand();
   }
@@ -475,25 +467,17 @@ export class StarterSelectScene extends Phaser.Scene {
         ball.setScale(selected ? 1.18 : 1);
         ball.setY(selected ? BALL_LIFT_Y : BALL_REST_Y);
       }
-      // The chosen ball keeps a slow idle wobble so the row never looks static.
-      ball.setAngle(selected ? 0 : 0);
+      ball.setAngle(0);
     });
 
-    // Move the stage before the ball opens, so the starter rises out of the ball
-    // the player just picked instead of appearing over the previous one.
     this.positionRevealStage(this.selectedIdx, animated);
     if (changed) this.openBall(this.selectedIdx, animated);
     this.flavText.setText(tr(s.flavorA));
-    // Both captions have their final text by now, so reflow the band around the
-    // heights they actually occupy.
     this.layoutInfoBand();
   }
 
-  /**
-   * Open the selected Poké Ball and present its occupant: a flash at the ball,
-   * then the starter rises on the reveal stage — as a real 3D model when one has
-   * been generated for that species, otherwise as its artwork.
-   */
+  /** Open the Hisui Poké Ball with a golden Arceus spark flash AND a signature
+   *  vertical white steam puff shooting from the top brass chimney! */
   private openBall(idx: number, animated: boolean) {
     this.openedIdx = idx;
     const s = STARTERS[idx];
@@ -501,20 +485,39 @@ export class StarterSelectScene extends Phaser.Scene {
 
     if (animated && ball) {
       sfxBallOpen(this);
-      // A burst of light at the ball, expanding and fading.
-      const flash = this.add.circle(ball.x, ball.y, 10, 0xffffff, 0.9).setDepth(20);
+      const flash = this.add.circle(ball.x, ball.y, 10, 0xffe89c, 0.92).setDepth(20);
       this.tweens.add({
         targets: flash, radius: 64, alpha: 0,
         duration: 340, ease: 'Cubic.Out',
         onComplete: () => flash.destroy(),
       });
+      // Signature Legends: Arceus chimney steam plumes + golden spark motes
+      for (let p = 0; p < 5; p++) {
+        const puff = this.add.circle(
+          ball.x + (p - 2) * 3.5,
+          ball.y - BALL_RADIUS - 6,
+          4 + (p % 2) * 2.5,
+          p % 2 === 0 ? 0xfaf6ec : 0xffe28a,
+          0.86,
+        ).setDepth(21);
+        this.tweens.add({
+          targets: puff,
+          x: puff.x + (p - 2) * 7,
+          y: puff.y - 34 - p * 5,
+          scaleX: 2.1,
+          scaleY: 2.1,
+          alpha: 0,
+          duration: 420 + p * 45,
+          ease: 'Quad.Out',
+          onComplete: () => puff.destroy(),
+        });
+      }
       this.tweens.add({
         targets: ball, scaleX: 1.42, scaleY: 0.82,
         duration: 90, yoyo: true, ease: 'Quad.Out',
       });
     }
 
-    // Name + ability plate.
     this.nameText.setText(pokeNameEn(s.data.name));
     this.abilityText.setText(`${t('Ability', '특성')}: ${abilityName(s.ability)}`);
     this.buildTypeBadges(s);
@@ -522,18 +525,13 @@ export class StarterSelectScene extends Phaser.Scene {
     this.preview3D?.show(s.spriteKey);
   }
 
-  /** Type chips under the reveal, rebuilt whenever the starter changes. */
   private buildTypeBadges(s: StarterDef) {
     this.typeBadges.forEach(b => b.destroy());
     this.typeBadges = [];
     const types = [s.data.type1, s.data.type2].filter(Boolean) as string[];
     const anchorX = BALL_XS[this.selectedIdx] ?? 400;
     types.forEach((ty, ti) => {
-      // Chips ride just under the name plate. They used to sit at y=302, which is
-      // now where the ball itself is — they would have covered it.
       const bx = anchorX + (types.length === 1 ? 0 : ti === 0 ? -38 : 38);
-      // Build the label first and fit the chip to it. A fixed 66×18 chip could not
-      // hold the label once touch font scaling grew it.
       const label = this.add.text(bx, BADGE_Y, typeName(ty), {
         fontSize: '9px', color: '#ffffff', fontStyle: 'bold',
       }).setOrigin(0.5).setDepth(13);
@@ -542,7 +540,7 @@ export class StarterSelectScene extends Phaser.Scene {
         Math.max(60, Math.round(label.displayWidth + 14)),
         Math.max(16, Math.round(label.displayHeight + 5)),
         TYPE_COLORS[ty] ?? 0x888888, 1,
-      ).setStrokeStyle(1, 0x000000, 0.35).setDepth(12);
+      ).setStrokeStyle(1.2, 0xf6ecd6, 0.55).setDepth(12);
       this.typeBadges.push(badge, label);
     });
   }
@@ -563,12 +561,11 @@ export class StarterSelectScene extends Phaser.Scene {
   private refreshConfirm() {
     const yes = this.confirmPanel.getData('yes') as Phaser.GameObjects.Text;
     const no  = this.confirmPanel.getData('no')  as Phaser.GameObjects.Text;
-    yes.setText(this.confirmIdx === 0 ? '▶ YES' : '  YES').setColor(this.confirmIdx === 0 ? '#ffffff' : '#888888');
-    no.setText(this.confirmIdx === 1  ? '▶ NO'  : '  NO').setColor(this.confirmIdx === 1 ? '#ffffff' : '#888888');
+    yes.setText(this.confirmIdx === 0 ? '▶ YES' : '  YES').setColor(this.confirmIdx === 0 ? '#ffe89c' : '#8e9cb2');
+    no.setText(this.confirmIdx === 1  ? '▶ NO'  : '  NO').setColor(this.confirmIdx === 1 ? '#ffe89c' : '#8e9cb2');
   }
 
   private handleConfirm() {
-    // Prevent firing twice (e.g. user pressing SPACE again during the delay)
     if (this.transitioning) return;
 
     if (this.confirmIdx === 1) {
@@ -581,7 +578,6 @@ export class StarterSelectScene extends Phaser.Scene {
     this.confirming     = false;
     this.confirmPanel.setVisible(false);
 
-    // Save chosen starter
     const chosen = STARTERS[this.selectedIdx];
     this.registry.set('starterChosen', true);
     this.registry.set('starterKey',   chosen.spriteKey);
@@ -589,34 +585,27 @@ export class StarterSelectScene extends Phaser.Scene {
     this.registry.set('starterLevel', 5);
     this.registry.set('starterExp',   0);
 
-    // Initialise party with starter
     PartySystem.initFromStarter(this.registry);
-
-    // Prof. Song also gives the Pokédex — mark the starter caught
     DexTracker.grantPokedex(this.registry);
     DexTracker.markCaught(this.registry, chosen.spriteKey);
-
-    // …and her Exp. Share (학습장치): from now on the whole party shares battle EXP.
     Inventory.add(this.registry, 'expshare');
 
-    // Rival picks the type that beats the player's type
-    // Water → Grass, Fire → Water, Grass → Fire
     const RIVAL_IDX: Record<string, number> = {
-      munkain:  1,  // Player Grass → Rival Fire (Vipour)
-      vipour:   2,  // Player Fire  → Rival Water (Onnurian)
-      onnurian: 0,  // Player Water → Rival Grass (Munkain)
+      munkain:  1,
+      vipour:   2,
+      onnurian: 0,
     };
     const rivalIdx = RIVAL_IDX[chosen.spriteKey] ?? 2;
     const rival    = STARTERS[rivalIdx];
     this.registry.set('rivalKey',  rival.spriteKey);
-    this.registry.set('rivalName', rivalTrainerName(this.registry));   // 'Minhyuk' (male) / 'Soohyun' (female)
+    this.registry.set('rivalName', rivalTrainerName(this.registry));
 
     this.showProfessorDialogue(
       [`Prof. Song: Excellent choice! ${chosen.data.name} is happy to travel with you.\nAnd take this — your very own Pokédex! Press M, open your BAG,\nand select the Pokémon Encyclopedia to study every Pokémon you meet.`,
        `Prof. Song: One more thing — take this Exp. Share.\nWhile it's ON, every Pokémon in your party gains EXP from battle,\neven benched ones. Open your BAG anytime to switch it on or off.`],
       () => {
         this.cameras.main.fadeOut(400, 0, 0, 0, () => {
-          this.scene.start('PokemonLabScene');   // back into the lab — Song is right there
+          this.scene.start('PokemonLabScene');
         });
       },
     );

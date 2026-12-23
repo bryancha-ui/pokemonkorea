@@ -208,13 +208,14 @@
     "idolena": {
       "sourceFile": "idolena/idolena.glb",
       "beforeBytes": 23788200,
-      "afterBytes": 308752,
-      "reductionPercent": 98.7,
+      "afterBytes": 344840,
+      "reductionPercent": 98.55,
       "beforeVertices": 288251,
-      "afterVertices": 122012,
+      "afterVertices": 45606,
       "beforeSha256": "856b48edbb5a0654dad3560d94256790ead1863f65c851644c8c53b281dcaf18",
-      "afterSha256": "4dab2d43df9e2f9f847a22906b4c9c78eecd0efd56293a727a079a8738423690",
-      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)"
+      "afterSha256": "8d566057a50909f9a2c4feb897a834844922515b0bda4085e0f50754b8e4105d",
+      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)",
+      "repaired": "2026-12-23 one-sided eyes/markings, floating sketch fragments or flat geometry repaired (previous file in tmp/models3d-backup-20261223)"
     },
     "kelpoxin": {
       "sourceFile": "kelpoxin/kelpoxin.glb",
@@ -230,13 +231,14 @@
     "kingfisher": {
       "sourceFile": "kingfisher/kingfisher.glb",
       "beforeBytes": 23470748,
-      "afterBytes": 304724,
-      "reductionPercent": 98.7,
+      "afterBytes": 348776,
+      "reductionPercent": 98.51,
       "beforeVertices": 302316,
-      "afterVertices": 135236,
+      "afterVertices": 62205,
       "beforeSha256": "35da6738b6a96c42cd7a612ab3845dc6c7a7d12a885c302b9c99be2066aaa344",
-      "afterSha256": "1aa956c198a3017b7aa8d80c65cd1cde2cb97fd0828c067c34eaddb55c7a7ef9",
-      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)"
+      "afterSha256": "4c01f51fa7d2bef6d31ad3f185a2276263c98339b13f8ef0d872bd75567f80ac",
+      "decimatedTriangles": "2026-11-16 mesh simplification to ~40-60k triangles (originals in tmp/models3d-backup-20261116)",
+      "repaired": "2026-12-23 one-sided eyes/markings, floating sketch fragments or flat geometry repaired (previous file in tmp/models3d-backup-20261223)"
     },
     "longroffe": {
       "sourceFile": "longroffe/longroffe.glb",

@@ -81,8 +81,8 @@ function makeRugTexture(): THREE.CanvasTexture {
   ctx.clearRect(0, 0, 512, 512);
 
   const cx = 256, cy = 256;
-  // Outer woven fringe ring
-  ctx.strokeStyle = '#f3e5cc';
+  // Outer woven hemp fringe ring
+  ctx.strokeStyle = '#ead7b3';
   ctx.lineWidth = 8;
   for (let a = 0; a < Math.PI * 2; a += Math.PI / 36) {
     ctx.beginPath();
@@ -91,57 +91,76 @@ function makeRugTexture(): THREE.CanvasTexture {
     ctx.stroke();
   }
 
-  // Main navy-slate border
-  ctx.fillStyle = '#324869';
+  // Hisui Survey Corps deep indigo border
+  ctx.fillStyle = '#22385c';
   ctx.beginPath();
   ctx.arc(cx, cy, 236, 0, Math.PI * 2);
   ctx.fill();
 
-  // Warm gold braided trim
-  ctx.strokeStyle = '#f0c467';
+  // Brushed Arceus celestial gold trim & tatami-sage inner ring
+  ctx.strokeStyle = '#e5b852';
   ctx.lineWidth = 8;
   ctx.beginPath();
   ctx.arc(cx, cy, 218, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Warm cream inner field
-  ctx.fillStyle = '#f6ead5';
+  ctx.fillStyle = '#688459';
   ctx.beginPath();
-  ctx.arc(cx, cy, 208, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 210, 0, Math.PI * 2);
   ctx.fill();
 
-  // Subtle Poké Ball pastel motif in center
+  ctx.fillStyle = '#f4e7cb';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 186, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Golden Arceus compass spokes around center crest
+  ctx.strokeStyle = 'rgba(222, 174, 72, 0.55)';
+  ctx.lineWidth = 6;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 144, cy + Math.sin(a) * 144);
+    ctx.lineTo(cx + Math.cos(a) * 178, cy + Math.sin(a) * 178);
+    ctx.stroke();
+  }
+
+  // Handcrafted Wooden & Vermilion Hisui Poké Ball center medallion
   ctx.save();
   ctx.beginPath();
-  ctx.arc(cx, cy, 146, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 136, 0, Math.PI * 2);
   ctx.clip();
 
-  ctx.fillStyle = '#df5b57';
-  ctx.fillRect(cx - 150, cy - 150, 300, 150);
-  ctx.fillStyle = '#fff9ee';
-  ctx.fillRect(cx - 150, cy, 300, 150);
-  ctx.fillStyle = '#2d3748';
-  ctx.fillRect(cx - 150, cy - 11, 300, 22);
+  ctx.fillStyle = '#c83e2e';
+  ctx.fillRect(cx - 140, cy - 140, 280, 140);
+  ctx.fillStyle = '#b9834e';
+  ctx.fillRect(cx - 140, cy, 280, 140);
+  ctx.fillStyle = '#262328';
+  ctx.fillRect(cx - 140, cy - 11, 280, 22);
+  // Top brass steam-vent cap motif
+  ctx.fillStyle = '#e5b852';
+  ctx.fillRect(cx - 24, cy - 136, 48, 22);
   ctx.restore();
 
-  ctx.strokeStyle = '#2d3748';
+  ctx.strokeStyle = '#262328';
   ctx.lineWidth = 10;
   ctx.beginPath();
-  ctx.arc(cx, cy, 146, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 136, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.fillStyle = '#2d3748';
+  // Brass front clasp & ivory button
+  ctx.fillStyle = '#e4b44c';
   ctx.beginPath();
   ctx.arc(cx, cy, 38, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#fffaf0';
+  ctx.fillStyle = '#fbf3e0';
   ctx.beginPath();
-  ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 21, 0, Math.PI * 2);
   ctx.fill();
 
-  // Woven fabric noise lines
-  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  // Woven tatami/hemp texture lines
+  ctx.fillStyle = 'rgba(72, 52, 28, 0.07)';
   for (let y = 16; y < 496; y += 6) {
     ctx.fillRect(16, y, 480, 2);
   }
@@ -156,18 +175,18 @@ function makeQuiltTexture(): THREE.CanvasTexture {
   c.width = c.height = 512;
   const ctx = c.getContext('2d')!;
 
-  // Cozy coral-crimson & cream quilted comforter
-  ctx.fillStyle = '#d94f4e';
+  // Hisui Survey Corps deep indigo quilted futon cover
+  ctx.fillStyle = '#233a5e';
   ctx.fillRect(0, 0, 512, 512);
 
-  // Top sheet fold-back band
-  ctx.fillStyle = '#fbf3e4';
+  // Unbleached Washi-linen top sheet fold-back band
+  ctx.fillStyle = '#f8eed8';
   ctx.fillRect(0, 0, 512, 96);
-  ctx.fillStyle = '#e8c170';
+  ctx.fillStyle = '#e4b64e';
   ctx.fillRect(0, 92, 512, 8);
 
-  // Diamond quilting stitches
-  ctx.strokeStyle = 'rgba(255, 238, 220, 0.26)';
+  // Traditional Sashiko diamond quilting stitches
+  ctx.strokeStyle = 'rgba(248, 234, 204, 0.24)';
   ctx.lineWidth = 3;
   for (let i = -512; i < 1024; i += 48) {
     ctx.beginPath();
@@ -180,30 +199,36 @@ function makeQuiltTexture(): THREE.CanvasTexture {
     ctx.stroke();
   }
 
-  // Foot throw blanket accent band
-  ctx.fillStyle = '#2d4466';
+  // Vermilion Survey blanket foot throw with brushed-gold trim
+  ctx.fillStyle = '#b93b2d';
   ctx.fillRect(0, 392, 512, 120);
-  ctx.fillStyle = '#f2c76e';
+  ctx.fillStyle = '#e8bd58';
   ctx.fillRect(0, 392, 512, 8);
 
-  // Embroidered Poké Ball crest in center of quilt
+  // Embroidered Golden Hisui Survey & Wooden Poké Ball crest
   const cx = 256, cy = 248;
-  ctx.fillStyle = 'rgba(255, 248, 235, 0.92)';
+  ctx.strokeStyle = '#e8bd58';
+  ctx.lineWidth = 6;
   ctx.beginPath();
-  ctx.arc(cx, cy, 56, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 58, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#f6ebd2';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 48, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#c83e3d';
+  ctx.fillStyle = '#c83e2e';
   ctx.beginPath();
-  ctx.arc(cx, cy, 46, Math.PI, Math.PI * 2);
+  ctx.arc(cx, cy, 42, Math.PI, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#2d4466';
-  ctx.fillRect(cx - 48, cy - 5, 96, 10);
+  ctx.fillStyle = '#b67f4a';
   ctx.beginPath();
-  ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 42, 0, Math.PI);
   ctx.fill();
-  ctx.fillStyle = '#fff9ee';
+  ctx.fillStyle = '#262328';
+  ctx.fillRect(cx - 44, cy - 5, 88, 10);
+  ctx.fillStyle = '#e4b64e';
   ctx.beginPath();
-  ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 14, 0, Math.PI * 2);
   ctx.fill();
 
   const tex = new THREE.CanvasTexture(c);
@@ -217,28 +242,32 @@ function makeMonitorTexture(): THREE.CanvasTexture {
   c.height = 256;
   const ctx = c.getContext('2d')!;
 
+  // Warm illuminated Hanji-Parchment Survey Field Atlas display
   const grad = ctx.createLinearGradient(0, 0, 512, 256);
-  grad.addColorStop(0, '#0b1930');
-  grad.addColorStop(1, '#152d4f');
+  grad.addColorStop(0, '#f4e6c8');
+  grad.addColorStop(1, '#e3cca2');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 256);
 
-  // Top OS bar
-  ctx.fillStyle = '#07101f';
-  ctx.fillRect(0, 0, 512, 26);
-  ctx.fillStyle = '#ff625c'; ctx.beginPath(); ctx.arc(16, 13, 5, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ffbe3d'; ctx.beginPath(); ctx.arc(32, 13, 5, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#35d07f'; ctx.beginPath(); ctx.arc(48, 13, 5, 0, Math.PI * 2); ctx.fill();
+  // Top Survey Indigo header bar with gold border
+  ctx.fillStyle = '#192944';
+  ctx.fillRect(0, 0, 512, 30);
+  ctx.fillStyle = '#e4b64e';
+  ctx.fillRect(0, 28, 512, 3);
+  ctx.fillStyle = '#c83e2e'; ctx.beginPath(); ctx.arc(18, 15, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#e4b64e'; ctx.beginPath(); ctx.arc(36, 15, 5, 0, Math.PI * 2); ctx.fill();
 
-  // Left card: Onnuri Region Radar
-  ctx.fillStyle = 'rgba(20, 48, 84, 0.9)';
-  ctx.fillRect(18, 42, 210, 186);
-  ctx.strokeStyle = '#53d8ff';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(18, 42, 210, 186);
+  // Left card: Sumi-Watercolor Onnuri Region Field Survey Map
+  ctx.fillStyle = 'rgba(218, 232, 230, 0.85)';
+  ctx.fillRect(18, 44, 210, 188);
+  ctx.strokeStyle = '#263a5c';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(18, 44, 210, 188);
 
-  // Simplified green peninsula silhouette
-  ctx.fillStyle = '#58c98b';
+  // Sumi-sage peninsula silhouette
+  ctx.fillStyle = '#739b67';
+  ctx.strokeStyle = '#273649';
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(118, 62);
   ctx.lineTo(154, 72);
@@ -250,22 +279,26 @@ function makeMonitorTexture(): THREE.CanvasTexture {
   ctx.lineTo(82, 92);
   ctx.closePath();
   ctx.fill();
-  // Jeju island dot
+  ctx.stroke();
+  // Southern island & Vermilion Survey seal pin
   ctx.fillRect(98, 208, 24, 9);
-  // Glowing Waterfall City pin
-  ctx.fillStyle = '#ffe259';
+  ctx.fillStyle = '#c83e2e';
   ctx.beginPath();
   ctx.arc(114, 138, 6, 0, Math.PI * 2);
   ctx.fill();
 
-  // Right cards: Party & Pokédex bars
-  ctx.fillStyle = 'rgba(16, 38, 68, 0.92)';
-  ctx.fillRect(246, 42, 248, 86);
-  ctx.fillRect(246, 142, 248, 86);
+  // Right cards: Hisui Pokédex Research Tallies
+  ctx.fillStyle = 'rgba(250, 242, 224, 0.92)';
+  ctx.strokeStyle = '#7a5634';
+  ctx.lineWidth = 2;
+  ctx.fillRect(246, 44, 248, 86);
+  ctx.strokeRect(246, 44, 248, 86);
+  ctx.fillRect(246, 144, 248, 88);
+  ctx.strokeRect(246, 144, 248, 88);
   for (let i = 0; i < 3; i++) {
-    ctx.fillStyle = ['#53d8ff', '#ffca57', '#6be596'][i];
-    ctx.fillRect(262, 58 + i * 22, 160 - i * 26, 10);
-    ctx.fillRect(262, 158 + i * 22, 190 - i * 34, 10);
+    ctx.fillStyle = ['#243b64', '#c83e2e', '#4d7c55'][i];
+    ctx.fillRect(262, 60 + i * 22, 164 - i * 24, 10);
+    ctx.fillRect(262, 160 + i * 22, 192 - i * 32, 10);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -729,12 +762,14 @@ export function buildPlayerRoom3D(): THREE.Group {
   plushG.position.set(bedX + 0.52, 0.84, bedZ - 0.35);
   plushG.rotation.set(0.2, -0.35, 0.12);
   const plushTop = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), matCoral);
-  const plushBot = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), matCreamFabric);
-  const plushBand = new THREE.Mesh(new THREE.CylinderGeometry(0.224, 0.224, 0.04, 18), matCharcoal);
-  const plushBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 14), matCreamFabric);
+  const plushBot = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), matOak);
+  const plushBand = new THREE.Mesh(new THREE.CylinderGeometry(0.224, 0.224, 0.042, 18), matCharcoal);
+  const plushCap = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.045, 12), matBrass);
+  plushCap.position.y = 0.22;
+  const plushBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.035, 14), matBrass);
   plushBtn.rotation.x = Math.PI / 2;
   plushBtn.position.z = 0.215;
-  plushG.add(plushTop, plushBot, plushBand, plushBtn);
+  plushG.add(plushTop, plushBot, plushBand, plushCap, plushBtn);
   bedG.add(plushG);
 
   // Wall clock & pennant above bed on north wall
@@ -800,20 +835,20 @@ export function buildPlayerRoom3D(): THREE.Group {
   const monitorTex = makeMonitorTexture();
   const matScreen = new THREE.MeshStandardMaterial({
     map: monitorTex,
-    emissive: 0x2968a8,
+    emissive: 0xd8a85c,
     emissiveMap: monitorTex,
-    emissiveIntensity: 0.72,
-    roughness: 0.18,
+    emissiveIntensity: 0.46,
+    roughness: 0.32,
   });
   const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.44, 0.72), matScreen);
   screenPlane.position.set(deskX - 0.12, deskH + 0.62, deskZ - 0.202);
   root.add(screenPlane);
 
-  // Gaming PC Tower with glowing cyan accent strip
+  // Hisui Survey Brass-Trimmed Field Transceiver Cabinet (warm lantern amber glow)
   const pcX = deskX + 1.02, pcZ = deskZ - 0.04;
-  addBox(root, 0.44, 0.64, 0.74, pcX, deskH + 0.36, pcZ, matCharcoal, true);
+  addBox(root, 0.44, 0.64, 0.74, pcX, deskH + 0.36, pcZ, matDarkWalnut, true);
   const matRgbStrip = new THREE.MeshStandardMaterial({
-    color: 0x62e8ff, emissive: 0x38d5ff, emissiveIntensity: 1.15, roughness: 0.2,
+    color: 0xf6c96b, emissive: 0xd99b38, emissiveIntensity: 0.78, roughness: 0.28,
   });
   addBox(root, 0.04, 0.52, 0.04, pcX - 0.20, deskH + 0.36, pcZ + 0.36, matRgbStrip);
   const fanRing = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.02, 8, 18), matRgbStrip);
@@ -879,15 +914,21 @@ export function buildPlayerRoom3D(): THREE.Group {
       bi++;
     }
   }
-  // Collector Poké Ball, Great Ball & Ultra Ball on 3rd shelf + Golden Trophy on top shelf!
-  const ballColors = [0xe04f4f, 0x2f7de1, 0xf0b429];
+  // Handcrafted Hisui Wooden Poké Ball, Great Ball & Ultra Ball replicas on 3rd shelf!
+  const ballColors = [0xc83e2e, 0x2d68b8, 0x2c2e38];
   ballColors.forEach((col, idx) => {
     const bx = shelfX + 0.18 + idx * 0.28;
     const by = 0.12 + 2 * 0.52 + 0.14;
-    const bMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.28, metalness: 0.15 });
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), bMat);
-    ball.position.set(bx, by, shelfZ + 0.12);
-    root.add(ball);
+    const topMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.36, metalness: 0.12 });
+    const topHemi = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), topMat);
+    const botHemi = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), matOak);
+    const seam = new THREE.Mesh(new THREE.CylinderGeometry(0.113, 0.113, 0.022, 14), matCharcoal);
+    const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.026, 10), matBrass);
+    topHemi.position.set(bx, by, shelfZ + 0.12);
+    botHemi.position.set(bx, by, shelfZ + 0.12);
+    seam.position.set(bx, by, shelfZ + 0.12);
+    vent.position.set(bx, by + 0.11, shelfZ + 0.12);
+    root.add(topHemi, botHemi, seam, vent);
   });
   // Golden Trainer Trophy on top shelf (lv = 3)
   const trophyY = 0.12 + 3 * 0.52;

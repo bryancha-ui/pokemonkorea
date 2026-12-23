@@ -37,16 +37,16 @@ const SOLID_R: Set<RTile> = new Set([RT.MOUNTAIN, RT.ROCK, RT.CAVE_WALL, RT.WATE
 const ENCOUNTER_R: Set<RTile> = new Set([RT.TALL_GRASS, RT.CAVE_PATH]);
 
 const RTILE_COLOR: Record<RTile, number> = {
-  [RT.MOUNTAIN]:   0x7a6a5a,
-  [RT.PATH]:       0xc8b490,
-  [RT.TALL_GRASS]: 0x3a9a2a,
-  [RT.ROCK]:       0x8a7a6a,
+  [RT.MOUNTAIN]:   0x7a6d5e,
+  [RT.PATH]:       0xc9b58e,
+  [RT.TALL_GRASS]: 0x4b7d42,
+  [RT.ROCK]:       0x867b6d,
   [RT.CAVE_PATH]:  0x4a4040,
   [RT.CAVE_WALL]:  0x222020,
-  [RT.WATER]:      0x3399ff,
-  [RT.TREE]:       0x2a6a1a,
-  [RT.FLOWERS]:    0xddaa44,
-  [RT.GATE]:       0xddcc88,
+  [RT.WATER]:      0x3b89a6,
+  [RT.TREE]:       0x2c5b38,
+  [RT.FLOWERS]:    0xddb650,
+  [RT.GATE]:       0xd2ad6a,
 };
 
 // ── Map builder ───────────────────────────────────────────────────────────────
@@ -180,6 +180,7 @@ export class RouteScene extends Phaser.Scene {
   // Painted tree tiles grow real 3D trees and their flat 2D art is wiped.
   public treeTileIds3D = [RT.TREE];
   public grassTileIds3D = [RT.TALL_GRASS];
+  public grassTone3D = 0x5c8e4d;
   private map!: RTile[][];
   private playerG!: Phaser.GameObjects.Graphics;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;

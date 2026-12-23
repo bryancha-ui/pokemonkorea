@@ -108,7 +108,7 @@ export class JejuPortScene extends Phaser.Scene {
     this.setupInput();
     this.createUI();
     this.cameras.main.fadeIn(400);
-    playBgm(this, 'vents');   // eerie volcanic shore — Approach to the Vents
+    playBgm(this, 'jejudo');   // Jeju Island theme — matches Jeju City
     SaveManager.save(this.registry, this.px, this.py, 'JejuPortScene');
 
     if (!this.registry.get('jejuPortVisited')) {

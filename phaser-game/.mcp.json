@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "hyper3d": {
+      "command": "node",
+      "args": ["scripts/hyper3d-rodin-mcp.mjs"]
+    }
+  }
+}

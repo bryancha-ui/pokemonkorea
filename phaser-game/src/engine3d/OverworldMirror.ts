@@ -1,3 +1,6 @@
+import { ground } from '../data/TravelWorld';
+import type { OpenWorldScene } from '../scenes/OpenWorldScene';
+import { buildTravelTerrain } from './TravelTerrain';
 import Phaser from 'phaser';
 import * as THREE from 'three';
 import { buildInteriorRoom } from './InteriorRooms';
@@ -41,6 +44,8 @@ import {
   type MineCartPropKind,
   type MineCartPropModel3D,
 } from './MineCartRide3D';
+import { portraitFor } from '../data/BattlePortraits';
+import { classifyTrainerClass } from '../data/TrainerClassPortrait';
 import { buildCharacterModel, buildPlayerModel, CharacterProfile, PlayerModel } from './CharacterModel';
 import { buildSurfMountModel, type SurfMountModel } from './SurfMountModel';
 import { buildFlatCard, buildRelief, reliefMaterials } from './Extruder';
@@ -48,7 +53,7 @@ import { drawCommands, hashCommands, measureCommands, rasterizeGraphics } from '
 import { generateNabihalmangAppearance, type GeneratedCreatureAnimation } from './GeneratedCreatureAnimation';
 import { getModel, hasModel, isCompanionOnlyModel, manifestReady, modelBaseYawRad, pinModel, preloadModel, primeManifest, unpinModel } from './GlbModels';
 import { HatchEffect3D, type HatchEffectProfile3D } from './HatchEffect3D';
-import { makeBlobShadow } from './Props';
+import { makeArceusApricornTumblestone, makeBlobShadow, makePokeBallProp } from './Props';
 import { OverworldCompanion } from './OverworldCompanion';
 import { getProp, preloadProps, propFailed, type PropDef } from './PropModels';
 import { buildTerrain, PX, TerrainResult } from './TerrainBuilder';
@@ -57,11 +62,9 @@ import { disposeDeep, ThreeStage, type EnvProfile } from './ThreeStage';
 // ── Overworld mirror ─────────────────────────────────────────────────────────
 // Watches a running Phaser scene (which keeps 100% of the game logic) and
 // maintains a 3D twin of it: the big map Graphics become the painted terrain,
-// every human becomes an animated model, while tagged creatures with an
-// approved local GLB stay exclusively 3D. Only unregistered creatures retain
-// their authored 2D sprite. Props track
-// their 2D counterpart's position, alpha, tint, scale and visibility every frame.
-// World-space text becomes floating billboards. UI stays in Phaser on top.
+// every human NPC across all routes, cities, gyms, ferries, and interiors
+// becomes a 2D-illustration-faithful multi-joint rigged 3D character, while
+// tagged creatures with an approved local GLB stay exclusively 3D.
 
 type GO = Phaser.GameObjects.GameObject & {
   x?: number; y?: number; alpha?: number; visible?: boolean;
@@ -80,20 +83,17 @@ interface Tracked {
   shadow: THREE.Mesh | null;
   kind: 'graphics' | 'character' | 'image' | 'text' | 'rect' | 'badge-scanner' | 'gym-counterweight' | 'lantern-stage-prop' | 'wave-gym-prop' | 'world-tree-prop' | 'strength-quarry-prop' | 'ice-arena-prop' | 'storm-cliff-prop' | 'field-item' | 'mine-cart-prop';
   hash: number;
-  /** px offset from object origin to art horizontal center. */
   offsetX?: number;
-  /** px offset from object origin to art bottom (feet). */
   footY: number;
   halfW: number;
   baseColor: THREE.Color;
   phase: number;
-  /** aspect of the last rasterized art (w/h) — wide art = riding pose. */
   aspect: number;
-  /** for images: texture signature so runtime setTexture swaps rebuild the mesh */
   texSig?: string;
-  /** True low-poly model for an important named character. */
+  /** True 18-joint rigged 3D character model matched to 2D illustration. */
   character?: PlayerModel;
   characterLast?: { x: number; z: number };
+  characterSpeed?: number;
   characterPhase?: number;
   characterModelKey?: string;
   characterGlb?: THREE.Group;
@@ -105,70 +105,119 @@ interface Tracked {
     armR?: THREE.Object3D;
     spine?: THREE.Object3D;
   };
-  /** Optional true-3D creature model for a tagged overworld Image. */
   creatureKey?: string;
   creature?: THREE.Group;
   pinnedCreatureKey?: string;
   creatureBaseScale?: number;
   creatureAnimation?: GeneratedCreatureAnimation;
-  /** Authored interactive checkpoint that mirrors its Phaser gate state. */
   badgeScanner?: BadgeScannerModel3D;
-  /** Moving Summit Dojo mechanism; its Phaser counterpart owns position and puzzle state. */
   gymCounterweight?: GymCounterweightModel3D;
-  /** Rotating lantern, floor emblem or light curtain from Namsun's Gym. */
   lanternStageProp?: LanternStagePropModel3D;
-  /** Animated wave pool or rental surfboard from Harang's Gym. */
   waveGymProp?: WaveGymPropModel3D;
-  /** Massive trunk, jump branch or summit crown from Noksaek's Gym. */
   worldTreeProp?: WorldTreeGymModel3D;
-  /** Pushable rune boulder, matching hole, fissure or reset lever from Sandol's Gym. */
   strengthQuarryProp?: StrengthQuarryModel3D;
-  /** Short-track, speed-skating and figure-skating equipment from Yeona's Gym. */
   iceArenaProp?: IceArenaModel3D;
-  /** Lightning rods, insulated pads, cliff bridges and lift from Beonge's Gym. */
   stormCliffProp?: StormCliffModel3D;
-  /** Lightweight Poké Ball pickup and rarity beam used across overworld maps. */
   fieldItem?: FieldItemModel3D;
-  /** Animated Dolmoe Mine 3D ore cart & steel railroad track assembly. */
   mineCartProp?: MineCartPropModel3D;
+  hisuiForage?: THREE.Group;
+  hisuiSmoke?: THREE.Group;
+  hisuiBall?: THREE.Group;
+  creatureAlphaAura?: THREE.Group;
   fixedWorld?: { x: number; z: number };
 }
 
 interface InteriorModel3D {
   id: string;
   url: string;
-  /** Match the room's measured counter height while leaving tile collisions intact. */
-  actorScale: number;
-  /** Target footprint in terrain-local tiles. */
+  actorScale?: number;
   x: number;
   z: number;
   width: number;
   maxDepth?: number;
   rotation?: number;
-  /** Optional authored south/front entrance edge in terrain-local tiles. */
   entranceZ?: number;
-  /** The GLB supplies its own floor, walls and fixtures; hide the generated room once loaded. */
   replaceLegacyTerrain?: boolean;
-  /** Solid fallback floor kept around a full-room GLB so its open entrance never reveals black. */
   replacementGroundColor?: number;
-  /** Height (tiles, after fitting) of the model's walkable floor above its lowest
-   *  point. Image-to-3D dioramas stand on a thick base slab; sinking the slab
-   *  below ground keeps characters' feet on the floor instead of inside it. */
   floorY?: number;
 }
 
-const WORLD_COVER = 0.42;      // graphics covering ≥42% of the world = part of the map painting
+const WORLD_COVER = 0.42;
+const EXTERIOR_ACTOR_SCALE = 0.88;
 
-/** Natural traversal maps must never grow heuristic city blocks. Their rocks,
- * cliffs and dense foliage can have the same pixel variance as a painted roof. */
 function isWildFieldScene(sceneKey: string): boolean {
   return /(?:Route\d*|Road|Pass|Beach|Coast|Valley|Plateau|Highlands|Foothills|Cavern|Cave|Snowfield|Summit|Cliff|Reaches|Ocean|Mine|Gardens|Waterfall)Scene$/.test(sceneKey);
 }
 
-/** City scenes that may use the bundled CC0 building pack for otherwise
- * unnamed building footprints. Explicit scene flags still take precedence. */
 function isUrbanMapScene(sceneKey: string): boolean {
   return sceneKey === 'SeoulScene' || /(?:City|Town|Plaza|Park)Scene$/.test(sceneKey);
+}
+
+/** Map a free-text NPC/trainer label or dialogue speaker to a 2D-matched 3D profile key. */
+function resolveNpcProfileKeyFromText(rawText: string): string | null {
+  const s = rawText.trim();
+  if (!s) return null;
+  const low = s.toLowerCase();
+  if (low.includes('💻') || low === 'pc') return null;
+
+  // Named Gym Leaders, Elite Four, Champion, Professor & Story Characters
+  if (/leader jin|관장 진|\bjin\b/i.test(s) && !/jinho|jinnok/i.test(low)) return 'npc_jin';
+  if (/byeoksan|벽산/i.test(s)) return 'npc_byeoksan';
+  if (/namsun|남순/i.test(s)) return 'npc_namsun';
+  if (/harang|하랑/i.test(s)) return 'npc_harang';
+  if (/noksaek|녹색/i.test(s)) return 'npc_noksaek';
+  if (/beonge|번개/i.test(s)) return 'npc_beonge';
+  if (/sandol|산돌/i.test(s)) return 'npc_sandol';
+  if (/yeona|연아/i.test(s)) return 'npc_yeona';
+  if (/gyeoul|겨울/i.test(s)) return 'npc_gyeoul';
+  if (/hwageum|화금/i.test(s)) return 'npc_hwageum';
+  if (/hwangeum|황금/i.test(s)) return 'npc_hwangeum';
+  if (/saleum|살음/i.test(s)) return 'npc_saleum';
+  if (/(?:elite|사천왕).*baram|바람/i.test(s) && !/fisher|attendant/i.test(low)) return 'npc_baram';
+  if (/prof\.?\s*song|professor song|송\s*박사/i.test(s)) return 'npc_song';
+  if (/chaeyeon|채연/i.test(s)) return 'npc_chaeyeon';
+  if (/mubaek|무백/i.test(s)) return 'npc_mubaek';
+  if (/seollan|설란/i.test(s)) return 'npc_seollan';
+  if (/ryeo|려/i.test(s) && /commander|단장|간부/i.test(s)) return 'npc_ryeo';
+  if (/director suri|수리/i.test(s)) return 'npc_suri';
+  if (/sovereign|총통|교주/i.test(s)) return 'npc_sovereign';
+  if (/taewang|태왕/i.test(s)) return 'npc_taewang';
+  if (/jinnok|진옥/i.test(s)) return 'npc_jinnok';
+  if (/gapcheol|갑철/i.test(s)) return 'npc_gapcheol';
+  if (/haegang|해강/i.test(s)) return 'npc_haegang';
+  if (/mukyeong|무경/i.test(s)) return 'npc_mukyeong';
+  if (/amrok|암록/i.test(s)) return 'npc_amrok';
+  if (/seolwon|설원/i.test(s)) return 'npc_seolwon';
+  if (/jeongan|정안/i.test(s)) return 'npc_jeongan';
+  if (/salmu|살무/i.test(s)) return 'npc_salmu';
+  if (/jito|지토/i.test(s)) return 'npc_jito';
+  if (/dosadae|도사대/i.test(s)) return 'npc_dosadae';
+  if (/seorak|설악/i.test(s)) return 'npc_seorak';
+  if (/hanseol|한설/i.test(s)) return 'npc_hanseol';
+  if (/cheolgang|철강/i.test(s)) return 'npc_cheolgang';
+
+  // Indoor & Town Roles
+  if (/nurse|간호순|간호사/i.test(s)) return 'center_nurse';
+  if (/mart|clerk|shop|vendor|merchant|점원|상인/i.test(s)) return 'center_clerk';
+  if (/\bmom\b|mother|엄마|어머니/i.test(s)) return 'player_mom';
+  if (/kisun|기선|captain|선장/i.test(s)) return 'npc_kisun';
+  if (/harabeoji|할아버지|elder|노인|촌장/i.test(s)) return 'harabeoji';
+  if (/reception|안내원|접수원/i.test(s)) return 'receptionist';
+  if (/reporter|기자/i.test(s)) return 'reporter';
+  if (/gym guide|어드바이저|가이드/i.test(s)) return 'gym_guide';
+  if (/inspector|검사관|warden|judge|심판/i.test(s)) return 'trncls-veteran';
+  if (/노스단|nosdan/i.test(s)) return '노스단 Grunt';
+  if (/team suri|수리단/i.test(s)) return 'team suri grunt';
+  if (/black belt|태권|무도가|격투가/i.test(s)) return 'Black belt mujin';
+  if (/skier|skater|스키어|스케이터/i.test(s)) return 'skier yuna';
+  if (/farmer|농부/i.test(s)) return 'paddy farmer deok';
+
+  // Match against the 14 canonical trainer classes
+  const cls = classifyTrainerClass(s);
+  if (cls !== 'youngster' || /youngster|반바지|아이|소년|child|youth|kid/i.test(s)) {
+    return `trncls-${cls}`;
+  }
+  return null;
 }
 
 export class OverworldMirror {
@@ -193,20 +242,16 @@ export class OverworldMirror {
   private time = 0;
   private mapRedrawCooldown = 0;
   private isInterior = false;
-  private actorScale = 1;
+  private actorScale = EXTERIOR_ACTOR_SCALE;
   private roomPlan = false;
-  /** set when a map layer arrives after the terrain was built (late-drawn maps) */
   private needsTerrainRebuild = false;
-  // Phaser emits addedtoscene before fluent setup (drawing, scale, tags) is
-  // complete. Defer new world objects one frame so live quest spawns such as
-  // Smeargle are adopted into 3D instead of leaking through as 2D objects.
   private pendingObjects = new Set<GO>();
   private onAdded: (obj: Phaser.GameObjects.GameObject) => void;
-  // Full 3D protagonist (replaces the player's flat relief with an animated model).
   private hero: PlayerModel | null = null;
   private surfMount: SurfMountModel | null = null;
   private companion: OverworldCompanion | null = null;
   private heroWalkPhase = 0;
+  private heroSpeed = 0;
   private heroLast: { x: number; z: number } | null = null;
   private hatchEffect: HatchEffect3D | null = null;
   private hatchModelKey = '';
@@ -229,7 +274,17 @@ export class OverworldMirror {
     scene.events.on('addedtoscene', this.onAdded);
   }
 
+  private get travel() {
+    return this.scene.scene.key === 'OpenWorldScene' ? this.scene as OpenWorldScene : undefined;
+  }
+  private originalTime?: ReturnType<ThreeStage['getTimeOfDayState']>;
+
   destroy(): void {
+    if (this.originalTime) {
+      this.stage.travelSky = false;
+      this.stage.setTimeOfDayHour(this.originalTime.hour);
+      this.stage.setTimeMode(this.originalTime.mode);
+    }
     this.scene.events.off('addedtoscene', this.onAdded);
     this.stopHatchEffect();
     this.companion?.destroy();
@@ -248,8 +303,6 @@ export class OverworldMirror {
     }
   }
 
-  /** The player object: the camera-follow target, or the scene's `playerG` field
-   *  (interior scenes keep a static camera but still expose the player there). */
   static findPlayer(scene: Phaser.Scene): GO | null {
     const cam = scene.cameras?.main as (Phaser.Cameras.Scene2D.Camera & { _follow?: GO }) | undefined;
     if (cam?._follow) return cam._follow;
@@ -258,7 +311,6 @@ export class OverworldMirror {
     return null;
   }
 
-  /** True once the scene has a detectable player and we could build. */
   tryBuild(): boolean {
     if (this.built) return true;
     const cam = this.scene.cameras?.main as Phaser.Cameras.Scene2D.Camera & { _follow?: GO };
@@ -273,9 +325,6 @@ export class OverworldMirror {
       this.worldX = b.x; this.worldY = b.y;
       this.worldW = b.width; this.worldH = b.height;
     } else {
-      // No camera bounds (static-camera interiors): size the world to the room
-      // itself — the union of all sizeable drawings — so the decal threshold
-      // and the diorama framing match the actual content, not the screen.
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
       for (const obj of this.scene.children.list) {
         const o = obj as GO;
@@ -307,34 +356,36 @@ export class OverworldMirror {
       this.worldW = (maxX - minX) + pad * 2; this.worldH = (maxY - minY) + pad * 2;
     }
 
-    // Composite all "map painting" graphics into one ground canvas.
-    this.groundCanvas = document.createElement('canvas');
-    this.groundCanvas.width = Math.min(4096, this.worldW);
-    this.groundCanvas.height = Math.min(4096, this.worldH);
-    this.redrawGround();
+    const travel = this.travel;
+    if (!travel) {
+      this.groundCanvas = document.createElement('canvas');
+      this.groundCanvas.width = Math.min(4096, this.worldW);
+      this.groundCanvas.height = Math.min(4096, this.worldH);
+      this.redrawGround();
+    }
 
-    // Interior = a static-camera room (no scroll bounds). Size alone is NOT a
-    // signal: small towns (e.g. 32×24-tile villages) are outdoors and need sky,
-    // buildings and daylight — only true rooms skip those.
-    // A scene can force interior treatment (indoor lighting, no outdoor props
-    // like trees/grass) even if it keeps camera bounds — e.g. a small shrine
-    // room whose dark floor would otherwise sprout a forest.
     const forceInterior = !!(this.scene as unknown as { interior3D?: boolean }).interior3D;
     this.isInterior = forceInterior || (!hadBounds && (this.worldW <= 1500 && this.worldH <= 1000));
-    const t = this.buildTerrainPass();
+    const t = travel ? buildTravelTerrain(this.stage) : this.buildTerrainPass();
+    if (travel) {
+      this.terrain = t;
+      this.root.add(t.group);
+      this.originalTime = this.stage.getTimeOfDayState();
+      this.stage.travelSky = true;
+      this.stage.setTimeOfDayHour(travel.hour);
+    }
     const isInterior = this.isInterior;
     const envOverride = (this.scene as unknown as { environmentProfile3D?: EnvProfile }).environmentProfile3D;
     this.stage.setEnvironment(envOverride ?? (isInterior && t.env !== 'cave' ? 'interior' : t.env));
     const backgroundColor3D = (this.scene as unknown as { backgroundColor3D?: unknown }).backgroundColor3D;
     if (typeof backgroundColor3D === 'number') this.stage.setBackgroundColor(backgroundColor3D);
-    const framing = this.actorScale === 1 ? 1 : Math.max(1.32, this.actorScale * .86);
+    const framing = this.actorScale / EXTERIOR_ACTOR_SCALE;
     this.rig.setMode(isInterior ? 'interior' : 'overworld', framing);
     this.rig.setWorldBounds(
       this.worldX / PX, this.worldY / PX,
       this.worldX / PX + t.cols, this.worldY / PX + t.rows,
     );
 
-    // Adopt every current world object.
     for (const obj of this.scene.children.list) this.adopt(obj as GO);
     this.companion = new OverworldCompanion(
       this.scene, this.root, () => this.stage.requestMeshPreparation(), this.isInterior, this.actorScale,
@@ -343,9 +394,6 @@ export class OverworldMirror {
     return true;
   }
 
-  /** Most map scenes keep their tile grid on `scene.map` (rows × cols of tile
-   *  ids). Reading it lets the terrain builder identify buildings exactly
-   *  instead of guessing from painted pixels. Read-only — never modified. */
   private readTileMap(): number[][] | null {
     const m = (this.scene as unknown as { map?: unknown }).map;
     if (!Array.isArray(m) || m.length === 0) return null;
@@ -360,10 +408,7 @@ export class OverworldMirror {
     return m as number[][];
   }
 
-  /** Build (or rebuild) the 3D terrain from the current ground canvas. */
   private buildTerrainPass(): TerrainResult {
-    // Scenes with an authoritative building table (gyms, landmarks) publish it
-    // as `buildingPlots` — those become 3D volumes without any detection.
     const sc = this.scene as unknown as {
       roomPlan3D?: Parameters<typeof buildInteriorRoom>[2];
       interiorModel3D?: InteriorModel3D;
@@ -405,17 +450,15 @@ export class OverworldMirror {
     const useFreeCityBuildings = sc.freeBuildings ?? (
       !this.isInterior && !sc.onlyNamedBuildings && isUrbanMapScene(this.scene.scene.key)
     );
-    // interiorTerrain3D: give a scene interior-style TERRAIN (low visible walls, no
-    // outdoor foliage/water) while keeping the outdoor follow-camera + daylight — used
-    // by tall stylized scenes like the ice cave that must scroll but shouldn't grow
-    // trees, tall black walls or transparent water planes.
     const interiorTerrain = this.isInterior || (sc.interiorTerrain3D ?? false);
     const map = this.readTileMap();
     const plan = sc.interiorModel3D ? undefined : sc.roomPlan3D;
     const room = this.isInterior && !sc.interiorModel3D
       ? buildInteriorRoom(this.scene.scene.key, map, plan, sc.floor, {width: this.worldW / PX, height: this.worldH / PX}) : null;
     this.roomPlan = !!room && !!plan;
-    this.actorScale = sc.interiorModel3D?.actorScale ?? (room && !room.overlay ? 1.28 : 1);
+    this.actorScale = this.isInterior
+      ? (sc.interiorModel3D?.actorScale ?? (sc.interiorModel3D ? 1.28 : (room && !room.overlay ? 1.28 : EXTERIOR_ACTOR_SCALE)))
+      : EXTERIOR_ACTOR_SCALE;
     const unit=(sc.terrainTileSize3D??PX)/PX;
     const t = buildTerrain(
       this.groundCanvas!, this.worldW/unit, this.worldH/unit, interiorTerrain,
@@ -443,7 +486,7 @@ export class OverworldMirror {
     }
     this.terrain = t;
     this.groundTex = ((t.group.children[0] as THREE.Mesh).material as THREE.MeshToonMaterial).map as THREE.CanvasTexture;
-    t.group.position.set(this.worldX / PX, 0, this.worldY / PX);   // world-space origin
+    t.group.position.set(this.worldX / PX, 0, this.worldY / PX);
     if (room) {
       if (!room.overlay) {
         for (const child of t.group.children) {
@@ -458,15 +501,11 @@ export class OverworldMirror {
     return t;
   }
 
-  /** Queue a scene-authored room GLB while Phaser remains authoritative for
-   * movement, collisions, NPCs, healing, shopping and exits. */
   private queueInteriorModel(terrain: TerrainResult): void {
     this.pendingInteriorModel = null;
     const spec = (this.scene as unknown as { interiorModel3D?: InteriorModel3D }).interiorModel3D;
     if (!spec) return;
     const holder = new THREE.Group();
-    // Scene graphics can extend a stroke or two past the room. Cancel that
-    // measurement padding so the fitted GLB lines up with the collision grid.
     const plan = (this.scene as unknown as { roomPlan3D?: Parameters<typeof buildInteriorRoom>[2] }).roomPlan3D;
     if (plan) holder.position.set(plan.x - this.worldX / PX - 1, 0, plan.z - this.worldY / PX - 1);
     holder.name = `interior:${spec.id}`;
@@ -504,9 +543,6 @@ export class OverworldMirror {
     model.scale.multiplyScalar(Math.min(fitWidth, fitDepth));
     model.updateMatrixWorld(true);
 
-    // Centre on the authored room width. Complete room models can align their
-    // open front edge directly to the gameplay doorway; other decorative room
-    // shells retain the original north-wall alignment.
     const fitted = new THREE.Box3().setFromObject(model);
     const center = new THREE.Vector3();
     fitted.getCenter(center);
@@ -514,14 +550,10 @@ export class OverworldMirror {
     model.position.z += pending.spec.entranceZ === undefined
       ? pending.spec.z - fitted.min.z
       : pending.spec.entranceZ - fitted.max.z;
-    model.position.y += 0.035 - fitted.min.y - (pending.spec.floorY ?? 0); // avoid floor z-fighting
+    model.position.y += 0.035 - fitted.min.y - (pending.spec.floorY ?? 0);
     pending.holder.add(model);
     this.stage.requestMeshPreparation();
 
-    // Full authored interiors must not sit on top of the legacy room decal,
-    // diorama skirt, inferred water or generated wall meshes. Keep those pieces
-    // visible only as a loading/failure fallback, then remove them atomically
-    // once the GLB is ready so the player sees one entrance and one room.
     if (pending.spec.replaceLegacyTerrain) {
       const terrainGroup = pending.holder.parent;
       terrainGroup?.children.forEach(child => {
@@ -531,12 +563,7 @@ export class OverworldMirror {
         child.visible = keepSolidBase;
         if (!keepSolidBase) return;
 
-        // The GLB floors have slight hand-modelled height variation.
-        // Drop the backup slab below their low spots to prevent bleed-through.
         child.position.y -= .16;
-        // Strip the old room decal / soil texture while retaining a plain slab
-        // beneath and immediately outside the GLB's open doorway. This fills the
-        // camera footprint without reintroducing the duplicated 3D interior.
         child.traverse(obj => {
           const mesh = obj as THREE.Mesh;
           if (!mesh.isMesh || !mesh.material) return;
@@ -559,21 +586,17 @@ export class OverworldMirror {
     this.pendingInteriorModel = null;
   }
 
-  /** Some scenes paint their map a beat late (cutscene fades, delayed draws).
-   *  When a world-covering layer arrives after the terrain was built, rebuild
-   *  it — environment, buildings and props were computed from a blank canvas. */
   private rebuildTerrain(): void {
     if (!this.groundCanvas || !this.terrain) return;
     this.root.remove(this.terrain.group);
     disposeDeep(this.terrain.group);
     const t = this.buildTerrainPass();
+    this.rig.setMode(this.isInterior ? 'interior' : 'overworld', this.actorScale / EXTERIOR_ACTOR_SCALE);
     this.stage.setEnvironment(this.isInterior && t.env !== 'cave' ? 'interior' : t.env);
     const backgroundColor3D = (this.scene as unknown as { backgroundColor3D?: unknown }).backgroundColor3D;
     if (typeof backgroundColor3D === 'number') this.stage.setBackgroundColor(backgroundColor3D);
   }
 
-  /** Cheap content signature of a map image's texture (8×8 downsample sum) —
-   *  scenes sometimes repaint their baked map after we composited it. */
   private imageSig(im: Phaser.GameObjects.Image): number {
     try {
       if (!OverworldMirror.sigCanvas) {
@@ -591,7 +614,6 @@ export class OverworldMirror {
     } catch { return 0; }
   }
 
-  // ── Ground painting ──
   private isMapPainting(obj: GO): boolean {
     if (!(obj instanceof Phaser.GameObjects.Graphics)) return false;
     const buf = (obj as unknown as { commandBuffer: unknown[] }).commandBuffer;
@@ -602,8 +624,6 @@ export class OverworldMirror {
     return (w * h) >= (this.worldW * this.worldH * WORLD_COVER);
   }
 
-  /** Most scenes bake their tile map into a texture and show it as one big
-   *  Image (75 of 113 scenes) — treat any world-covering image as the ground. */
   private isMapImage(obj: GO): boolean {
     if (!(obj instanceof Phaser.GameObjects.Image) && !(obj instanceof Phaser.GameObjects.Sprite)) return false;
     if ((obj as unknown as { getData?: (key: string) => unknown }).getData?.('terrainDecal3D') === true) {
@@ -619,7 +639,6 @@ export class OverworldMirror {
     const sx = this.groundCanvas.width / this.worldW, sy = this.groundCanvas.height / this.worldH;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.groundCanvas.width, this.groundCanvas.height);
-    // Fill base with a neutral tone in case maps leave gaps.
     ctx.fillStyle = '#20242c';
     ctx.fillRect(0, 0, this.groundCanvas.width, this.groundCanvas.height);
 
@@ -659,10 +678,6 @@ export class OverworldMirror {
     if (this.groundTex) this.groundTex.needsUpdate = true;
   }
 
-  /** Determine whether a display object belongs to a 2D UI layer / container
-   *  or is explicitly opted out of 3D mirroring (`no3d`). Phaser Containers do
-   *  not propagate `scrollFactor` or `data` to children, and `addedtoscene`
-   *  fires on each child before it is inserted into its parent Container. */
   private classifyNon3DObject(obj: GO): 'ui' | 'no3d' | null {
     if ((obj.scrollFactorX === 0 && obj.scrollFactorY === 0)) return 'ui';
     const parent = (obj as unknown as { parentContainer?: GO & { parentContainer?: unknown } }).parentContainer;
@@ -674,9 +689,6 @@ export class OverworldMirror {
         if ((cur.scrollFactorX === 0 && cur.scrollFactorY === 0) || (cur.depth ?? 0) >= 50) return 'ui';
         cur = cur.parentContainer as typeof cur;
       }
-      // World-space container children use container-local coordinates, so
-      // adopting them directly would strand them near world (0, 0). Hide the
-      // world container from the 2D camera instead.
       this.hideFrom2D(rootContainer);
       return 'no3d';
     }
@@ -691,12 +703,11 @@ export class OverworldMirror {
     return null;
   }
 
-  // ── Object adoption ──
   private adopt(obj: GO): void {
     if (this.tracked.has(obj)) return;
     const skipKind = this.classifyNon3DObject(obj);
-    if (skipKind === 'ui') return;                                         // UI stays 2D
-    if (skipKind === 'no3d') { this.hideFrom2D(obj); return; }             // Decorative 2D-only layer
+    if (skipKind === 'ui') return;
+    if (skipKind === 'no3d') { this.hideFrom2D(obj); return; }
     if (!('x' in obj) || obj.x === undefined) return;
 
     if (obj instanceof Phaser.GameObjects.Graphics) {
@@ -813,10 +824,6 @@ export class OverworldMirror {
         this.hideFrom2D(obj);
         return;
       }
-      // Towns that place their buildings as 3D GLBs (buildingPlots) still draw
-      // the flat 2D building shapes as a low-depth graphics layer. Don't mirror
-      // that as its own relief — it would stand as a duplicate flat building
-      // beside each real model; hide it and let the GLB represent the building.
       if (this.hasBuildingPlots() && ((obj.depth ?? 0) <= 3)) { this.hideFrom2D(obj); return; }
       this.adoptGraphics(obj as GO & Phaser.GameObjects.Graphics);
       return;
@@ -834,8 +841,6 @@ export class OverworldMirror {
       return;
     }
     if (obj instanceof Phaser.GameObjects.Text) {
-      // The room GLB already contains its signage and fixtures. Keep NPC labels
-      // and UI, but suppress low-depth procedural room labels in 3D mode.
       if ((this.hasInteriorModel3D() || this.roomPlan) && (obj.depth ?? 0) <= 10) {
         this.hideFrom2D(obj);
         return;
@@ -847,7 +852,6 @@ export class OverworldMirror {
       this.adoptRect(obj as GO & Phaser.GameObjects.Rectangle);
       return;
     }
-    // Other types (particles, containers, shapes) stay 2D — harmless overlays.
   }
 
   private hasBuildingPlots(): boolean {
@@ -880,16 +884,143 @@ export class OverworldMirror {
     o.cameraFilter &= ~cam.id;
   }
 
+  /**
+   * Universal 2D-Illustration NPC Resolver:
+   * Automatically resolves untagged NPC & trainer `Graphics` across all 31+
+   * routes, gyms, cities, ferries, and interior scenes to their exact authored
+   * 2D portrait key (`PORTRAITS`) or trainer class/role 3D rig!
+   */
+  private resolveSceneNpcIdentity(
+    g: GO & Phaser.GameObjects.Graphics,
+    measured: { minX: number; maxX: number; minY: number; maxY: number } | null,
+  ): { key: string; gender?: 'boy' | 'girl' } | null {
+    if (!measured) return null;
+    const w = measured.maxX - measured.minX;
+    const h = measured.maxY - measured.minY;
+    // Reject non-human props/banners/furniture outside human sprite bounds
+    if (w < 10 || w > 56 || h < 18 || h > 72) return null;
+
+    const gx = g.x ?? 0;
+    const gy = g.y ?? 0;
+    const sc = this.scene as unknown as Record<string, unknown>;
+    const cfg = (sc.cfg ?? sc.c) as Record<string, unknown> | undefined;
+
+    type RawNpcRec = {
+      graphic?: unknown;
+      key?: string;
+      trainerKey?: string;
+      portraitKey?: string;
+      name?: string;
+      label?: string;
+      role?: string;
+      line?: string;
+      lines?: string[];
+      isFemale?: boolean;
+      col?: number;
+      row?: number;
+      x?: number;
+      y?: number;
+    };
+
+    const lists: unknown[] = [
+      sc.TRAINERS,
+      sc.trainers,
+      cfg?.trainers,
+      sc.npcs,
+      cfg?.npcs,
+      sc.TOWNS,
+      sc.TOWNSFOLK,
+      sc.TALKERS,
+    ];
+
+    for (const rawList of lists) {
+      if (!Array.isArray(rawList)) continue;
+      for (const item of rawList as RawNpcRec[]) {
+        if (!item || typeof item !== 'object') continue;
+        if (item.role === 'pc') return null;
+        let matched = item.graphic === g;
+        if (!matched) {
+          const ix = typeof item.x === 'number' ? item.x : (typeof item.col === 'number' ? item.col * PX + 16 : NaN);
+          const iy = typeof item.y === 'number' ? item.y : (typeof item.row === 'number' ? item.row * PX + 16 : NaN);
+          if (Number.isFinite(ix) && Number.isFinite(iy) && Math.hypot(gx - ix, gy - iy) <= 22) {
+            matched = true;
+          }
+        }
+        if (!matched) continue;
+
+        const explicitKey = item.portraitKey ?? item.trainerKey ?? item.key;
+        if (explicitKey) {
+          const port = portraitFor(explicitKey);
+          if (port) return { key: port.key };
+        }
+        if (item.role === 'nurse') return { key: 'center_nurse', gender: 'girl' };
+        if (item.role === 'clerk') return { key: 'center_clerk' };
+
+        const hintText = [
+          item.name,
+          item.label,
+          item.role,
+          item.line,
+          Array.isArray(item.lines) ? item.lines[0] : '',
+          explicitKey,
+        ].filter(Boolean).join(' ');
+        const resolved = resolveNpcProfileKeyFromText(hintText);
+        if (resolved) {
+          return { key: resolved, gender: item.isFemale ? 'girl' : undefined };
+        }
+        if (item.isFemale !== undefined) {
+          return { key: item.isFemale ? 'villager_b' : 'villager_a', gender: item.isFemale ? 'girl' : 'boy' };
+        }
+      }
+    }
+
+    // Check nearby world-space Text nameplate labels hovering right above or below the NPC!
+    let bestLabel: string | null = null;
+    let bestDist = 48;
+    for (const child of this.scene.children.list) {
+      if (!(child instanceof Phaser.GameObjects.Text)) continue;
+      if (child.scrollFactorX === 0 && child.scrollFactorY === 0) continue;
+      const target = child.getData?.('characterLabelTarget3D');
+      if (target && target !== g) continue;
+      const dx = (child.x ?? 0) - gx;
+      const dy = (child.y ?? 0) - gy;
+      if (target === g || (Math.abs(dx) <= 26 && dy >= -48 && dy <= 28)) {
+        const d = Math.hypot(dx, dy);
+        if (target === g || d < bestDist) {
+          const candidate = resolveNpcProfileKeyFromText(child.text ?? '');
+          if (candidate) {
+            bestLabel = candidate;
+            bestDist = d;
+            if (target === g) break;
+          }
+        }
+      }
+    }
+    if (bestLabel) return { key: bestLabel };
+
+    return null;
+  }
+
   private adoptGraphics(g: GO & Phaser.GameObjects.Graphics): void {
     const buf = (g as unknown as { commandBuffer: unknown[] }).commandBuffer;
     if (!buf || buf.length === 0) return;
     const hash = hashCommands(buf);
+    const measured = measureCommands(buf);
 
-    // Fast pure-3D path: the player and explicitly tagged 3D characters never
-    // need a 3× offscreen 2D canvas rasterization or voxel relief extrusion.
-    const taggedModelKey = g.getData?.('characterModel3DKey') as string | undefined;
+    // Resolve untagged overworld/interior/gym NPCs directly to their 2D-matched 3D rig!
+    let taggedModelKey = g.getData?.('characterModel3DKey') as string | undefined;
+    if (!taggedModelKey && g !== this.playerObj) {
+      const resolved = this.resolveSceneNpcIdentity(g, measured);
+      if (resolved) {
+        taggedModelKey = resolved.key;
+        g.setData('characterModel3DKey', resolved.key);
+        if (resolved.gender && !g.getData?.('characterGender3D')) {
+          g.setData('characterGender3D', resolved.gender);
+        }
+      }
+    }
+
     if (g === this.playerObj || taggedModelKey) {
-      const measured = measureCommands(buf);
       const foot = Number(g.getData?.('characterFootY3D'));
       const footY = Number.isFinite(foot) ? foot : (measured ? measured.maxY : 14);
       const halfW = measured ? Math.max(0.2, ((measured.maxX - measured.minX) / 2) / PX) : 0.28;
@@ -963,7 +1094,6 @@ export class OverworldMirror {
     }
   }
 
-  /** Replace the flat checkpoint drawing with a stateful, fully volumetric gate. */
   private adoptBadgeScanner(g: GO & Phaser.GameObjects.Graphics, px: number, py: number): void {
     const badgeScanner = buildBadgeScanner3D();
     this.root.add(badgeScanner.group);
@@ -985,7 +1115,6 @@ export class OverworldMirror {
     this.hideFrom2D(g);
   }
 
-  /** Replace the fallback drawing with the suspended, animated Summit Dojo mechanism. */
   private adoptGymCounterweight(g: GO & Phaser.GameObjects.Graphics): void {
     const gymCounterweight = buildGymCounterweight3D();
     this.root.add(gymCounterweight.group);
@@ -1211,14 +1340,13 @@ export class OverworldMirror {
     this.hideFrom2D(g);
   }
 
-  /** Infer a safe procedural palette for legacy hand-drawn human Graphics. */
   private inferCharacterProfile(
     canvas: HTMLCanvasElement,
     localW: number,
     localH: number,
   ): Partial<CharacterProfile> | undefined {
     const aspect = localW / Math.max(1, localH);
-    if (localW < 12 || localW > 54 || localH < 28 || localH > 72 || aspect < 0.25 || aspect > 1.25) return;
+    if (localW < 12 || localW > 54 || localH < 24 || localH > 72 || aspect < 0.25 || aspect > 1.25) return;
     let pixels: Uint8ClampedArray;
     try { pixels = canvas.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, canvas.width, canvas.height).data; }
     catch { return; }
@@ -1241,8 +1369,6 @@ export class OverworldMirror {
         }
       }
     }
-    // Human sprites consistently expose a face/hands; this rejects signs,
-    // stones, flowers and other compact decorative Graphics.
     if (opaque < 30 || skin / opaque < 0.045) return;
 
     let best = 0x343741, bestCount = -1;
@@ -1289,9 +1415,6 @@ export class OverworldMirror {
 
   private adoptImage(im: GO & Phaser.GameObjects.Image): void {
     const creatureKey = im.getData?.('creatureModel3DKey') as string | undefined;
-    // Pokémon and other tagged creatures never receive a generated extrusion.
-    // A manifest-backed creature reserves a 3D-only slot even while loading;
-    // only a key confirmed absent from the manifest keeps its Phaser sprite.
     if (creatureKey) {
       const holder = new THREE.Group();
       const halfW = Math.max(0.18, (im.displayWidth ?? im.width ?? 32) / (PX * 2));
@@ -1314,6 +1437,105 @@ export class OverworldMirror {
       return;
     }
 
+    const resNode = im.getData?.('hisuiResourceNode3D') as { kind?: string; active?: boolean } | undefined;
+    if (resNode) {
+      const holder = new THREE.Group();
+      const forage = makeArceusApricornTumblestone();
+      forage.name = 'hisui-forage-body';
+      forage.scale.setScalar(0.92);
+      const glintColor = resNode.kind === 'tumblestone' ? 0xff9d3b : resNode.kind === 'herb' ? 0x62e6b5 : 0xffe066;
+      const glint = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.11, 0),
+        new THREE.MeshBasicMaterial({ color: glintColor, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
+      );
+      glint.position.set(0, 0.92, 0);
+      glint.name = 'hisui-glint';
+      const shadow = makeBlobShadow(0.55);
+      holder.add(shadow, forage, glint);
+      this.root.add(holder);
+      this.tracked.set(im, {
+        obj: im, mesh: holder, mats: null, shadow, kind: 'image', hash: 0,
+        footY: 0, halfW: 0.5, baseColor: new THREE.Color(0xffffff), phase: Math.random() * Math.PI * 2,
+        aspect: 1, texSig: 'hisui-forage', hisuiForage: holder,
+      });
+      this.hideFrom2D(im);
+      this.stage.requestMeshPreparation();
+      return;
+    }
+
+    if (im.getData?.('hisuiSmokeCloud3D')) {
+      const holder = new THREE.Group();
+      for (let i = 0; i < 8; i++) {
+        const puff = new THREE.Mesh(
+          new THREE.SphereGeometry(0.56 + (i % 3) * 0.16, 12, 10),
+          new THREE.MeshLambertMaterial({
+            color: i % 2 === 0 ? 0xd2dcd8 : 0x9b92b8,
+            transparent: true,
+            opacity: 0.38,
+            depthWrite: false,
+          }),
+        );
+        const ang = (i / 8) * Math.PI * 2;
+        const rad = i === 0 ? 0 : 0.78 + (i % 2) * 0.45;
+        puff.position.set(Math.cos(ang) * rad, 0.46 + (i % 3) * 0.18, Math.sin(ang) * rad);
+        puff.userData.baseAngle = ang;
+        puff.userData.baseRadius = rad;
+        holder.add(puff);
+      }
+      this.root.add(holder);
+      this.tracked.set(im, {
+        obj: im, mesh: holder, mats: null, shadow: null, kind: 'image', hash: 0,
+        footY: 0, halfW: 2.2, baseColor: new THREE.Color(0xffffff), phase: Math.random() * Math.PI * 2,
+        aspect: 1, texSig: 'hisui-smoke', hisuiSmoke: holder,
+      });
+      this.hideFrom2D(im);
+      return;
+    }
+
+    if (im.getData?.('hisuiBallProxy3D') || im.getData?.('hisuiThrownBall3D')) {
+      const holder = new THREE.Group();
+      const pivot = new THREE.Group();
+      pivot.name = 'hisui-ball-pivot';
+      const ball = makePokeBallProp();
+      ball.scale.setScalar(0.46);
+      const chimney = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.036, 0.046, 0.075, 10),
+        new THREE.MeshStandardMaterial({ color: 0xdcb04c, roughness: 0.35, metalness: 0.65 }),
+      );
+      chimney.position.y = 0.21;
+      pivot.add(ball, chimney);
+      const steamGroup = new THREE.Group();
+      steamGroup.name = 'hisui-ball-steam';
+      for (let i = 0; i < 3; i++) {
+        const puff = new THREE.Mesh(
+          new THREE.SphereGeometry(0.068 + i * 0.025, 8, 6),
+          new THREE.MeshBasicMaterial({ color: 0xf7f6f0, transparent: true, opacity: 0, depthWrite: false }),
+        );
+        steamGroup.add(puff);
+      }
+      const sparkGroup = new THREE.Group();
+      sparkGroup.name = 'hisui-ball-sparks';
+      for (let i = 0; i < 6; i++) {
+        const star = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.068, 0),
+          new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffe478 : 0xff9442, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
+        );
+        sparkGroup.add(star);
+      }
+      const shadow = makeBlobShadow(0.28);
+      holder.add(shadow, pivot, steamGroup, sparkGroup);
+      holder.visible = false;
+      this.root.add(holder);
+      this.tracked.set(im, {
+        obj: im, mesh: holder, mats: null, shadow, kind: 'image', hash: 0,
+        footY: 0, halfW: 0.25, baseColor: new THREE.Color(0xffffff), phase: 0,
+        aspect: 1, texSig: 'hisui-ball', hisuiBall: holder,
+      });
+      this.hideFrom2D(im);
+      this.stage.requestMeshPreparation();
+      return;
+    }
+
     const src = this.frameCanvas(im);
     const key = `img:${im.texture.key}:${im.frame?.name ?? 0}`;
     const relief = (src && buildRelief(key, src)) ?? buildFlatCard(
@@ -1332,7 +1554,6 @@ export class OverworldMirror {
     const shadow = makeBlobShadow(Math.min(1.2, halfW * 0.85));
     holder.add(shadow);
     this.root.add(holder);
-    // Image origin is its center by default; feet = origin + displayHeight/2.
     const footY = (im.displayOriginY ?? (im.height ?? 0) / 2);
     this.tracked.set(im, {
       obj: im, mesh: holder, mats, shadow, kind: 'image', hash: 0,
@@ -1344,8 +1565,8 @@ export class OverworldMirror {
     this.hideFrom2D(im);
   }
 
-  /** Rebuild an image's relief when the game swaps its texture at runtime. */
   private refreshImage(t: Tracked, im: GO & Phaser.GameObjects.Image): void {
+    if (t.hisuiForage || t.hisuiSmoke || t.hisuiBall) return;
     if (t.creatureKey) {
       t.footY = (im.displayOriginY ?? (im.height ?? 0) / 2);
       t.halfW = Math.max(0.18, (im.displayWidth ?? im.width ?? 32) / (PX * 2));
@@ -1402,7 +1623,6 @@ export class OverworldMirror {
   }
 
   private textCanvas(txt: Phaser.GameObjects.Text): HTMLCanvasElement | null {
-    // Phaser Text renders into its own canvas — reuse it directly.
     const src = (txt as unknown as { canvas?: HTMLCanvasElement }).canvas;
     if (!src || src.width < 2) return null;
     const c = document.createElement('canvas');
@@ -1413,10 +1633,7 @@ export class OverworldMirror {
 
   private adoptRect(rc: GO & Phaser.GameObjects.Rectangle): void {
     const w = (rc.width ?? 32) * (rc.scaleX ?? 1), h = (rc.height ?? 32) * (rc.scaleY ?? 1);
-    // Fullscreen tints / overlays stay 2D (they're mood layers, not world objects).
     if (w >= this.worldW * 0.9 || h >= this.worldH * 0.9) return;
-    // Invisible interactive hit-zones (e.g. fillAlpha 0.001) and UI banners must
-    // never materialize as opaque 3D blocks in the world.
     const fillAlpha = rc.isFilled === false ? 0 : (rc.fillAlpha ?? 1) * (rc.alpha ?? 1);
     if (fillAlpha <= 0.05 || (rc.depth ?? 0) >= 50) return;
     const color = (rc.fillColor ?? 0x888888);
@@ -1433,13 +1650,8 @@ export class OverworldMirror {
     this.hideFrom2D(rc);
   }
 
-  // ── Frame sync ──
   update(dt: number): void {
     if (!this.built) { this.tryBuild(); return; }
-    // A Phaser scene restart keeps the Scene instance but replaces its display
-    // objects.  Rebind the 3D protagonist when that happens; otherwise the new
-    // player Graphics is hidden by the mirror while the actual 3D hero remains
-    // attached to the destroyed player from the previous floor.
     const livePlayer = OverworldMirror.findPlayer(this.scene);
     if (livePlayer && livePlayer !== this.playerObj) {
       if (this.hero) {
@@ -1453,6 +1665,7 @@ export class OverworldMirror {
       this.hero = null;
       this.surfMount = null;
       this.heroLast = null;
+      this.heroSpeed = 0;
       this.heroWalkPhase = 0;
       this.playerObj = livePlayer;
       if (!this.tracked.has(livePlayer)) this.adopt(livePlayer);
@@ -1466,6 +1679,10 @@ export class OverworldMirror {
       }
     }
     this.time += dt;
+    const travel = this.travel;
+    if (travel && Math.abs(this.stage.getTimeOfDayState().hour - travel.hour) > .001) {
+      this.stage.setTimeOfDayHour(travel.hour);
+    }
     if (!this.isInterior) this.stage.updateTimeOfDay(dt);
     if (this.needsTerrainRebuild) {
       this.needsTerrainRebuild = false;
@@ -1473,7 +1690,6 @@ export class OverworldMirror {
       this.rebuildTerrain();
     }
     this.updateInteriorModel(dt);
-    // Map graphics occasionally redraw (doors opening, cut trees): re-composite at most ~2Hz.
     this.mapRedrawCooldown -= dt;
     if (this.mapRedrawCooldown <= 0) {
       this.mapRedrawCooldown = 0.5;
@@ -1485,8 +1701,6 @@ export class OverworldMirror {
         if (this.mapHashes.get(g) !== h) { dirty = true; break; }
       }
       if (!dirty) {
-        // Watch texture object identity instead of running a 2Hz getImageData
-        // GPU readback on static baked map textures.
         for (const gi of this.mapImages) {
           const im = gi as unknown as Phaser.GameObjects.Image;
           const texSrc = im.texture?.getSourceImage?.() as { width?: number; height?: number } | undefined;
@@ -1523,16 +1737,25 @@ export class OverworldMirror {
         continue;
       }
       const x = ((o.x ?? 0) + (t.offsetX ?? 0) * (o.scaleX ?? 1)) / PX;
-      const roomActor = this.actorScale !== 1 && (o === followT || t.kind === 'character');
-      // Phaser checks the actor's centre for collisions. The sprite's drawn
-      // shoe offset otherwise pushes the 3D actor half a tile into furniture.
+      const isHumanActor = o === followT || t.kind === 'character';
+      const roomActor = this.isInterior && Math.abs(this.actorScale - EXTERIOR_ACTOR_SCALE) > 1e-3 && isHumanActor;
       const z = roomActor ? (o.y ?? 0) / PX + Number(o.getData?.('roomOffsetZ3D') ?? 0)
         : ((o.y ?? 0) + t.footY * ((o.scaleY ?? 1))) / PX;
-      if (roomActor) t.mesh.scale.setScalar(this.actorScale);
-      else if (!this.isInterior && (o === followT || t.kind === 'character')) t.mesh.scale.setScalar(1.16);
+      if (isHumanActor) t.mesh.scale.setScalar(this.actorScale);
       const authoredElevation = Number(o.getData?.('characterElevation3D') ?? 0);
       const baseY = roomActor && this.hasInteriorModel3D() ? .06 : 0;
       t.mesh.position.set(x, baseY + (Number.isFinite(authoredElevation) ? authoredElevation : 0), z);
+      if (travel && (o === followT || t.kind === 'character')) {
+        const slopeX = (ground(x + .36, z) - ground(x - .36, z)) / .72;
+        const slopeZ = (ground(x, z + .36) - ground(x, z - .36)) / .72;
+        const bike = o.getData?.('characterVehicle3D') === 'bike';
+        if (bike) t.mesh.quaternion.setFromUnitVectors(this.tmpA.set(0, 1, 0), this.roadNormal.set(-slopeX, 1, -slopeZ).normalize());
+        else t.mesh.quaternion.identity();
+        if (t.shadow) {
+          t.shadow.scale.setScalar(bike ? .56 : .38);
+          t.shadow.rotation.set(-Math.PI/2 - (bike ? 0 : Math.atan(slopeZ)), bike ? 0 : Math.atan(slopeX), 0);
+        }
+      }
       t.mesh.visible = (o.visible !== false) && ((o.alpha ?? 1) > 0.02);
 
       if (t.gymCounterweight) {
@@ -1616,27 +1839,99 @@ export class OverworldMirror {
         if (t.mesh.visible) t.fieldItem.update(this.time);
         continue;
       }
+      if (t.hisuiForage) {
+        const state = o.getData?.('hisuiResourceNode3D') as { active?: boolean } | undefined;
+        const active = state?.active !== false;
+        t.mesh.visible = o.visible !== false;
+        const body = t.hisuiForage.getObjectByName('hisui-forage-body');
+        const glint = t.hisuiForage.getObjectByName('hisui-glint');
+        if (body) body.scale.setScalar(active ? 0.92 : 0.48);
+        if (glint) {
+          glint.visible = active;
+          glint.position.y = 0.92 + Math.sin(this.time * 3.4 + t.phase) * 0.11;
+          glint.rotation.y = this.time * 2.4;
+        }
+        continue;
+      }
+      if (t.hisuiSmoke) {
+        t.mesh.visible = o.visible !== false;
+        t.hisuiSmoke.rotation.y = this.time * 0.45;
+        for (let i = 0; i < t.hisuiSmoke.children.length; i++) {
+          const puff = t.hisuiSmoke.children[i] as THREE.Mesh;
+          const s = 0.92 + 0.16 * Math.sin(this.time * 2.2 + i * 0.9);
+          puff.scale.setScalar(s);
+        }
+        continue;
+      }
+      if (t.hisuiBall) {
+        const state = o.getData?.('hisuiThrownBall3D') as {
+          stage?: 'flight' | 'shake' | 'caught';
+          arcY?: number;
+          spin?: number;
+          shake?: number;
+          steam?: number;
+        } | null | undefined;
+        if (!state || o.visible === false) {
+          t.mesh.visible = false;
+          continue;
+        }
+        t.mesh.visible = true;
+        const pivot = t.hisuiBall.getObjectByName('hisui-ball-pivot');
+        const steamGroup = t.hisuiBall.getObjectByName('hisui-ball-steam');
+        const sparkGroup = t.hisuiBall.getObjectByName('hisui-ball-sparks');
+        if (pivot) {
+          pivot.position.y = 0.18 + (state.arcY ?? 0);
+          pivot.rotation.set(state.spin ?? 0, this.time * 1.6, state.shake ?? 0);
+        }
+        if (steamGroup) {
+          const showSteam = state.stage === 'shake' && (state.steam ?? 0) > 0;
+          for (let i = 0; i < steamGroup.children.length; i++) {
+            const puff = steamGroup.children[i] as THREE.Mesh;
+            const mat = puff.material as THREE.MeshBasicMaterial;
+            if (showSteam) {
+              const cyc = ((this.time * 3.8 + i * 0.33) % 1);
+              puff.position.set(Math.sin(this.time * 8 + i) * 0.04, 0.38 + cyc * 0.55, 0);
+              puff.scale.setScalar(0.65 + cyc * 0.75);
+              mat.opacity = (1 - cyc) * 0.78;
+            } else {
+              mat.opacity = 0;
+            }
+          }
+        }
+        if (sparkGroup) {
+          const caught = state.stage === 'caught';
+          for (let i = 0; i < sparkGroup.children.length; i++) {
+            const star = sparkGroup.children[i] as THREE.Mesh;
+            const mat = star.material as THREE.MeshBasicMaterial;
+            if (caught) {
+              const ang = (i / sparkGroup.children.length) * Math.PI * 2 + this.time * 2.5;
+              const burst = 0.25 + ((this.time * 2.4) % 0.65);
+              star.position.set(Math.cos(ang) * burst, 0.52 + burst * 0.65, Math.sin(ang) * burst);
+              star.rotation.y = this.time * 6;
+              mat.opacity = 0.92;
+            } else {
+              mat.opacity = 0;
+            }
+          }
+        }
+        continue;
+      }
 
-      // Named flat guardians/props can request a live yaw toward the player.
-      // This preserves their authored front instead of leaving the relief at a
-      // fixed world angle while the player and camera move around it.
       const facePlayer = (o as unknown as { getData?: (key: string) => unknown }).getData?.('facePlayer3D');
       if (facePlayer && this.playerObj) {
         const targetX = (this.playerObj.x ?? 0) / PX;
         const targetZ = (this.playerObj.y ?? 0) / PX;
         const dx = targetX - x, dz = targetZ - z;
-        // Once the GLB is attached, its manifest rotY is baked into the inner model,
-        // so subtract it here — otherwise the baked offset (e.g. daejangseung's 140°)
-        // stacks on the yaw and the model's front never actually meets the player.
         const yawOffset = t.creature ? modelBaseYawRad(t.creatureKey ?? '') : 0;
         if (Math.hypot(dx, dz) > 0.05) t.mesh.rotation.y = Math.atan2(dx, dz) - yawOffset;
       }
 
       const inner = t.relief;
 
-      // Tagged legendary/creature Images use only their local production GLB.
-      // The Phaser object remains the transform/lifetime authority but is never
-      // exposed when the manifest declares a model for this creature.
+      if (travel && t.creatureKey && !t.mesh.visible) {
+        if (t.creature) this.releaseTrackedCreature(t);
+        continue;
+      }
       if (t.kind === 'image' && t.creatureKey && !t.creature && hasModel(t.creatureKey)) {
         const loaded = getModel(t.creatureKey);
         if (loaded) {
@@ -1654,14 +1949,50 @@ export class OverworldMirror {
       if (t.creature) {
         t.mesh.visible = (o.visible !== false) && ((o.alpha ?? 1) > 0.02);
         if (t.shadow) t.shadow.visible = t.mesh.visible;
+        const lookAt = o.getData?.('characterLookAt3D') as { x?: number; y?: number } | undefined;
+        if (!facePlayer && typeof lookAt?.x === 'number' && typeof lookAt.y === 'number'
+          && Number.isFinite(lookAt.x) && Number.isFinite(lookAt.y)) {
+          const ldx = (lookAt.x / PX) - x, ldz = (lookAt.y / PX) - z;
+          if (Math.hypot(ldx, ldz) > 0.03) {
+            t.mesh.rotation.y = Math.atan2(ldx, ldz) - modelBaseYawRad(t.creatureKey ?? '');
+          }
+        }
         const authoredHeight = Number(o.getData?.('creatureHeight3D'));
         const height = Number.isFinite(authoredHeight) && authoredHeight > 0 ? authoredHeight : 1.8;
         const scaleRatio = Math.abs(o.scaleX ?? 1) / Math.max(0.0001, t.creatureBaseScale ?? 1);
         const breathe = 1 + Math.sin(this.time * 2.0 + t.phase) * 0.018;
         t.creature.scale.setScalar(height * scaleRatio * breathe);
-        // A cutscene may create the actor hidden before its entrance cue. Do
-        // not consume the generated intro while the owning Phaser image is
-        // still at alpha 0.
+        if (o.getData?.('creatureAlpha3D') === true) {
+          if (!t.creatureAlphaAura) {
+            const aura = new THREE.Group();
+            const ring = new THREE.Mesh(
+              new THREE.RingGeometry(0.42, 0.76, 28),
+              new THREE.MeshBasicMaterial({ color: 0xe82e1e, transparent: true, opacity: 0.42, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
+            );
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.y = 0.035;
+            ring.name = 'ow-alpha-ring';
+            aura.add(ring);
+            for (const ex of [-0.11, 0.11]) {
+              const eye = new THREE.Mesh(
+                new THREE.SphereGeometry(0.042, 8, 6),
+                new THREE.MeshBasicMaterial({ color: 0xff2818, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false }),
+              );
+              eye.position.set(ex, height * 0.68, 0.28);
+              aura.add(eye);
+            }
+            t.mesh.add(aura);
+            t.creatureAlphaAura = aura;
+          }
+          const alertBoost = Number(o.getData?.('creatureAlert3D') ?? 0) > 0 ? 1.45 : 1.0;
+          t.creatureAlphaAura.visible = t.mesh.visible;
+          const ring = t.creatureAlphaAura.getObjectByName('ow-alpha-ring') as THREE.Mesh | undefined;
+          if (ring) {
+            const pulse = 0.94 + 0.12 * Math.sin(this.time * 4.8 * alertBoost);
+            ring.scale.setScalar(pulse);
+            (ring.material as THREE.MeshBasicMaterial).opacity = Math.min(0.68, 0.34 * alertBoost + 0.12 * Math.sin(this.time * 5.2));
+          }
+        }
         if (t.mesh.visible) t.creatureAnimation?.update(dt);
       } else if (t.creatureKey) {
         t.mesh.visible = false;
@@ -1674,7 +2005,6 @@ export class OverworldMirror {
         if (t.kind === 'image') inner.scale.set(sx / PX, sy / PX, ((sx + sy) / 2) / PX);
         if (t.kind === 'graphics') { const s = 1 / (PX * 3); inner.scale.set(sx * s, sy * s, s); }
         if (o.flipX) inner.scale.x = -Math.abs(inner.scale.x);
-        // Idle life: characters/creatures gently breathe.
         if (t.kind === 'graphics' || t.kind === 'image') {
           const breathe = 1 + Math.sin(this.time * 2.2 + t.phase) * 0.012;
           inner.scale.y *= breathe;
@@ -1695,16 +2025,16 @@ export class OverworldMirror {
         const dx = last ? x - last.x : 0, dz = last ? z - last.z : 0;
         if (last) { last.x = x; last.z = z; }
         else t.characterLast = { x, z };
-        const speed = Math.hypot(dx, dz) / Math.max(dt, 0.001);
-        const moving = speed > 0.35;
-        t.characterPhase = (t.characterPhase ?? 0) + (moving ? Math.min(15, 6 + speed * 1.5) : 2.1) * dt;
+        const rawSpeed = Math.min(18, Math.hypot(dx, dz) / Math.max(dt, 0.001));
+        const speed = THREE.MathUtils.damp(t.characterSpeed ?? 0, rawSpeed, 14, dt);
+        t.characterSpeed = speed;
+        const moving = speed > 0.28;
+        t.characterPhase = (t.characterPhase ?? 0) + (moving ? Math.min(14.5, 3.2 + speed * 1.48) : 1.9) * dt;
         t.character.setRiding?.(o.getData?.('characterVehicle3D') === 'bike');
-        t.character.setWalk(t.characterPhase, moving, dt);
+        t.character.setWalk(t.characterPhase, moving, dt, speed);
         const lookAt = o.getData?.('characterLookAt3D') as { x?: number; y?: number } | undefined;
         if (!moving && typeof lookAt?.x === 'number' && typeof lookAt.y === 'number'
           && Number.isFinite(lookAt.x) && Number.isFinite(lookAt.y)) {
-          // Story-scene characters can hold eye contact with a fixed Phaser
-          // world position. Phaser y maps to Three.js z in the overworld.
           t.character.face((lookAt.x / PX) - x, (lookAt.y / PX) - z, dt);
         } else {
           t.character.face(dx, dz, dt);
@@ -1751,15 +2081,13 @@ export class OverworldMirror {
         if (sig !== t.texSig) { t.texSig = sig; this.refreshImage(t, im); }
       }
       if (t.kind === 'text') {
-        // Character nameplates share the actor's world point and hover above
-        // the head. Generic signs retain their authored ground anchor.
         const labelTarget = o.getData?.('characterLabelTarget3D') as GO | undefined;
         if (labelTarget?.scene) {
           const actor = this.tracked.get(labelTarget);
           const elevation = Number(labelTarget.getData?.('characterElevation3D') ?? 0);
           t.mesh.position.set(
             (labelTarget.x ?? 0) / PX,
-            (this.actorScale === 1 ? 2.25 : 1.18 * this.actorScale + .22) + (Number.isFinite(elevation) ? elevation : 0),
+            2.25 * (this.actorScale / EXTERIOR_ACTOR_SCALE) + (Number.isFinite(elevation) ? elevation : 0),
             actor?.mesh.position.z ?? (labelTarget.y ?? 0) / PX,
           );
         } else {
@@ -1783,7 +2111,6 @@ export class OverworldMirror {
       }
     }
 
-    // The follow target might be untracked (e.g. a Container player) — derive from raw coords.
     if (!playerPos && followT && followT.x !== undefined) {
       playerPos = this.playerPosition.set((followT.x ?? 0) / PX, 0, ((followT.y ?? 0) + 14) / PX);
     }
@@ -1796,8 +2123,6 @@ export class OverworldMirror {
       this.companion.update(dt, playerPos, playerVisible, surfing);
     }
 
-    // Terrain props are authored in group-local tile coordinates. Passing the
-    // live hero position lets nearby tall-grass instances react to footsteps.
     if (this.terrain) {
       const localPlayer = playerPos ? this.localPlayerPosition.copy(playerPos).sub(this.terrain.group.position) : null;
       if(localPlayer && this.terrain.group.scale.x!==1) {
@@ -1807,15 +2132,22 @@ export class OverworldMirror {
       this.terrain.update(this.time, localPlayer);
     }
 
-    // 2D camera shake → 3D shake.
     const fx = (cam as unknown as { shakeEffect?: { isRunning?: boolean } }).shakeEffect;
     if (fx?.isRunning) this.rig.addShake(0.25);
 
-    this.rig.update(dt, playerPos);
+    if (travel && playerPos) {
+      const partner = travel.framePartner;
+      const target = this.tmpA.copy(playerPos);
+      if (partner) {
+        target.x = (target.x + partner.x / PX) / 2;
+        target.z = (target.z + partner.y / PX) / 2;
+        target.y -= .17;
+      }
+      this.rig.updateTravel(dt, target, travel.yaw, travel.pitch, travel.zoom);
+    }
+    else this.rig.update(dt, playerPos, !!this.scene.registry.get('overheadView'));
     if (playerPos) {
       this.fadeOccluders(playerPos, dt);
-      // At the south edge the exit can project directly over the hero's
-      // face. Raise only overlapping signs along the camera's up axis.
       if (!this.isInterior) {
         this.invCamQuat.copy(this.stage.camera.quaternion).invert();
         for (const t of this.tracked.values()) {
@@ -1831,15 +2163,11 @@ export class OverworldMirror {
         }
       }
     }
-    // The hatch stage follows the final camera pose, so camera smoothing and
-    // interior/overworld rigs cannot make the Egg drift across the screen.
     this.hatchEffect?.update(dt);
   }
 
-  // ── See-through buildings ──
-  // Any building standing between the camera and the player fades to a ghost
-  // so tall city blocks never hide the hero (the classic third-person fix).
   private tmpA = new THREE.Vector3();
+  private readonly roadNormal = new THREE.Vector3();
   private readonly invCamQuat = new THREE.Quaternion();
   private sight = new THREE.Ray();
   private blockerBounds = new WeakMap<THREE.Object3D, { box: THREE.Box3; count: number }>();
@@ -1855,13 +2183,10 @@ export class OverworldMirror {
     for (const b of t.blockers) {
       b.node.getWorldPosition(this.tmpA);
       const bx = this.tmpA.x, bz = this.tmpA.z;
-      // closest point on the camera→player segment (XZ)
       const k = Math.max(0, Math.min(1, ((bx - cx) * dx + (bz - cz) * dz) / segLen2));
       const qx = cx + dx * k, qz = cz + dz * k;
       const dist = Math.hypot(bx - qx, bz - qz);
       let blocking = k > 0.04 && k < 0.985 && dist < b.r;
-      // Broad circles overestimate long buildings. Verify that the actual
-      // facade cuts the view before making a whole house transparent.
       if (blocking && b.r > 1.5) {
         const count = b.node.children.length;
         let bounds = this.blockerBounds.get(b.node);
@@ -1893,13 +2218,10 @@ export class OverworldMirror {
         sharedMat?: boolean;
         sharedTextures?: boolean;
       };
-      // Clone materials once per mesh so shared (GLB prop) materials elsewhere
-      // in the city aren't ghosted along with this one building.
       if (!ud.fadeMats) {
         const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         const clones = mats.map(m => m.clone());
         mesh.material = Array.isArray(mesh.material) ? clones : clones[0];
-        // Cloning a Three.js material keeps the original texture references.
         ud.sharedTextures = ud.sharedMat === true;
         ud.sharedMat = false;
         ud.fadeMats = clones.map(material => ({
@@ -1912,17 +2234,12 @@ export class OverworldMirror {
           material.transparent = nextTransparent;
           material.needsUpdate = true;
         }
-        // Occluders are decorative geometry, while the map/collision remains
-        // underneath. Make a blocking object almost fully transparent so the
-        // player, doors and interaction markers always remain readable.
         material.opacity = opacity * (1 - fade * 0.94);
         material.depthWrite = depthWrite && fade < 0.5;
       }
     });
   }
 
-  /** Swap the protagonist's fallback Graphics for the animated 3D model and
-   *  drive its walk/cycling cycle plus facing from position deltas. */
   private updateHero(t: Tracked, dt: number): void {
     const riding = t.obj.getData?.('characterVehicle3D') === 'bike';
     const surfing = t.obj.getData?.('characterSurfing3D') === true;
@@ -1952,10 +2269,24 @@ export class OverworldMirror {
     const dx = last ? p.x - last.x : 0, dz = last ? p.z - last.z : 0;
     if (last) { last.x = p.x; last.z = p.z; }
     else this.heroLast = { x: p.x, z: p.z };
-    const speed = Math.hypot(dx, dz) / Math.max(dt, 0.001);
-    const moving = speed > 0.4;
-    this.heroWalkPhase += (moving ? Math.min(16, 6 + speed * 1.6) : 2.2) * dt;
-    this.hero.setWalk(this.heroWalkPhase, moving, dt);
+
+    // Smooth raw frame-delta velocity so stride cadence & walk→sprint transition never jitter!
+    const rawSpeed = Math.min(20, Math.hypot(dx, dz) / Math.max(dt, 0.001));
+    this.heroSpeed = THREE.MathUtils.damp(this.heroSpeed, rawSpeed, 15, dt);
+    const speed = this.heroSpeed;
+    const moving = speed > 0.32;
+    this.heroWalkPhase += (moving ? Math.min(14.8, 3.1 + speed * 1.52) : 0) * dt;
+
+    const crouching = t.obj.getData?.('characterCrouch3D') === true;
+    const dodgeRoll = Number(t.obj.getData?.('characterDodgeRoll3D') ?? 0);
+    const throwAt = Number(t.obj.getData?.('characterThrow3D') ?? -99999);
+    const throwAge = (this.scene.time.now - throwAt) / 1000;
+    this.hero.setHisuiAction?.(
+      crouching,
+      Number.isFinite(dodgeRoll) ? dodgeRoll : 0,
+      throwAge >= 0 && throwAge < 0.38 ? throwAge : -1,
+    );
+    this.hero.setWalk(this.heroWalkPhase, moving, dt, speed);
     if (this.surfMount) {
       this.surfMount.group.visible = surfing;
       this.surfMount.update(this.time, moving, dt);
@@ -1969,7 +2300,6 @@ export class OverworldMirror {
     }
   }
 
-  /** Play the nursery hatch cutscene inside this mirror's existing renderer. */
   startHatchEffect(profile: HatchEffectProfile3D): boolean {
     if (!this.built) return false;
     this.stopHatchEffect();
@@ -1989,8 +2319,11 @@ export class OverworldMirror {
     }
   }
 
-  /** Release a tagged creature only after its shared model cache is protected. */
   private releaseTrackedCreature(t: Tracked): void {
+    if (t.creatureAlphaAura) { disposeDeep(t.creatureAlphaAura); t.creatureAlphaAura.removeFromParent(); t.creatureAlphaAura = undefined; }
+    if (t.hisuiForage) { disposeDeep(t.hisuiForage); t.hisuiForage = undefined; }
+    if (t.hisuiSmoke) { disposeDeep(t.hisuiSmoke); t.hisuiSmoke = undefined; }
+    if (t.hisuiBall) { disposeDeep(t.hisuiBall); t.hisuiBall = undefined; }
     t.creatureAnimation?.dispose();
     t.creatureAnimation = undefined;
     t.creature?.removeFromParent();
@@ -2007,7 +2340,6 @@ export class OverworldMirror {
     }
   }
 
-  /** Restore all Phaser-side visibility (leaving 3D mode). */
   restore2D(): void {
     for (const o of this.hiddenFrom2D) this.show2D(o);
     for (const t of this.tracked.values()) this.show2D(t.obj);
@@ -2015,7 +2347,6 @@ export class OverworldMirror {
     for (const i of this.mapImages) this.show2D(i);
   }
 
-  /** Re-apply 2D hiding (entering 3D mode). */
   apply3D(): void {
     for (const o of this.hiddenFrom2D) this.hideFrom2D(o);
     for (const t of this.tracked.values()) {

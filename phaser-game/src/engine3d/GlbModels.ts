@@ -219,8 +219,8 @@ interface RepairEyeSpec {
 }
 
 const MISSING_EYE_REPAIRS: Readonly<Record<string, RepairEyeSpec>> = {
-  // 모란앵무: the left eye (with its brow) is painted; the right cheek is bare.
-  moranlovebird: { pos: [-0.372, 0.280, 0.700], normal: [-0.52, -0.16, 0.84], radius: 0.050, brow: { tilt: -0.45 } },
+  // 모란잉꼬 (2026-12-23): both eyes are now sculpted in the GLB itself, so its old
+  // painted-on eye must stay gone or it would double up.
 };
 
 function buildRepairEye(spec: RepairEyeSpec): THREE.Group {
@@ -599,11 +599,124 @@ function deformFeldacondaHeadPose(scene: THREE.Object3D): void {
   });
 }
 
+/** Blazekunk (불스컹, blazekunk.glb) was reconstructed from a 2D illustration that
+ *  included artist ground-sketch boundary strokes below the paws, producing two
+ *  disconnected 3D bars floating along the ground plane (`comp[9]` & `comp[12]`).
+ *  Strip disconnected ground-plane fragments before normalization so zero ground
+ *  boundary lines appear and the silhouette centers cleanly on its four paws. */
+function stripBlazekunkGroundArtifacts(scene: THREE.Object3D): void {
+  if (scene.userData.__blazekunkGroundCleaned) return;
+  scene.userData.__blazekunkGroundCleaned = true;
+  scene.updateMatrixWorld(true);
+
+  scene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const geo = mesh.geometry;
+    const pos = geo.getAttribute('position') as THREE.BufferAttribute | undefined;
+    const idx = geo.getIndex();
+    if (!pos || !idx || pos.count < 10) return;
+
+    const count = pos.count;
+    const iArr = idx.array;
+    const v = new THREE.Vector3();
+    const worldPts = new Float32Array(count * 3);
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (let i = 0; i < count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      worldPts[i * 3] = v.x;
+      worldPts[i * 3 + 1] = v.y;
+      worldPts[i * 3 + 2] = v.z;
+      if (v.y < minY) minY = v.y;
+      if (v.y > maxY) maxY = v.y;
+    }
+    const H = maxY - minY;
+    if (!Number.isFinite(H) || H < 1e-4) return;
+
+    const keyToRep = new Map<string, number>();
+    const vertRep = new Int32Array(count);
+    let repCount = 0;
+    for (let i = 0; i < count; i++) {
+      const k = `${Math.round(worldPts[i * 3] * 1e5)},${Math.round(worldPts[i * 3 + 1] * 1e5)},${Math.round(worldPts[i * 3 + 2] * 1e5)}`;
+      let rep = keyToRep.get(k);
+      if (rep === undefined) {
+        rep = repCount++;
+        keyToRep.set(k, rep);
+      }
+      vertRep[i] = rep;
+    }
+    const parent = Int32Array.from({ length: repCount }, (_, i) => i);
+    const find = (x: number): number => {
+      while (parent[x] !== x) {
+        parent[x] = parent[parent[x]];
+        x = parent[x];
+      }
+      return x;
+    };
+    const union = (a: number, b: number): void => {
+      const ra = find(a);
+      const rb = find(b);
+      if (ra !== rb) parent[ra] = rb;
+    };
+    for (let t = 0; t + 2 < iArr.length; t += 3) {
+      union(vertRep[iArr[t]], vertRep[iArr[t + 1]]);
+      union(vertRep[iArr[t + 1]], vertRep[iArr[t + 2]]);
+    }
+
+    const compStats = new Map<number, { n: number; maxY: number }>();
+    for (let i = 0; i < count; i++) {
+      const r = find(vertRep[i]);
+      const wy = worldPts[i * 3 + 1];
+      const cur = compStats.get(r);
+      if (cur) {
+        cur.n++;
+        if (wy > cur.maxY) cur.maxY = wy;
+      } else {
+        compStats.set(r, { n: 1, maxY: wy });
+      }
+    }
+
+    let mainRoot = -1;
+    let mainCount = 0;
+    for (const [r, st] of compStats) {
+      if (st.n > mainCount) {
+        mainCount = st.n;
+        mainRoot = r;
+      }
+    }
+    const groundCutoffY = minY + 0.16 * H;
+    const dropRoots = new Set<number>();
+    for (const [r, st] of compStats) {
+      if (r !== mainRoot && st.n < mainCount * 0.05 && st.maxY < groundCutoffY) {
+        dropRoots.add(r);
+      }
+    }
+    if (!dropRoots.size) return;
+
+    const kept: number[] = [];
+    for (let t = 0; t + 2 < iArr.length; t += 3) {
+      const r0 = find(vertRep[iArr[t]]);
+      if (dropRoots.has(r0)) continue;
+      kept.push(iArr[t], iArr[t + 1], iArr[t + 2]);
+    }
+    if (kept.length > 0 && kept.length < iArr.length) {
+      geo.setIndex(kept);
+      geo.computeBoundingBox();
+      geo.computeBoundingSphere();
+    }
+  });
+}
+
 /** Repair small, known reconstruction defects without replacing the authored
  * model. These caps are attached before normalization, so battle and companion
  * views share the same corrected face. */
 function repairSpeciesModel(scene: THREE.Object3D, key: string): void {
   applySerpentRestPose(scene, key);
+  if (key === 'blazekunk') {
+    stripBlazekunkGroundArtifacts(scene);
+    return;
+  }
   if (key === 'feldaconda') {
     deformFeldacondaHeadPose(scene);
     return;
@@ -767,42 +880,8 @@ function repairSpeciesModel(scene: THREE.Object3D, key: string): void {
     });
     return;
   }
-
-  // Kingfisher's atlas contains two eyes, but one side is recessed deeply
-  // enough that it disappears at normal mobile resolution.
-  if (key !== 'kingfisher' || scene.getObjectByName('__kingfisherEyeRepair')) return;
-
-  const root = new THREE.Group();
-  root.name = '__kingfisherEyeRepair';
-  const eyeGeometry = new THREE.SphereGeometry(0.052, 14, 10);
-  const pupilGeometry = new THREE.SphereGeometry(0.031, 12, 8);
-  const shineGeometry = new THREE.SphereGeometry(0.009, 8, 6);
-  const eyeMaterial = new THREE.MeshStandardMaterial({ color: 0xf3dc65, roughness: 0.55 });
-  const pupilMaterial = new THREE.MeshStandardMaterial({ color: 0x111923, roughness: 0.4 });
-  const shineMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const eyes = [
-    { position: [-0.0822, 0.4839, 0.4217], normal: [-0.3452, 0.1925, 0.6322] },
-    { position: [0.1883, 0.5147, 0.3239], normal: [0.8287, 0.0887, 0.4220] },
-  ] as const;
-
-  for (const spec of eyes) {
-    const normal = new THREE.Vector3(...spec.normal).normalize();
-    const socket = new THREE.Group();
-    socket.position.fromArray(spec.position);
-    socket.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
-
-    const eye = new THREE.Mesh(eyeGeometry, eyeMaterial);
-    eye.scale.set(1, 0.82, 0.48);
-    eye.position.z = 0.012;
-    const pupil = new THREE.Mesh(pupilGeometry, pupilMaterial);
-    pupil.scale.set(1, 0.88, 0.42);
-    pupil.position.z = 0.043;
-    const shine = new THREE.Mesh(shineGeometry, shineMaterial);
-    shine.position.set(-0.009, 0.010, 0.061);
-    socket.add(eye, pupil, shine);
-    root.add(socket);
-  }
-  scene.add(root);
+  // 물총새 (2026-12-23): the GLB now has matching eyes on both sides; the old
+  // paired-eye overlay was removed with that repair.
 }
 
 export type ModelLoadStatus = 'unavailable' | 'idle' | 'loading' | 'ready' | 'failed';
@@ -867,7 +946,7 @@ const MANIFEST_VERSION = '2026-12-20a';
  *  browsers reuse an asset for 10 minutes without revalidating, so a GLB that is
  *  replaced under the same file name kept showing the old model. Bump this
  *  whenever a shipped .glb is regenerated in place. */
-export const MODEL_ASSET_VERSION = '2026-12-20a';
+export const MODEL_ASSET_VERSION = '2026-12-23-onnuri-v6';
 
 function parseManifestEntries(entries: readonly Entry[]): Map<string, ModelSpec> {
   const m = new Map<string, ModelSpec>();

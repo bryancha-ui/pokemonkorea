@@ -64,6 +64,8 @@ import { LeaderboardProgress } from './systems/LeaderboardProgress';
 import { LeaderboardApi, type LeaderboardEntry } from './systems/LeaderboardApi';
 import { showRewardCeremony } from './systems/RewardCeremony';
 import { installFieldItems } from './systems/FieldItems';
+import { installHisuiFieldAction } from './systems/HisuiFieldAction';
+import { installOnnuriImmersionSuite } from './systems/OnnuriImmersionSuite';
 import { installPostBattleRewards } from './systems/PostBattleRewards';
 import { PostBattleRewardScene } from './scenes/PostBattleRewardScene';
 import { installNavigationGuide } from './systems/NavigationGuide';
@@ -684,8 +686,11 @@ if (shell.mobile) {
 
 initI18n(game);   // load the saved KO/EN language preference before any scene renders
 installFieldItems(game);
+installHisuiFieldAction(game);
+installOnnuriImmersionSuite(game);
 installNavigationGuide(game);
-LeaderboardProgress.install(game, snapshot => LeaderboardApi.queue(snapshot));
+const tour = new URLSearchParams(location.search).get('tour') === '1';
+if (!tour) LeaderboardProgress.install(game, snapshot => LeaderboardApi.queue(snapshot));
 
 if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;
 
@@ -707,7 +712,14 @@ if (typeof window.requestIdleCallback === 'function') {
 
 // Open isolated scene-flow checks directly from their dedicated URLs.
 const testMode = import.meta.env.DEV ? standaloneTestMode() : undefined;
-if (testMode === 'leaderboard') {
+if (tour) {
+  // Standalone, non-saving ride. No story flags or items are granted in a real save.
+  game.events.once(Phaser.Core.Events.READY, () => window.setTimeout(() => {
+    game.registry.set({ previewTour: true, playerGender: 'girl', hasBicycle: true, bikeRiding: true });
+    game.scene.stop('TitleScene');
+    game.scene.start('OpenWorldScene');
+  }, 0));
+} else if (testMode === 'leaderboard') {
   game.events.once(Phaser.Core.Events.READY, () => {
     window.setTimeout(() => launchLeaderboardTest(game), 100);
   });

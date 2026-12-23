@@ -29,23 +29,31 @@ export function buildFieldItem3D(color = 0xff6f6f, rare = false): FieldItemModel
   group.add(pickup);
 
   const radius = rare ? .25 : .21;
+  // Handcrafted Legends: Arceus Hisui Poké Ball: vermilion-lacquered Tumblestone dome + carved zelkova wood bowl
   const top = new THREE.Mesh(
     new THREE.SphereGeometry(radius, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-    material(rare ? color : 0xe74350, rare ? color : 0x551019),
+    material(rare ? color : 0xc83a28, rare ? color : 0x4a120d),
   );
   const bottom = new THREE.Mesh(
     new THREE.SphereGeometry(radius, 18, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
-    material(0xf5f7fb, 0x222838),
+    material(0x9a6536, 0x26170b),
   );
   pickup.add(top, bottom);
 
-  const band = new THREE.Mesh(new THREE.TorusGeometry(radius * .95, .025, 6, 24), material(0x202532));
+  // Dark forged iron seam band + front brass latch clasp + signature top brass steam-vent chimney
+  const band = new THREE.Mesh(new THREE.TorusGeometry(radius * .96, .024, 6, 24), material(0x242024));
   band.rotation.x = Math.PI / 2;
   pickup.add(band);
-  const button = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, .035, 14), material(0xffffff, 0x7395bb));
+  const clasp = new THREE.Mesh(new THREE.BoxGeometry(radius * .42, radius * .48, .042), material(0xe2b64c, 0x4d3610));
+  clasp.position.z = radius * .96;
+  const button = new THREE.Mesh(new THREE.CylinderGeometry(.036, .036, .038, 12), material(0xfff4d6, 0x8f6e28));
   button.rotation.x = Math.PI / 2;
-  button.position.z = radius;
-  pickup.add(button);
+  button.position.z = radius * 1.04;
+  const chimney = new THREE.Mesh(new THREE.CylinderGeometry(radius * .17, radius * .22, radius * .20, 12), material(0xdca846, 0x3b280c));
+  chimney.position.y = radius * .98;
+  const bore = new THREE.Mesh(new THREE.CylinderGeometry(radius * .085, radius * .085, radius * .06, 10), material(0x201c20));
+  bore.position.y = radius * 1.08;
+  pickup.add(clasp, button, chimney, bore);
 
   const halo = new THREE.Mesh(
     new THREE.TorusGeometry(rare ? .42 : .33, .018, 6, 36),

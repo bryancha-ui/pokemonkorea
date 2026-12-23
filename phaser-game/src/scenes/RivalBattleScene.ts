@@ -18,7 +18,13 @@ import { fitPortrait } from '../data/BattlePortraits';
 import { rivalTrainerName } from '../data/CharacterSprite';
 import { t, tr, pokeNameEn, speakerName } from '../systems/i18n';
 import { genderedName } from '../data/PokemonGender';
+import { HisuiSurveySystem } from '../systems/HisuiSurveySystem';
+import {
+  HisuiBattleController, canMasterStyle, chooseEnemyMoveStyle,
+  earnsAgileExtraTurn, setActiveMoveStyle, tagBattleSpecies,
+} from '../systems/HisuiBattleStyle';
 import { actsBefore, battleWeather } from '../systems/AbilitySystem';
+import { blackoutToCenter } from '../systems/Blackout';
 import { enemyLearnset, mergeLearnset } from '../data/Learnsets';
 import { BattleStatusBadge } from '../systems/BattleStatusBadge';
 import { configureBattleDialogText, createBattleHud, fitImmediateBattleDialog, modernButton, modernMoveButton, styleBattleDialogBar, syncBattleHudTypes, typeBattleDialog, type BattleHud } from '../systems/ProductionUi';
@@ -71,6 +77,7 @@ export class RivalBattleScene extends Phaser.Scene {
   // Guards rivalSendNextOrLose against duplicate KO callbacks and keeps the
   // forced replacement picker single-instance until the player chooses.
   private resolvingFaint = false;
+  private hisuiBattle?: HisuiBattleController;
 
   constructor() { super('RivalBattleScene'); }
 
@@ -103,6 +110,12 @@ export class RivalBattleScene extends Phaser.Scene {
     this.buildPokemon();
     this.drawBackground();
     this.createHUDs();
+    this.hisuiBattle = new HisuiBattleController({
+      scene: this,
+      getPlayer: () => this.player,
+      getEnemy: () => this.rival,
+      isMoveSelectionActive: () => this.state === 'playerMove',
+    });
     this.createSprites();
     this.createDialogBox();
     this.createActionPanel();
@@ -133,12 +146,14 @@ export class RivalBattleScene extends Phaser.Scene {
     if (party.length > 0) {
       this.player = buildFromEntry(party[this.activeSlot]);
       this.participants = new Set<number>([this.activeSlot]);
+      tagBattleSpecies(this.player, party[this.activeSlot]?.spriteKey ?? this.player.data.id);
     } else {
       const playerDef = findForm(starterKey) ?? STARTERS[1];
       this.player = new Pokemon(playerDef.data, starterLevel,
         mergeLearnset(playerDef.startingMoves, playerDef.spriteKey,
           playerDef.data.type1, playerDef.data.type2, starterLevel));
       this.player.exp = (this.registry.get('starterExp') as number) ?? 0;
+      tagBattleSpecies(this.player, playerDef.spriteKey);
     }
 
     // The first rival also follows early progression. Grass gets a weak Rock
@@ -165,6 +180,7 @@ export class RivalBattleScene extends Phaser.Scene {
     }
     this.rival = new Pokemon(rivalDef.data, starterLevel, rivalMoves);
     DexTracker.markSeen(this.registry, rivalKey);
+    tagBattleSpecies(this.rival, rivalKey);
   }
 
   // ── Background ────────────────────────────────────────────────────────────
@@ -258,17 +274,18 @@ export class RivalBattleScene extends Phaser.Scene {
     this.fitSprite(this.rivalSprite, 168);   // enlarge the rival's Pokémon so it reads as a real threat
     this.fitSprite(this.playerSprite, 150);
 
-    // The player and rival both have authored 2D trainer images. Keep those
-    // images on Phaser's foreground while the arena itself remains 3D.
+    // Keep both player and rival authored 2D portraits on Phaser's foreground above the 3D arena.
     const pAvatar = playerAvatarKey(this.registry), rAvatar = rivalAvatarKey(this.registry);
     if (this.textures.exists(pAvatar)) {
       this.playerTrainer = this.add.image(200, 268, pAvatar).setDepth(6).setAlpha(0)
+        .setData('battleUi2D', true)
         .setData('no3d', true)
         .setData('battleTrainer2DAnchor', 'player');
       fitPortrait(this.playerTrainer);
     }
     if (this.textures.exists(rAvatar)) {
       this.rivalTrainer = this.add.image(RIVAL_STAGE_X, RIVAL_STAGE_Y, rAvatar).setDepth(6).setAlpha(0).setFlipX(true)
+        .setData('battleUi2D', true)
         .setData('no3d', true)
         .setData('battleTrainer2DAnchor', 'enemy');
       fitPortrait(this.rivalTrainer);
@@ -336,13 +353,15 @@ export class RivalBattleScene extends Phaser.Scene {
     this.player.moves.forEach((move, i) => {
       modernMoveButton(this, this.movePanel, {
         move, x: 12 + cardW / 2 + i * (cardW + gap), y: 60,
-        width: cardW, height: 102, onPick: () => this.onMoveSelected(move),
+        width: cardW, height: 102,
+        onHover: (hovering) => this.hisuiBattle?.setHoveredMove(hovering ? move : undefined),
+        onPick: () => this.onMoveSelected(move),
       });
     });
     modernButton(this, this.movePanel, {
       label: tr('← BACK'), x: this.W - 12 - backW / 2, y: 60,
       width: backW, height: 102, accent: 0x60758a,
-      onPick: () => { this.state = 'playerAction'; this.showActionPanel(); },
+      onPick: () => { this.state = 'playerAction'; this.hisuiBattle?.resetStyle(); this.showActionPanel(); },
     });
   }
 
@@ -442,6 +461,7 @@ export class RivalBattleScene extends Phaser.Scene {
       return;
     }
     this.state = 'playerAction';
+    this.hisuiBattle?.resetStyle();
     this.typeDialog('What will you do?');
     this.showActionPanel();
   }
@@ -456,8 +476,9 @@ export class RivalBattleScene extends Phaser.Scene {
       return;
     }
     this.state = 'playerMove';
-    this.refreshMovePP();
+    this.refreshMovePanel();
     this.showMovePanel();
+    this.hisuiBattle?.refresh();
     this.typeDialog('Choose a move!');
   }
 
@@ -477,8 +498,6 @@ export class RivalBattleScene extends Phaser.Scene {
     const availableMoves = this.rival.moves.filter(m => m.pp > 0);
     const rivalMove = pendingMoveFor(this.rival) ?? (availableMoves.length > 0
       ? this.pickRivalMove(availableMoves) : createStruggleMove());
-    // Two-turn moves span two FULL turns — the opponent acts on both the charge and
-    // release turns (its charge-turn move misses a dug-in/airborne target).
     const playerFirst = actsBefore(this.player, playerMove, this.rival, rivalMove);
     if (playerFirst) {
       this.doPlayerMove(playerMove, () => this.doRivalMove(() => this.finishTurn(() => this.playerAction()), rivalMove));
@@ -615,6 +634,7 @@ export class RivalBattleScene extends Phaser.Scene {
     const party = PartySystem.get(this.registry);
     const entry = party[slotIdx];
     this.player = buildReplacement(this.player, entry);
+    tagBattleSpecies(this.player, entry.spriteKey ?? this.player.data.id);
     syncBattleHudTypes(this.playerBattleHud, [this.player.data.type1, this.player.data.type2]);
     this.refreshMovePanel();
 
@@ -661,6 +681,7 @@ export class RivalBattleScene extends Phaser.Scene {
     this.activeSlot = nextIdx;
     this.participants.add(nextIdx);
     this.player = buildReplacement(this.player, entry);
+    tagBattleSpecies(this.player, entry.spriteKey ?? this.player.data.id);
     syncBattleHudTypes(this.playerBattleHud, [this.player.data.type1, this.player.data.type2]);
     this.refreshMovePanel();
     this.playerNameText.setText(this.playerHudName());
@@ -691,6 +712,7 @@ export class RivalBattleScene extends Phaser.Scene {
     stopBgm(this);               // silence the rival theme so only the victory jingle plays
     playJingle(this, 'victory');
     this.hideAllPanels();
+    HisuiSurveySystem.recordTask(this.registry, (this.registry.get('rivalKey') as string) ?? 'onnurian', 'defeated', 1, this);
     this.registry.set('rivalBattleDone', true);
 
     const expGained  = this.rival.level * 25;  // generous: ensures level-up at level 5
@@ -736,30 +758,24 @@ export class RivalBattleScene extends Phaser.Scene {
       this.dialogText,
       `${t('You lost...', '패배했다...')}\n`
       + `${speakerName(this.rivalTName)}: ${t("Don't give up. Come back stronger!", '포기하지 마. 더 강해져서 돌아와!')}\n`
-      + `${t('Mom healed your Pokémon at home.', '엄마가 집에서 포켓몬을 회복시켜 주었다.')}`,
+      + `${t('Respawning at Waterfall City to recover...', '가장 가까운 폭포시티로 이동해 포켓몬을 회복했다.')}`,
     );
 
     this.registry.set('playerHealed', true);
     this.registry.set('rivalBattleDone', false);
-    PartySystem.healAll(this.registry);
+    this.registry.set('lastScene', 'WorldMapScene');
 
-    // Return to home — safely above the rival trigger zone (row 46)
-    // so checkTownExit() won't immediately re-trigger the rival cutscene
-    this.registry.set('returnX', 10 * 32 + 16);   // inside player's home door
-    this.registry.set('returnY', 36 * 32 + 16);
-
-    this.time.delayedCall(3000, () => {
-      this.cameras.main.fadeOut(600, 0, 0, 0, () => {
-        this.scene.start('WorldMapScene');
-      });
+    this.time.delayedCall(2400, () => {
+      blackoutToCenter(this);
     });
   }
 
   // ── UI helpers ────────────────────────────────────────────────────────────
 
-  update(): void {
+  update(_time?: number, delta?: number): void {
     this.rivalStatusBadge?.sync(this.rival?.status);
     this.playerStatusBadge?.sync(this.player?.status);
+    this.hisuiBattle?.update((delta ?? 16) / 1000);
   }
 
   private refreshMovePanel() { this.movePanel.destroy(true); this.createMovePanel(); this.movePanel.setVisible(false); }
@@ -776,9 +792,19 @@ export class RivalBattleScene extends Phaser.Scene {
     ]);
     this.actionPanel.setVisible(!onDeck);
     this.movePanel.setVisible(false);
+    this.hisuiBattle?.refresh();
   }
-  private showMovePanel()   { const onDeck = deckShowMoves(this.player.moves, i => this.onMoveSelected(this.player.moves[i]), () => this.playerAction()); this.movePanel.setVisible(!onDeck); this.actionPanel.setVisible(false); }
-  private hideAllPanels()   { deckHideBattleActions(); this.actionPanel.setVisible(false); this.movePanel.setVisible(false); }
+  private showMovePanel() {
+    const onDeck = deckShowMoves(
+      this.player.moves,
+      i => this.onMoveSelected(this.player.moves[i]),
+      () => { this.state = 'playerAction'; this.showActionPanel(); },
+    );
+    this.movePanel.setVisible(!onDeck);
+    this.actionPanel.setVisible(false);
+    this.hisuiBattle?.refresh();
+  }
+  private hideAllPanels()   { deckHideBattleActions(); this.actionPanel.setVisible(false); this.movePanel.setVisible(false); this.hisuiBattle?.refresh(); }
 
   private refreshMovePP() {
     this.player.moves.forEach((move, i) => {

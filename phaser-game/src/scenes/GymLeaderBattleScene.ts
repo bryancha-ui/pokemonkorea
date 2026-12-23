@@ -20,8 +20,13 @@ import { createStruggleMove, executeBattleMove, pendingMoveFor } from '../system
 import { battle2DSpriteScale } from '../data/SpriteScale';
 import { runLevelUpLearning, runBenchLevelUpLearning } from '../systems/MoveLearning';
 import type { BenchLevelUp } from '../systems/BattleExp';
-import { tr, pokeNameEn} from '../systems/i18n';
+import { t, tr, pokeNameEn } from '../systems/i18n';
 import { genderedName } from '../data/PokemonGender';
+import { HisuiSurveySystem } from '../systems/HisuiSurveySystem';
+import {
+  HisuiBattleController, canMasterStyle, chooseEnemyMoveStyle,
+  earnsAgileExtraTurn, setActiveMoveStyle, tagBattleSpecies,
+} from '../systems/HisuiBattleStyle';
 import { actsBefore, battleWeather } from '../systems/AbilitySystem';
 import { mergeLearnset } from '../data/Learnsets';
 import { BattleStatusBadge } from '../systems/BattleStatusBadge';
@@ -79,6 +84,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
   private bagPage = 0;
   private hudGroup: Phaser.GameObjects.GameObject[] = [];
   private spaceKey!: Phaser.Input.Keyboard.Key;
+  private hisuiBattle?: HisuiBattleController;
 
   private W = 1280; private H = 720;
 
@@ -114,6 +120,12 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     await this.buildTeams();
     this.drawBackground();
     this.createHUDs();
+    this.hisuiBattle = new HisuiBattleController({
+      scene: this,
+      getPlayer: () => this.player,
+      getEnemy: () => this.enemy,
+      isMoveSelectionActive: () => this.state === 'playerMove',
+    });
     this.createSprites();
     this.createDialogBox();
     this.createActionPanel();
@@ -138,6 +150,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     if (party.length > 0) {
       this.player = buildFromEntry(party[this.activeSlot]);
       this.participants = new Set<number>([this.activeSlot]);
+      tagBattleSpecies(this.player, party[this.activeSlot]?.spriteKey ?? this.player.data.id);
     } else {
       const key   = (this.registry.get('starterKey')   as string) ?? 'vipour';
       const level = (this.registry.get('starterLevel') as number) ?? 5;
@@ -145,6 +158,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
       this.player = new Pokemon(def.data, level,
         mergeLearnset(def.startingMoves, def.spriteKey, def.data.type1, def.data.type2, level));
       this.player.exp = (this.registry.get('starterExp') as number) ?? 0;
+      tagBattleSpecies(this.player, def.spriteKey);
     }
 
     // Leader's team
@@ -160,7 +174,6 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     ]);
 
     for (const [id, d] of [[197, umbreonData], [198, murkrowData]] as [number, typeof umbreonData][]) {
-      const lv = id === 197 ? 10 : 12;
       const tex = `gym-${id}`;
       if (!this.textures.exists(tex)) {
         this.load.image(tex, d.spriteUrl);
@@ -192,6 +205,9 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     DexTracker.markSeen(this.registry, 197);
     DexTracker.markSeen(this.registry, 198);
     DexTracker.markSeen(this.registry, 'corrpanda');
+    tagBattleSpecies(this.leaderTeam[0], 197);
+    tagBattleSpecies(this.leaderTeam[1], 198);
+    tagBattleSpecies(this.leaderTeam[2], 'corrpanda');
     this.leaderSlot = 0;
     this.enemy = this.leaderTeam[0];
   }
@@ -296,11 +312,12 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     this.fitSprite(this.playerSprite, 160);
     this.updateEnemySprite();
 
-    // Jin keeps his existing authored 2D battle portrait, matching every other
-    // Gym Leader, Elite Four member and Champion.
+    // Keep Leader Jin's authored 2D portrait on Phaser's foreground above the 3D arena.
     const jin = portraitFor('capitol-jin');
     if (jin && this.textures.exists(jin.key)) {
-      this.leaderPortrait = this.add.image(ENEMY_STAGE_X, ENEMY_STAGE_Y, jin.key).setDepth(6)
+      this.leaderPortrait = this.add.image(ENEMY_STAGE_X, ENEMY_STAGE_Y, jin.key)
+        .setDepth(6)
+        .setData('battleUi2D', true)
         .setData('no3d', true)
         .setData('battleTrainer2DAnchor', 'enemy');
       fitPortrait(this.leaderPortrait);
@@ -367,7 +384,9 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     this.player.moves.forEach((move, i) => {
       modernMoveButton(this, this.movePanel, {
         move, x: 12 + cardW / 2 + i * (cardW + gap), y: 60,
-        width: cardW, height: 102, onPick: () => this.onMoveSelected(move),
+        width: cardW, height: 102,
+        onHover: (hovering) => this.hisuiBattle?.setHoveredMove(hovering ? move : undefined),
+        onPick: () => this.onMoveSelected(move),
       });
     });
     modernButton(this, this.movePanel, {
@@ -388,9 +407,20 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     this.actionPanel.setVisible(!onDeck);
     this.movePanel.setVisible(false);
     if (this.bagPanel) this.bagPanel.setVisible(false);
+    this.hisuiBattle?.refresh();
   }
-  private showMovePanel()   { const onDeck = deckShowMoves(this.player.moves, i => this.onMoveSelected(this.player.moves[i]), () => this.playerAction()); this.movePanel.setVisible(!onDeck); this.actionPanel.setVisible(false); if (this.bagPanel) this.bagPanel.setVisible(false); }
-  private hideAllPanels()   { deckHideBattleActions(); this.actionPanel.setVisible(false); this.movePanel.setVisible(false); if (this.bagPanel) this.bagPanel.setVisible(false); }
+  private showMovePanel() {
+    const onDeck = deckShowMoves(
+      this.player.moves,
+      i => this.onMoveSelected(this.player.moves[i]),
+      () => this.playerAction(),
+    );
+    this.movePanel.setVisible(!onDeck);
+    this.actionPanel.setVisible(false);
+    if (this.bagPanel) this.bagPanel.setVisible(false);
+    this.hisuiBattle?.refresh();
+  }
+  private hideAllPanels()   { deckHideBattleActions(); this.actionPanel.setVisible(false); this.movePanel.setVisible(false); if (this.bagPanel) this.bagPanel.setVisible(false); this.hisuiBattle?.refresh(); }
 
   // ── Bag (healing / status / PP / revive items — no catching in a gym) ─────
   private createBagPanel() {
@@ -552,6 +582,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
       return;
     }
     this.state = 'playerAction';
+    this.hisuiBattle?.resetStyle();
     this.typeDialog(`What will ${pokeNameEn(this.player.name).toUpperCase()} do?`);
     this.showActionPanel();
   }
@@ -566,7 +597,9 @@ export class GymLeaderBattleScene extends Phaser.Scene {
       return;
     }
     this.state = 'playerMove';
+    this.refreshMovePanel();
     this.showMovePanel();
+    this.hisuiBattle?.refresh();
     this.typeDialog('Choose a move!');
   }
 
@@ -588,8 +621,6 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     const avail = this.enemy.moves.filter(m => m.pp > 0);
     const enemyMove = pendingMoveFor(this.enemy)
       ?? (avail.length ? this.pickEnemyMove(avail) : createStruggleMove());
-    // Two-turn moves span two FULL turns — the opponent acts on both the charge and
-    // release turns (its charge-turn move misses a dug-in/airborne target).
     const playerFirst = actsBefore(this.player, move, this.enemy, enemyMove);
     if (playerFirst) {
       this.doPlayerMove(move, () => this.doEnemyMove(() => this.finishTurn(() => this.playerAction()), enemyMove));
@@ -706,6 +737,8 @@ export class GymLeaderBattleScene extends Phaser.Scene {
   }
 
   private leaderSendNext() {
+    const defeatedId = this.leaderSlot === 0 ? 197 : this.leaderSlot === 1 ? 198 : 'corrpanda';
+    HisuiSurveySystem.recordTask(this.registry, defeatedId, 'defeated', 1, this);
     if (this.player.isKO && !PartySystem.firstHealthy(this.registry)) {
       this.typeDialog(`${pokeNameEn(this.player.name).toUpperCase()} fainted!`, () => this.playerFainted());
       return;
@@ -776,6 +809,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     this.activeSlot = nextIdx;
     this.participants.add(nextIdx);
     this.player = buildReplacement(this.player, entry);
+    tagBattleSpecies(this.player, entry.spriteKey ?? this.player.data.id);
     syncBattleHudTypes(this.playerBattleHud, [this.player.data.type1, this.player.data.type2]);
     this.refreshMovePanel();
     this.refreshPlayerHud();
@@ -880,9 +914,10 @@ export class GymLeaderBattleScene extends Phaser.Scene {
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
-  update(): void {
+  update(_time?: number, delta?: number): void {
     this.enemyStatusBadge?.sync(this.enemy?.status);
     this.playerStatusBadge?.sync(this.player?.status);
+    this.hisuiBattle?.update((delta ?? 16) / 1000);
   }
 
   private animateHp(who: 'player' | 'enemy', onDone: () => void) {

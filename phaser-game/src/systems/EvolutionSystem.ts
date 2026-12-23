@@ -11,6 +11,7 @@ import { PartySystem, PartyEntry, baseStatsFromData, recomputeMaxHp } from './Pa
 import { syncEntryMoves } from './PartyBattle';
 import { hpAfterMaxHpIncrease } from '../battle/LevelUpHp';
 import { STONE_EVOLUTIONS } from '../data/EvolutionStones';
+import { HisuiSurveySystem } from './HisuiSurveySystem';
 export { STONE_EVOLUTIONS } from '../data/EvolutionStones';
 
 interface OfflinePokemonRecord {
@@ -205,6 +206,8 @@ export function applyEvolution(registry: Phaser.Data.DataManager, pending: Pendi
     registry.set('starterKey',  pending.toKey);
     registry.set('starterName', pending.toName);
   }
+  HisuiSurveySystem.recordTask(registry, pending.fromKey, 'evolvedOrAlpha', 1);
+  HisuiSurveySystem.recordTask(registry, pending.toKey, 'evolvedOrAlpha', 1);
 }
 
 /**

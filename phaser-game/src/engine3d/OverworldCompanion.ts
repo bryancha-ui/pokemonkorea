@@ -1,3 +1,4 @@
+import { ground } from '../data/TravelWorld';
 import type Phaser from 'phaser';
 import * as THREE from 'three';
 import { battle2DSpriteScale, companion3DHoverAltitude, companion3DShapeScale, companion3DTargetHeight, companion3DYawOffset } from '../data/SpriteScale';
@@ -127,8 +128,10 @@ export class OverworldCompanion {
     this.scene = scene;
     this.root = root;
     this.requestMeshPreparation = requestMeshPreparation;
-    this.baseFollowDistance = interior ? 0.82 * roomScale : 1.16;
-    this.holder.scale.setScalar(roomScale);
+    const effectiveScale = roomScale > 0 ? roomScale : 0.88;
+    const framing = effectiveScale / 0.88;
+    this.baseFollowDistance = (interior ? 0.96 : 1.02) * framing;
+    this.holder.scale.setScalar(effectiveScale);
     this.holder.name = 'lead-pokemon-companion';
     this.visualRoot.name = 'lead-pokemon-visual';
     this.holder.add(this.shadow, this.visualRoot);
@@ -187,7 +190,8 @@ export class OverworldCompanion {
       this.position.x += (targetX - this.position.x) * blend;
       this.position.z += (targetZ - this.position.z) * blend;
     }
-    this.holder.position.set(this.position.x, 0, this.position.z);
+    const y = this.scene.scene.key === 'OpenWorldScene' ? ground(this.position.x, this.position.z) : 0;
+    this.holder.position.set(this.position.x, y, this.position.z);
 
     const dx = this.position.x - this.previousPosition.x;
     const dz = this.position.z - this.previousPosition.z;

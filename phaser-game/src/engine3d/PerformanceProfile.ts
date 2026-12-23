@@ -43,7 +43,7 @@ export function performanceProfile(): PerformanceProfile {
     // movement, battle logic, dialogue, input, or audio.
     target3DFps: mobile ? 30 : constrained ? 45 : 60,
     paused3DFps: mobile ? 10 : 15,
-    shadowFps: mobile ? 14 : constrained ? 18 : 24,
+    shadowFps: mobile ? 10 : constrained ? 12 : 16,
     maxPixelRatio,
     minPixelRatio: Math.min(maxPixelRatio, 1),
     // Preserve the existing oblique ground/model texture clarity on every tier.

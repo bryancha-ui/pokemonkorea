@@ -59,21 +59,28 @@ export function markProceduralCharacter3D(
     hairStyle?: 'short' | 'spiky' | 'bob' | 'long' | 'bun' | 'braid' | 'topknot' | 'wild';
   },
 ): void {
-  const gender = opts.gender ?? 'boy';
+  const seed = ((opts.outfit * 2654435761) ^ Math.round((g.x ?? 0) * 17 + (g.y ?? 0) * 31)) >>> 0;
+  const gender = opts.gender ?? (seed % 3 === 1 ? 'girl' : 'boy');
+  const variedHairs = [0x241d1a, 0x3b2a22, 0x52392b, 0x282a34, 0x624838];
+  const boyHairStyles = ['short', 'short', 'spiky', 'bob'] as const;
+  const girlHairStyles = ['bob', 'long', 'bun', 'braid'] as const;
+  const autoStyles = ['coat', 'trainer', 'uniform', 'vest'] as const;
   if (!g.getData('characterModel3DKey')) g.setData('characterModel3DKey', `generated_${gender}`);
   g.setData('characterGender3D', gender);
   g.setData('characterFootY3D', opts.footY ?? 13);
   g.setData('characterProfile3D', {
+    gender,
     skin: opts.skin ?? SKIN,
-    hair: opts.hair ?? HAIR,
+    hair: opts.hair ?? variedHairs[seed % variedHairs.length],
     outfit: opts.outfit,
-    secondary: shade(opts.outfit, 42),
-    accent: shade(opts.outfit, 78),
-    trousers: shade(opts.outfit, -34),
-    shoes: 0x191a1e,
-    body: 'average',
-    outfitStyle: opts.outfitStyle ?? 'trainer',
-    hairStyle: opts.hairStyle ?? (gender === 'girl' ? 'long' : 'short'),
+    secondary: shade(opts.outfit, 46),
+    accent: shade(opts.outfit, 82),
+    trousers: shade(opts.outfit, -36),
+    shoes: 0x22232a,
+    body: gender === 'girl' ? 'slim' : (seed % 5 === 0 ? 'broad' : 'average'),
+    outfitStyle: opts.outfitStyle ?? autoStyles[seed % autoStyles.length],
+    hairStyle: opts.hairStyle ?? (gender === 'girl' ? girlHairStyles[(seed >> 2) % girlHairStyles.length] : boyHairStyles[(seed >> 2) % boyHairStyles.length]),
+    lowerStyle: gender === 'girl' && (seed % 2 === 0) ? 'skirt' : 'trousers',
   });
 }
 

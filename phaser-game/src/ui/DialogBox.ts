@@ -50,12 +50,12 @@ export class DialogBox {
     this.bg = this.makePanel(boxX, boxTop, boxW, boxH, 18).setVisible(false);
 
     this.msgText = scene.add.text(boxX + textInset, boxTop + topPad, '', {
-      fontSize: '22px', color: '#ffffff',
+      fontSize: '22px', color: '#fbf5e6',
       wordWrap: { width: this.maxTextWidth, useAdvancedWrap: true }, lineSpacing: 8,
     }).setVisible(false);
 
     this.arrow = scene.add.text(boxX + boxW - Math.round(18 + 4 * (S - 1)), H - 38, tr('▼  ENTER'), {
-      fontSize: '15px', color: '#ffe44e', fontStyle: 'bold',
+      fontSize: '15px', color: '#f4c95d', fontStyle: 'bold',
     }).setOrigin(1, 0).setVisible(false);
 
     const chW = Math.min(Math.round(150 * S), 210);
@@ -64,8 +64,8 @@ export class DialogBox {
     this.choiceBg = this.makePanel(chX, chY, chW, chH, 14).setVisible(false);
 
     this.choiceItems = [
-      scene.add.text(chX + chW / 2, chY + chH * 0.27, `▶ ${tr('YES')}`, { fontSize: '22px', color: '#ffffff' }).setOrigin(0.5).setVisible(false),
-      scene.add.text(chX + chW / 2, chY + chH * 0.73, `  ${tr('NO')}`,  { fontSize: '22px', color: '#aaaaaa' }).setOrigin(0.5).setVisible(false),
+      scene.add.text(chX + chW / 2, chY + chH * 0.27, `▶ ${tr('YES')}`, { fontSize: '22px', color: '#ffe89c', fontStyle: 'bold' }).setOrigin(0.5).setVisible(false),
+      scene.add.text(chX + chW / 2, chY + chH * 0.73, `  ${tr('NO')}`,  { fontSize: '22px', color: '#9aa8be' }).setOrigin(0.5).setVisible(false),
     ];
 
     this.root = scene.add.container(0, 0, [
@@ -104,31 +104,40 @@ export class DialogBox {
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.input.keyboard?.off('keydown-ENTER', onEnter));
   }
 
-  /** Sleek Pokémon Violet dark-indigo glass + warm gold trim overworld dialogue capsule. */
+  /** Pokémon Legends: Arceus Hisui Survey Indigo, Washi-Gold & Vermilion Seal dialogue scroll. */
   private makePanel(x: number, y: number, w: number, h: number, radius: number): Phaser.GameObjects.Graphics {
     const g = this.scene.add.graphics();
-    g.fillStyle(0x020612, 0.45);
-    g.fillRoundedRect(x + 5, y + 8, w, h, radius);
-    g.fillStyle(0x091328, 0.91);
-    g.fillRoundedRect(x, y, w, h, radius);
-    g.fillStyle(0xffffff, 0.048);
-    g.fillRoundedRect(x + 4, y + 4, w - 8, Math.max(18, Math.round(h * 0.36)), Math.max(6, radius - 4));
-    g.lineStyle(2.2, 0xf4c84b, 0.92);
-    g.strokeRoundedRect(x, y, w, h, radius);
-    g.lineStyle(1, 0x62d8ff, 0.28);
-    g.strokeRoundedRect(x + 4, y + 4, w - 8, h - 8, Math.max(4, radius - 4));
-    g.fillStyle(0xf4c84b, 0.96);
-    g.fillRoundedRect(x + 8, y + 16, 4, Math.max(16, h - 32), 2);
-    g.lineStyle(2.5, 0xffe57f, 0.95);
+    const r = Math.min(radius, 12);
+    g.fillStyle(0x050912, 0.46);
+    g.fillRoundedRect(x + 4, y + 7, w, h, r);
+    g.fillStyle(0x111c30, 0.95);
+    g.fillRoundedRect(x, y, w, h, r);
+    g.fillStyle(0xf6ecd6, 0.062);
+    g.fillRoundedRect(x + 4, y + 4, w - 8, Math.max(18, Math.round(h * 0.34)), Math.max(5, r - 3));
+    g.lineStyle(2.3, 0xe2b653, 0.94);
+    g.strokeRoundedRect(x, y, w, h, r);
+    g.lineStyle(1, 0xf6ecd6, 0.26);
+    g.strokeRoundedRect(x + 5, y + 5, w - 10, h - 10, Math.max(4, r - 4));
+    // Vertical Hisui Survey Corps vermilion seal bar
+    g.fillStyle(0xc83e2e, 0.96);
+    g.fillRoundedRect(x + 9, y + 15, 4, Math.max(16, h - 30), 2);
+    // Brushed gold corner scroll brackets
+    g.lineStyle(2.4, 0xf7da86, 0.95);
     g.beginPath();
-    g.moveTo(x + radius, y + 1);
-    g.lineTo(x + w * 0.30, y + 1);
+    g.moveTo(x + r, y + 1);
+    g.lineTo(x + Math.min(w * 0.28, r + 88), y + 1);
+    g.moveTo(x + Math.max(w * 0.72, w - r - 88), y + h - 1);
+    g.lineTo(x + w - r, y + h - 1);
     g.strokePath();
-    g.lineStyle(2, 0x59d8ff, 0.85);
-    g.beginPath();
-    g.moveTo(x + w * 0.70, y + h - 1);
-    g.lineTo(x + w - radius, y + h - 1);
-    g.strokePath();
+    // Subtle gold diamond accent at top-right seal corner
+    const dx = x + w - 18, dy = y + 14;
+    g.fillStyle(0xe2b653, 0.78);
+    g.fillPoints([
+      { x: dx, y: dy - 4 },
+      { x: dx + 4, y: dy },
+      { x: dx, y: dy + 4 },
+      { x: dx - 4, y: dy },
+    ], true);
     return g;
   }
 
@@ -300,9 +309,11 @@ export class DialogBox {
 
   private refreshChoice() {
     this.choiceItems[0].setText(`${this.choiceIdx === 0 ? '▶' : '  '} ${tr('YES')}`)
-      .setColor(this.choiceIdx === 0 ? '#ffffff' : '#888888');
+      .setColor(this.choiceIdx === 0 ? '#ffe89c' : '#9aa8be')
+      .setFontStyle(this.choiceIdx === 0 ? 'bold' : 'normal');
     this.choiceItems[1].setText(`${this.choiceIdx === 1 ? '▶' : '  '} ${tr('NO')}`)
-      .setColor(this.choiceIdx === 1 ? '#ffffff' : '#888888');
+      .setColor(this.choiceIdx === 1 ? '#ffe89c' : '#9aa8be')
+      .setFontStyle(this.choiceIdx === 1 ? 'bold' : 'normal');
   }
 
   hide() {

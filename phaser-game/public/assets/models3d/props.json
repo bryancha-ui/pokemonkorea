@@ -5,16 +5,14 @@
       "role": "building",
       "tags": [
         "home"
-      ],
-      "url": "assets/models3d/home.glb"
+      ]
     },
     {
       "id": "rival",
       "role": "building",
       "tags": [
         "home"
-      ],
-      "url": "assets/models3d/rival.glb"
+      ]
     },
     {
       "id": "lab",
@@ -41,7 +39,7 @@
     {
       "id": "house",
       "role": "building",
-      "url": "assets/models3d/alpinelodge.glb"
+      "url": "assets/models3d/gen_house.glb"
     },
     {
       "id": "deptstore",
@@ -93,7 +91,7 @@
       "tags": [
         "shop"
       ],
-      "url": "assets/models3d/mart.glb"
+      "url": "assets/models3d/gen_shop.glb"
     },
     {
       "id": "bikeshop",
@@ -251,11 +249,7 @@
       "id": "cityfree_a",
       "role": "building",
       "tags": [
-        "cityfree",
-        "generic",
-        "gen-town",
-        "gen-coast",
-        "gen-city"
+        "cityfree"
       ],
       "url": "assets/map3d/kaykit-city/building_A.gltf"
     },
@@ -263,11 +257,7 @@
       "id": "cityfree_b",
       "role": "building",
       "tags": [
-        "cityfree",
-        "generic",
-        "gen-town",
-        "gen-coast",
-        "gen-city"
+        "cityfree"
       ],
       "url": "assets/map3d/kaykit-city/building_B.gltf"
     },
@@ -275,11 +265,7 @@
       "id": "cityfree_c",
       "role": "building",
       "tags": [
-        "cityfree",
-        "generic",
-        "gen-town",
-        "gen-coast",
-        "gen-city"
+        "cityfree"
       ],
       "url": "assets/map3d/kaykit-city/building_C.gltf"
     },
@@ -287,11 +273,7 @@
       "id": "cityfree_d",
       "role": "building",
       "tags": [
-        "cityfree",
-        "generic",
-        "gen-town",
-        "gen-coast",
-        "gen-city"
+        "cityfree"
       ],
       "url": "assets/map3d/kaykit-city/building_D.gltf"
     },
@@ -299,10 +281,7 @@
       "id": "cityfree_e",
       "role": "building",
       "tags": [
-        "cityfree",
-        "generic",
-        "gen-city",
-        "gen-north"
+        "cityfree"
       ],
       "url": "assets/map3d/kaykit-city/building_E.gltf"
     },
@@ -310,10 +289,7 @@
       "id": "cityfree_f",
       "role": "building",
       "tags": [
-        "cityfree",
-        "generic",
-        "gen-city",
-        "gen-north"
+        "cityfree"
       ],
       "url": "assets/map3d/kaykit-city/building_F.gltf"
     },
@@ -321,10 +297,7 @@
       "id": "cityfree_g",
       "role": "building",
       "tags": [
-        "cityfree",
-        "generic",
-        "gen-city",
-        "gen-north"
+        "cityfree"
       ],
       "url": "assets/map3d/kaykit-city/building_G.gltf"
     },
@@ -332,10 +305,7 @@
       "id": "cityfree_h",
       "role": "building",
       "tags": [
-        "cityfree",
-        "generic",
-        "gen-city",
-        "gen-north"
+        "cityfree"
       ],
       "url": "assets/map3d/kaykit-city/building_H.gltf"
     },
@@ -368,12 +338,53 @@
       ]
     },
     {
+      "id": "arceus_jubilife_house",
+      "role": "building",
+      "tags": [
+        "arceus"
+      ],
+      "url": "assets/map3d/arceus/arceus_jubilife_house.glb"
+    },
+    {
+      "id": "arceus_rival_house",
+      "role": "building",
+      "tags": [
+        "arceus"
+      ],
+      "url": "assets/map3d/arceus/arceus_rival_house.glb"
+    },
+    {
+      "id": "arceus_jubilife_shop",
+      "role": "building",
+      "tags": [
+        "arceus"
+      ],
+      "url": "assets/map3d/arceus/arceus_jubilife_shop.glb"
+    },
+    {
+      "id": "arceus_galaxy_hall",
+      "role": "building",
+      "tags": [
+        "arceus"
+      ],
+      "url": "assets/map3d/arceus/arceus_galaxy_hall.glb"
+    },
+    {
+      "id": "arceus_medical_lodge",
+      "role": "building",
+      "tags": [
+        "arceus"
+      ],
+      "url": "assets/map3d/arceus/arceus_medical_lodge.glb"
+    },
+    {
       "id": "gen_hanok",
       "role": "building",
       "tags": [
         "generic",
         "gen-town",
-        "gen-coast"
+        "gen-coast",
+        "gen-city"
       ]
     },
     {
@@ -382,7 +393,6 @@
       "tags": [
         "generic",
         "gen-town",
-        "gen-city",
         "gen-coast"
       ]
     },
@@ -392,7 +402,6 @@
       "tags": [
         "generic",
         "gen-town",
-        "gen-city",
         "gen-coast",
         "gen-snow"
       ]
@@ -401,18 +410,14 @@
       "id": "gen_apartment",
       "role": "building",
       "tags": [
-        "generic",
-        "gen-city",
-        "gen-north"
+        "generic"
       ]
     },
     {
       "id": "gen_office",
       "role": "building",
       "tags": [
-        "generic",
-        "gen-city",
-        "gen-north"
+        "generic"
       ]
     },
     {
@@ -507,6 +512,78 @@
         "shrine"
       ],
       "url": "assets/map3d/diorama/royal_incense_ding.glb"
+    },
+    {
+      "id": "arceus_base_camp",
+      "role": "scenery",
+      "tags": [
+        "arceus",
+        "camp"
+      ],
+      "url": "assets/map3d/arceus/arceus_base_camp.glb"
+    },
+    {
+      "id": "arceus_fast_travel_flag",
+      "role": "scenery",
+      "tags": [
+        "arceus",
+        "waypost"
+      ],
+      "url": "assets/map3d/arceus/arceus_fast_travel_flag.glb"
+    },
+    {
+      "id": "arceus_apricorn_tumblestone",
+      "role": "scenery",
+      "tags": [
+        "arceus",
+        "forage"
+      ],
+      "url": "assets/map3d/arceus/arceus_apricorn_tumblestone.glb"
+    },
+    {
+      "id": "arceus_wooden_pokeball_shrine",
+      "role": "scenery",
+      "tags": [
+        "arceus",
+        "shrine"
+      ],
+      "url": "assets/map3d/arceus/arceus_wooden_pokeball_shrine.glb"
+    },
+    {
+      "id": "arceus_wardens_watchtower",
+      "role": "scenery",
+      "tags": [
+        "arceus",
+        "landmark"
+      ],
+      "url": "assets/map3d/arceus/arceus_wardens_watchtower.glb"
+    },
+    {
+      "id": "arceus_hisui_pokeball",
+      "role": "scenery",
+      "tags": [
+        "arceus",
+        "pokeball"
+      ],
+      "url": "assets/map3d/arceus/arceus_hisui_pokeball.glb"
+    },
+    {
+      "id": "arceus_celestica_ruin_pillar",
+      "role": "scenery",
+      "tags": [
+        "arceus",
+        "ruin"
+      ],
+      "url": "assets/map3d/arceus/arceus_celestica_ruin_pillar.glb"
+    },
+    {
+      "id": "arceus_jubilife_village_gate",
+      "role": "scenery",
+      "tags": [
+        "arceus",
+        "gate"
+      ],
+      "url": "assets/map3d/arceus/arceus_jubilife_village_gate.glb"
     },
     {
       "id": "nature_tree_default",

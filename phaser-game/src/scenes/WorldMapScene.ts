@@ -176,22 +176,22 @@ function buildMap(): Tile[][] {
   return map;
 }
 
-// ── Tile colors ───────────────────────────────────────────────────────────────
+// ── Tile colors (Pokémon Legends: Arceus Hisui Watercolor Meadow & Ochre Lane) ──
 const TILE_COLOR: Record<Tile, number> = {
-  [T.GRASS]:    0x6abf4b,
-  [T.TREE]:     0x2d7a2d,
-  [T.ROAD_H]:   0x888888,
-  [T.ROAD_V]:   0x888888,
-  [T.ROAD_X]:   0x999999,
-  [T.WATER]:    0x3399ff,
-  [T.BUILDING]: 0xd4a96a,
-  [T.ROOF]:     0xc0392b,
-  [T.MOUNTAIN]: 0x8a7a6a,
-  [T.FLOWER]:   0xf9d44a,
-  [T.SAND]:     0xe8d8a0,
-  [T.BRIDGE]:   0xa07840,
-  [T.SIGN]:     0xffffff,
-  [T.PARK]:     0x90d060,
+  [T.GRASS]:    0x6d9658,
+  [T.TREE]:     0x2d5e39,
+  [T.ROAD_H]:   0x9c8f7a,
+  [T.ROAD_V]:   0x9c8f7a,
+  [T.ROAD_X]:   0xa79983,
+  [T.WATER]:    0x3b89a6,
+  [T.BUILDING]: 0xd8c39e,
+  [T.ROOF]:     0xb83b2b,
+  [T.MOUNTAIN]: 0x86796a,
+  [T.FLOWER]:   0xe2be58,
+  [T.SAND]:     0xd9c69c,
+  [T.BRIDGE]:   0x966c3e,
+  [T.SIGN]:     0xf4ead4,
+  [T.PARK]:     0x82a767,
 };
 
 const SOLID: Set<Tile> = new Set([T.TREE, T.BUILDING, T.ROOF, T.MOUNTAIN, T.WATER]);
@@ -206,16 +206,16 @@ interface BuildingDef {
 const BUILDINGS: BuildingDef[] = [
   { id: 'home',   label: "Your Home",        scene: 'PlayerHomeScene',
     col: 10, row: 32, w: 4, h: 4, doorCol: 11, doorRow: 36,
-    wallColor: 0xf5deb3, roofColor: 0xcc4444, accentColor: 0xeecc88 },
+    wallColor: 0xf2e4c9, roofColor: 0xb83b2b, accentColor: 0xe6c17a },
   { id: 'pokecenter', label: 'Pokémon Center', scene: 'PokemonCenterScene',
     col: 23, row: 10, w: 6, h: 7, doorCol: 25, doorRow: 17,
-    wallColor: 0xffffff, roofColor: 0xcc2244, accentColor: 0xaaccff },
+    wallColor: 0xf4ead6, roofColor: 0xb8382a, accentColor: 0xffe29a },
   { id: 'rival',  label: "Minhyuk's House",  scene: 'RivalHomeScene',
     col: 16, row: 32, w: 4, h: 4, doorCol: 17, doorRow: 36,
-    wallColor: 0xb0c4de, roofColor: 0x334466, accentColor: 0x8899bb },
+    wallColor: 0xebe1cc, roofColor: 0x263c62, accentColor: 0xd8b254 },
   { id: 'lab',    label: "Prof. Song's Lab",  scene: 'PokemonLabScene',
     col: 31, row: 10, w: 6, h: 7, doorCol: 33, doorRow: 17,
-    wallColor: 0xeeeeff, roofColor: 0x2255aa, accentColor: 0xaaddff },
+    wallColor: 0xefe3cb, roofColor: 0x2c4b4e, accentColor: 0xe2b653 },
   { id: 'townhall', label: 'Town Hall',       scene: 'TownHallScene',
     col: 24, row: 32, w: 5, h: 4, doorCol: 26, doorRow: 36,
     wallColor: 0xf3ead8, roofColor: 0x2f5d50, accentColor: 0xd9ab42 },
@@ -292,6 +292,10 @@ export class WorldMapScene extends Phaser.Scene {
   propPlots: import('../engine3d/TerrainBuilder').PropPlot[] = [
     { x: 15, y: 6, kind: 'waterfall', len: 3 },
     { x: 24.15, y: 35.15, kind: 'flowercart', scale: 0.92, rot: 0.22 },
+    { x: 22.0, y: 45.2, kind: 'arceus_villagegate', scale: 1.04, rot: 0 },
+    { x: 20.6, y: 17.2, kind: 'arceus_flag', scale: 0.96, rot: 0.18 },
+    { x: 28.6, y: 35.2, kind: 'arceus_ballshrine', scale: 0.94, rot: -0.22 },
+    { x: 19.2, y: 42.6, kind: 'arceus_camp', scale: 0.88, rot: 0.32 },
   ];
   /** Vehicles pinned to an exact tile for the 3D engine (the Songhyeon bus). */
   vehiclePlots!: { x: number; y: number; model: string; rot?: number }[];
@@ -467,7 +471,7 @@ export class WorldMapScene extends Phaser.Scene {
   }
 
   private drawRoadLine(x: number, y: number, tile: Tile) {
-    this.mapGraphics.fillStyle(0xeeee55, 1);
+    this.mapGraphics.fillStyle(0xb6a892, 0.55);
     if (tile === T.ROAD_H) this.mapGraphics.fillRect(x, y + TILE / 2 - 1, TILE, 2);
     else this.mapGraphics.fillRect(x + TILE / 2 - 1, y, 2, TILE);
   }

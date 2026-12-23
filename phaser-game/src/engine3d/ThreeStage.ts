@@ -14,11 +14,11 @@ import { performanceProfile, type PerformanceProfile } from './PerformanceProfil
 import { releasePropGpuResources } from './PropModels';
 import { createStarfield, PRESET_HOURS, sampleTimeOfDay, type TimeMode, type TimePreset } from './TimeOfDay';
 
-// ── Three.js stage ───────────────────────────────────────────────────────────
+// ── Three.js stage (Pokémon Legends: Arceus Sumi-Watercolor & Ukiyo-e Edition)
 // Owns the WebGL canvas (kept exactly underneath the Phaser canvas, which
 // renders UI on top with a transparent background while 3D mode is active),
-// the scene graph, lights, sky dome and fog. Environment presets recolor the
-// world per biome (day / snow / cave / interior / battle).
+// the scene graph, lights, Hisui sky dome, ukiyo-e cloud horizon scroll, and
+// washi-watercolor cel grading.
 
 export type EnvProfile = 'day' | 'snow' | 'cave' | 'interior' | 'battle';
 
@@ -29,16 +29,16 @@ interface EnvColors {
 }
 
 const ENVS: Record<EnvProfile, EnvColors> = {
-  day:      { skyTop: 0x2c86ec, skyBottom: 0xe7f6ff, fog: 0xddf0fc, fogNear: 40, fogFar: 108,
-              hemiSky: 0xecf7ff, hemiGround: 0xb9aa96, hemiIntensity: 1.06, sun: 0xfff0d4, sunIntensity: 1.62, showSky: true, cloudOpacity: 0.80 },
-  snow:     { skyTop: 0x72a4da, skyBottom: 0xf6faff, fog: 0xeef5fc, fogNear: 25, fogFar: 65,
-              hemiSky: 0xf4f8ff, hemiGround: 0xcfdce8, hemiIntensity: 1.12, sun: 0xfff9ef, sunIntensity: 1.42, showSky: true, cloudOpacity: 0.86 },
+  day:      { skyTop: 0x2675d4, skyBottom: 0xeee9da, fog: 0xe4e8e1, fogNear: 38, fogFar: 106,
+              hemiSky: 0xf4f5ec, hemiGround: 0x929a7c, hemiIntensity: 1.06, sun: 0xffefcf, sunIntensity: 1.64, showSky: true, cloudOpacity: 0.86 },
+  snow:     { skyTop: 0x6799cf, skyBottom: 0xf4f6f8, fog: 0xeaf0f5, fogNear: 25, fogFar: 66,
+              hemiSky: 0xf4f8ff, hemiGround: 0xc8d7e4, hemiIntensity: 1.12, sun: 0xfff8ec, sunIntensity: 1.42, showSky: true, cloudOpacity: 0.88 },
   cave:     { skyTop: 0x131324, skyBottom: 0x2d2842, fog: 0x1a1728, fogNear: 9, fogFar: 34,
               hemiSky: 0x67608c, hemiGround: 0x282336, hemiIntensity: 1.02, sun: 0xb0a3df, sunIntensity: 0.82, showSky: true, cloudOpacity: 0 },
   interior: { skyTop: 0x2e2a39, skyBottom: 0x423b4f, fog: 0x352f40, fogNear: 22, fogFar: 52,
               hemiSky: 0xfff6e4, hemiGround: 0x8d7d6a, hemiIntensity: 1.18, sun: 0xffebc6, sunIntensity: 1.16, showSky: false, cloudOpacity: 0 },
-  battle:   { skyTop: 0x2680e6, skyBottom: 0xe6f5ff, fog: 0xdcf0fd, fogNear: 35, fogFar: 105,
-              hemiSky: 0xebf6ff, hemiGround: 0x99b37e, hemiIntensity: 0.98, sun: 0xfff1d6, sunIntensity: 1.56, showSky: true, cloudOpacity: 0.72 },
+  battle:   { skyTop: 0x2572d0, skyBottom: 0xede8d9, fog: 0xe2e7e0, fogNear: 34, fogFar: 104,
+              hemiSky: 0xf2f4ec, hemiGround: 0x8fa876, hemiIntensity: 1.00, sun: 0xffefcf, sunIntensity: 1.58, showSky: true, cloudOpacity: 0.80 },
 };
 
 export class ThreeStage {
@@ -58,6 +58,7 @@ export class ThreeStage {
   private horizonPanorama: THREE.Mesh;
   private horizonMat: THREE.MeshBasicMaterial;
   private horizonTex: THREE.Texture;
+  private washiTex: THREE.Texture;
   private readonly horizonTintScratch = new THREE.Color();
   private readonly whiteColor = new THREE.Color(0xffffff);
   private readonly lastShadowFocus = new THREE.Vector3(NaN, NaN, NaN);
@@ -81,6 +82,8 @@ export class ThreeStage {
   private currentHour = 13;
   private cycleSpeedHoursPerSec = 0.08;
   private starfield: THREE.Points;
+  private hisuiMotes: THREE.Points;
+  private hisuiMotesMat: THREE.PointsMaterial;
   private lightFields = new Set<THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>>();
   private waters = new Set<THREE.ShaderMaterial>();
   private lampMaterials = new Set<THREE.MeshStandardMaterial>();
@@ -92,8 +95,8 @@ export class ThreeStage {
   private readonly snowSkyBottomScratch = new THREE.Color();
   private readonly snowFogScratch = new THREE.Color();
   private readonly snowTintTop = new THREE.Color(0x7aa4d6);
-  private readonly snowTintBottom = new THREE.Color(0xeaf4ff);
-  private readonly snowTintFog = new THREE.Color(0xe4f0fc);
+  private readonly snowTintBottom = new THREE.Color(0xeef4fa);
+  private readonly snowTintFog = new THREE.Color(0xe6eff8);
   private currentStarOpacity = 0;
   private dioramaTime = 0;
   private battleWeatherActive = false;
@@ -123,16 +126,9 @@ export class ThreeStage {
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    // Anti-glare grade: the sunlit storybook palette (cream roads, white
-    // facades) sat near the ACES shoulder and read as a hazy, dazzling veil.
     this.renderer.toneMappingExposure = 0.94;
     this.renderer.shadowMap.enabled = true;
-    // Three r185 aliases the removed PCFSoft mode to PCF and emits a warning;
-    // selecting the effective mode directly keeps the same result without log churn.
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    // Shadow maps are expensive render passes of the entire scene. They remain
-    // enabled at the same resolution, but are refreshed at a bounded cadence;
-    // static terrain no longer pays for an identical shadow map 60 times/sec.
     this.renderer.shadowMap.autoUpdate = false;
     this.currentPixelRatio = this.performance.maxPixelRatio;
     this.renderer.setPixelRatio(this.currentPixelRatio);
@@ -141,11 +137,6 @@ export class ThreeStage {
       this.renderer.capabilities.getMaxAnisotropy(),
     );
 
-    // A mobile browser is allowed to evict a WebGL context when GPU memory is
-    // tight.  Previously the transparent Phaser canvas remained enabled after
-    // that happened, so the user saw the page's black background and no
-    // battlers. Keep an explicit health flag so Engine3D can discard and
-    // recreate the renderer without exposing the removed 2D map fallback.
     this.canvas.addEventListener('webglcontextlost', (event) => {
       event.preventDefault();
       this.contextLost = true;
@@ -170,20 +161,17 @@ export class ThreeStage {
     this.worldRoot = new THREE.Group();
     this.scene.add(this.worldRoot);
 
-    this.hemi = new THREE.HemisphereLight(0xcfe4ff, 0x8a9a6a, 1.15);
+    this.hemi = new THREE.HemisphereLight(0xf4f5ec, 0x929a7c, 1.12);
     this.scene.add(this.hemi);
-    this.sun = new THREE.DirectionalLight(0xfff2d8, 1.6);
+    this.sun = new THREE.DirectionalLight(0xffefcf, 1.64);
     this.sun.position.set(-6, 12, 5);
     this.sun.castShadow = true;
     const shadowSize = highGpuBudget ? 1536 : 1024;
     this.sun.shadow.mapSize.set(shadowSize, shadowSize);
     this.sun.shadow.bias = -0.00035;
     this.sun.shadow.normalBias = 0.035;
-    // Soft shadows: a building's cast shadow on an adjacent road read as
-    // hard black tiles (e.g. beside the So-ol Poké Mart). Softening keeps the 3D
-    // depth cue while the shadow blends to grey instead of near-black.
-    this.sun.shadow.intensity = 0.67;
-    this.sun.shadow.radius = 2.8;
+    this.sun.shadow.intensity = 0.65;
+    this.sun.shadow.radius = 3.0;
     const shadowCam = this.sun.shadow.camera;
     shadowCam.left = shadowCam.bottom = -18;
     shadowCam.right = shadowCam.top = 18;
@@ -192,30 +180,38 @@ export class ThreeStage {
     shadowCam.updateProjectionMatrix();
     this.scene.add(this.sun);
     this.scene.add(this.sun.target);
-    this.rim = new THREE.DirectionalLight(0x8ed8ff, 0);
-    this.fill = new THREE.DirectionalLight(0xffb56b, 0);
+    this.rim = new THREE.DirectionalLight(0x9ee0ff, 0);
+    this.fill = new THREE.DirectionalLight(0xffc078, 0);
     this.scene.add(this.rim, this.rim.target, this.fill, this.fill.target);
 
-    // Multi-stop Scarlet/Violet atmospheric sky dome with warm horizon sheen & soft sun halo.
+    // Legends: Arceus Hisui watercolor sky dome with warm parchment horizon mist,
+    // soft brush-band sky wash, and subtle celestial summit aura over the north (-Z).
     this.skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        top: { value: new THREE.Color(0x257be0) },
-        bottom: { value: new THREE.Color(0xdff2ff) },
+        top: { value: new THREE.Color(0x2675d4) },
+        bottom: { value: new THREE.Color(0xeee9da) },
       },
       vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
       fragmentShader: `varying vec3 vP; uniform vec3 top; uniform vec3 bottom;
         void main(){
           vec3 dir = normalize(vP);
-          float h = clamp(dir.y * 1.38 + 0.30, 0.0, 1.0);
-          vec3 mid = mix(bottom, top, 0.46) + vec3(0.03, 0.05, 0.08);
-          vec3 col = h < 0.45 ? mix(bottom, mid, h / 0.45) : mix(mid, top, (h - 0.45) / 0.55);
-          float horizonBand = exp(-abs(dir.y - 0.03) * 11.0);
-          col += vec3(0.11, 0.085, 0.045) * horizonBand;
+          float h = clamp(dir.y * 1.35 + 0.28, 0.0, 1.0);
+          // Subtle dry-brush horizontal watercolor sky wash bands
+          float brushWash = 0.014 * sin(dir.y * 34.0 + sin(dir.x * 5.0 + dir.z * 4.0) * 1.8);
+          float hw = clamp(h + brushWash, 0.0, 1.0);
+          vec3 mid = mix(bottom, top, 0.44) + vec3(0.035, 0.048, 0.055);
+          vec3 col = hw < 0.44 ? mix(bottom, mid, hw / 0.44) : mix(mid, top, (hw - 0.44) / 0.56);
+          float horizonBand = exp(-abs(dir.y - 0.025) * 9.5);
+          col += vec3(0.125, 0.098, 0.052) * horizonBand;
+          // Gentle Mount Coronet / Sacred Peak celestial golden-violet shimmer high to the north
+          vec3 riftDir = normalize(vec3(0.04, 0.44, -0.89));
+          float riftGlow = pow(max(dot(dir, riftDir), 0.0), 14.0);
+          col += vec3(0.075, 0.062, 0.105) * riftGlow;
           vec3 sunDir = normalize(vec3(-0.46, 0.62, -0.63));
           float sunDot = max(dot(dir, sunDir), 0.0);
-          col += vec3(0.24, 0.19, 0.10) * pow(sunDot, 18.0) + vec3(0.45, 0.40, 0.28) * pow(sunDot, 160.0);
+          col += vec3(0.26, 0.20, 0.10) * pow(sunDot, 16.0) + vec3(0.48, 0.42, 0.28) * pow(sunDot, 150.0);
           gl_FragColor = vec4(col, 1.0);
         }`,
     });
@@ -223,34 +219,42 @@ export class ThreeStage {
     this.sky.frustumCulled = false;
     this.scene.add(this.sky);
 
-    // 360-degree sunlit cumulus horizon panorama ring surrounding outdoor routes & cities.
-    this.horizonTex = new THREE.TextureLoader().load('assets/textures3d/cumulus_horizon.png');
+    // 360-degree Blender-generated Legends: Arceus ukiyo-e swirling cloud & sumi mountain horizon scroll.
+    const texLoader = new THREE.TextureLoader();
+    this.horizonTex = texLoader.load('assets/textures3d/arceus_ukiyoe_horizon.png');
     this.horizonTex.colorSpace = THREE.SRGBColorSpace;
     this.horizonTex.wrapS = THREE.RepeatWrapping;
     this.horizonTex.wrapT = THREE.ClampToEdgeWrapping;
-    this.horizonTex.repeat.set(3, 1);
+    this.horizonTex.repeat.set(2.5, 1);
     this.horizonTex.userData.pkSharedDetailTexture = true;
     this.horizonMat = new THREE.MeshBasicMaterial({
       map: this.horizonTex,
       color: 0xffffff,
       side: THREE.BackSide,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.86,
       depthWrite: false,
       fog: false,
     });
-    this.horizonPanorama = new THREE.Mesh(new THREE.CylinderGeometry(106, 106, 30, 48, 1, true), this.horizonMat);
+    this.horizonPanorama = new THREE.Mesh(new THREE.CylinderGeometry(106, 106, 32, 48, 1, true), this.horizonMat);
     this.horizonPanorama.frustumCulled = false;
     this.scene.add(this.horizonPanorama);
 
-    // Soft illustrated cloud banks add layered parallax in front of the cumulus horizon.
+    // Seamless hand-made Hanji / Washi paper fiber & watercolor brush-wash texture for post-grading.
+    this.washiTex = texLoader.load('assets/textures3d/arceus_washi_grain.png');
+    this.washiTex.wrapS = THREE.RepeatWrapping;
+    this.washiTex.wrapT = THREE.RepeatWrapping;
+    this.washiTex.colorSpace = THREE.NoColorSpace;
+    this.washiTex.userData.pkSharedDetailTexture = true;
+
+    // Stylized golden-rimmed ukiyo-e cloud sprites add parallax in front of the horizon scroll.
     this.cloudMaterial = new THREE.SpriteMaterial({
-      map: this.makeCloudTexture(), color: 0xffffff, transparent: true,
-      opacity: 0.72, depthWrite: false, fog: false,
+      map: this.makeCloudTexture(), color: 0xfffaf0, transparent: true,
+      opacity: 0.76, depthWrite: false, fog: false,
     });
     const cloudLayout: [number, number, number, number, number][] = [
-      [-30, 11, -52, 18, 7], [25, 14, -60, 23, 8], [-44, 18, -76, 27, 9],
-      [46, 10, -44, 16, 6], [3, 22, -82, 31, 10], [-16, 16, -68, 20, 7],
+      [-30, 12, -52, 20, 7.5], [25, 14.5, -60, 24, 8.5], [-44, 18.5, -76, 28, 9.5],
+      [46, 10.5, -44, 17, 6.5], [3, 22.5, -82, 33, 10.5], [-16, 16.5, -68, 21, 7.5],
     ];
     for (const [x, y, z, w, h] of cloudLayout) {
       const cloud = new THREE.Sprite(this.cloudMaterial);
@@ -263,14 +267,41 @@ export class ThreeStage {
     this.starfield = createStarfield(420, 98);
     this.scene.add(this.starfield);
 
-    // AAAA desktop post-processing chain: HalfFloat 4x MSAA RenderPass -> contact shadows -> HDR
-    // UnrealBloomPass -> ACES OutputPass -> Filmic CAS Micro-Sharpening, Perceptual
-    // Vibrance & Warm/Cool Split-Tone ShaderPass (hardware 4x MSAA + CAS avoids 3 extra SMAA passes).
+    // Drifting Hisui golden-celadon spirit & pollen motes around the camera
+    const moteCount = highGpuBudget ? 84 : 42;
+    const motePos = new Float32Array(moteCount * 3);
+    for (let i = 0; i < moteCount; i++) {
+      const ang = (i * 2.39996) % (Math.PI * 2);
+      const rad = 2.5 + ((i * 7.13) % 19.5);
+      const my = 0.35 + ((i * 1.93) % 5.4);
+      motePos[i * 3] = Math.cos(ang) * rad;
+      motePos[i * 3 + 1] = my;
+      motePos[i * 3 + 2] = Math.sin(ang) * rad;
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    this.hisuiMotesMat = new THREE.PointsMaterial({
+      map: this.makeSpiritMoteTexture(),
+      color: 0xfff3c8,
+      size: 0.22,
+      transparent: true,
+      opacity: 0.56,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: true,
+    });
+    this.hisuiMotes = new THREE.Points(moteGeo, this.hisuiMotesMat);
+    this.hisuiMotes.frustumCulled = false;
+    this.scene.add(this.hisuiMotes);
+
+    // Legends: Arceus desktop post-processing chain:
+    // HalfFloat 4x MSAA RenderPass -> Sumi-e Brush-Ink & ContactShade -> HDR UnrealBloomPass
+    // -> ACES OutputPass -> Hisui Washi-Watercolor Cel Split-Tone & CAS Polish Pass.
     if (highGpuBudget && !this.performance.constrained) {
       try {
         const rt = new THREE.WebGLRenderTarget(1280, 720, {
           type: THREE.HalfFloatType,
-          samples: 4,
+          samples: 2,
           depthTexture: new THREE.DepthTexture(1280, 720),
         });
         const composer = new EffectComposer(this.renderer, rt);
@@ -278,10 +309,16 @@ export class ThreeStage {
         composer.addPass(new RenderPass(this.scene, this.camera));
         this.contactShade = new ContactShade(this.camera);
         composer.addPass(this.contactShade);
-        const bloom = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.07, 0.28, 1.45);
+        const bloom = new UnrealBloomPass(new THREE.Vector2(640, 360), 0.075, 0.30, 1.42);
         composer.addPass(bloom);
         composer.addPass(new OutputPass());
-        const grade = new ShaderPass(ThreeStage.makeFilmicPolishShader(1280 * this.currentPixelRatio, 720 * this.currentPixelRatio));
+        const grade = new ShaderPass(
+          ThreeStage.makeFilmicPolishShader(
+            1280 * this.currentPixelRatio,
+            720 * this.currentPixelRatio,
+            this.washiTex,
+          ),
+        );
         composer.addPass(grade);
         this.composer = composer;
         this.bloomPass = bloom;
@@ -298,7 +335,6 @@ export class ThreeStage {
     this.setEnvironment('day');
     this.meshWarmUntil = performance.now() + 10_000;
 
-    // Keep our canvas glued to the Phaser canvas through FIT-scale changes.
     this.game.scale.on(Phaser.Scale.Events.RESIZE, this.onScaleResize);
     window.addEventListener('resize', this.onWindowResize);
   }
@@ -307,9 +343,6 @@ export class ThreeStage {
     const pc = this.game.canvas;
     if (pc && pc.parentElement && !this.canvas.parentElement) {
       pc.parentElement.insertBefore(this.canvas, pc);
-      // Explicit stacking: the Phaser canvas (UI) must paint ABOVE this one.
-      // Without this, an absolutely-positioned canvas paints over the static
-      // Phaser canvas regardless of DOM order — hiding all dialogue/menus.
       this.canvas.style.zIndex = '0';
       pc.style.position = 'relative';
       pc.style.zIndex = '1';
@@ -322,12 +355,8 @@ export class ThreeStage {
     const pc = this.game.canvas;
     if (!pc || !pc.parentElement) return;
     const rect = pc.getBoundingClientRect();
-    // iOS briefly reports a 0×0 canvas while rotating, restoring a tab or
-    // dismissing an overlay. Retain the last valid projection instead of
-    // replacing it with aspect=0, which renders a technically successful but
-    // completely black Three.js frame.
     if (!Number.isFinite(rect.width) || !Number.isFinite(rect.height) || rect.width < 2 || rect.height < 2) {
-      this.rectTimer = 89; // retry on the next rendered frame
+      this.rectTimer = 89;
       return;
     }
     const host = pc.parentElement.getBoundingClientRect();
@@ -341,7 +370,7 @@ export class ThreeStage {
     if (Math.round(this.lastRect.width) !== w || Math.round(this.lastRect.height) !== h) {
       this.renderer.setSize(w, h, false);
       this.composer?.setSize(w, h);
-      this.bloomPass?.resolution.set(w, h);
+      this.bloomPass?.resolution.set(Math.max(1, Math.round(w * 0.5)), Math.max(1, Math.round(h * 0.5)));
       const effW = Math.max(1, w * this.currentPixelRatio);
       const effH = Math.max(1, h * this.currentPixelRatio);
       (this.gradePass?.uniforms?.texelSize?.value as THREE.Vector2 | undefined)?.set(1 / effW, 1 / effH);
@@ -356,7 +385,6 @@ export class ThreeStage {
 
   setEnvironment(profile: EnvProfile): void {
     this.currentEnv = profile;
-    // Indoor and battle cameras must not inherit exposure from the last route.
     this.renderer.toneMappingExposure = profile === 'interior' ? 0.90 : 0.94;
     this.battleWeatherActive = false;
     const e = ENVS[profile];
@@ -373,23 +401,28 @@ export class ThreeStage {
     this.clouds.visible = e.cloudOpacity > 0;
     this.cloudMaterial.opacity = e.cloudOpacity;
     this.horizonPanorama.visible = e.showSky && e.cloudOpacity > 0;
-    this.horizonMat.opacity = Math.min(0.88, e.cloudOpacity * 0.96);
+    this.horizonMat.opacity = Math.min(0.92, e.cloudOpacity * 0.98);
     this.horizonMat.color.set(0xffffff);
     const indoorLike = profile === 'interior' || profile === 'cave';
     this.scene.environment = indoorLike ? this.indoorEnvTex : this.outdoorEnvTex;
     const battle = profile === 'battle';
-    this.rim.color.set(battle ? 0x79cfff : 0x9ed8ff);
-    this.rim.intensity = battle ? 0.84 : profile === 'interior' ? 0.28 : 0.24;
-    this.fill.color.set(battle ? 0xffa55f : 0xffdab0);
-    this.fill.intensity = battle ? 0.34 : profile === 'interior' ? 0.3 : 0.2;
-    this.scene.environmentIntensity = battle ? 0.44 : profile === 'interior' ? 0.38 : profile === 'cave' ? 0.28 : 0.4;
+    // Legends: Arceus golden-hour rim & cool celadon bounce fill
+    this.rim.color.set(battle ? 0xffe0a3 : profile === 'snow' ? 0xbce6ff : 0xffdf9e);
+    this.rim.intensity = battle ? 0.94 : profile === 'interior' ? 0.28 : profile === 'cave' ? 0.42 : 0.54;
+    this.fill.color.set(battle ? 0x9ad4e8 : 0xb8d9d0);
+    this.fill.intensity = battle ? 0.36 : profile === 'interior' ? 0.3 : 0.28;
+    this.hisuiMotes.visible = profile !== 'interior';
+    this.hisuiMotesMat.color.set(profile === 'cave' ? 0x9be6ff : profile === 'snow' ? 0xeaf8ff : 0xfff2c2);
+    this.hisuiMotesMat.opacity = profile === 'cave' ? 0.46 : profile === 'battle' ? 0.42 : 0.54;
+    this.scene.environmentIntensity = battle ? 0.44 : profile === 'interior' ? 0.38 : profile === 'cave' ? 0.28 : 0.38;
     this.activeSunOffset.copy(this.sunOffset);
     if (this.bloomPass) {
-      this.bloomPass.strength = profile === 'cave' ? 0.12 : battle ? 0.09 : 0.07;
+      this.bloomPass.strength = profile === 'cave' ? 0.12 : battle ? 0.095 : 0.075;
     }
     if (this.gradePass?.uniforms) {
-      this.gradePass.uniforms.warmCool.value = profile === 'snow' || profile === 'cave' ? 0.28 : 0.54;
-      this.gradePass.uniforms.vibrance.value = profile === 'cave' ? 0.10 : 0.14;
+      this.gradePass.uniforms.warmCool.value = profile === 'snow' || profile === 'cave' ? 0.36 : 0.68;
+      this.gradePass.uniforms.vibrance.value = profile === 'cave' ? 0.10 : 0.15;
+      this.gradePass.uniforms.paperStrength.value = profile === 'interior' ? 0.018 : 0.036;
     }
     this.lastAppliedHour = NaN;
     this.lastAppliedLampGlow = -1;
@@ -467,14 +500,19 @@ export class ThreeStage {
       this.sun.color.copy(s.sunColor);
       this.sun.intensity = snow ? s.sunIntensity * 0.92 : s.sunIntensity;
       this.activeSunOffset.copy(s.sunOffset);
-      const effCloud = snow ? Math.max(0.22, s.cloudOpacity) : s.cloudOpacity;
+      if (this.travelSky) {
+        this.activeSunOffset.set(.85, Math.max(.34, s.sunOffset.y / 19), -.48).setLength(24);
+        this.sun.intensity *= 1.48;
+        this.scene.environmentIntensity = .24;
+      }
+      const effCloud = snow ? Math.max(0.24, s.cloudOpacity) : s.cloudOpacity;
       this.clouds.visible = effCloud > 0.02;
       this.cloudMaterial.opacity = effCloud;
       this.horizonPanorama.visible = effCloud > 0.02;
-      this.horizonMat.opacity = Math.min(0.88, effCloud * 0.96);
-      this.horizonMat.color.copy(this.horizonTintScratch.copy(skyBottom).lerp(this.whiteColor, 0.56));
+      this.horizonMat.opacity = Math.min(0.92, effCloud * 0.98);
+      this.horizonMat.color.copy(this.horizonTintScratch.copy(skyBottom).lerp(this.whiteColor, 0.60));
       this.renderer.toneMappingExposure = s.exposure;
-      if (this.bloomPass) this.bloomPass.strength = 0.07 + s.bloomBoost;
+      if (this.bloomPass) this.bloomPass.strength = 0.075 + s.bloomBoost;
       this.currentLampGlow = s.lampGlow;
       this.currentStarOpacity = s.starOpacity;
       this.starfield.visible = this.currentStarOpacity > 0.02;
@@ -508,10 +546,7 @@ export class ThreeStage {
     }
   }
 
-  /** Temporary battle-weather grading. Particle/sun objects live in
-   * BattleMirror; this adjusts the actual sky, clouds, fog and arena lighting so
-   * Snowscape and Sunny Day change the whole 3D field instead of adding a flat
-   * screen overlay. */
+  /** Temporary battle-weather grading. */
   setBattleWeather(weather: 'clear' | 'rain' | 'sun' | 'sand' | 'snow'): void {
     this.setEnvironment('battle');
     this.battleWeatherActive = true;
@@ -573,8 +608,7 @@ export class ThreeStage {
     this.canvas.style.display = v ? 'block' : 'none';
   }
 
-  /** Dynamically tune only the 3D render-buffer density. Scene geometry, PBR
-   * materials, shadows, effects and the full-resolution Phaser UI are unchanged. */
+  /** Dynamically tune only the 3D render-buffer density. */
   setQualityScale(scale: number): boolean {
     const nextScale = Math.max(0.67, Math.min(1, scale));
     const nextRatio = Math.max(
@@ -586,8 +620,6 @@ export class ThreeStage {
     this.currentPixelRatio = nextRatio;
     this.renderer.setPixelRatio(nextRatio);
     this.composer?.setPixelRatio(nextRatio);
-    // setPixelRatio resizes the drawing buffer; reassert the FIT-aligned CSS
-    // rectangle and projection while preserving the logical viewport.
     this.lastRect.width = 0;
     this.lastRect.height = 0;
     this.syncRect();
@@ -596,9 +628,7 @@ export class ThreeStage {
 
   getQualityScale(): number { return this.qualityScale; }
 
-  /** Fully discard a lost/failed renderer so Engine3D can recreate the 3D
-   *  stage in-place. World maps never need to reveal their 2D background while
-   *  a mobile browser recovers a WebGL context. */
+  /** Fully discard a lost/failed renderer so Engine3D can recreate the 3D stage in-place. */
   destroy(): void {
     this.game.scale.off(Phaser.Scale.Events.RESIZE, this.onScaleResize);
     window.removeEventListener('resize', this.onWindowResize);
@@ -616,6 +646,10 @@ export class ThreeStage {
       this.horizonPanorama.geometry.dispose();
       this.horizonMat.dispose();
       this.horizonTex.dispose();
+      this.washiTex.dispose();
+      this.hisuiMotes.geometry.dispose();
+      this.hisuiMotesMat.map?.dispose();
+      this.hisuiMotesMat.dispose();
     } catch { /* context may already be gone */ }
     try { disposeDeep(this.worldRoot); } catch { /* context may already be gone */ }
     releaseModelGpuResources();
@@ -632,11 +666,8 @@ export class ThreeStage {
     };
   }
 
-  /** Async GLBs can arrive long after the first world scan. Mirrors call this
-   * when one is attached so texture/shadow preparation happens on the next frame. */
   requestMeshPreparation(): void { this.nextMeshPreparationAt = 0; }
 
-  /** Whether it is safe to make the Phaser canvas transparent this frame. */
   isHealthy(): boolean {
     if (this.contextLost) return false;
     try { return !this.renderer.getContext().isContextLost(); }
@@ -647,8 +678,6 @@ export class ThreeStage {
   resetWorld(): THREE.Group {
     this.scene.remove(this.worldRoot);
     disposeDeep(this.worldRoot);
-    // Keep LRU-bounded GLB, prop and relief caches warm across map and battle
-    // transitions so 3D scenes render on Frame 0 without re-decoding models.
     releasePropGpuResources(false);
     this.worldRoot = new THREE.Group();
     this.scene.add(this.worldRoot);
@@ -662,7 +691,11 @@ export class ThreeStage {
     return this.worldRoot;
   }
 
+  travelSky = false;
   render(): boolean {
+    if (this.travelSky) {
+      this.sky.visible = this.horizonPanorama.visible = this.clouds.visible = this.starfield.visible = this.hisuiMotes.visible = false;
+    }
     if (!this.isHealthy()) return false;
     const p = this.camera.position, q = this.camera.quaternion;
     if (!(Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z)
@@ -671,23 +704,27 @@ export class ThreeStage {
       || this.camera.aspect <= 0 || this.camera.near <= 0 || this.camera.far <= this.camera.near) {
       return false;
     }
-    // Periodic safety re-sync (layout can shift without a resize event, e.g. fonts).
     if (++this.rectTimer >= 180) { this.rectTimer = 0; this.syncRect(); }
     const now = performance.now();
     this.sky.position.copy(this.camera.position);
-    this.horizonPanorama.position.set(this.camera.position.x, this.camera.position.y + 6.5, this.camera.position.z);
-    this.horizonPanorama.rotation.y = now * 0.000014;
+    this.horizonPanorama.position.set(this.camera.position.x, this.camera.position.y + 6.2, this.camera.position.z);
+    this.horizonPanorama.rotation.y = now * 0.000012;
     this.clouds.position.copy(this.camera.position);
     this.starfield.position.copy(this.camera.position);
+    if (this.hisuiMotes.visible) {
+      this.hisuiMotes.position.set(
+        Math.floor(this.camera.position.x * 0.1) * 10,
+        Math.max(0, this.camera.position.y - 3.5) + Math.sin(now * 0.0011) * 0.22,
+        Math.floor(this.camera.position.z * 0.1) * 10,
+      );
+      this.hisuiMotes.rotation.y = now * 0.000045;
+    }
     if (this.clouds.visible) {
       for (let i = 0; i < this.clouds.children.length; i++) {
         const base = this.cloudBaseX[i] ?? 0;
         this.clouds.children[i].position.x = base + Math.sin(now * 0.00014 + i * 1.3) * 2.4;
       }
     }
-    // Keep the sun and its compact shadow camera centred on the visible action.
-    // The fixed direction preserves the painted look while avoiding low-res
-    // shadows spread across an entire route.
     this.camera.getWorldDirection(this.viewDir);
     this.lightFocus.copy(this.camera.position).addScaledVector(this.viewDir, 8);
     this.sun.target.position.copy(this.lightFocus);
@@ -705,11 +742,11 @@ export class ThreeStage {
       this.nextMeshPreparationAt = now + (freshlyPrepared > 0 ? 700 : now < this.meshWarmUntil ? 1_500 : 6_000);
     }
     const focusMoved = !Number.isFinite(this.lastShadowFocus.x)
-      || this.lightFocus.distanceToSquared(this.lastShadowFocus) > 0.0004
-      || this.activeSunOffset.distanceToSquared(this.lastShadowSun) > 0.0004;
+      || this.lightFocus.distanceToSquared(this.lastShadowFocus) > 0.025
+      || this.activeSunOffset.distanceToSquared(this.lastShadowSun) > 0.002;
     const shadowIntervalMs = (focusMoved || freshlyPrepared > 0 || this.currentEnv === 'battle')
       ? (1000 / this.performance.shadowFps)
-      : 420;
+      : 750;
     if (now - this.lastShadowAt >= shadowIntervalMs) {
       this.renderer.shadowMap.needsUpdate = true;
       this.lastShadowAt = now;
@@ -760,19 +797,20 @@ export class ThreeStage {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 128;
     const ctx = c.getContext('2d')!;
-    const glow = ctx.createRadialGradient(128, 70, 8, 128, 70, 105);
-    glow.addColorStop(0, 'rgba(255,255,255,1)');
-    glow.addColorStop(0.62, 'rgba(255,255,255,0.92)');
-    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    // Ukiyo-e golden-parchment sunlit rim + soft indigo-tinted cloud belly
+    const glow = ctx.createRadialGradient(128, 74, 8, 128, 76, 106);
+    glow.addColorStop(0, 'rgba(255,250,236,0.98)');
+    glow.addColorStop(0.58, 'rgba(232,236,245,0.88)');
+    glow.addColorStop(1, 'rgba(218,226,240,0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.ellipse(128, 74, 108, 36, 0, 0, Math.PI * 2);
+    ctx.ellipse(128, 76, 108, 35, 0, 0, Math.PI * 2);
     ctx.fill();
-    for (const [x, y, rx, ry] of [[70, 70, 36, 28], [108, 52, 48, 38], [151, 47, 42, 34], [188, 69, 38, 28]] as const) {
-      const p = ctx.createRadialGradient(x, y - 5, 2, x, y, rx);
-      p.addColorStop(0, 'rgba(255,255,255,0.98)');
-      p.addColorStop(0.72, 'rgba(255,255,255,0.88)');
-      p.addColorStop(1, 'rgba(255,255,255,0)');
+    for (const [x, y, rx, ry] of [[68, 70, 36, 27], [108, 50, 48, 37], [152, 46, 42, 33], [190, 68, 38, 27]] as const) {
+      const p = ctx.createRadialGradient(x, y - 7, 2, x, y + 2, rx);
+      p.addColorStop(0, 'rgba(255,251,238,0.99)');
+      p.addColorStop(0.68, 'rgba(242,243,247,0.86)');
+      p.addColorStop(1, 'rgba(225,232,244,0)');
       ctx.fillStyle = p;
       ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
     }
@@ -782,7 +820,22 @@ export class ThreeStage {
     return tex;
   }
 
-  /** Outdoor sunlit sky + golden sun + emerald ground-bounce scene for PMREM HDRI reflections. */
+  private makeSpiritMoteTexture(): THREE.CanvasTexture {
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const ctx = c.getContext('2d')!;
+    const g = ctx.createRadialGradient(16, 16, 1, 16, 16, 15);
+    g.addColorStop(0, 'rgba(255,252,235,1)');
+    g.addColorStop(0.45, 'rgba(245,232,176,0.65)');
+    g.addColorStop(1, 'rgba(210,235,220,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 32, 32);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  /** Outdoor Hisui cobalt sky + warm parchment sun + sage-pine ground bounce for PMREM reflections. */
   private buildOutdoorEnvironmentScene(): { scene: THREE.Scene; dispose: () => void } {
     const envScene = new THREE.Scene();
     const geo = new THREE.SphereGeometry(20, 32, 16);
@@ -794,17 +847,17 @@ export class ThreeStage {
         varying vec3 vDir;
         void main() {
           vec3 d = normalize(vDir);
-          vec3 skyZenith = vec3(0.16, 0.52, 0.96);
-          vec3 skyHorizon = vec3(0.94, 0.97, 1.02);
-          vec3 groundBounce = vec3(0.38, 0.48, 0.31);
+          vec3 skyZenith = vec3(0.15, 0.46, 0.88);
+          vec3 skyHorizon = vec3(0.96, 0.94, 0.87);
+          vec3 groundBounce = vec3(0.36, 0.45, 0.31);
           vec3 col = d.y >= 0.0
             ? mix(skyHorizon, skyZenith, pow(clamp(d.y, 0.0, 1.0), 0.58))
-            : mix(skyHorizon * 0.85, groundBounce, pow(clamp(-d.y, 0.0, 1.0), 0.45));
-          float horizonGlow = exp(-abs(d.y) * 9.0);
-          col += vec3(0.22, 0.17, 0.09) * horizonGlow;
+            : mix(skyHorizon * 0.84, groundBounce, pow(clamp(-d.y, 0.0, 1.0), 0.45));
+          float horizonGlow = exp(-abs(d.y) * 8.5);
+          col += vec3(0.24, 0.18, 0.09) * horizonGlow;
           vec3 sunDir = normalize(vec3(-0.46, 0.62, -0.63));
           float sunDot = max(dot(d, sunDir), 0.0);
-          col += vec3(0.85, 0.72, 0.46) * pow(sunDot, 16.0) + vec3(7.2, 6.5, 4.9) * pow(sunDot, 180.0);
+          col += vec3(0.88, 0.74, 0.46) * pow(sunDot, 16.0) + vec3(6.8, 6.1, 4.5) * pow(sunDot, 180.0);
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -819,16 +872,24 @@ export class ThreeStage {
     };
   }
 
-  /** Contrast-Adaptive Micro-Sharpening (CAS) + Perceptual Vibrance + Sunlit Split-Toning shader. */
-  private static makeFilmicPolishShader(effW: number, effH: number) {
+  /**
+   * Legends: Arceus Hisui Washi-Watercolor Cel Grading + CAS Micro-Sharpening:
+   * - Crisp CAS detail recovery
+   * - Gentle painterly watercolor posterization & brush-pigment richness
+   * - Cool sumi-indigo shadows vs. warm parchment-gold sunlight split-toning
+   * - Subtle tactile Hanji/Washi paper fiber overlay (`arceus_washi_grain.png`)
+   */
+  private static makeFilmicPolishShader(effW: number, effH: number, washiTex: THREE.Texture) {
     return {
-      name: 'AAAAFilmicPolishShader',
+      name: 'HisuiWashiWatercolorPolishShader',
       uniforms: {
         tDiffuse: { value: null as THREE.Texture | null },
+        washiMap: { value: washiTex },
         texelSize: { value: new THREE.Vector2(1 / Math.max(1, effW), 1 / Math.max(1, effH)) },
-        sharpness: { value: 0.32 },
-        vibrance: { value: 0.14 },
-        warmCool: { value: 0.54 },
+        sharpness: { value: 0.30 },
+        vibrance: { value: 0.15 },
+        warmCool: { value: 0.68 },
+        paperStrength: { value: 0.036 },
       },
       vertexShader: `
         varying vec2 vUv;
@@ -839,10 +900,12 @@ export class ThreeStage {
       `,
       fragmentShader: `
         uniform sampler2D tDiffuse;
+        uniform sampler2D washiMap;
         uniform vec2 texelSize;
         uniform float sharpness;
         uniform float vibrance;
         uniform float warmCool;
+        uniform float paperStrength;
         varying vec2 vUv;
 
         float luma(vec3 c) {
@@ -861,7 +924,9 @@ export class ThreeStage {
           vec3 maxNbr = max(c, max(max(n, s), max(e, w)));
           vec3 blur = 0.25 * (n + s + e + w);
           float localContrast = clamp(1.0 - luma(maxNbr - minNbr), 0.0, 1.0);
-          vec3 sharpened = clamp(c + (c - blur) * (sharpness * (0.45 + 0.55 * localContrast)), minNbr, maxNbr);
+          // Blend flat regions lightly toward watercolor wash while keeping edges crisp
+          vec3 washBase = mix(c, blur, 0.16 * localContrast);
+          vec3 sharpened = clamp(washBase + (c - blur) * (sharpness * (0.42 + 0.58 * (1.0 - localContrast))), minNbr, maxNbr);
 
           float lum = luma(sharpened);
           float maxCh = max(sharpened.r, max(sharpened.g, sharpened.b));
@@ -869,14 +934,22 @@ export class ThreeStage {
           float sat = maxCh - minCh;
           vec3 col = mix(vec3(lum), sharpened, 1.0 + vibrance * (1.0 - sat));
 
-          vec3 shadowTint = vec3(0.978, 0.992, 1.024);
-          vec3 highlightTint = vec3(1.022, 1.008, 0.978);
-          vec3 splitGraded = col * mix(shadowTint, highlightTint, smoothstep(0.18, 0.84, lum));
+          // Hisui cool sumi-indigo shadows vs. warm parchment-gold sunlight
+          vec3 shadowTint = vec3(0.952, 0.980, 1.042);
+          vec3 highlightTint = vec3(1.030, 1.012, 0.964);
+          vec3 splitGraded = col * mix(shadowTint, highlightTint, smoothstep(0.16, 0.82, lum));
           col = mix(col, splitGraded, warmCool);
 
+          // Tactile Hanji / Washi mulberry paper fiber & watercolor wash modulation
+          vec2 paperUv = vUv * vec2(1.0 / (texelSize.x * 256.0), 1.0 / (texelSize.y * 256.0));
+          vec3 washi = texture2D(washiMap, paperUv).rgb;
+          float paperGrain = (washi.r - 0.94) * 1.45 + (washi.g - 0.92) * 0.75;
+          col *= 1.0 + paperGrain * paperStrength * (0.45 + 0.55 * smoothstep(0.12, 0.75, lum));
+
+          // Soft parchment-scroll corner vignette
           vec2 centered = vUv - 0.5;
-          float vig = 1.0 - dot(centered, centered) * 0.10;
-          col *= clamp(vig, 0.93, 1.0);
+          float vig = 1.0 - dot(centered, centered) * 0.11;
+          col *= clamp(vig, 0.92, 1.0);
 
           gl_FragColor = vec4(clamp(col, 0.0, 1.0), centerSample.a);
         }
@@ -892,8 +965,6 @@ export function disposeDeep(root: THREE.Object3D): void {
   const disposeMaterial = (material: THREE.Material, sharedTextures: boolean): void => {
     if (disposedMaterials.has(material)) return;
     disposedMaterials.add(material);
-    // Textures are separate GPU resources; Material.dispose() does not release
-    // them. gradientMap is the process-wide toon ramp and must remain shared.
     for (const [key, value] of Object.entries(material)) {
       if (sharedTextures || key === 'gradientMap' || !(value instanceof THREE.Texture) || value.userData.pkSharedDetailTexture || disposedTextures.has(value)) continue;
       disposedTextures.add(value);

@@ -42,18 +42,18 @@ export interface OutdoorBattleTheme {
 const THEMES: Record<Geography, OutdoorBattleTheme> = {
   meadow: {
     geography: 'meadow', environment: 'battle',
-    center: 0x7fc45e, middle: 0x5ea84b, edge: 0x468c3b, spot: 0xb99761,
-    rim: 0x7c7468, tree: 0x3f9e3a, rock: 0x8d8578, accent: 0xd8efac,
+    center: 0x7cb95c, middle: 0x5c9e4a, edge: 0x43823b, spot: 0xbaa06c,
+    rim: 0x7c7468, tree: 0x3e963c, rock: 0x8d8578, accent: 0xdcecad,
   },
   woodland: {
     geography: 'woodland', environment: 'battle',
-    center: 0x6aaa4e, middle: 0x46833c, edge: 0x2d6632, spot: 0xb69d70,
-    rim: 0x635c4c, tree: 0x276b38, rock: 0x777267, accent: 0x9edb76,
+    center: 0x68a24e, middle: 0x467e3d, edge: 0x2c6132, spot: 0xb69d70,
+    rim: 0x635c4c, tree: 0x286838, rock: 0x777267, accent: 0x9edb76,
   },
   forest: {
     geography: 'forest', environment: 'battle',
-    center: 0x4e8a42, middle: 0x326c32, edge: 0x184623, spot: 0x86714f,
-    rim: 0x4f4c42, tree: 0x1f622c, rock: 0x5e6458, accent: 0x66e6c0,
+    center: 0x4d8642, middle: 0x326832, edge: 0x184423, spot: 0x86714f,
+    rim: 0x4f4c42, tree: 0x1f602d, rock: 0x5e6458, accent: 0x66e6c0,
   },
   gorge: {
     geography: 'gorge', environment: 'battle',
@@ -67,7 +67,7 @@ const THEMES: Record<Geography, OutdoorBattleTheme> = {
   },
   coast: {
     geography: 'coast', environment: 'battle',
-    center: 0xe6d8a6, middle: 0xc5ba8b, edge: 0x8a9268, spot: 0xd9c58e,
+    center: 0xe4d5a4, middle: 0xc3b889, edge: 0x889068, spot: 0xd9c58e,
     rim: 0x7b7264, tree: 0x3f7745, rock: 0x847c6e, accent: 0x4cb9e8,
   },
   autumnCoast: {
@@ -244,7 +244,6 @@ function addTerracePerimeter(root: THREE.Group, theme: OutdoorBattleTheme): void
   rimCylinder.position.y = -0.27;
   root.add(rimCylinder);
 
-  // Outer earthen / snow / rock sloped apron blending into the horizon/water
   if (!['coast', 'autumnCoast', 'wetland', 'ferry', 'volcano'].includes(geo)) {
     const skirtMat = pbrStoneMat(mixHex(theme.edge, theme.rim, 0.45), 0.88);
     const skirt = new THREE.Mesh(new THREE.RingGeometry(10.95, 19.5, 64), skirtMat);
@@ -253,11 +252,10 @@ function addTerracePerimeter(root: THREE.Group, theme: OutdoorBattleTheme): void
     root.add(skirt);
   }
 
-  // Carved stone / timber curbing blocks spaced around the rear & flank arc
   if (geo !== 'ferry') {
     const curbMat = pbrStoneMat(mixHex(theme.rock, 0xffffff, 0.10), 0.74);
     for (let i = 0; i < 22; i++) {
-      const a = -Math.PI * 0.96 + (i / 21) * Math.PI * 0.92; // rear/flank semicircle (-Z)
+      const a = -Math.PI * 0.96 + (i / 21) * Math.PI * 0.92;
       const r = 10.92;
       const curb = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.22, 0.34), curbMat);
       curb.position.set(Math.cos(a) * r, 0.05, Math.sin(a) * r);
@@ -265,6 +263,61 @@ function addTerracePerimeter(root: THREE.Group, theme: OutdoorBattleTheme): void
       root.add(curb);
     }
   }
+}
+
+/**
+ * Pokémon Legends: Arceus (Hisui Survey Corps) wooden expedition waypost flags &
+ * warm paper lanterns flanking outdoor wilderness battle clearings.
+ * Kept strictly outside the foreground camera wedge and central rear horizon window.
+ */
+function addHisuiSurveyWayposts(root: THREE.Group, theme: OutdoorBattleTheme): void {
+  const geo = theme.geography;
+  if (['ocean', 'ferry', 'volcano', 'cave', 'iceCave', 'haunted'].includes(geo)) return;
+
+  const cedarMat = pbrWoodMat(0x68452a, 0.72);
+  const stoneMat = pbrStoneMat(theme.rock, 0.78);
+  const bannerMat = pbrWoodMat(0x273f6b, 0.84);
+  const goldTrimMat = pbrMetalMat(0xe2b64c, 0.36, 0.65);
+  const paperGlow = pbrGlowMat(0xffe19c, 1.35, 0.94);
+
+  const banners: THREE.Mesh[] = [];
+  for (const [wx, wz, yaw] of [
+    [-9.1, -5.2, 0.48],
+    [9.4, -4.6, -0.52],
+  ] as const) {
+    const waypost = new THREE.Group();
+    waypost.position.set(wx, 0, wz);
+    waypost.rotation.y = yaw;
+
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.20, 8), stoneMat);
+    plinth.position.y = 0.10;
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 2.55, 8), cedarMat);
+    mast.position.y = 1.34;
+    const crossArm = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.07, 0.07), cedarMat);
+    crossArm.position.set(0.26, 2.48, 0);
+
+    const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.28, 0.035), bannerMat);
+    cloth.position.set(0.28, 1.78, 0);
+    const crest = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), goldTrimMat);
+    crest.scale.set(1, 1, 0.32);
+    crest.position.set(0.28, 1.94, 0.025);
+
+    const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.24, 10), paperGlow);
+    lantern.position.set(-0.18, 2.18, 0);
+    const lanternCap = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.10, 10), cedarMat);
+    lanternCap.position.set(-0.18, 2.34, 0);
+
+    waypost.add(plinth, mast, crossArm, cloth, crest, lantern, lanternCap);
+    root.add(waypost);
+    banners.push(cloth);
+  }
+
+  registerArenaAnimator(root, (t) => {
+    for (let i = 0; i < banners.length; i++) {
+      banners[i].rotation.z = Math.sin(t * 2.1 + i * 1.7) * 0.055;
+      banners[i].rotation.y = Math.cos(t * 1.7 + i * 1.3) * 0.08;
+    }
+  });
 }
 
 function addAnimatedWaterSurround(root: THREE.Group, theme: OutdoorBattleTheme): void {
@@ -303,7 +356,6 @@ function addMeadowAndWoodlandSetPieces(root: THREE.Group, theme: OutdoorBattleTh
   addKoreanStoneLantern(root, -6.9, -6.4, 0xffe4a0, 0.92, theme.rock);
   addKoreanStoneLantern(root, 7.2, -6.1, 0xffe4a0, 0.92, theme.rock);
   if (theme.geography === 'woodland') {
-    // Fallen mossy log on left flank & sunbeams through canopy
     const log = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 2.4, 10), pbrWoodMat(0x563c26, 0.72));
     log.rotation.set(0.08, 0.4, Math.PI / 2);
     log.position.set(-7.6, 0.22, -3.8);
@@ -341,7 +393,6 @@ function addMountainAndGorgeSetPieces(root: THREE.Group, theme: OutdoorBattleThe
   if (theme.geography === 'mountain') {
     addKoreanTiledLowWalls(root, theme);
   } else if (theme.geography === 'gorge') {
-    // Rushing turquoise canyon stream behind the arena disc
     const streamGeo = new THREE.RingGeometry(11.1, 16.5, 48, 2, Math.PI * 1.05, Math.PI * 0.9);
     streamGeo.rotateX(-Math.PI / 2);
     const stream = makeAnimatedWaterSurface(root, streamGeo, {
@@ -421,7 +472,6 @@ function addFerryDeckArchitecture(root: THREE.Group): void {
       addPbrBox(root, [0.16, 1.12, 0.16], whiteSteel, [x, 0.56, z]);
     }
   }
-  // Bow / stern forward railing facing the sea horizon
   addPbrBox(root, [17.6, 0.44, 0.26], teak, [0, 0.22, -6.3]);
   addPbrBox(root, [17.5, 0.12, 0.16], teak, [0, 1.12, -6.3]);
   addPbrBox(root, [17.4, 0.08, 0.08], chrome, [0, 0.76, -6.3]);
@@ -429,7 +479,6 @@ function addFerryDeckArchitecture(root: THREE.Group): void {
     addPbrBox(root, [0.16, 1.12, 0.16], whiteSteel, [x, 0.56, -6.3]);
   }
 
-  // Lifebuoys + Brass Deck Lanterns + Twin Cast-Iron Mooring Bollards
   const redMat = new THREE.MeshStandardMaterial({ color: 0xe24434, roughness: 0.42 });
   const whiteBandMat = new THREE.MeshStandardMaterial({ color: 0xfafcff, roughness: 0.38 });
   for (const lx of [-4.6, 4.6]) {
@@ -452,7 +501,6 @@ function addFerryDeckArchitecture(root: THREE.Group): void {
     cap.position.set(sx, 2.52, -6.15);
     root.add(post, globe, cap);
 
-    // Mooring bollard pair
     for (const dx of [-0.22, 0.22]) {
       const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.38, 10), darkIron);
       bollard.position.set(sx + dx, 0.19, -5.55);
@@ -467,7 +515,6 @@ function addAlpineSnowSetPieces(root: THREE.Group, theme: OutdoorBattleTheme): v
     addStratifiedBoulder(root, x, z, theme.rock, s, true);
   }
   if (theme.geography === 'coldPlateau') {
-    // Stacked Korean alpine stone cairns (돌무지 탑)
     const stone = pbrStoneMat(theme.rock, 0.78);
     for (const cx of [-6.2, 6.4]) {
       for (let tier = 0; tier < 5; tier++) {
@@ -560,7 +607,6 @@ function addAncientRuinsSetPieces(root: THREE.Group, theme: OutdoorBattleTheme):
     slab.rotation.z = x < 0 ? -0.05 : 0.05;
     root.add(slab);
   }
-  // Broken fluted sanctuary columns & sacred fire braziers
   for (const [cx, h] of [[-5.1, 2.15], [5.3, 1.75]] as const) {
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.24, 12), granite);
     base.position.set(cx, 0.12, -7.1);
@@ -615,8 +661,6 @@ function addScenery(root: THREE.Group, theme: OutdoorBattleTheme): void {
     treeCount = 9; rockCount = 16; grassCount = 16;
   }
 
-  // Keep both the foreground player camera wedge AND the central rear horizon sightline
-  // clear of tall trees so the 3D Nano Banana vista always frames the opponent cleanly.
   const inForegroundSightline = (px: number, pz: number) => pz > 1.4 && px > -5.8 && px < 2.2;
   const inCenterHorizonWindow = (px: number, pz: number) => pz < -6.2 && px > -3.6 && px < 5.4;
 
@@ -649,7 +693,6 @@ export function buildGeographicBattleArena(root: THREE.Group, chosen?: OutdoorBa
     addAnimatedWaterSurround(root, theme);
   }
 
-  // Ocean battles take place over live 3D water with a subtle glowing battle-court ring
   if (theme.geography === 'ocean') {
     const courtRing = new THREE.Mesh(
       new THREE.RingGeometry(4.8, 4.95, 64),
@@ -666,6 +709,7 @@ export function buildGeographicBattleArena(root: THREE.Group, chosen?: OutdoorBa
   }
 
   addTerracePerimeter(root, theme);
+  addHisuiSurveyWayposts(root, theme);
   addOutdoorBackdrop3D(root, theme);
   horizon(root, theme);
   addScenery(root, theme);
