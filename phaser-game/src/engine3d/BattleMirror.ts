@@ -21,6 +21,7 @@ import { battleFallbackSprite } from '../data/BattleFallbackSprites';
 import { EnvProfile, ThreeStage } from './ThreeStage';
 import { BATTLE_PACING } from '../systems/BattlePacing';
 import { battlePokemonModelKey } from '../systems/BattlePokemonSprite';
+import { playPokemonCry } from '../systems/PokemonCry';
 
 // ── Battle mirror ────────────────────────────────────────────────────────────
 // Turns the existing 2D battle scenes into a cinematic 3D arena without
@@ -730,7 +731,7 @@ export class BattleMirror {
       atk.anim?.flightAttack(dir, powerScale);
       this.rig.focusOn(atk.holder.position, 0.86);
       this.fx.flyDive(from, to, d.color, d.power ?? 90, d.effectiveness, () => {
-        tgt.anim?.hit(d.effectiveness > 1 ? 1.42 : 1.12);
+        tgt.anim?.hit(d.effectiveness > 1 ? 1.42 : 1.12, dir);
         this.rig.focusOn(tgt.holder.position, 0.94);
         this.rig.addShake((d.effectiveness > 1 ? 0.92 : 0.68));
       });
@@ -741,7 +742,7 @@ export class BattleMirror {
       atk.anim?.comboAttack(dir, powerScale);
       this.rig.focusOn(tgt.holder.position, 0.9);
       this.fx.closeCombatCombo(from, to, d.color, d.power ?? 120, d.effectiveness, (index) => {
-        tgt.anim?.hit(index === 3 ? 1.35 : 0.72 + index * 0.08);
+        tgt.anim?.hit(index === 3 ? 1.35 : 0.72 + index * 0.08, dir);
         this.rig.focusOn(tgt.holder.position, index === 3 ? 0.9 : 0.72);
         this.rig.addShake((index === 3 ? 0.72 : 0.32) * (d.effectiveness > 1 ? 1.25 : 1));
       });
@@ -752,7 +753,7 @@ export class BattleMirror {
       atk.anim?.attack('special', dir, powerScale, undefined, moveName, moveType);
       this.rig.focusOn(tgt.holder.position, 0.86);
       const onRockImpact = () => {
-        tgt.anim?.hit(d.effectiveness > 1 ? 1.38 : 1.08);
+        tgt.anim?.hit(d.effectiveness > 1 ? 1.38 : 1.08, dir);
         this.rig.focusOn(tgt.holder.position, 0.9);
         this.rig.addShake((moveKey === 'rock tomb' ? 0.7 : 0.64) * (d.effectiveness > 1 ? 1.2 : 1));
       };
@@ -768,7 +769,7 @@ export class BattleMirror {
       atk.anim?.attack('special', dir, powerScale, undefined, moveName, moveType);
       this.rig.focusOn(tgt.holder.position, 0.82);
       const onRockImpact = () => {
-        tgt.anim?.hit(d.effectiveness > 1 ? 1.35 : 1.05);
+        tgt.anim?.hit(d.effectiveness > 1 ? 1.35 : 1.05, dir);
         this.rig.focusOn(tgt.holder.position, 0.86);
         this.rig.addShake((moveKey === 'stone edge' ? 0.72 : 0.62) * (d.effectiveness > 1 ? 1.2 : 1));
       };
@@ -785,7 +786,7 @@ export class BattleMirror {
       this.rig.focusOn(atk.holder.position, 0.72);
       this.fx.playSpecial(from, to, d.moveType ?? 'fairy', d.moveName ?? 'Draining Kiss', d.color,
         d.power ?? 50, d.effectiveness, () => {
-          tgt.anim?.hit(d.effectiveness > 1 ? 1.25 : 0.95);
+          tgt.anim?.hit(d.effectiveness > 1 ? 1.25 : 0.95, dir);
           this.rig.focusOn(tgt.holder.position, 0.84);
           this.rig.addShake(d.effectiveness > 1 ? 0.62 : 0.44);
           this.scene.time.delayedCall(260, () => {
@@ -800,7 +801,7 @@ export class BattleMirror {
       this.rig.focusOn(atk.holder.position, 0.72);
       this.fx.playSpecial(from, to, moveType, moveName, d.color,
         d.power ?? 80, d.effectiveness, () => {
-          tgt.anim?.hit(d.effectiveness > 1 ? 1.3 : 1);
+          tgt.anim?.hit(d.effectiveness > 1 ? 1.3 : 1, dir);
           this.rig.focusOn(tgt.holder.position, 0.86);
           this.rig.addShake(d.effectiveness > 1 ? 0.72 : 0.52);
         });
@@ -809,7 +810,7 @@ export class BattleMirror {
 
     if (category !== 'status') {
       atk.anim?.attack(category, dir, powerScale, () => {
-        tgt.anim?.hit(d.effectiveness > 1 ? 1.3 : 1);
+        tgt.anim?.hit(d.effectiveness > 1 ? 1.3 : 1, dir);
         this.rig.focusOn(tgt.holder.position, 0.7);
         this.rig.addShake(d.effectiveness > 1 ? 0.7 : 0.45);
       }, moveName, moveType);
@@ -821,7 +822,7 @@ export class BattleMirror {
     if (category === 'special') {
       this.fx.playSpecial(from, to, moveType, moveName, d.color, d.power ?? 60, d.effectiveness, () => {
         if (!atk.anim) {
-          tgt.anim?.hit(1);
+          tgt.anim?.hit(1, dir);
           this.rig.focusOn(tgt.holder.position, 0.8);
           this.rig.addShake(d.effectiveness > 1 ? 0.7 : 0.45);
         }
@@ -1613,6 +1614,7 @@ export class BattleMirror {
           cb.anim = new CreatureAnimator(model, loaded.animations);
           cb.anim.setBase(hoverAltitude);
           cb.anim.setFacing(model.rotation.y);
+          cb.anim.entrance(Boolean(cb.obj.getData?.('battleBossThreat')));
           cb.shadow.scale.setScalar(hoverAltitude > 0 ? Math.max(0.62, 1 - hoverAltitude * 0.26) : 1);
           cb.fallback2D = false;
           this.destroyFallbackSprite(cb);
@@ -1676,7 +1678,13 @@ export class BattleMirror {
         cb.anim?.setFacing(this.cameraFacingYaw(cb.holder) + battleYawOffset(cb.glbKey ?? battlePokemonModelKey(cb.obj)));
       }
       const down = (o.alpha ?? 1) < 0.5 || o.visible === false;
-      if (down && !cb.fainted && cb.base) { cb.fainted = true; cb.anim?.faint(); }
+      if (down && !cb.fainted && cb.base) {
+        cb.fainted = true;
+        cb.anim?.faint();
+        playPokemonCry(this.scene, cb.glbKey ?? battlePokemonModelKey(cb.obj), 'faint', {
+          isAlpha: Boolean(cb.obj.getData?.('battleBossThreat')),
+        });
+      }
       if (!down && cb.fainted) {
         cb.fainted = false;
         cb.anim?.standUp();

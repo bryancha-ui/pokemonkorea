@@ -35,6 +35,7 @@ import { Inventory, formatMoney, ITEMS, useItemOnSlot, itemDef, itemName } from 
 import { tmForMove } from '../data/TMs';
 import { SaveManager } from '../utils/SaveManager';
 import { playBallSendOut } from '../systems/BattleBallFX';
+import { playPokemonCry } from '../systems/PokemonCry';
 import { genderedName } from '../data/PokemonGender';
 import { actsBefore, battleWeather } from '../systems/AbilitySystem';
 import { enemyLearnset, mergeLearnset } from '../data/Learnsets';
@@ -614,6 +615,7 @@ export class TrainerBattleScene extends Phaser.Scene {
     // Tell the 3D arena where to place the boss model (mirrors playBallSendOut).
     this.events.emit('pk3d-screen-target',
       { target: s, x: ENEMY_STAGE_X, y: ENEMY_STAGE_Y, heightRatio: 0.48 });
+    playPokemonCry(this, this.enemyTextureKey, 'sendout', { isAlpha: true, delayMs: 80 });
     this.tweens.add({
       targets: s, alpha: 1, scaleX: baseSX, scaleY: baseSY, duration: 560, ease: 'Back.easeOut',
       onComplete: () => { s.setScale(baseSX, baseSY).setAlpha(1); onComplete(); },

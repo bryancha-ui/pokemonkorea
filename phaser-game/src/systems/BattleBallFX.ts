@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { battlePokemonModelKey } from './BattlePokemonSprite';
+import { playPokemonCry } from './PokemonCry';
 
 export type BattleBallKey = 'pokeball' | 'greatball' | 'ultraball' | 'masterball' | string;
 
@@ -222,6 +224,9 @@ export function playBallSendOut(
         });
       }
       scene.time.delayedCall(90, () => {
+        playPokemonCry(scene, battlePokemonModelKey(pokemon) || pokemon.texture.key, 'sendout', {
+          isAlpha: Boolean(pokemon.getData?.('battleBossThreat')),
+        });
         scene.tweens.add({
           targets: pokemon,
           alpha: 1,

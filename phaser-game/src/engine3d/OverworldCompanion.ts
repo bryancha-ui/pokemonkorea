@@ -3,6 +3,7 @@ import type Phaser from 'phaser';
 import * as THREE from 'three';
 import { battle2DSpriteScale, companion3DHoverAltitude, companion3DShapeScale, companion3DTargetHeight, companion3DYawOffset } from '../data/SpriteScale';
 import { PartySystem, type PartyEntry } from '../systems/PartySystem';
+import { CreatureJointRig } from './CreatureJointRig';
 import { buildFlatCard, reliefMaterials } from './Extruder';
 import { appendFollowerPoint, followerPointBehind, type FollowPoint } from './FollowerPath';
 import {
@@ -16,6 +17,7 @@ interface CompanionVisual {
   relief?: THREE.Mesh;
   mixer?: THREE.AnimationMixer;
   idle?: THREE.AnimationAction;
+  jointRig?: CreatureJointRig | null;
   baseYaw: number;
 }
 
@@ -112,6 +114,7 @@ export class OverworldCompanion {
   private initialized = false;
   private wasMoving = false;
   private desiredYaw = 0;
+  private clock = 0;
   private walkPhase = 0;
   private gait = 0;
   private appear = 0;
@@ -301,10 +304,16 @@ export class OverworldCompanion {
     const idleClip = loaded.animations.find(clip => IDLE_CLIP.test(clip.name));
     const idle = mixer && idleClip ? mixer.clipAction(idleClip) : undefined;
     idle?.play();
+    let jointRig: CreatureJointRig | null = null;
+    try {
+      jointRig = CreatureJointRig.attach(model);
+    } catch {
+      jointRig = null;
+    }
     // Fold presentation yaw into the authored front axis. The existing yaw
     // hand-off then stays seamless even when the lead changes while idle.
     const baseYaw = modelBaseYawRad(key) - companion3DYawOffset(key);
-    this.visual = { model, mixer, idle, baseYaw };
+    this.visual = { model, mixer, idle, jointRig, baseYaw };
     this.shadow.visible = true;
     // The relief may have been facing the correct travel direction while the
     // GLB streamed in. Preserve that world-facing direction even if the player
@@ -385,8 +394,9 @@ export class OverworldCompanion {
   }
 
   private updateAnimation(dt: number, moving: boolean, types: string[]): void {
+    this.clock += dt;
     this.gait += ((moving ? 1 : 0) - this.gait) * (1 - Math.exp(-7 * dt));
-    this.walkPhase += dt * (2 + 5 * this.gait);
+    this.walkPhase += dt * (2.2 + 6.4 * this.gait);
     this.appear = Math.min(1, this.appear + dt * 3.6);
     const reveal = 1 - Math.pow(1 - this.appear, 3);
     // Walking clips can contain root motion that fights the breadcrumb path.
@@ -397,8 +407,9 @@ export class OverworldCompanion {
       ? THREE.MathUtils.clamp(0.16 + this.companionHeight * 0.13, 0.22, 0.34)
       : types.includes('ghost') ? THREE.MathUtils.clamp(this.companionHeight * 0.14, 0.09, 0.18) : 0;
     const hover = Math.max(companion3DHoverAltitude(this.lead?.spriteKey), defaultHover);
-    const stepBob = Math.abs(Math.sin(this.walkPhase)) * this.gait * Math.min(0.025, 0.022 * this.companionHeight);
+    const stepBob = Math.abs(Math.sin(this.walkPhase)) * this.gait * Math.min(0.032, 0.028 * this.companionHeight);
     this.visualRoot.position.y = hover + stepBob;
+    this.visualRoot.rotation.x = this.visual.model ? this.gait * 0.045 : 0;
     this.visualRoot.rotation.z = 0;
     // A flat artwork card has no back, so it must not turn with the direction of
     // travel the way a GLB does. The overworld camera never yaws — it always sits
@@ -410,6 +421,13 @@ export class OverworldCompanion {
     this.shadow.scale.set(footprint * shadowScale, footprint * shadowScale, footprint * shadowScale);
 
     this.visual.mixer?.update(dt * (1 - this.gait));
+    this.visual.jointRig?.applyLocomotion(
+      this.clock,
+      this.walkPhase,
+      this.gait,
+      0,
+      Boolean(this.visual.idle && this.gait < 0.12),
+    );
   }
 
   /** Larger partners trail slightly farther back so their body does not overlap

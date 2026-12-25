@@ -29,6 +29,7 @@ import { LeaderboardProgress } from '../systems/LeaderboardProgress';
 import { ITEMS, Inventory, itemDef, itemName, useItemOnSlot } from '../systems/Items';
 import { SaveManager } from '../utils/SaveManager';
 import { drawBattleBall, playBallSendOut } from '../systems/BattleBallFX';
+import { playPokemonCry } from '../systems/PokemonCry';
 import { warmEndingCreditsMedia } from '../systems/EndingCreditsVideo';
 import { genderedName, genderForPokemon } from '../data/PokemonGender';
 import { caughtLocationName } from '../data/PokemonOrigin';
@@ -166,6 +167,9 @@ export class WildBattleScene extends Phaser.Scene {
     this.tweens.add({
       targets: this.wildSprite, x: 560, y: 130, alpha: 1, duration: 400, ease: 'Power2',
       onComplete: () => {
+        playPokemonCry(this, this.registry.get('wildId') as string | number, 'sendout', {
+          isAlpha: this.wildIsAlpha,
+        });
         const introText = this.wildIsAlpha
           ? t(
               `🔥 A rampaging Alpha ${pokeNameEn(this.wild.name).toUpperCase()} appeared!`,
@@ -696,6 +700,9 @@ export class WildBattleScene extends Phaser.Scene {
           } else {
             this.ballGraphic?.clear();
             this.wildSprite.setVisible(true);
+            playPokemonCry(this, this.registry.get('wildId') as string | number, 'field_alert', {
+              isAlpha: this.wildIsAlpha,
+            });
             // A failed catch costs your turn — the wild Pokémon now attacks.
             this.typeDialog(`Oh no! ${pokeNameEn(this.wild.name).toUpperCase()} broke free!`, () => this.enemyTurn(null));
           }

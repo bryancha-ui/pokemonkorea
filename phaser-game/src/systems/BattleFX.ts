@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { MoveData } from '../battle/Pokemon';
 import { TYPE_COLORS } from '../data/StarterData';
 import { BATTLE_PACING, cinematic3DImpactDelay } from './BattlePacing';
+import { battlePokemonModelKey } from './BattlePokemonSprite';
 import { playMoveSfx } from './MoveSfx';
+import { playPokemonCry } from './PokemonCry';
 
 const CINEMATIC_3D_IMPACT_DELAY: Readonly<Record<string, number>> = {
   'soul ferry deluge': 515, 'royal kiln roar': 450,
@@ -55,6 +57,9 @@ export function playMoveFX(
   // cracks like a snapped board when it lands. The cast layer plays quieter so
   // it sits under the impact rather than competing with it.
   playMoveSfx(scene, move.type, 'cast');
+  playPokemonCry(scene, battlePokemonModelKey(attacker) || attacker.texture.key, 'attack', {
+    isAlpha: Boolean(attacker.getData?.('battleBossThreat')),
+  });
 
   const impact = () => {
     flashTarget(scene, target, color, !using3D);
@@ -405,6 +410,12 @@ export function playStatusFX(
   // battle move set. Damaging moves with a secondary status have already played
   // their cast/impact voice and must not add a third copy here.
   if (move.category === 'status') playMoveSfx(scene, move.type, 'cast');
+  if (move.category === 'status') {
+    playPokemonCry(scene, battlePokemonModelKey(affected) || affected.texture.key, 'attack', {
+      isAlpha: Boolean(affected.getData?.('battleBossThreat')),
+      volume: 0.85,
+    });
+  }
   const symbol = kind === 'heal' ? '+' : kind === 'stat-down' ? '▼' : kind === 'guard' ? '◆' : '▲';
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2;

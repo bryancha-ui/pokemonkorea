@@ -26,6 +26,7 @@ import { LeaderboardProgress } from './LeaderboardProgress';
 import { PartySystem, baseStatsFromData, type PartyEntry } from './PartySystem';
 import { mobileSafeInsets } from './TouchControls';
 import { fontScaleForScene } from './UiScale';
+import { playPokemonCry } from './PokemonCry';
 import { sfxCancel, sfxConfirm, sfxMove } from './UiSfx';
 import { SaveManager } from '../utils/SaveManager';
 
@@ -1324,6 +1325,7 @@ class HisuiFieldController {
       this.throwBusy = false;
       wild.awareness = 'alert';
       wild.awarenessTimer = 6.5;
+      playPokemonCry(this.scene, wild.dexKey, 'field_alert', { isAlpha: wild.isAlpha });
       if (odds.deflectReason === 'level_cap') {
         showHisuiToast(this.scene, {
           badge: t('TOO STRONG!', '위압감으로 튕겨냄!', '弾かれた！'),
@@ -1402,6 +1404,10 @@ class HisuiFieldController {
           wild.object.setVisible(true);
           wild.awareness = wild.temperament === 'skittish' ? 'flee' : 'alert';
           wild.awarenessTimer = 6.5;
+          playPokemonCry(this.scene, wild.dexKey, 'field_alert', {
+            isAlpha: wild.isAlpha,
+            isFleeing: wild.awareness === 'flee',
+          });
           const closeCall = shakesPassed === 2;
           showHisuiToast(this.scene, {
             badge: closeCall ? '!!' : '!',
@@ -1564,6 +1570,7 @@ class HisuiFieldController {
     if (wild.isAlpha) {
       HisuiSurveySystem.recordTask(this.scene.registry, wild.dexKey, 'evolvedOrAlpha', 1);
     }
+    playPokemonCry(this.scene, wild.dexKey, 'sendout', { isAlpha: wild.isAlpha, volume: 0.72 });
     this.scene.game.events.emit('onnuri:field-catch', {
       sceneKey: this.scene.scene.key,
       dexKey: wild.dexKey,
@@ -1773,6 +1780,12 @@ class HisuiFieldController {
           if (w.awarenessTimer <= 0 || dist < detectBase * 0.68) {
             w.awareness = w.temperament === 'skittish' ? 'flee' : 'alert';
             w.awarenessTimer = 5.8;
+            if (dist < TILE * 6.2) {
+              playPokemonCry(this.scene, w.dexKey, 'field_alert', {
+                isAlpha: w.isAlpha,
+                isFleeing: w.awareness === 'flee',
+              });
+            }
           }
         } else {
           w.awarenessTimer = 5.2;

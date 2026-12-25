@@ -6,6 +6,7 @@ import { t, tr, pokeName, typeName, abilityName } from '../systems/i18n';
 import { localizedCaughtLocation } from '../data/PokemonOrigin';
 import { featureModel } from '../engine3d/EventStage';
 import { HisuiSurveySystem, openHisuiCraftingModal } from '../systems/HisuiSurveySystem';
+import { playPokemonCry } from '../systems/PokemonCry';
 
 const PER_PAGE = 12;     // 3 columns × 4 rows
 const COLS = 3;
@@ -21,10 +22,12 @@ export class PokedexScene extends Phaser.Scene {
   private parentKey = 'MenuScene';
   private listContainer!: Phaser.GameObjects.Container;
   private detailContainer?: Phaser.GameObjects.Container;
+  private detailEntryKey?: string;
   private pageText!: Phaser.GameObjects.Text;
   private leftKey!: Phaser.Input.Keyboard.Key;
   private rightKey!: Phaser.Input.Keyboard.Key;
   private escKey!: Phaser.Input.Keyboard.Key;
+  private spaceKey!: Phaser.Input.Keyboard.Key;
 
   private get W() { return this.scale.width; }
   private get H() { return this.scale.height; }
@@ -123,6 +126,7 @@ export class PokedexScene extends Phaser.Scene {
     this.leftKey  = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
     this.rightKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT);
     this.escKey   = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+    this.spaceKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     this.input.keyboard!.on('keydown-M', () => this.close());
 
     this.renderPage();
@@ -131,6 +135,9 @@ export class PokedexScene extends Phaser.Scene {
   update() {
     if (this.detailContainer) {
       if (Phaser.Input.Keyboard.JustDown(this.escKey)) this.closeDetail();
+      else if (Phaser.Input.Keyboard.JustDown(this.spaceKey) && this.detailEntryKey) {
+        playPokemonCry(this, this.detailEntryKey, 'pokedex');
+      }
       return;
     }
     if (Phaser.Input.Keyboard.JustDown(this.leftKey))  this.changePage(-1);
@@ -292,6 +299,8 @@ export class PokedexScene extends Phaser.Scene {
   // ── Detail overlay (Laventon-Style Hisui Survey Report + Research Tasks + 3D Model) ─
 
   private openDetail(entry: DexEntry) {
+    this.detailEntryKey = entry.key;
+    playPokemonCry(this, entry.key, 'pokedex');
     const caught = DexTracker.isCaught(this.registry, entry.key);
     const research = HisuiSurveySystem.speciesSummary(this.registry, entry.key);
     const c = this.add.container(0, 0).setDepth(50);
@@ -307,9 +316,33 @@ export class PokedexScene extends Phaser.Scene {
     const headerBar = this.add.rectangle(cx, cy - ph / 2 + 34, pw - 28, 46, 0x172742, 0.98);
     c.add([panel, innerBorder, headerBar]);
 
-    c.add(this.add.text(cx - pw / 2 + 28, cy - ph / 2 + 34,
+    const titleText = this.add.text(cx - pw / 2 + 28, cy - ph / 2 + 34,
       `No.${String(entry.num).padStart(3, '0')}  ${pokeName(entry.key, entry.name)}`,
-      { fontSize: '21px', color: '#ffe89c', fontStyle: 'bold' }).setOrigin(0, 0.5));
+      { fontSize: '21px', color: '#ffe89c', fontStyle: 'bold' }).setOrigin(0, 0.5);
+    c.add(titleText);
+
+    const cryBtn = this.add.text(
+      titleText.x + titleText.width + 16,
+      cy - ph / 2 + 34,
+      t('🔊 CRY [SPACE]', '🔊 울음소리 [SPACE]', '🔊 鳴き声 [SPACE]'),
+      {
+        fontSize: '12px',
+        color: '#fff6d8',
+        backgroundColor: '#29486b',
+        padding: { x: 9, y: 4 },
+        fontStyle: 'bold',
+      },
+    ).setOrigin(0, 0.5).setInteractive({ useHandCursor: true });
+    cryBtn.on('pointerdown', (
+      _p: Phaser.Input.Pointer,
+      _lx: number,
+      _ly: number,
+      ev: Phaser.Types.Input.EventData,
+    ) => {
+      ev.stopPropagation();
+      playPokemonCry(this, entry.key, 'pokedex');
+    });
+    c.add(cryBtn);
 
     const bonusPct = Math.round((HisuiSurveySystem.researchCatchBonus(this.registry, entry.key) - 1) * 100);
     const statusBadge = research.complete
@@ -450,6 +483,7 @@ export class PokedexScene extends Phaser.Scene {
   private closeDetail() {
     this.detailContainer?.destroy(true);
     this.detailContainer = undefined;
+    this.detailEntryKey = undefined;
   }
 
   private close() {

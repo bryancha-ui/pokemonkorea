@@ -628,7 +628,13 @@ export class CreatureJointRig {
       // Fallback when bone has no child bone to define shaft vector
       if (Math.abs(offZ) > 1e-4) this.rotateInnerAxis(bound, AXIS_X, -THREE.MathUtils.clamp(offZ, -maxAngleRad, maxAngleRad));
       if (Math.abs(offY) > 1e-4) {
-        const sideSign = bound === this.bones.armL || bound === this.bones.wingL ? -1 : 1;
+        const sideSign = bound === this.bones.armL
+          || bound === this.bones.foreL
+          || bound === this.bones.wingL
+          || bound === this.bones.legL
+          || bound === this.bones.shinL
+          ? -1
+          : 1;
         this.rotateInnerAxis(bound, AXIS_Z, sideSign * THREE.MathUtils.clamp(offY, -maxAngleRad, maxAngleRad));
       }
       return;
@@ -647,39 +653,229 @@ export class CreatureJointRig {
     this.rotateInnerAxis(bound, this.swingAxisInner, angle);
   }
 
-  /** Natural idle breathing, gentle head glance, subtle wing/tail life. */
+  /** Natural idle breathing, weight shift, secondary joint poise, and organic tail S-wave. */
   applyIdle(t: number, phase: number, preserveClipPose = false): void {
     if (preserveClipPose) return;
     this.resetPose();
     const b = this.bones;
-    const breath = Math.sin(t * 2.2 + phase);
-    const lookYaw = Math.sin(t * 1.1 + phase * 1.3) * (this.isAutoRigged ? 0.045 : 0.075);
-    const lookPitch = Math.cos(t * 1.6 + phase) * (this.isAutoRigged ? 0.025 : 0.038);
+    const breath = Math.sin(t * 2.3 + phase);
+    const weightShift = Math.sin(t * 1.15 + phase * 1.4);
 
-    this.rotateInnerAxis(b.spine, AXIS_X, breath * (this.isAutoRigged ? 0.022 : 0.028));
-    this.rotateInnerAxis(b.chest, AXIS_X, -breath * (this.isAutoRigged ? 0.026 : 0.034));
-    this.rotateInnerAxis(b.neck, AXIS_Y, lookYaw * 0.45);
-    this.rotateInnerAxis(b.head, AXIS_Y, lookYaw * 0.55);
-    this.rotateInnerAxis(b.head, AXIS_X, lookPitch);
+    this.rotateInnerAxis(b.pelvis, AXIS_Y, weightShift * (this.isAutoRigged ? 0.015 : 0.032));
+    this.rotateInnerAxis(b.spine, AXIS_X, breath * (this.isAutoRigged ? 0.024 : 0.034));
+    this.rotateInnerAxis(b.chest, AXIS_X, -breath * (this.isAutoRigged ? 0.028 : 0.042));
+    this.rotateInnerAxis(b.chest, AXIS_Y, -weightShift * (this.isAutoRigged ? 0.018 : 0.038));
 
     if (!this.isAutoRigged) {
-      this.rotateInnerAxis(b.jaw, AXIS_X, Math.max(0, breath) * 0.035);
+      const quadFore = Boolean(b.armL?.isQuadForeleg || b.armR?.isQuadForeleg);
       if (b.wingL || b.wingR) {
-        const flap = Math.sin(t * 3.1 + phase) * 0.14;
-        this.swingLimbOffset(b.wingL, 0, flap, 0, 0.14);
-        this.swingLimbOffset(b.wingR, 0, flap, 0, 0.14);
+        const flap = Math.sin(t * 3.4 + phase) * 0.18;
+        const wristTrail = Math.cos(t * 3.4 + phase) * 0.10;
+        this.swingLimbOffset(b.wingL, 0, flap, 0.03 * breath, 0.18);
+        this.swingLimbOffset(b.wingR, 0, flap, 0.03 * breath, 0.18);
+        this.swingLimbOffset(b.foreL, 0, wristTrail, 0, 0.12);
+        this.swingLimbOffset(b.foreR, 0, wristTrail, 0, 0.12);
+      } else if (quadFore) {
+        const pawShift = weightShift * 0.045;
+        this.swingLimbOffset(b.armL, 0, 0, pawShift, 0.06);
+        this.swingLimbOffset(b.armR, 0, 0, -pawShift, 0.06);
+        this.swingLimbOffset(b.foreL, 0, 0, -pawShift * 0.6, 0.05);
+        this.swingLimbOffset(b.foreR, 0, 0, pawShift * 0.6, 0.05);
       } else {
-        const armSway = Math.sin(t * 2.2 + phase + 0.6) * 0.06;
-        if (!b.armL?.isQuadForeleg) this.swingLimbOffset(b.armL, 0, -0.04 + armSway * 0.5, armSway, 0.09);
-        if (!b.armR?.isQuadForeleg) this.swingLimbOffset(b.armR, 0, -0.04 + armSway * 0.5, -armSway, 0.09);
+        const armSway = Math.sin(t * 2.3 + phase + 0.6) * 0.085;
+        const elbowFlex = 0.06 + Math.max(0, breath) * 0.045;
+        this.swingLimbOffset(b.armL, -0.02, -0.04 + armSway * 0.55, armSway, 0.11);
+        this.swingLimbOffset(b.armR, 0.02, -0.04 + armSway * 0.55, -armSway, 0.11);
+        this.swingLimbOffset(b.foreL, 0, elbowFlex * 0.5, elbowFlex, 0.10);
+        this.swingLimbOffset(b.foreR, 0, elbowFlex * 0.5, elbowFlex, 0.10);
       }
+
+      // Subtle knee/stance settle synchronized with breathing & weight shift
+      const kneeBreath = Math.max(0, -breath) * 0.055;
+      this.swingLimbOffset(b.legL, 0, 0, kneeBreath + weightShift * 0.03, 0.07);
+      this.swingLimbOffset(b.legR, 0, 0, kneeBreath - weightShift * 0.03, 0.07);
+      this.swingLimbOffset(b.shinL, 0, 0, -kneeBreath * 1.15, 0.08);
+      this.swingLimbOffset(b.shinR, 0, 0, -kneeBreath * 1.15, 0.08);
     }
 
     for (let i = 0; i < b.tail.length; i++) {
-      const sway = Math.sin(t * 2.5 + phase - i * 0.5) * (this.isAutoRigged ? 0.07 : 0.10 + i * 0.02);
-      const lift = Math.cos(t * 1.8 + phase - i * 0.35) * 0.035;
+      const sway = Math.sin(t * 2.8 + phase - i * 0.62) * (this.isAutoRigged ? 0.085 : 0.125 + i * 0.028);
+      const lift = Math.cos(t * 2.0 + phase - i * 0.45) * (this.isAutoRigged ? 0.038 : 0.052 + i * 0.012);
       this.rotateInnerAxis(b.tail[i], AXIS_Y, sway);
       this.rotateInnerAxis(b.tail[i], AXIS_X, lift);
+    }
+    this.rigRoot.updateMatrixWorld(true);
+  }
+
+  /**
+   * Lifelike field locomotion & alert posture for companion and wild roaming Pokémon
+   * (inspired by *Pokémon LEGENDS: Arceus* field gaits: diagonal-pair quadruped trot,
+   * winged flight beat, biped contralateral walk/run with knee & elbow flexion, and
+   * multi-bone tail S-wave, keeping head/neck/jaw 100% rigid).
+   */
+  applyLocomotion(
+    t: number,
+    walkPhase: number,
+    gait01: number,
+    alert01 = 0,
+    preserveClipPose = false,
+  ): void {
+    if (preserveClipPose) return;
+    const g = THREE.MathUtils.clamp(gait01, 0, 1);
+    const al = THREE.MathUtils.clamp(alert01, 0, 1);
+    if (g <= 0.02 && al <= 0.02) {
+      this.applyIdle(t, walkPhase, false);
+      return;
+    }
+
+    this.resetPose();
+    const b = this.bones;
+    const cyc = walkPhase;
+    const s = Math.sin(cyc);
+    const c = Math.cos(cyc);
+    const doubleStep = Math.sin(cyc * 2);
+    const breath = Math.sin(t * (2.4 + al * 1.4) + walkPhase * 0.2);
+
+    if (this.isAutoRigged) {
+      // Smooth C2 lower-vertebral stride roll & pitch (upper torso/face ny >= 0.46 stays 100% rigid)
+      this.rotateInnerAxis(b.pelvis, AXIS_Y, s * 0.045 * g);
+      this.rotateInnerAxis(b.spine, AXIS_X, (doubleStep * 0.032 * g) + (breath * 0.024 * (1 - g * 0.5)) + (al * 0.035));
+      this.rotateInnerAxis(b.chest, AXIS_Y, -s * 0.055 * g);
+      this.rotateInnerAxis(b.chest, AXIS_X, (-doubleStep * 0.028 * g) - (al * 0.03));
+      for (let i = 0; i < b.tail.length; i++) {
+        const tailWave = Math.sin(cyc - i * 0.65) * (0.14 * g + 0.07) + Math.sin(t * 3.8) * 0.06 * al;
+        this.rotateInnerAxis(b.tail[i], AXIS_Y, tailWave);
+        this.rotateInnerAxis(b.tail[i], AXIS_X, (0.06 * g) + (0.08 * al));
+      }
+      this.rigRoot.updateMatrixWorld(true);
+      return;
+    }
+
+    const quadFore = Boolean(b.armL?.isQuadForeleg || b.armR?.isQuadForeleg);
+
+    if (b.wingL || b.wingR) {
+      // Winged aerial / gliding locomotion: expressive upbeat/downbeat + trailing wrist & tucked legs
+      const wingRate = cyc * 1.15;
+      const flap = Math.sin(wingRate) * (0.18 + 0.26 * g + 0.10 * al);
+      const wrist = Math.cos(wingRate) * (0.10 + 0.16 * g);
+      this.swingLimbOffset(b.wingL, 0, flap, 0.08 * g, 0.38);
+      this.swingLimbOffset(b.wingR, 0, flap, 0.08 * g, 0.38);
+      this.swingLimbOffset(b.foreL, 0, wrist, 0.06 * g, 0.24);
+      this.swingLimbOffset(b.foreR, 0, wrist, 0.06 * g, 0.24);
+      this.rotateInnerAxis(b.spine, AXIS_X, 0.06 * g + Math.sin(wingRate) * 0.03);
+      this.rotateInnerAxis(b.chest, AXIS_X, 0.07 * g - Math.cos(wingRate) * 0.035);
+      this.swingLimbOffset(b.legL, 0, 0.08 * g, -0.18 * g, 0.20);
+      this.swingLimbOffset(b.legR, 0, 0.08 * g, -0.18 * g, 0.20);
+      this.swingLimbOffset(b.shinL, 0, 0, -0.16 * g, 0.18);
+      this.swingLimbOffset(b.shinR, 0, 0, -0.16 * g, 0.18);
+    } else if (quadFore) {
+      // Quadruped diagonal-pair trot (FL + HR move forward together while FR + HL push back)
+      const stride = (0.34 * g) + (0.04 * al);
+      const liftA = Math.max(0, c) * 0.22 * g;
+      const liftB = Math.max(0, -c) * 0.22 * g;
+
+      this.rotateInnerAxis(b.pelvis, AXIS_Y, s * 0.05 * g);
+      this.rotateInnerAxis(b.spine, AXIS_X, doubleStep * 0.045 * g + al * 0.04);
+      this.rotateInnerAxis(b.chest, AXIS_X, -doubleStep * 0.04 * g - al * 0.05);
+      this.rotateInnerAxis(b.chest, AXIS_Y, -s * 0.05 * g);
+
+      // Front-left & Hind-right diagonal pair
+      this.swingLimbOffset(b.armL, 0, liftA * 0.65, s * stride, 0.30);
+      this.swingLimbOffset(b.foreL, 0, 0, -liftA * 1.15, 0.24);
+      this.swingLimbOffset(b.legR, 0, liftA * 0.55, s * stride * 0.95, 0.30);
+      this.swingLimbOffset(b.shinR, 0, 0, -liftA * 1.25, 0.26);
+
+      // Front-right & Hind-left diagonal pair
+      this.swingLimbOffset(b.armR, 0, liftB * 0.65, -s * stride, 0.30);
+      this.swingLimbOffset(b.foreR, 0, 0, -liftB * 1.15, 0.24);
+      this.swingLimbOffset(b.legL, 0, liftB * 0.55, -s * stride * 0.95, 0.30);
+      this.swingLimbOffset(b.shinL, 0, 0, -liftB * 1.25, 0.26);
+    } else {
+      // Biped contralateral walk/run: counter-rotating hips & chest, knee flexion, and pumped elbows
+      const legStride = 0.38 * g;
+      const armSwing = 0.32 * g;
+      const liftL = Math.max(0, c) * 0.28 * g;
+      const liftR = Math.max(0, -c) * 0.28 * g;
+
+      this.rotateInnerAxis(b.pelvis, AXIS_Y, -s * 0.075 * g);
+      this.rotateInnerAxis(b.spine, AXIS_X, (0.05 * g) + (doubleStep * 0.03 * g) + (0.04 * al));
+      this.rotateInnerAxis(b.chest, AXIS_Y, s * 0.095 * g);
+      this.rotateInnerAxis(b.chest, AXIS_X, (0.04 * g) - (0.05 * al));
+
+      this.swingLimbOffset(b.legL, 0, liftL * 0.5, s * legStride + al * 0.06, 0.34);
+      this.swingLimbOffset(b.shinL, 0, 0, -liftL * 1.35 - al * 0.08, 0.30);
+      this.swingLimbOffset(b.legR, 0, liftR * 0.5, -s * legStride - al * 0.06, 0.34);
+      this.swingLimbOffset(b.shinR, 0, 0, -liftR * 1.35 - al * 0.08, 0.30);
+
+      this.swingLimbOffset(b.armL, -0.04 * al, -0.04 + 0.08 * al, -s * armSwing + 0.12 * al, 0.28);
+      this.swingLimbOffset(b.foreL, 0, 0.10 * g + 0.12 * al, 0.18 * g + Math.max(0, -s) * 0.14 * g + 0.16 * al, 0.26);
+      this.swingLimbOffset(b.armR, 0.04 * al, -0.04 + 0.08 * al, s * armSwing + 0.12 * al, 0.28);
+      this.swingLimbOffset(b.foreR, 0, 0.10 * g + 0.12 * al, 0.18 * g + Math.max(0, s) * 0.14 * g + 0.16 * al, 0.26);
+    }
+
+    for (let i = 0; i < b.tail.length; i++) {
+      const sway = Math.sin(cyc - i * 0.65) * (0.14 * g + 0.08 * (1 - g)) + Math.sin(t * 4.5 - i * 0.5) * 0.09 * al;
+      const lift = (0.07 * g) + (0.10 * al) + Math.cos(cyc * 2 - i * 0.4) * 0.04 * g;
+      this.rotateInnerAxis(b.tail[i], AXIS_Y, sway);
+      this.rotateInnerAxis(b.tail[i], AXIS_X, -lift);
+    }
+    this.rigRoot.updateMatrixWorld(true);
+  }
+
+  /**
+   * *Pokémon LEGENDS: Arceus* battle send-out / wild appearance flourish (`k ∈ [0..1]`):
+   * Landing crouch → dynamic chest/limb/wing roar expansion → ready combat stance.
+   */
+  applyEntrance(k: number, isAlpha = false, preserveClipPose = false): void {
+    if (preserveClipPose) return;
+    this.resetPose();
+    const b = this.bones;
+    const boost = isAlpha ? 1.24 : 1.0;
+
+    const crouch = k < 0.28 ? Math.sin((k / 0.28) * Math.PI) : 0;
+    const roar = k >= 0.22 && k < 0.78 ? Math.sin(((k - 0.22) / 0.56) * Math.PI) : 0;
+
+    if (this.isAutoRigged) {
+      this.rotateInnerAxis(b.spine, AXIS_X, (0.07 * crouch - 0.10 * roar) * boost);
+      this.rotateInnerAxis(b.chest, AXIS_X, (0.08 * crouch - 0.12 * roar) * boost);
+      for (let i = 0; i < b.tail.length; i++) {
+        this.rotateInnerAxis(b.tail[i], AXIS_Y, Math.sin(k * Math.PI * 3 - i * 0.5) * 0.14 * roar * boost);
+      }
+      this.rigRoot.updateMatrixWorld(true);
+      return;
+    }
+
+    const quadFore = Boolean(b.armL?.isQuadForeleg || b.armR?.isQuadForeleg);
+    this.rotateInnerAxis(b.spine, AXIS_X, (0.10 * crouch - 0.14 * roar) * boost);
+    this.rotateInnerAxis(b.chest, AXIS_X, (0.12 * crouch - 0.18 * roar) * boost);
+
+    if (b.wingL || b.wingR) {
+      // Dramatic full wingspan flare on send-out cry
+      this.swingLimbOffset(b.wingL, -0.14 * roar, -0.20 * crouch + 0.52 * roar, -0.12 * roar, 0.38 * boost);
+      this.swingLimbOffset(b.wingR, 0.14 * roar, -0.20 * crouch + 0.52 * roar, -0.12 * roar, 0.38 * boost);
+      this.swingLimbOffset(b.foreL, 0, 0.26 * roar, 0, 0.24 * boost);
+      this.swingLimbOffset(b.foreR, 0, 0.26 * roar, 0, 0.24 * boost);
+    } else if (quadFore) {
+      this.swingLimbOffset(b.armL, -0.06 * roar, 0, -0.16 * crouch + 0.22 * roar, 0.22 * boost);
+      this.swingLimbOffset(b.armR, 0.06 * roar, 0, -0.16 * crouch + 0.22 * roar, 0.22 * boost);
+      this.swingLimbOffset(b.foreL, 0, 0, -0.16 * crouch, 0.18 * boost);
+      this.swingLimbOffset(b.foreR, 0, 0, -0.16 * crouch, 0.18 * boost);
+    } else {
+      // Biped battle-cry stance: arms & elbows flare outward and up, knees brace
+      this.swingLimbOffset(b.armL, -0.24 * roar, -0.12 * crouch + 0.32 * roar, 0.16 * crouch - 0.14 * roar, 0.32 * boost);
+      this.swingLimbOffset(b.armR, 0.24 * roar, -0.12 * crouch + 0.32 * roar, 0.16 * crouch - 0.14 * roar, 0.32 * boost);
+      this.swingLimbOffset(b.foreL, -0.10 * roar, 0.22 * roar, 0.24 * (crouch + roar * 0.6), 0.26 * boost);
+      this.swingLimbOffset(b.foreR, 0.10 * roar, 0.22 * roar, 0.24 * (crouch + roar * 0.6), 0.26 * boost);
+    }
+
+    this.swingLimbOffset(b.legL, -0.05 * roar, 0, 0.20 * crouch - 0.08 * roar, 0.22 * boost);
+    this.swingLimbOffset(b.legR, 0.05 * roar, 0, 0.20 * crouch - 0.08 * roar, 0.22 * boost);
+    this.swingLimbOffset(b.shinL, 0, 0, -0.24 * crouch, 0.22 * boost);
+    this.swingLimbOffset(b.shinR, 0, 0, -0.24 * crouch, 0.22 * boost);
+
+    for (let i = 0; i < b.tail.length; i++) {
+      this.rotateInnerAxis(b.tail[i], AXIS_Y, Math.sin(k * Math.PI * 3 - i * 0.55) * 0.18 * roar * boost);
+      this.rotateInnerAxis(b.tail[i], AXIS_X, -0.16 * roar * boost);
     }
     this.rigRoot.updateMatrixWorld(true);
   }
@@ -743,76 +939,83 @@ export class CreatureJointRig {
       return;
     }
 
-    // Authored SkinnedMesh skeletons: twist-free great-circle limb swings + anatomical caps
+    // Authored SkinnedMesh skeletons: twist-free great-circle limb swings + secondary joints
     const quadFore = Boolean(b.armL?.isQuadForeleg || b.armR?.isQuadForeleg);
 
     if (style === 'claw_punch' && !quadFore) {
-      const wind = k < 0.28 ? Math.sin((k / 0.28) * Math.PI * 0.5) : 0;
-      const strike = k >= 0.28 && k < 0.70 ? Math.sin(((k - 0.28) / 0.42) * Math.PI) : 0;
-      const twist = (-0.16 * wind + 0.26 * strike) * p;
-      const lean = (-0.08 * wind + 0.16 * strike) * p;
+      const wind = k < 0.26 ? Math.sin((k / 0.26) * Math.PI * 0.5) : 0;
+      const strike = k >= 0.26 && k < 0.72 ? Math.sin(((k - 0.26) / 0.46) * Math.PI) : 0;
+      const twist = (-0.18 * wind + 0.30 * strike) * p;
+      const lean = (-0.09 * wind + 0.18 * strike) * p;
 
-      this.rotateInnerAxis(b.spine, AXIS_Y, twist * 0.45);
-      this.rotateInnerAxis(b.chest, AXIS_Y, twist * 0.55);
+      this.rotateInnerAxis(b.pelvis, AXIS_Y, twist * 0.32);
+      this.rotateInnerAxis(b.spine, AXIS_Y, twist * 0.48);
+      this.rotateInnerAxis(b.chest, AXIS_Y, twist * 0.58);
       this.rotateInnerAxis(b.chest, AXIS_X, lean);
-      this.rotateInnerAxis(b.head, AXIS_Y, -twist * 0.4);
-      this.rotateInnerAxis(b.jaw, AXIS_X, strike * 0.16 * p);
 
       const armRNode = b.armR ?? b.wingR;
       const armLNode = b.armL ?? b.wingL;
-      // Wind right arm up & slightly back (-Z, +Y), then swing forward & across (+Z, +X, -Y)
+      // Wind right arm up & back (-Z, +Y), then snap shoulder + forearm slash across (+Z, +X, -Y)
       this.swingLimbOffset(
         armRNode,
-        0.32 * strike,
-        0.35 * wind - 0.22 * strike,
-        -0.28 * wind + 0.65 * strike,
-        0.36 * p,
+        0.34 * strike,
+        0.38 * wind - 0.24 * strike,
+        -0.30 * wind + 0.70 * strike,
+        0.38 * p,
       );
-      this.swingLimbOffset(b.foreR, 0.22 * strike, 0.20 * wind, 0.42 * (wind * 0.5 + strike), 0.28 * p);
-      this.swingLimbOffset(armLNode, 0, -0.10 * strike, 0.22 * wind - 0.30 * strike, 0.22 * p);
-      this.swingLimbOffset(b.legR, 0, 0, -0.15 * wind + 0.26 * strike, 0.22 * p);
-      this.swingLimbOffset(b.legL, 0, 0, 0.12 * wind - 0.22 * strike, 0.20 * p);
+      this.swingLimbOffset(b.foreR, 0.24 * strike, 0.24 * wind - 0.10 * strike, 0.46 * (wind * 0.55 + strike), 0.32 * p);
+      this.swingLimbOffset(armLNode, -0.10 * strike, -0.10 * strike, 0.24 * wind - 0.32 * strike, 0.24 * p);
+      this.swingLimbOffset(b.foreL, 0, 0.12 * wind, 0.22 * (wind + strike * 0.4), 0.20 * p);
+      this.swingLimbOffset(b.legR, 0, 0, -0.16 * wind + 0.30 * strike, 0.24 * p);
+      this.swingLimbOffset(b.shinR, 0, 0, -0.20 * wind - 0.14 * strike, 0.22 * p);
+      this.swingLimbOffset(b.legL, 0, 0, 0.14 * wind - 0.24 * strike, 0.22 * p);
+      this.swingLimbOffset(b.shinL, 0, 0, -0.16 * strike, 0.18 * p);
       for (let i = 0; i < b.tail.length; i++) {
-        this.rotateInnerAxis(b.tail[i], AXIS_Y, -twist * 0.45);
+        this.rotateInnerAxis(b.tail[i], AXIS_Y, -twist * (0.45 + i * 0.08));
       }
       this.rigRoot.updateMatrixWorld(true);
       return;
     }
 
     if (style === 'bite_fang') {
-      const open = k < 0.36 ? Math.sin((k / 0.36) * Math.PI * 0.5) : Math.max(0, 1 - (k - 0.36) / 0.16);
-      const snap = k >= 0.30 && k < 0.72 ? Math.sin(((k - 0.30) / 0.42) * Math.PI) : 0;
+      const open = k < 0.34 ? Math.sin((k / 0.34) * Math.PI * 0.5) : Math.max(0, 1 - (k - 0.34) / 0.16);
+      const snap = k >= 0.28 && k < 0.74 ? Math.sin(((k - 0.28) / 0.46) * Math.PI) : 0;
 
-      this.rotateInnerAxis(b.spine, AXIS_X, (-0.09 * open + 0.16 * snap) * p);
-      this.rotateInnerAxis(b.chest, AXIS_X, (-0.11 * open + 0.18 * snap) * p);
-      this.rotateInnerAxis(b.neck, AXIS_X, (-0.14 * open + 0.22 * snap) * p);
-      this.rotateInnerAxis(b.head, AXIS_X, (-0.16 * open + 0.18 * snap) * p);
-      this.rotateInnerAxis(b.jaw, AXIS_X, (0.34 * open - 0.06 * snap) * p);
+      this.rotateInnerAxis(b.spine, AXIS_X, (-0.11 * open + 0.18 * snap) * p);
+      this.rotateInnerAxis(b.chest, AXIS_X, (-0.13 * open + 0.20 * snap) * p);
 
-      this.swingLimbOffset(b.armL ?? b.wingL, 0, 0.12 * open, -0.18 * snap, 0.20 * p);
-      this.swingLimbOffset(b.armR ?? b.wingR, 0, 0.12 * open, -0.18 * snap, 0.20 * p);
-      this.swingLimbOffset(b.legL, 0, 0, -0.20 * snap, 0.18 * p);
-      this.swingLimbOffset(b.legR, 0, 0, -0.20 * snap, 0.18 * p);
+      this.swingLimbOffset(b.armL ?? b.wingL, -0.08 * open, 0.16 * open, -0.14 * open + 0.24 * snap, 0.24 * p);
+      this.swingLimbOffset(b.armR ?? b.wingR, 0.08 * open, 0.16 * open, -0.14 * open + 0.24 * snap, 0.24 * p);
+      this.swingLimbOffset(b.foreL, 0, 0.12 * open, 0.22 * snap, 0.20 * p);
+      this.swingLimbOffset(b.foreR, 0, 0.12 * open, 0.22 * snap, 0.20 * p);
+      this.swingLimbOffset(b.legL, 0, 0, 0.16 * open - 0.26 * snap, 0.22 * p);
+      this.swingLimbOffset(b.legR, 0, 0, 0.16 * open - 0.26 * snap, 0.22 * p);
+      this.swingLimbOffset(b.shinL, 0, 0, -0.22 * open, 0.20 * p);
+      this.swingLimbOffset(b.shinR, 0, 0, -0.22 * open, 0.20 * p);
+      for (let i = 0; i < b.tail.length; i++) {
+        this.rotateInnerAxis(b.tail[i], AXIS_X, (-0.10 * open + 0.16 * snap) * p);
+      }
       this.rigRoot.updateMatrixWorld(true);
       return;
     }
 
     if (style === 'tail_strike') {
       const coil = k < 0.26 ? Math.sin((k / 0.26) * Math.PI * 0.5) : 0;
-      const whip = k >= 0.24 && k < 0.76 ? Math.sin(((k - 0.24) / 0.52) * Math.PI) : 0;
-      const spin = (-0.20 * coil + 0.42 * whip) * p;
+      const whip = k >= 0.24 && k < 0.78 ? Math.sin(((k - 0.24) / 0.54) * Math.PI) : 0;
+      const spin = (-0.22 * coil + 0.46 * whip) * p;
 
-      this.rotateInnerAxis(b.pelvis, AXIS_Y, spin * 0.40);
-      this.rotateInnerAxis(b.spine, AXIS_Y, spin * 0.45);
-      this.rotateInnerAxis(b.chest, AXIS_Y, spin * 0.30);
-      this.rotateInnerAxis(b.head, AXIS_Y, -spin * 0.45);
+      this.rotateInnerAxis(b.pelvis, AXIS_Y, spin * 0.45);
+      this.rotateInnerAxis(b.spine, AXIS_Y, spin * 0.48);
+      this.rotateInnerAxis(b.chest, AXIS_Y, spin * 0.32);
 
       for (let i = 0; i < b.tail.length; i++) {
-        this.rotateInnerAxis(b.tail[i], AXIS_Y, (-0.24 * coil + 0.46 * whip) * p);
-        this.rotateInnerAxis(b.tail[i], AXIS_X, (-0.08 * coil + 0.16 * whip) * p);
+        const segBoost = 1 + i * 0.12;
+        this.rotateInnerAxis(b.tail[i], AXIS_Y, (-0.26 * coil + 0.50 * whip) * segBoost * p);
+        this.rotateInnerAxis(b.tail[i], AXIS_X, (-0.10 * coil + 0.18 * whip) * p);
       }
       if (b.tail.length === 0) {
-        this.swingLimbOffset(b.legR, 0.16 * whip, 0.20 * whip, 0.45 * whip, 0.34 * p);
+        this.swingLimbOffset(b.legR, 0.18 * whip, 0.22 * whip, 0.48 * whip, 0.36 * p);
+        this.swingLimbOffset(b.shinR, 0, 0, -0.28 * coil + 0.16 * whip, 0.26 * p);
       }
       this.rigRoot.updateMatrixWorld(true);
       return;
@@ -824,13 +1027,17 @@ export class CreatureJointRig {
       const wL = b.wingL ?? b.armL;
       const wR = b.wingR ?? b.armR;
 
-      this.swingLimbOffset(wL, 0, 0.55 * gather - 0.52 * downbeat, -0.22 * gather + 0.34 * downbeat, 0.38 * p);
-      this.swingLimbOffset(wR, 0, 0.55 * gather - 0.52 * downbeat, -0.22 * gather + 0.34 * downbeat, 0.38 * p);
-      this.swingLimbOffset(b.foreL, 0, 0.30 * gather - 0.32 * downbeat, 0.20 * downbeat, 0.24 * p);
-      this.swingLimbOffset(b.foreR, 0, 0.30 * gather - 0.32 * downbeat, 0.20 * downbeat, 0.24 * p);
+      this.swingLimbOffset(wL, -0.10 * gather, 0.58 * gather - 0.56 * downbeat, -0.24 * gather + 0.38 * downbeat, 0.40 * p);
+      this.swingLimbOffset(wR, 0.10 * gather, 0.58 * gather - 0.56 * downbeat, -0.24 * gather + 0.38 * downbeat, 0.40 * p);
+      this.swingLimbOffset(b.foreL, 0, 0.34 * gather - 0.36 * downbeat, 0.24 * downbeat, 0.28 * p);
+      this.swingLimbOffset(b.foreR, 0, 0.34 * gather - 0.36 * downbeat, 0.24 * downbeat, 0.28 * p);
+      this.swingLimbOffset(b.legL, 0, 0.14 * gather, -0.24 * downbeat, 0.22 * p);
+      this.swingLimbOffset(b.legR, 0, 0.14 * gather, -0.24 * downbeat, 0.22 * p);
+      this.swingLimbOffset(b.shinL, 0, 0, -0.22 * gather, 0.20 * p);
+      this.swingLimbOffset(b.shinR, 0, 0, -0.22 * gather, 0.20 * p);
 
-      this.rotateInnerAxis(b.chest, AXIS_X, (-0.12 * gather + 0.18 * downbeat) * p);
-      this.rotateInnerAxis(b.neck, AXIS_X, (-0.08 * gather + 0.14 * downbeat) * p);
+      this.rotateInnerAxis(b.spine, AXIS_X, (-0.10 * gather + 0.14 * downbeat) * p);
+      this.rotateInnerAxis(b.chest, AXIS_X, (-0.14 * gather + 0.20 * downbeat) * p);
       this.rigRoot.updateMatrixWorld(true);
       return;
     }
@@ -840,37 +1047,54 @@ export class CreatureJointRig {
         * (k > 0.82 ? Math.cos(((k - 0.82) / 0.18) * Math.PI * 0.5) : 1);
       const flurry = Math.sin(k * Math.PI * 8) * active;
 
-      this.rotateInnerAxis(b.spine, AXIS_Y, flurry * 0.18 * p);
-      this.rotateInnerAxis(b.chest, AXIS_Y, flurry * 0.22 * p);
-      this.rotateInnerAxis(b.chest, AXIS_X, 0.12 * active * p);
-      this.rotateInnerAxis(b.head, AXIS_Y, -flurry * 0.18 * p);
+      this.rotateInnerAxis(b.pelvis, AXIS_Y, flurry * 0.14 * p);
+      this.rotateInnerAxis(b.spine, AXIS_Y, flurry * 0.20 * p);
+      this.rotateInnerAxis(b.chest, AXIS_Y, flurry * 0.24 * p);
+      this.rotateInnerAxis(b.chest, AXIS_X, 0.14 * active * p);
 
       if (!quadFore) {
-        this.swingLimbOffset(b.armR ?? b.wingR, 0.14 * Math.max(0, flurry), 0.10 * active, (0.28 + Math.max(0, flurry) * 0.42) * active, 0.34 * p);
-        this.swingLimbOffset(b.armL ?? b.wingL, -0.14 * Math.max(0, -flurry), 0.10 * active, (0.28 + Math.max(0, -flurry) * 0.42) * active, 0.34 * p);
+        const rDrive = Math.max(0, flurry);
+        const lDrive = Math.max(0, -flurry);
+        this.swingLimbOffset(b.armR ?? b.wingR, 0.16 * rDrive, 0.10 * active, (0.30 + rDrive * 0.46) * active, 0.36 * p);
+        this.swingLimbOffset(b.foreR, 0.10 * rDrive, 0.12 * active, (0.24 + rDrive * 0.34) * active, 0.28 * p);
+        this.swingLimbOffset(b.armL ?? b.wingL, -0.16 * lDrive, 0.10 * active, (0.30 + lDrive * 0.46) * active, 0.36 * p);
+        this.swingLimbOffset(b.foreL, -0.10 * lDrive, 0.12 * active, (0.24 + lDrive * 0.34) * active, 0.28 * p);
       } else {
-        this.swingLimbOffset(b.armR, 0, 0, flurry * 0.28, 0.24 * p);
-        this.swingLimbOffset(b.armL, 0, 0, -flurry * 0.28, 0.24 * p);
+        this.swingLimbOffset(b.armR, 0, Math.max(0, flurry) * 0.14, flurry * 0.32, 0.28 * p);
+        this.swingLimbOffset(b.foreR, 0, 0, -Math.max(0, flurry) * 0.24, 0.22 * p);
+        this.swingLimbOffset(b.armL, 0, Math.max(0, -flurry) * 0.14, -flurry * 0.32, 0.28 * p);
+        this.swingLimbOffset(b.foreL, 0, 0, -Math.max(0, -flurry) * 0.24, 0.22 * p);
       }
-      this.swingLimbOffset(b.legR, 0, 0, -flurry * 0.22, 0.20 * p);
-      this.swingLimbOffset(b.legL, 0, 0, flurry * 0.22, 0.20 * p);
+      this.swingLimbOffset(b.legR, 0, 0, -flurry * 0.26, 0.22 * p);
+      this.swingLimbOffset(b.shinR, 0, 0, -Math.max(0, -flurry) * 0.22, 0.20 * p);
+      this.swingLimbOffset(b.legL, 0, 0, flurry * 0.26, 0.22 * p);
+      this.swingLimbOffset(b.shinL, 0, 0, -Math.max(0, flurry) * 0.22, 0.20 * p);
       this.rigRoot.updateMatrixWorld(true);
       return;
     }
 
     if (style === 'beam_roar') {
-      const charge = k < 0.40 ? Math.sin((k / 0.40) * Math.PI * 0.5) : Math.max(0, 1 - (k - 0.40) / 0.14);
-      const fire = k >= 0.38 ? Math.sin(((k - 0.38) / 0.62) * Math.PI) : 0;
+      const charge = k < 0.38 ? Math.sin((k / 0.38) * Math.PI * 0.5) : Math.max(0, 1 - (k - 0.38) / 0.14);
+      const fire = k >= 0.36 ? Math.sin(((k - 0.36) / 0.64) * Math.PI) : 0;
 
-      this.rotateInnerAxis(b.spine, AXIS_X, (-0.11 * charge + 0.15 * fire) * p);
-      this.rotateInnerAxis(b.chest, AXIS_X, (-0.13 * charge + 0.18 * fire) * p);
-      this.rotateInnerAxis(b.neck, AXIS_X, (-0.12 * charge + 0.18 * fire) * p);
-      this.rotateInnerAxis(b.head, AXIS_X, (-0.14 * charge + 0.10 * fire) * p);
-      this.rotateInnerAxis(b.jaw, AXIS_X, (0.08 * charge + 0.32 * fire) * p);
+      this.rotateInnerAxis(b.spine, AXIS_X, (-0.12 * charge + 0.16 * fire) * p);
+      this.rotateInnerAxis(b.chest, AXIS_X, (-0.15 * charge + 0.20 * fire) * p);
 
       if (!quadFore) {
-        this.swingLimbOffset(b.armL ?? b.wingL, -0.18 * charge + 0.28 * fire, 0.20 * fire, 0.28 * charge - 0.18 * fire, 0.28 * p);
-        this.swingLimbOffset(b.armR ?? b.wingR, 0.18 * charge - 0.28 * fire, 0.20 * fire, 0.28 * charge - 0.18 * fire, 0.28 * p);
+        this.swingLimbOffset(b.armL ?? b.wingL, -0.20 * charge + 0.30 * fire, 0.24 * fire, 0.30 * charge - 0.20 * fire, 0.30 * p);
+        this.swingLimbOffset(b.armR ?? b.wingR, 0.20 * charge - 0.30 * fire, 0.24 * fire, 0.30 * charge - 0.20 * fire, 0.30 * p);
+        this.swingLimbOffset(b.foreL, 0, 0.18 * charge, 0.26 * charge + 0.12 * fire, 0.24 * p);
+        this.swingLimbOffset(b.foreR, 0, 0.18 * charge, 0.26 * charge + 0.12 * fire, 0.24 * p);
+      } else {
+        this.swingLimbOffset(b.armL, 0, 0, -0.16 * charge + 0.18 * fire, 0.20 * p);
+        this.swingLimbOffset(b.armR, 0, 0, -0.16 * charge + 0.18 * fire, 0.20 * p);
+      }
+      this.swingLimbOffset(b.legL, 0, 0, 0.14 * charge - 0.14 * fire, 0.18 * p);
+      this.swingLimbOffset(b.legR, 0, 0, 0.14 * charge - 0.14 * fire, 0.18 * p);
+      this.swingLimbOffset(b.shinL, 0, 0, -0.18 * charge, 0.18 * p);
+      this.swingLimbOffset(b.shinR, 0, 0, -0.18 * charge, 0.18 * p);
+      for (let i = 0; i < b.tail.length; i++) {
+        this.rotateInnerAxis(b.tail[i], AXIS_X, -0.16 * fire * p);
       }
       this.rigRoot.updateMatrixWorld(true);
       return;
@@ -879,73 +1103,95 @@ export class CreatureJointRig {
     if (style === 'status_flourish') {
       const wave = Math.sin(k * Math.PI * 2);
       const lift = Math.sin(k * Math.PI);
-      this.rotateInnerAxis(b.chest, AXIS_Y, wave * 0.15);
-      this.rotateInnerAxis(b.chest, AXIS_X, -lift * 0.10);
-      this.rotateInnerAxis(b.head, AXIS_X, -lift * 0.12);
-      this.rotateInnerAxis(b.jaw, AXIS_X, lift * 0.16);
+      this.rotateInnerAxis(b.pelvis, AXIS_Y, -wave * 0.08);
+      this.rotateInnerAxis(b.chest, AXIS_Y, wave * 0.16);
+      this.rotateInnerAxis(b.chest, AXIS_X, -lift * 0.12);
       if (!quadFore) {
-        this.swingLimbOffset(b.armL ?? b.wingL, 0, lift * 0.32, 0, 0.26);
-        this.swingLimbOffset(b.armR ?? b.wingR, 0, lift * 0.32, 0, 0.26);
+        this.swingLimbOffset(b.armL ?? b.wingL, -0.12 * lift, lift * 0.36, 0, 0.28);
+        this.swingLimbOffset(b.armR ?? b.wingR, 0.12 * lift, lift * 0.36, 0, 0.28);
+        this.swingLimbOffset(b.foreL, 0, lift * 0.22, lift * 0.16, 0.22);
+        this.swingLimbOffset(b.foreR, 0, lift * 0.22, lift * 0.16, 0.22);
+      }
+      for (let i = 0; i < b.tail.length; i++) {
+        this.rotateInnerAxis(b.tail[i], AXIS_Y, Math.sin(k * Math.PI * 2 - i * 0.5) * 0.18);
       }
       this.rigRoot.updateMatrixWorld(true);
       return;
     }
 
     // Default 'kick_charge' (and quadruped physical charge/slash): grounded crouch → explosive stride drive
-    const crouch = k < 0.26 ? Math.sin((k / 0.26) * Math.PI * 0.5) : 0;
-    const drive = k >= 0.24 && k < 0.70 ? Math.sin(((k - 0.24) / 0.46) * Math.PI) : 0;
+    const crouch = k < 0.24 ? Math.sin((k / 0.24) * Math.PI * 0.5) : 0;
+    const drive = k >= 0.22 && k < 0.72 ? Math.sin(((k - 0.22) / 0.50) * Math.PI) : 0;
 
-    this.rotateInnerAxis(b.spine, AXIS_X, (0.08 * crouch + 0.16 * drive) * p);
-    this.rotateInnerAxis(b.chest, AXIS_X, (0.10 * crouch + 0.16 * drive) * p);
-    this.rotateInnerAxis(b.neck, AXIS_X, (-0.10 * crouch + 0.18 * drive) * p);
-    this.rotateInnerAxis(b.head, AXIS_X, (-0.12 * crouch + 0.14 * drive) * p);
+    this.rotateInnerAxis(b.spine, AXIS_X, (0.09 * crouch + 0.18 * drive) * p);
+    this.rotateInnerAxis(b.chest, AXIS_X, (0.11 * crouch + 0.18 * drive) * p);
 
     if (quadFore) {
-      // Quadruped bounding gallop stride: forelegs reach forward, hindlegs push back
-      this.swingLimbOffset(b.armL, 0, 0.12 * drive, -0.22 * crouch + 0.38 * drive, 0.28 * p);
-      this.swingLimbOffset(b.armR, 0, 0.12 * drive, -0.18 * crouch + 0.32 * drive, 0.26 * p);
-      this.swingLimbOffset(b.legL, 0, 0, 0.20 * crouch - 0.36 * drive, 0.26 * p);
-      this.swingLimbOffset(b.legR, 0, 0, 0.18 * crouch - 0.32 * drive, 0.26 * p);
+      // Quadruped bounding gallop stride: forelegs & carpi reach forward, hindlegs & hocks drive back
+      this.swingLimbOffset(b.armL, 0, 0.16 * drive, -0.24 * crouch + 0.42 * drive, 0.32 * p);
+      this.swingLimbOffset(b.foreL, 0, 0, -0.24 * crouch + 0.14 * drive, 0.24 * p);
+      this.swingLimbOffset(b.armR, 0, 0.14 * drive, -0.20 * crouch + 0.36 * drive, 0.30 * p);
+      this.swingLimbOffset(b.foreR, 0, 0, -0.20 * crouch + 0.12 * drive, 0.24 * p);
+      this.swingLimbOffset(b.legL, 0, 0, 0.22 * crouch - 0.40 * drive, 0.30 * p);
+      this.swingLimbOffset(b.shinL, 0, 0, -0.26 * crouch + 0.12 * drive, 0.26 * p);
+      this.swingLimbOffset(b.legR, 0, 0, 0.20 * crouch - 0.36 * drive, 0.30 * p);
+      this.swingLimbOffset(b.shinR, 0, 0, -0.24 * crouch + 0.12 * drive, 0.26 * p);
     } else {
-      this.swingLimbOffset(b.armL ?? b.wingL, 0, 0, 0.18 * crouch - 0.32 * drive, 0.24 * p);
-      this.swingLimbOffset(b.armR ?? b.wingR, 0, 0, 0.18 * crouch - 0.32 * drive, 0.24 * p);
-      this.swingLimbOffset(b.legR, 0, 0.14 * drive, -0.16 * crouch + 0.42 * drive, 0.30 * p);
-      this.swingLimbOffset(b.legL, 0, 0, -0.16 * crouch - 0.26 * drive, 0.24 * p);
+      this.swingLimbOffset(b.armL ?? b.wingL, -0.06 * drive, 0, 0.20 * crouch - 0.36 * drive, 0.26 * p);
+      this.swingLimbOffset(b.armR ?? b.wingR, 0.06 * drive, 0, 0.20 * crouch - 0.36 * drive, 0.26 * p);
+      this.swingLimbOffset(b.foreL, 0, 0.10 * crouch, 0.22 * (crouch + drive * 0.5), 0.22 * p);
+      this.swingLimbOffset(b.foreR, 0, 0.10 * crouch, 0.22 * (crouch + drive * 0.5), 0.22 * p);
+      this.swingLimbOffset(b.legR, 0, 0.18 * drive, -0.18 * crouch + 0.46 * drive, 0.34 * p);
+      this.swingLimbOffset(b.shinR, 0, 0, -0.28 * crouch + 0.18 * drive, 0.26 * p);
+      this.swingLimbOffset(b.legL, 0, 0, 0.14 * crouch - 0.30 * drive, 0.26 * p);
+      this.swingLimbOffset(b.shinL, 0, 0, -0.22 * crouch, 0.22 * p);
     }
     for (let i = 0; i < b.tail.length; i++) {
-      this.rotateInnerAxis(b.tail[i], AXIS_X, -0.14 * drive * p);
+      this.rotateInnerAxis(b.tail[i], AXIS_X, -0.16 * drive * p);
     }
     this.rigRoot.updateMatrixWorld(true);
   }
 
-  /** Clean flinch reaction when struck. */
+  /** Clean flinch & defensive limb brace when struck. */
   applyHit(k: number, power = 1, preserveClipPose = false): void {
     if (preserveClipPose) return;
     this.resetPose();
-    const flinch = Math.sin(Math.min(1, k / 0.22) * Math.PI * 0.5) * (1 - k);
-    const p = Math.max(0.6, Math.min(1.25, power));
+    const flinch = Math.sin(Math.min(1, k / 0.20) * Math.PI * 0.5) * (1 - k);
+    const p = Math.max(0.6, Math.min(1.3, power));
     const b = this.bones;
 
     if (this.isAutoRigged) {
-      const shudder = Math.sin(k * Math.PI * 6) * (1 - k) * 0.07 * p;
-      this.rotateInnerAxis(b.spine, AXIS_X, -0.09 * flinch * p);
-      this.rotateInnerAxis(b.chest, AXIS_X, -0.11 * flinch * p);
+      const shudder = Math.sin(k * Math.PI * 6) * (1 - k) * 0.075 * p;
+      this.rotateInnerAxis(b.spine, AXIS_X, -0.10 * flinch * p);
+      this.rotateInnerAxis(b.chest, AXIS_X, -0.12 * flinch * p);
       this.rotateInnerAxis(b.chest, AXIS_Y, shudder);
-      this.rotateInnerAxis(b.neck, AXIS_X, -0.08 * flinch * p);
       this.rigRoot.updateMatrixWorld(true);
       return;
     }
 
-    const shudder = Math.sin(k * Math.PI * 7) * (1 - k) * 0.10 * p;
-    this.rotateInnerAxis(b.spine, AXIS_X, -0.16 * flinch * p);
+    const shudder = Math.sin(k * Math.PI * 7) * (1 - k) * 0.11 * p;
+    this.rotateInnerAxis(b.pelvis, AXIS_Y, -shudder * 0.5);
+    this.rotateInnerAxis(b.spine, AXIS_X, -0.18 * flinch * p);
+    this.rotateInnerAxis(b.chest, AXIS_X, -0.14 * flinch * p);
     this.rotateInnerAxis(b.chest, AXIS_Y, shudder);
-    this.rotateInnerAxis(b.neck, AXIS_X, -0.18 * flinch * p);
-    this.rotateInnerAxis(b.head, AXIS_X, -0.20 * flinch * p);
-    this.rotateInnerAxis(b.jaw, AXIS_X, 0.18 * flinch * p);
 
     if (!b.armL?.isQuadForeleg) {
-      this.swingLimbOffset(b.armL ?? b.wingL, -0.15 * flinch, 0.22 * flinch, 0.35 * flinch, 0.28 * p);
-      this.swingLimbOffset(b.armR ?? b.wingR, 0.15 * flinch, 0.22 * flinch, 0.35 * flinch, 0.28 * p);
+      this.swingLimbOffset(b.armL ?? b.wingL, -0.16 * flinch, 0.24 * flinch, 0.36 * flinch, 0.30 * p);
+      this.swingLimbOffset(b.armR ?? b.wingR, 0.16 * flinch, 0.24 * flinch, 0.36 * flinch, 0.30 * p);
+      this.swingLimbOffset(b.foreL, 0.08 * flinch, 0.18 * flinch, 0.28 * flinch, 0.24 * p);
+      this.swingLimbOffset(b.foreR, -0.08 * flinch, 0.18 * flinch, 0.28 * flinch, 0.24 * p);
+    } else {
+      this.swingLimbOffset(b.armL, 0, 0, 0.18 * flinch, 0.20 * p);
+      this.swingLimbOffset(b.armR, 0, 0, 0.18 * flinch, 0.20 * p);
+      this.swingLimbOffset(b.foreL, 0, 0, -0.20 * flinch, 0.18 * p);
+      this.swingLimbOffset(b.foreR, 0, 0, -0.20 * flinch, 0.18 * p);
+    }
+    this.swingLimbOffset(b.legL, 0, 0, 0.16 * flinch, 0.20 * p);
+    this.swingLimbOffset(b.legR, 0, 0, -0.14 * flinch, 0.20 * p);
+    this.swingLimbOffset(b.shinL, 0, 0, -0.22 * flinch, 0.20 * p);
+    this.swingLimbOffset(b.shinR, 0, 0, -0.18 * flinch, 0.20 * p);
+    for (let i = 0; i < b.tail.length; i++) {
+      this.rotateInnerAxis(b.tail[i], AXIS_Y, shudder * 1.2);
     }
     this.rigRoot.updateMatrixWorld(true);
   }
@@ -960,20 +1206,24 @@ export class CreatureJointRig {
     if (this.isAutoRigged) {
       this.rotateInnerAxis(b.spine, AXIS_X, 0.10 * fall);
       this.rotateInnerAxis(b.chest, AXIS_X, 0.11 * fall);
-      this.rotateInnerAxis(b.neck, AXIS_X, 0.12 * fall);
       this.rigRoot.updateMatrixWorld(true);
       return;
     }
 
     this.rotateInnerAxis(b.spine, AXIS_X, 0.18 * fall);
     this.rotateInnerAxis(b.chest, AXIS_X, 0.16 * fall);
-    this.rotateInnerAxis(b.neck, AXIS_X, 0.22 * fall);
-    this.rotateInnerAxis(b.head, AXIS_X, 0.22 * fall);
 
     this.swingLimbOffset(b.armL ?? b.wingL, 0, -0.35 * fall, 0, 0.24 * fall);
     this.swingLimbOffset(b.armR ?? b.wingR, 0, -0.35 * fall, 0, 0.24 * fall);
+    this.swingLimbOffset(b.foreL, 0, -0.18 * fall, 0.12 * fall, 0.18 * fall);
+    this.swingLimbOffset(b.foreR, 0, -0.18 * fall, 0.12 * fall, 0.18 * fall);
     this.swingLimbOffset(b.legL, 0, 0.20 * fall, 0.25 * fall, 0.24 * fall);
     this.swingLimbOffset(b.legR, 0, 0.20 * fall, 0.25 * fall, 0.24 * fall);
+    this.swingLimbOffset(b.shinL, 0, 0, -0.22 * fall, 0.20 * fall);
+    this.swingLimbOffset(b.shinR, 0, 0, -0.22 * fall, 0.20 * fall);
+    for (let i = 0; i < b.tail.length; i++) {
+      this.rotateInnerAxis(b.tail[i], AXIS_X, 0.10 * fall);
+    }
     this.rigRoot.updateMatrixWorld(true);
   }
 }

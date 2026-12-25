@@ -7,9 +7,11 @@ import {
   blocksSecondaryEffects, extraPpCost, statusBeforeMove,
   battleWeather, setBattleWeather, type BattleWeather,
 } from './AbilitySystem';
+import { battlePokemonModelKey } from './BattlePokemonSprite';
 import {
   commitMoveStyleAfterUse, getActiveMoveStyle, playHisuiStyleBanner, styleModifiers,
 } from './HisuiBattleStyle';
+import { playPokemonCry } from './PokemonCry';
 
 type EffectTarget = 'user' | 'target';
 type TwoTurnMode = 'air' | 'underground' | 'charge';
@@ -487,6 +489,22 @@ export function executeBattleMove(rawCtx: BattleMoveContext): void {
       if (!styleCommitted) {
         styleCommitted = true;
         commitMoveStyleAfterUse(rawCtx.user, rawCtx.scene, rawCtx.move.data.category);
+      }
+      if (rawCtx.target.isKO) {
+        playPokemonCry(
+          rawCtx.scene,
+          battlePokemonModelKey(rawCtx.targetSprite) || rawCtx.targetSprite.texture.key,
+          'faint',
+          { isAlpha: Boolean(rawCtx.targetSprite.getData?.('battleBossThreat')) },
+        );
+      }
+      if (rawCtx.user.isKO) {
+        playPokemonCry(
+          rawCtx.scene,
+          battlePokemonModelKey(rawCtx.userSprite) || rawCtx.userSprite.texture.key,
+          'faint',
+          { isAlpha: Boolean(rawCtx.userSprite.getData?.('battleBossThreat')) },
+        );
       }
       rawCtx.onComplete(result);
     },

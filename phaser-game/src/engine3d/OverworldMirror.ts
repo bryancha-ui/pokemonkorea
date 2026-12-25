@@ -50,6 +50,7 @@ import { buildCharacterModel, buildPlayerModel, CharacterProfile, PlayerModel } 
 import { buildSurfMountModel, type SurfMountModel } from './SurfMountModel';
 import { buildFlatCard, buildRelief, reliefMaterials } from './Extruder';
 import { drawCommands, hashCommands, measureCommands, rasterizeGraphics } from './GraphicsRaster';
+import { CreatureJointRig } from './CreatureJointRig';
 import { generateNabihalmangAppearance, type GeneratedCreatureAnimation } from './GeneratedCreatureAnimation';
 import { getModel, hasModel, isCompanionOnlyModel, manifestReady, modelBaseYawRad, pinModel, preloadModel, primeManifest, unpinModel } from './GlbModels';
 import { HatchEffect3D, type HatchEffectProfile3D } from './HatchEffect3D';
@@ -110,6 +111,10 @@ interface Tracked {
   pinnedCreatureKey?: string;
   creatureBaseScale?: number;
   creatureAnimation?: GeneratedCreatureAnimation;
+  creatureRig?: CreatureJointRig | null;
+  creatureLastPos?: { x: number; z: number };
+  creatureGait?: number;
+  creatureWalkPhase?: number;
   badgeScanner?: BadgeScannerModel3D;
   gymCounterweight?: GymCounterweightModel3D;
   lanternStageProp?: LanternStagePropModel3D;
@@ -1942,6 +1947,12 @@ export class OverworldMirror {
           this.stage.requestMeshPreparation();
           if (o.getData?.('creatureAnimation3D') === 'nabihalmang-appearance') {
             t.creatureAnimation = generateNabihalmangAppearance(t.creature);
+          } else {
+            try {
+              t.creatureRig = CreatureJointRig.attach(t.creature);
+            } catch {
+              t.creatureRig = null;
+            }
           }
           this.hideFrom2D(o);
         }
@@ -1954,14 +1965,30 @@ export class OverworldMirror {
           && Number.isFinite(lookAt.x) && Number.isFinite(lookAt.y)) {
           const ldx = (lookAt.x / PX) - x, ldz = (lookAt.y / PX) - z;
           if (Math.hypot(ldx, ldz) > 0.03) {
-            t.mesh.rotation.y = Math.atan2(ldx, ldz) - modelBaseYawRad(t.creatureKey ?? '');
+            const targetYaw = Math.atan2(ldx, ldz) - modelBaseYawRad(t.creatureKey ?? '');
+            const arc = targetYaw - t.mesh.rotation.y;
+            t.mesh.rotation.y += Math.atan2(Math.sin(arc), Math.cos(arc)) * (1 - Math.exp(-10 * dt));
           }
         }
+        const cLast = t.creatureLastPos;
+        const cdx = cLast ? x - cLast.x : 0;
+        const cdz = cLast ? z - cLast.z : 0;
+        if (cLast) { cLast.x = x; cLast.z = z; }
+        else t.creatureLastPos = { x, z };
+        const rawCreatureSpeed = Math.min(12, Math.hypot(cdx, cdz) / Math.max(dt, 0.001));
+        const targetGait = rawCreatureSpeed > 0.14 ? Math.min(1, rawCreatureSpeed / 2.2) : 0;
+        const gait = THREE.MathUtils.damp(t.creatureGait ?? 0, targetGait, 9, dt);
+        t.creatureGait = gait;
+        const alert01 = Number(o.getData?.('creatureAlert3D') ?? 0) > 0 ? 1 : 0;
+        const walkPhase = (t.creatureWalkPhase ?? t.phase) + dt * (2.2 + 6.5 * gait + alert01 * 1.4);
+        t.creatureWalkPhase = walkPhase;
+
         const authoredHeight = Number(o.getData?.('creatureHeight3D'));
         const height = Number.isFinite(authoredHeight) && authoredHeight > 0 ? authoredHeight : 1.8;
         const scaleRatio = Math.abs(o.scaleX ?? 1) / Math.max(0.0001, t.creatureBaseScale ?? 1);
-        const breathe = 1 + Math.sin(this.time * 2.0 + t.phase) * 0.018;
+        const breathe = 1 + Math.sin(this.time * 2.1 + t.phase) * 0.014;
         t.creature.scale.setScalar(height * scaleRatio * breathe);
+        t.creature.position.y = gait * Math.abs(Math.sin(walkPhase)) * Math.min(0.045, 0.03 * height);
         if (o.getData?.('creatureAlpha3D') === true) {
           if (!t.creatureAlphaAura) {
             const aura = new THREE.Group();
@@ -1984,7 +2011,7 @@ export class OverworldMirror {
             t.mesh.add(aura);
             t.creatureAlphaAura = aura;
           }
-          const alertBoost = Number(o.getData?.('creatureAlert3D') ?? 0) > 0 ? 1.45 : 1.0;
+          const alertBoost = alert01 > 0 ? 1.45 : 1.0;
           t.creatureAlphaAura.visible = t.mesh.visible;
           const ring = t.creatureAlphaAura.getObjectByName('ow-alpha-ring') as THREE.Mesh | undefined;
           if (ring) {
@@ -1993,7 +2020,17 @@ export class OverworldMirror {
             (ring.material as THREE.MeshBasicMaterial).opacity = Math.min(0.68, 0.34 * alertBoost + 0.12 * Math.sin(this.time * 5.2));
           }
         }
-        if (t.mesh.visible) t.creatureAnimation?.update(dt);
+        if (t.mesh.visible) {
+          if (t.creatureAnimation) {
+            t.creatureAnimation.update(dt);
+          } else if (t.creatureRig) {
+            const refX = followT?.x !== undefined ? (followT.x / PX) : x;
+            const refZ = followT?.y !== undefined ? (followT.y / PX) : z;
+            if (Math.hypot(x - refX, z - refZ) < 18) {
+              t.creatureRig.applyLocomotion(this.time, walkPhase, gait, alert01, false);
+            }
+          }
+        }
       } else if (t.creatureKey) {
         t.mesh.visible = false;
         if (t.shadow) t.shadow.visible = false;
@@ -2326,6 +2363,10 @@ export class OverworldMirror {
     if (t.hisuiBall) { disposeDeep(t.hisuiBall); t.hisuiBall = undefined; }
     t.creatureAnimation?.dispose();
     t.creatureAnimation = undefined;
+    t.creatureRig = undefined;
+    t.creatureLastPos = undefined;
+    t.creatureGait = undefined;
+    t.creatureWalkPhase = undefined;
     t.creature?.removeFromParent();
     t.creature = undefined;
     if (t.pinnedCreatureKey) {

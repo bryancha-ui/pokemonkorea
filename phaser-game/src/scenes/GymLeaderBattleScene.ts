@@ -37,7 +37,8 @@ import { animateBattleHp, BATTLE_PACING } from '../systems/BattlePacing';
 import { BossPotionAI, type BossPotionUse } from '../systems/BossTrainerItems';
 import { playBattleEndTurn } from '../systems/BattleEndTurn';
 import { chooseBattleMove } from '../systems/BattleAI';
-import { battlePokemonTextureKey, fitBattlePokemonSprite, setBattlePokemonSprite } from '../systems/BattlePokemonSprite';
+import { battlePokemonModelKey, battlePokemonTextureKey, fitBattlePokemonSprite, setBattlePokemonSprite } from '../systems/BattlePokemonSprite';
+import { playPokemonCry } from '../systems/PokemonCry';
 
 type State = 'intro' | 'playerAction' | 'playerMove' | 'bag' | 'busy' | 'over';
 const HP_W = 200;
@@ -552,11 +553,13 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     this.tweens.add({
       targets: this.enemySprite, x: ENEMY_STAGE_X, y: ENEMY_STAGE_Y, duration: 500, ease: 'Power2',
       onComplete: () => {
+        playPokemonCry(this, this.currentEnemyTextureKey(), 'sendout');
         this.typeDialog(`Leader Jin sent out ${pokeNameEn(this.enemy.name).toUpperCase()}!`, () => {
           this.playerSprite.setAlpha(1);
           this.tweens.add({
             targets: this.playerSprite, x: 220, y: 248, duration: 400, ease: 'Power2',
             onComplete: () => {
+              playPokemonCry(this, battlePokemonModelKey(this.playerSprite) || this.playerSprite.texture.key, 'sendout');
               this.tweens.add({
                 targets: this.hudGroup, alpha: 1, duration: 350,
                 onComplete: () => {
@@ -763,6 +766,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
       this.tweens.add({
         targets: this.enemySprite, alpha: 1, x: ENEMY_STAGE_X, y: ENEMY_STAGE_Y, duration: 400,
         onComplete: () => {
+          playPokemonCry(this, this.currentEnemyTextureKey(), 'sendout');
           if (this.player.isKO) {
             this.typeDialog(`${pokeNameEn(this.player.name).toUpperCase()} fainted!`, () => this.playerFainted());
           } else {
@@ -819,6 +823,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     this.tweens.add({
       targets: this.playerSprite, alpha: 1, x: 220, y: 248, duration: 400,
       onComplete: () => {
+        playPokemonCry(this, entry.spriteKey, 'sendout');
         this.resolvingFaint = false;   // switch-in done — ready for the next KO
         this.typeDialog(`Go, ${pokeNameEn(this.player.name).toUpperCase()}!`, () => this.playerAction());
       },
@@ -850,7 +855,10 @@ export class GymLeaderBattleScene extends Phaser.Scene {
         this.playerSprite.setAlpha(0);
         this.tweens.add({
           targets: this.playerSprite, alpha: 1, x: 220, y: 248, duration: 400,
-          onComplete: () => { this.typeDialog(`Go, ${pokeNameEn(this.player.name).toUpperCase()}!`, () => this.enemyTurn()); },
+          onComplete: () => {
+            playPokemonCry(this, entry.spriteKey, 'sendout');
+            this.typeDialog(`Go, ${pokeNameEn(this.player.name).toUpperCase()}!`, () => this.enemyTurn());
+          },
         });
       },
     );

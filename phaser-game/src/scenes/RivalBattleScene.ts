@@ -31,7 +31,8 @@ import { configureBattleDialogText, createBattleHud, fitImmediateBattleDialog, m
 import { animateBattleHp, BATTLE_PACING, snapBattleHp } from '../systems/BattlePacing';
 import { playBattleEndTurn } from '../systems/BattleEndTurn';
 import { chooseBattleMove } from '../systems/BattleAI';
-import { battlePokemonTextureKey, fitBattlePokemonSprite, setBattlePokemonSprite } from '../systems/BattlePokemonSprite';
+import { battlePokemonModelKey, battlePokemonTextureKey, fitBattlePokemonSprite, setBattlePokemonSprite } from '../systems/BattlePokemonSprite';
+import { playPokemonCry } from '../systems/PokemonCry';
 
 type BattleState = 'intro' | 'playerAction' | 'playerMove' | 'busy' | 'levelUp' | 'over';
 const RIVAL_STAGE_X = 580;
@@ -427,6 +428,7 @@ export class RivalBattleScene extends Phaser.Scene {
       x: RIVAL_STAGE_X, y: RIVAL_STAGE_Y,
       duration: 500, ease: 'Power2',
       onComplete: () => {
+        playPokemonCry(this, (this.registry.get('rivalKey') as string) ?? 'onnurian', 'sendout');
         this.typeDialog(`${this.rivalTName} sent out ${pokeNameEn(this.rival.name).toUpperCase()}!`, () => {
           // Player Pokémon slides in from bottom-left
           this.playerSprite.setAlpha(1);
@@ -435,6 +437,7 @@ export class RivalBattleScene extends Phaser.Scene {
             x: 200, y: 244,
             duration: 500, ease: 'Power2',
             onComplete: () => {
+              playPokemonCry(this, battlePokemonModelKey(this.playerSprite) || this.playerSprite.texture.key, 'sendout');
               // Fade in HUDs
               this.tweens.add({
                 targets: this.hudGroup,
@@ -648,6 +651,7 @@ export class RivalBattleScene extends Phaser.Scene {
     this.tweens.add({
       targets: this.playerSprite, alpha: 1, x: 200, y: 244, duration: 400,
       onComplete: () => {
+        playPokemonCry(this, entry.spriteKey, 'sendout');
         // Voluntary switch costs the turn — rival gets to attack
         this.typeDialog(`Go, ${pokeNameEn(this.player.name).toUpperCase()}!`, () => this.afterPlayerAttack(0));
       },
@@ -695,6 +699,7 @@ export class RivalBattleScene extends Phaser.Scene {
     this.tweens.add({
       targets: this.playerSprite, alpha: 1, x: 200, y: 244, duration: 400,
       onComplete: () => {
+        playPokemonCry(this, key, 'sendout');
         this.resolvingFaint = false;   // switch-in done — ready for the next KO
         this.typeDialog(`Go, ${pokeNameEn(this.player.name).toUpperCase()}!`, () => this.playerAction());
       },
