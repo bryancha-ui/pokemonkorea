@@ -16,12 +16,28 @@ const PRESET = {
   overworld: { back: 6.05, up: 8.45, lookAhead: 1.12, lookUp: 0.45, fov: 40, damp: 5.4 },
 } as const;
 
+/** How much of a requested punch-in the battle camera actually makes. */
+const BATTLE_CALM = 0.42;
+
+/** Critically damped spring toward a moving goal; `time` is roughly how long it takes to arrive. */
+function glide(at: THREE.Vector3, goal: THREE.Vector3, vel: THREE.Vector3, time: number, dt: number): void {
+  const w = 2 / time, x = w * dt, k = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  for (const a of ['x', 'y', 'z'] as const) {
+    const d = at[a] - goal[a], v = (vel[a] + w * d) * dt;
+    vel[a] = (vel[a] - w * v) * k;
+    at[a] = goal[a] + (d + v) * k;
+  }
+}
+
 export class CameraRig {
   private cam: THREE.PerspectiveCamera;
   private framing = 1;
   private mode: RigMode = 'overworld';
   private pos = new THREE.Vector3(0, 8, 8);
   private look = new THREE.Vector3(0, 0, 0);
+  private arrival = 0;
+  private aim = 0;
+  private aimAt: { x: number; z: number } | null = null;
   private hasSnapped = false;
 
   /** Optional horizontal orbit yaw (radians) on overworld & interior maps (`Q`/`E` or drag). */
@@ -39,7 +55,14 @@ export class CameraRig {
   private battleLookFrame = new THREE.Vector3();
   private toward = new THREE.Vector3();
   private focusAmt = 0;                // 0..1 punch-in toward focus point
+  /** 0..1 trauma; visible shake follows its square, so small hits stay small. */
   private shake = 0;
+  private readonly shakeOffset = new THREE.Vector3();
+  private shakeRoll = 0;
+  /** Directed battle shot currently held, if any. */
+  private shot: { pos: THREE.Vector3; look: THREE.Vector3; amount: number; hold: number } | null = null;
+  private readonly posVel = new THREE.Vector3();
+  private readonly lookVel = new THREE.Vector3();
   private t = 0;
 
   // World clamping
@@ -78,6 +101,15 @@ export class CameraRig {
     this.boundsMax.set(maxX, 0, maxZ);
   }
 
+  /** Start high above a newly reached place and settle behind the player. */
+  arrive(): void {
+    // Only as the opening shot: once the player has seen the normal view it would be a jump cut
+    if (!this.hasSnapped) this.arrival = 1;
+  }
+
+  /** Lean in over the shoulder while a ball is drawn back; null relaxes to the walking view. */
+  setAim(target: { x: number; z: number } | null): void { this.aimAt = target; }
+
   addOrbitYaw(deltaRad: number): void {
     if (this.mode === 'battle') return;
     this.orbitYaw += deltaRad;
@@ -93,12 +125,26 @@ export class CameraRig {
 
   /** Punch the battle camera toward a world point (attack moments). */
   focusOn(p: THREE.Vector3, strength = 1): void {
+    // A held shot already frames the action; a second pull would only swing the view.
+    if (this.shot) return;
     this.focus.copy(p);
-    this.focusAmt = Math.min(1, Math.max(this.focusAmt, strength));
+    this.focusAmt = Math.min(1, Math.max(this.focusAmt, strength * BATTLE_CALM));
+  }
+
+  /**
+   * Lean from the home framing toward a composed shot, hold it, then drift back.
+   * `amount` is how far to go: both battlers should stay in view. Ignored while
+   * the player is steering the camera.
+   */
+  direct(pos: THREE.Vector3, look: THREE.Vector3, opts: { amount?: number; hold?: number } = {}): void {
+    if (this.mode !== 'battle' || Math.abs(this.battleOrbitYaw) > 0.05 || Math.abs(this.battleOrbitPitch) > 0.05) return;
+    this.shot = { pos: pos.clone(), look: look.clone(), amount: opts.amount ?? 0.4, hold: opts.hold ?? 1 };
+    this.focusAmt = 0;
   }
 
   addShake(amount: number): void {
-    this.shake = Math.min(1.2, this.shake + amount);
+    const cap = this.mode === 'battle' ? 0.55 : 1;
+    this.shake = Math.max(this.shake, Math.min(cap, this.shake + amount * (this.mode === 'battle' ? 0.42 : 0.8)));
   }
 
   /** Follow a target (player) in overworld/interior modes with identical framing & FOV. */
@@ -138,6 +184,25 @@ export class CameraRig {
       target.z - cosY * p.lookAhead * scale,
     );
 
+    this.aim += ((this.aimAt ? 1 : 0) - this.aim) * (1 - Math.exp(-dt * 6));
+    if (this.aim > 0.002) {
+      // Closer and lower, looking a third of the way towards the target. The heading never swings.
+      desired.lerp(target, 0.24 * this.aim);
+      desired.x += cosY * 0.42 * this.aim * scale; desired.z += sinY * 0.42 * this.aim * scale;
+      if (this.aimAt) {
+        desiredLook.x += THREE.MathUtils.clamp(this.aimAt.x - target.x, -3, 3) * 0.30 * this.aim;
+        desiredLook.z += THREE.MathUtils.clamp(this.aimAt.z - target.z, -3, 3) * 0.18 * this.aim;
+      }
+    }
+
+    if (this.arrival > 0) {
+      this.arrival = Math.max(0, this.arrival - dt / 3.6);
+      const e = this.arrival * this.arrival * (3 - 2 * this.arrival);
+      desired.y += 5.2 * e * scale;
+      desired.x -= sinY * 3.4 * e * scale; desired.z += cosY * 3.4 * e * scale;
+      desiredLook.x += sinY * 5 * e * scale; desiredLook.z -= cosY * 5 * e * scale;
+    }
+
     if (!this.hasSnapped) {
       this.pos.copy(desired);
       this.look.copy(desiredLook);
@@ -152,7 +217,7 @@ export class CameraRig {
 
     this.applyShake(dt);
     this.cam.updateProjectionMatrix();
-    this.cam.position.copy(this.pos);
+    this.cam.position.copy(this.pos).add(this.shakeOffset);
     this.cam.lookAt(this.look);
   }
 
@@ -186,8 +251,8 @@ export class CameraRig {
   }
 
   private updateBattle(dt: number): void {
-    const sway = Math.sin(this.t * 0.36) * 0.54;
-    const bob = Math.sin(this.t * 0.24) * 0.12;
+    const sway = Math.sin(this.t * 0.3) * 0.3;
+    const bob = Math.sin(this.t * 0.22) * 0.07;
     const rawX = (this.battleBase.x + sway) - this.battleLook.x;
     const rawZ = (this.battleBase.z - Math.abs(sway) * 0.32) - this.battleLook.z;
     const cosO = Math.cos(this.battleOrbitYaw);
@@ -207,24 +272,40 @@ export class CameraRig {
       this.focusAmt = Math.max(0, this.focusAmt - dt * 1.1);
     }
 
-    if (!this.hasSnapped) { this.pos.copy(base); this.look.copy(look); this.hasSnapped = true; }
-    const k = 1 - Math.exp(-3.4 * dt);
-    this.pos.lerp(base, k);
-    this.look.lerp(look, k);
+    if (this.shot) {
+      base.lerp(this.shot.pos, this.shot.amount);
+      look.lerp(this.shot.look, this.shot.amount);
+      this.shot.hold -= dt;
+      if (this.shot.hold <= 0) this.shot = null;
+    }
+
+    if (!this.hasSnapped) {
+      this.pos.copy(base); this.look.copy(look);
+      this.posVel.set(0, 0, 0); this.lookVel.set(0, 0, 0);
+      this.hasSnapped = true;
+    }
+    // Springs ease in as well as out, so the view never jerks into a move
+    glide(this.pos, base, this.posVel, 0.42, dt);
+    glide(this.look, look, this.lookVel, 0.36, dt);
 
     this.applyShake(dt);
-    const fovTarget = 41.5 - this.focusAmt * 4.5;
-    this.cam.fov += (fovTarget - this.cam.fov) * Math.min(1, dt * 4);
+    this.cam.fov += (41.5 - this.focusAmt * 2 - this.cam.fov) * Math.min(1, dt * 2.5);
     this.cam.updateProjectionMatrix();
-    this.cam.position.copy(this.pos);
+    this.cam.position.copy(this.pos).add(this.shakeOffset);
     this.cam.lookAt(this.look);
+    this.cam.rotateZ(this.shakeRoll * 0.5);
   }
 
   private applyShake(dt: number): void {
-    if (this.shake > 0.001) {
-      this.pos.x += (Math.random() - 0.5) * 0.12 * this.shake;
-      this.pos.y += (Math.random() - 0.5) * 0.09 * this.shake;
-      this.shake = Math.max(0, this.shake - dt * 3.2);
-    }
+    // Layered sines instead of per-frame random jumps: the frame rattles like a
+    // heavy camera and always returns to exactly where it was.
+    const s = this.shake * this.shake, t = this.t;
+    this.shakeOffset.set(
+      (Math.sin(t * 47) * 0.6 + Math.sin(t * 83 + 1.3) * 0.4) * 0.17 * s,
+      (Math.sin(t * 53 + 2.1) * 0.6 + Math.sin(t * 91) * 0.4) * 0.14 * s,
+      0,
+    );
+    this.shakeRoll = Math.sin(t * 41 + 0.7) * 0.016 * s;
+    this.shake = Math.max(0, this.shake - dt * 1.9);
   }
 }

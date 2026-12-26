@@ -127,7 +127,7 @@ const JINNOK: Member = {
     { id: 0, level: 86, custom: 'mugungmama' },
     { id: 0, level: 86, custom: 'longroffe' },
     { id: 0, level: 87, custom: 'seuphaisin' },
-    { id: 0, level: 87, custom: 'moktakgwi' },
+    { id: 0, level: 87, custom: 'daejangseung' },
     { id: 0, level: 88, custom: 'nabiguni' },
   ],
   expPool: 10000,

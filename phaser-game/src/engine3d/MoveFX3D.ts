@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { Sprite } from './BattleParticles';
+import { ElementalFX, type AuraMode } from './ElementalFX';
+import { lightning, refineEffect, stoneMesh, tickFxShapes } from './FxShapes';
 
 // ── 3D battle move effects ───────────────────────────────────────────────────
 // The battle rules still live in Phaser. This module is a purely visual layer
@@ -141,6 +144,16 @@ const BUFF_SIGNATURES: Record<string, (fx: MoveFX3D, at: THREE.Vector3, color: n
   'cosmic power':  (fx, at, c) => fx.ironShell(at, c),           // 코스믹파워
 };
 
+/** Which way a status move flows. */
+export function auraMode(moveName: string): AuraMode {
+  const name = moveName.toLowerCase().replace(/[-_]/g, ' ');
+  if (/synthesis|recover|roost|rest|heal|wish|soft boiled|morning sun|moonlight|aromatherapy|ingrain|aqua ring|refresh/.test(name)) return 'mend';
+  return OPPOSING.test(name) ? 'sap' : 'raise';
+}
+
+/** Status moves whose effect lands on the opponent. */
+const OPPOSING = /growl|leer|screech|supersonic|smokescreen|sand attack|leech seed|tail whip|toxic|poison powder|poison gas|sleep powder|stun spore|spore|sing|hypnosis|thunder wave|will o|confuse ray|charm|sweet kiss|sweet scent|scary face|string shot|metal sound|fake tears|tickle|glare|taunt|swagger|flash|lovely kiss|cotton spore|baby doll|noble roar|encore|disable|torment|attract|curse|nightmare|roar|whirlwind|yawn|captivate|feather dance/;
+
 const TYPE_ACCENTS: Record<string, number> = {
   fire: 0xffd05a, water: 0xbfefff, grass: 0xb8f06a, electric: 0xffffa8,
   ice: 0xffffff, fighting: 0xffc18a, poison: 0xe7a6ff, ground: 0xe4bd77,
@@ -153,7 +166,16 @@ export class MoveFX3D {
   private active: Task[] = [];
   private persistentStatuses = new Map<THREE.Object3D, PersistentStatusFX>();
 
-  constructor(private root: THREE.Group) {}
+  readonly elements: ElementalFX;
+  /** Called on every contact so the arena can answer with camera and time. */
+  onContact: ((at: THREE.Vector3, eff: number) => void) | null = null;
+  /** Element of the move in flight; bursts take their material from it. */
+  private element = 'normal';
+
+  constructor(private root: THREE.Group) { this.elements = new ElementalFX(root); }
+
+  /** Announce a move so its generic bursts are made of the right stuff. */
+  prepare(moveType: string): void { this.element = moveType.toLowerCase(); }
 
   /** Keep a major-status effect attached to a live battler until it is cured,
    *  switched out or fainted. The geometry is normalised to a 1.6 m creature. */
@@ -188,148 +210,47 @@ export class MoveFX3D {
   }
 
   private buildPersistentStatus(anchor: THREE.Object3D, status: string): PersistentStatusFX {
+    // Smoke, sparks, bubbles and frost come from the particle field; only frozen
+    // bodies also carry solid ice, and paralysis a crawling arc.
     const group = new THREE.Group();
-    let animate: (t: number, dt: number) => void;
-
+    const size = () => group.scale.x;
+    let animate = (_t: number, dt: number): void => this.elements.ambient(status, group.position, size(), dt);
     if (status === 'frz') {
-      // A translucent faceted ice prison encloses the whole silhouette while
-      // uneven crystals lock the feet and torso in place.
-      const ice = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.56, 0.72, 1.42, 7, 2, false),
-        new THREE.MeshPhysicalMaterial({
-          color: 0xa8edff, emissive: 0x184d68, emissiveIntensity: 0.65,
-          transparent: true, opacity: 0.2, roughness: 0.08, metalness: 0.05,
-          transmission: 0.28, thickness: 0.16, depthWrite: false, side: THREE.DoubleSide,
-        }),
-      );
-      ice.position.y = 0.72;
-      group.add(ice);
-      const cage: THREE.Mesh[] = [];
-      for (let i = 0; i < 3; i++) {
-        const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(0.58 - i * 0.045, 0.025, 6, 28),
-          statusMaterial(i === 1 ? 0xdffaff : 0x52caec, 0.72),
-        );
-        ring.rotation.x = Math.PI / 2;
-        ring.position.y = 0.36 + i * 0.43;
-        group.add(ring); cage.push(ring);
-      }
       const crystals: THREE.Mesh[] = [];
-      for (let i = 0; i < 12; i++) {
-        const a = i / 12 * Math.PI * 2;
+      for (let i = 0; i < 15; i++) {
+        const a = i / 15 * Math.PI * 2 + (i % 2) * 0.2, tall = 0.34 + ((i * 7) % 5) * 0.13;
         const crystal = new THREE.Mesh(
-          new THREE.ConeGeometry(0.11 + (i % 3) * 0.025, 0.5 + (i % 4) * 0.13, 5),
+          new THREE.CylinderGeometry(0.012, 0.085 + (i % 3) * 0.025, tall, 6, 1),
           new THREE.MeshPhysicalMaterial({
-            color: i % 3 ? 0x8ee8ff : 0xe8fbff, emissive: 0x164e6b,
-            transparent: true, opacity: 0.72, roughness: 0.12, metalness: 0.06,
-            transmission: 0.12, depthWrite: false,
+            color: i % 3 ? 0x9fdcf6 : 0xe4f8ff, emissive: 0x1d5f86, emissiveIntensity: 0.35, flatShading: true,
+            transparent: true, opacity: 0.8, roughness: 0.08, metalness: 0, clearcoat: 1, envMapIntensity: 1.5,
           }),
         );
-        crystal.position.set(Math.cos(a) * (0.48 + (i % 2) * 0.12), 0.18 + (i % 3) * 0.19, Math.sin(a) * (0.48 + (i % 2) * 0.12));
-        crystal.rotation.z = Math.cos(a) * 0.22;
-        crystal.rotation.x = Math.sin(a) * 0.22;
+        const r = 0.46 + (i % 3) * 0.09;
+        crystal.position.set(Math.cos(a) * r, tall * 0.42, Math.sin(a) * r);
+        crystal.rotation.set(Math.sin(a) * 0.42, 0, -Math.cos(a) * 0.42);
         group.add(crystal); crystals.push(crystal);
       }
-      animate = (t) => {
-        const pulse = 0.92 + Math.sin(t * 4.2) * 0.055;
-        ice.scale.set(pulse, 1, pulse);
-        cage.forEach((ring, i) => { ring.rotation.z += 0.003 + i * 0.001; opacity(ring, 0.48 + Math.sin(t * 5 + i) * 0.16); });
-        crystals.forEach((crystal, i) => opacity(crystal, 0.62 + Math.sin(t * 4.5 + i) * 0.16));
+      const drift = animate;
+      animate = (t, dt) => {
+        crystals.forEach((c, i) => c.scale.setScalar(Math.min(1, Math.max(0.01, t * 3 - i * 0.07))));
+        drift(t, dt);
       };
     } else if (status === 'par') {
-      // Jagged electric arcs crawl upward across both sides of the body, with
-      // smaller sparks popping loose like static discharge.
-      const bolts: THREE.Mesh[] = [];
-      for (let chain = 0; chain < 5; chain++) {
-        const a = chain / 5 * Math.PI * 2;
-        for (let part = 0; part < 4; part++) {
-          const y0 = 0.14 + part * 0.34;
-          const y1 = y0 + 0.29;
-          const r0 = 0.5 + ((part + chain) % 2) * 0.13;
-          const r1 = 0.5 + ((part + chain + 1) % 2) * 0.13;
-          const p0 = new THREE.Vector3(Math.cos(a + part * 0.16) * r0, y0, Math.sin(a + part * 0.16) * r0);
-          const p1 = new THREE.Vector3(Math.cos(a - part * 0.13) * r1, y1, Math.sin(a - part * 0.13) * r1);
-          const bolt = statusSegmentMesh(p0, p1, part % 2 ? 0.018 : 0.026, part % 2 ? 0xfff5aa : 0xffcf20, 0.92);
-          group.add(bolt); bolts.push(bolt);
-        }
-      }
-      const sparks: THREE.Mesh[] = [];
-      for (let i = 0; i < 18; i++) {
-        const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.035 + (i % 3) * 0.012), statusMaterial(i % 2 ? 0xfff4a3 : 0xffc400, 0.94));
-        group.add(spark); sparks.push(spark);
-      }
-      animate = (t) => {
-        bolts.forEach((bolt, i) => opacity(bolt, ((Math.floor(t * 15 + i * 1.7) % 5) < 2 ? 0.92 : 0.16)));
-        sparks.forEach((spark, i) => {
-          const age = (t * (0.72 + (i % 4) * 0.1) + i / sparks.length) % 1;
-          const a = i / sparks.length * Math.PI * 2 + t * 0.8;
-          spark.position.set(Math.cos(a) * (0.45 + (i % 3) * 0.09), 0.12 + age * 1.48, Math.sin(a) * (0.45 + (i % 3) * 0.09));
-          spark.rotation.set(t * 8 + i, t * 11, i);
-          opacity(spark, Math.sin(age * Math.PI) * 0.92);
-        });
-      };
-    } else if (status === 'brn') {
-      // Fire continuously licks upward from several points around the body.
-      const flames: THREE.Mesh[] = [];
-      for (let i = 0; i < 16; i++) {
-        const flame = new THREE.Mesh(
-          new THREE.ConeGeometry(0.08 + (i % 4) * 0.025, 0.3 + (i % 5) * 0.07, 6),
-          statusMaterial(i % 3 === 0 ? 0xffdc62 : i % 2 ? 0xff7a18 : 0xd92d18, 0.9),
-        );
-        group.add(flame); flames.push(flame);
-      }
-      animate = (t) => {
-        flames.forEach((flame, i) => {
-          const age = (t * (0.62 + (i % 4) * 0.08) + i / flames.length) % 1;
-          const a = i / flames.length * Math.PI * 2 + Math.sin(t * 1.7 + i) * 0.15;
-          const radius = 0.34 + (i % 4) * 0.085;
-          flame.position.set(Math.cos(a) * radius, 0.06 + age * 1.32, Math.sin(a) * radius);
-          flame.rotation.z = Math.sin(t * 7 + i) * 0.22;
-          flame.scale.set(0.72 + Math.sin(t * 9 + i) * 0.18, 0.72 + age * 0.7, 0.72 + Math.cos(t * 8 + i) * 0.16);
-          opacity(flame, Math.sin(age * Math.PI) * 0.92);
-        });
-      };
-    } else if (status === 'psn') {
-      // Viscous purple bubbles rise, swell and pop around the poisoned body.
-      const bubbles: { mesh: THREE.Mesh; ring: THREE.Mesh }[] = [];
-      for (let i = 0; i < 18; i++) {
-        const radius = 0.045 + (i % 5) * 0.018;
-        const bubble = new THREE.Mesh(new THREE.SphereGeometry(radius, 8, 6), statusMaterial(i % 3 ? 0x7c27b5 : 0xd45bf0, 0.8));
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.25, 0.009, 5, 14), statusMaterial(0xb950dd, 0.72));
-        group.add(bubble, ring); bubbles.push({ mesh: bubble, ring });
-      }
-      animate = (t) => {
-        bubbles.forEach((bubble, i) => {
-          const age = (t * (0.42 + (i % 5) * 0.055) + i / bubbles.length) % 1;
-          const a = i / bubbles.length * Math.PI * 2 + t * 0.42;
-          const radius = 0.35 + (i % 4) * 0.085;
-          const p = new THREE.Vector3(Math.cos(a) * radius, 0.05 + age * 1.52, Math.sin(a) * radius);
-          p.x += Math.sin(t * 4 + i) * 0.055;
-          bubble.mesh.position.copy(p); bubble.ring.position.copy(p);
-          bubble.ring.quaternion.copy(group.quaternion).invert();
-          const swell = 0.72 + age * 0.78;
-          bubble.mesh.scale.setScalar(swell); bubble.ring.scale.setScalar(swell);
-          opacity(bubble.mesh, Math.sin(age * Math.PI) * 0.76);
-          opacity(bubble.ring, Math.sin(age * Math.PI) * 0.62);
-        });
-      };
-    } else {
-      // Sleep is represented more softly: slow indigo rings and drifting motes.
-      const motes: THREE.Mesh[] = [];
-      for (let i = 0; i < 10; i++) {
-        const mote = new THREE.Mesh(new THREE.SphereGeometry(0.045 + (i % 3) * 0.015, 7, 5), statusMaterial(i % 2 ? 0xa9b7ff : 0x7382d7, 0.72));
-        group.add(mote); motes.push(mote);
-      }
-      animate = (t) => {
-        motes.forEach((mote, i) => {
-          const age = (t * 0.24 + i / motes.length) % 1;
-          const a = i / motes.length * Math.PI * 2 + t * 0.35;
-          mote.position.set(Math.cos(a) * 0.48, 0.72 + age * 0.78, Math.sin(a) * 0.48);
-          opacity(mote, Math.sin(age * Math.PI) * 0.58);
-        });
+      const arcs = [0, 1, 2].map((i) => {
+        const a = i * 2.1;
+        const arc = lightning(new THREE.Vector3(Math.cos(a) * 0.42, 0.2, Math.sin(a) * 0.42),
+          new THREE.Vector3(Math.cos(a + 1.5) * 0.4, 1.15, Math.sin(a + 1.5) * 0.4), 0.011, 0xffd93a, 0.42, 1);
+        group.add(arc.group);
+        return arc;
+      });
+      const spark = animate;
+      animate = (t, dt) => {
+        arcs.forEach((arc, i) => arc.show(Math.sin(t * 2.3 + i * 2.1) > 0.55 ? 0.85 : 0, t + i * 0.13));
+        spark(t, dt);
       };
     }
-
+    refineEffect(group);
     return { group, anchor, status, t: 0, animate };
   }
 
@@ -347,6 +268,12 @@ export class MoveFX3D {
     const type = moveType.toLowerCase();
     const name = moveName.toLowerCase();
     const strong = Math.max(0.75, Math.min(1.45, 0.72 + power / 145));
+    this.element = type;
+    // Moves that fall from the sky have no path between the two Pokémon.
+    if (!/^(draco meteor|thunder|earthquake|surf|earth power)$/.test(name)) {
+      this.elements.gather(type, from, strong);
+      this.elements.stream(name === 'swift' ? 'fairy' : type, from, to, /blast|ball|bomb|orb/.test(name) ? 0.3 : 0.42, strong);
+    }
 
     if (name === 'soul-ferry deluge') {
       this.soulFerryDeluge(from, to, color, strong, eff, onImpact);
@@ -416,7 +343,7 @@ export class MoveFX3D {
     const radius = 0.64 * scale;
     const start = ground.clone().add(new THREE.Vector3(-0.72 * scale, 4.35 * scale, 0.36 * scale));
     const land = ground.clone().add(new THREE.Vector3(0, radius * 0.72, 0));
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(radius, 1), rockMaterial(0x68513f));
+    const rock = stoneMesh(new THREE.DodecahedronGeometry(radius, 1), 0x68513f);
     rock.position.copy(start);
     rock.rotation.set(0.35, 0.8, -0.22);
     group.add(rock);
@@ -436,8 +363,7 @@ export class MoveFX3D {
     const chips: { mesh: THREE.Mesh; end: THREE.Vector3 }[] = [];
     for (let i = 0; i < 12; i++) {
       const a = i / 12 * Math.PI * 2;
-      const chip = new THREE.Mesh(new THREE.DodecahedronGeometry((0.07 + (i % 3) * 0.025) * scale, 0),
-        rockMaterial(i % 2 ? 0x856746 : 0xb18a5c));
+      const chip = stoneMesh((0.07 + (i % 3) * 0.025) * scale, i % 2 ? 0x856746 : 0xb18a5c);
       chip.position.copy(land); chip.visible = false;
       const end = land.clone().add(new THREE.Vector3(Math.cos(a) * (0.8 + (i % 4) * 0.16) * scale,
         0.3 + (i % 3) * 0.28, Math.sin(a) * (0.8 + (i % 4) * 0.16) * scale));
@@ -491,8 +417,7 @@ export class MoveFX3D {
       const land = ground.clone().add(new THREE.Vector3(Math.cos(a) * radius, size * 0.72, Math.sin(a) * radius));
       const start = land.clone().add(new THREE.Vector3((i % 2 ? -0.38 : 0.32) * scale,
         3.3 + (i % 4) * 0.48, (i % 3 - 1) * 0.14));
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(size, 0),
-        rockMaterial(i % 3 ? 0x65503e : 0x896848));
+      const rock = stoneMesh(size, i % 3 ? 0x65503e : 0x896848);
       rock.position.copy(start); rock.rotation.set(i * 0.57, i * 0.91, i * 0.38);
       rock.renderOrder = front ? 4 : 1;
       group.add(rock);
@@ -554,7 +479,11 @@ export class MoveFX3D {
   statusAura(at: THREE.Vector3, moveType: string, moveName: string, color: number): void {
     const name = moveName.toLowerCase().replace(/[-_]/g, ' ').trim();
     const buff = BUFF_SIGNATURES[name];
-    if (buff) { buff(this, at, color, moveType); return; }
+    if (buff) {
+      this.elements.aura(moveType, at, /calm|meditate|amnesia/.test(name) ? 'focus' : 'raise');
+      buff(this, at, color, moveType);
+      return;
+    }
     this.genericAura(at, moveType, moveName, color);
   }
 
@@ -574,8 +503,8 @@ export class MoveFX3D {
     for (let i = 0; i < BLADES; i++) {
       // A long thin wedge reads as a blade from any camera angle; a box does not.
       const blade = new THREE.Mesh(
-        new THREE.ConeGeometry(0.05, 0.62, 4),
-        solidMaterial(i % 2 ? 0xffe9a8 : color, 0.85),
+        new THREE.ConeGeometry(0.07, 0.72, 4).scale(1, 1, 0.28),
+        new THREE.MeshStandardMaterial({ color: i % 2 ? 0xfff0c4 : 0xdfe8f2, emissive: 0x6a5a30, emissiveIntensity: 0.4, metalness: 0.9, roughness: 0.2, flatShading: true, transparent: true, opacity: 0, envMapIntensity: 1.6 }),
       );
       blade.rotation.z = Math.PI;                 // point the tip upward
       group.add(blade); blades.push(blade);
@@ -717,7 +646,7 @@ export class MoveFX3D {
     const plates: THREE.Mesh[] = [];
     const N = 10;
     for (let i = 0; i < N; i++) {
-      const p = new THREE.Mesh(new THREE.CircleGeometry(0.2, 6), solidMaterial(i % 2 ? 0xc9d3dd : color, 0));
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.215, 0.03, 6).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: i % 2 ? 0xd5dde6 : mixWhite(color, 0.45), metalness: 0.92, roughness: 0.22, flatShading: true, transparent: true, opacity: 0, envMapIntensity: 1.6 }));
       group.add(p); plates.push(p);
     }
     this.addTask(group, 1.0, (k) => {
@@ -800,45 +729,26 @@ export class MoveFX3D {
     });
   }
 
-  /** The original layered rings and motes, for any move without a signature. */
+  /** Any status move without a signature: its own element, climbing, draining or mending. */
   private genericAura(at: THREE.Vector3, moveType: string, moveName: string, color: number): void {
+    const mode = auraMode(moveName);
+    this.elements.aura(mode === 'mend' ? 'grass' : moveType, at, mode);
     const group = new THREE.Group();
     group.position.copy(at);
+    group.userData.dim = 0.8;
     const rings: THREE.Mesh[] = [];
-    for (let i = 0; i < 4; i++) {
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(0.38 + i * 0.1, 0.035, 6, 28),
-        glowMaterial(i % 2 ? color : (TYPE_ACCENTS[moveType] ?? 0xffffff), 0.82),
-      );
+    for (let i = 0; i < 2; i++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 10, 56), glowMaterial(i ? color : (TYPE_ACCENTS[moveType] ?? 0xffffff), 0));
       ring.rotation.x = Math.PI / 2;
-      ring.position.y = 0.12 + i * 0.22;
       group.add(ring); rings.push(ring);
     }
-    const motes: THREE.Mesh[] = [];
-    for (let i = 0; i < 12; i++) {
-      const mote = new THREE.Mesh(
-        /swords dance/i.test(moveName) ? new THREE.OctahedronGeometry(0.07) : new THREE.SphereGeometry(0.055, 7, 5),
-        glowMaterial(i % 2 ? color : 0xffffff, 0.9),
-      );
-      const a = i / 12 * Math.PI * 2;
-      mote.position.set(Math.cos(a) * 0.65, 0.25 + (i % 4) * 0.2, Math.sin(a) * 0.65);
-      group.add(mote); motes.push(mote);
-    }
     this.addTask(group, 0.9, (k) => {
-      for (let i = 0; i < rings.length; i++) {
-        const ring = rings[i];
-        ring.position.y = 0.12 + ((k + i * 0.17) % 1) * 1.35;
-        ring.scale.setScalar(0.65 + k * 0.65);
-        opacity(ring, Math.sin(k * Math.PI) * 0.86);
-      }
-      for (let i = 0; i < motes.length; i++) {
-        const a = i / motes.length * Math.PI * 2 + k * Math.PI * 2.4;
-        motes[i].position.x = Math.cos(a) * (0.62 + Math.sin(k * Math.PI) * 0.16);
-        motes[i].position.z = Math.sin(a) * (0.62 + Math.sin(k * Math.PI) * 0.16);
-        motes[i].position.y += 0.012;
-        opacity(motes[i], Math.sin(k * Math.PI));
-      }
-      group.rotation.y = k * Math.PI * 0.7;
+      rings.forEach((ring, i) => {
+        const t = Math.max(0, Math.min(1, k * 1.35 - i * 0.3));
+        ring.position.y = mode === 'sap' ? 1.35 - t * 1.25 : 0.08 + t * 1.3;
+        ring.scale.set(1.15 - t * 0.35, 1.15 - t * 0.35, 1);
+        opacity(ring, Math.sin(t * Math.PI));
+      });
     });
   }
 
@@ -1041,6 +951,7 @@ export class MoveFX3D {
   /** Physical moves use the model's lunge, then get an attack-specific contact. */
   physicalImpact(at: THREE.Vector3, moveType: string, moveName: string, color: number, power: number, eff: number): void {
     const type = moveType.toLowerCase(), name = moveName.toLowerCase();
+    this.element = type;
     const scale = Math.max(0.75, Math.min(1.55, 0.75 + power / 130));
     if (name === 'outlaw leafstorm') {
       this.outlawLeafstorm(at, color, scale);
@@ -1199,7 +1110,7 @@ export class MoveFX3D {
       const size = (i === 10 || i === 12 ? 0.32 : 0.14 + (i % 4) * 0.055) * scale;
       const land = ground.clone().add(new THREE.Vector3(Math.cos(angle) * radius, size * 0.65, Math.sin(angle) * radius));
       const top = land.clone().add(new THREE.Vector3((i % 2 ? -0.28 : 0.22) * scale, 3.3 + (i % 4) * 0.48, (i % 3 - 1) * 0.12));
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(size, 0), rockMaterial(i % 3 ? 0x68513d : 0x8a6747));
+      const rock = stoneMesh(size, i % 3 ? 0x68513d : 0x8a6747);
       rock.position.copy(top);
       rock.rotation.set(i * 0.73, i * 1.11, i * 0.49);
       group.add(rock);
@@ -1250,10 +1161,7 @@ export class MoveFX3D {
       const angle = i / 8 * Math.PI * 2 + 0.22;
       const radius = center ? 0 : (0.3 + (i % 3) * 0.2) * scale;
       const height = (center ? 2.45 : 1.2 + (i % 4) * 0.28) * scale;
-      const spike = new THREE.Mesh(
-        new THREE.ConeGeometry((center ? 0.34 : 0.2 + (i % 3) * 0.035) * scale, height, 5),
-        rockMaterial(center ? 0x4f4643 : (i % 2 ? 0x6d5947 : 0x80664d)),
-      );
+      const spike = stoneSpike((center ? 0.34 : 0.2 + (i % 3) * 0.035) * scale, height, center ? 0x6a5f5a : (i % 2 ? 0x7d6853 : 0x8f7459));
       const x = ground.x + Math.cos(angle) * radius;
       const z = ground.z + Math.sin(angle) * radius;
       spike.position.set(x, -height * 0.58, z);
@@ -1437,41 +1345,12 @@ export class MoveFX3D {
     const cold = beamMesh(from, to, 0.15 * scale, 0x67d9ff, 0);
     const mist = beamMesh(from, to, 0.28 * scale, 0xbcefff, 0);
     group.add(mist, cold, core);
-    const unit = to.clone().sub(from).normalize();
-    const rings: THREE.Mesh[] = [];
-    for (let i = 1; i <= 8; i++) {
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry((0.13 + (i % 3) * 0.025) * scale, 0.018 * scale, 6, 22),
-        glowMaterial(i % 2 ? 0xffffff : 0x64d7ff, 0),
-      );
-      ring.position.copy(from).lerp(to, i / 9);
-      ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), unit);
-      group.add(ring); rings.push(ring);
-    }
-    const snow: { mesh: THREE.Mesh; phase: number; spin: number }[] = [];
-    for (let i = 0; i < 24; i++) {
-      const flake = new THREE.Mesh(
-        i % 3 === 0 ? new THREE.OctahedronGeometry(0.045 * scale, 0) : new THREE.TetrahedronGeometry(0.035 * scale),
-        glowMaterial(i % 2 ? 0xeaffff : 0x79dcff, 0),
-      );
-      group.add(flake); snow.push({ mesh: flake, phase: i / 24, spin: 5 + (i % 5) });
-    }
-    const shell = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.78 * scale, 1),
-      new THREE.MeshBasicMaterial({
-        color: 0xb9f1ff, transparent: true, opacity: 0, wireframe: true,
-        blending: THREE.AdditiveBlending, depthWrite: false,
-      }),
-    );
-    shell.position.copy(to);
-    shell.scale.set(0.82, 1.25, 0.82);
-    group.add(shell);
     const crystals: { mesh: THREE.Mesh; base: THREE.Vector3 }[] = [];
     for (let i = 0; i < 12; i++) {
       const angle = i / 12 * Math.PI * 2;
       const crystal = new THREE.Mesh(
         new THREE.ConeGeometry((0.055 + (i % 3) * 0.018) * scale, (0.28 + (i % 4) * 0.09) * scale, 5),
-        glowMaterial(i % 3 ? 0xa9efff : 0xffffff, 0),
+        new THREE.MeshPhysicalMaterial({ color: i % 3 ? 0x9fdcf6 : 0xeafaff, emissive: 0x2a7aa8, emissiveIntensity: 0.4, transparent: true, opacity: 0, roughness: 0.08, clearcoat: 1, flatShading: true, envMapIntensity: 1.5 }),
       );
       const base = to.clone().add(new THREE.Vector3(Math.cos(angle) * 0.65 * scale, ((i % 4) - 1.5) * 0.22 * scale, Math.sin(angle) * 0.65 * scale));
       crystal.position.copy(base);
@@ -1486,23 +1365,8 @@ export class MoveFX3D {
       opacity(mist, growth * beamFade * 0.22);
       opacity(cold, growth * beamFade * 0.72);
       opacity(core, growth * beamFade);
-      rings.forEach((ring, i) => {
-        ring.rotation.z += 0.14 + i * 0.013;
-        ring.scale.setScalar(0.75 + Math.sin(k * Math.PI * 12 + i) * 0.18);
-        opacity(ring, growth * beamFade * 0.84);
-      });
-      snow.forEach((flake, i) => {
-        const travel = Math.min(1, Math.max(0, k * 1.45 - flake.phase * 0.42));
-        flake.mesh.position.copy(from).lerp(to, travel);
-        flake.mesh.position.x += Math.sin(travel * Math.PI * 5 + i) * 0.15 * scale;
-        flake.mesh.position.y += Math.cos(travel * Math.PI * 4 + i) * 0.12 * scale;
-        flake.mesh.rotation.set(k * flake.spin, k * flake.spin * 1.3, i);
-        opacity(flake.mesh, Math.sin(travel * Math.PI) * beamFade);
-      });
       const freeze = Math.max(0, Math.min(1, (k - 0.4) / 0.16));
       const thaw = k < 0.82 ? 1 : Math.max(0, (1 - k) / 0.18);
-      shell.rotation.y += 0.035;
-      opacity(shell, freeze * thaw * 0.76);
       crystals.forEach((crystal, i) => {
         const local = Math.max(0, Math.min(1, freeze * 1.3 - (i % 4) * 0.08));
         crystal.mesh.position.copy(crystal.base).multiplyScalar(1);
@@ -1522,120 +1386,20 @@ export class MoveFX3D {
     from: THREE.Vector3, to: THREE.Vector3, color: number,
     scale: number, eff: number, onImpact?: () => void,
   ): void {
+    // The jet's spray and splash are particles; these three shells give it a solid body.
     const group = new THREE.Group();
-    const dir = to.clone().sub(from);
-    const unit = dir.clone().normalize();
-    const side = new THREE.Vector3(-unit.z, 0, unit.x).normalize();
-    const up = new THREE.Vector3(0, 1, 0);
-    const outer = beamMesh(from, to, 0.42 * scale, 0x168cff, 0);
-    const flow = beamMesh(from, to, 0.26 * scale, 0x43c9ff, 0);
-    const core = beamMesh(from, to, 0.11 * scale, 0xf0ffff, 0);
+    group.userData.dim = 0.5;
+    const outer = beamMesh(from, to, 0.34 * scale, 0x168cff, 0);
+    const flow = beamMesh(from, to, 0.21 * scale, 0x43c9ff, 0);
+    const core = beamMesh(from, to, 0.08 * scale, 0xf0ffff, 0);
     group.add(outer, flow, core);
-
-    const ribbons: THREE.Mesh[] = [];
-    for (let lane = 0; lane < 4; lane++) {
-      const points: THREE.Vector3[] = [];
-      for (let i = 0; i <= 14; i++) {
-        const travel = i / 14;
-        const angle = travel * Math.PI * 5 + lane * Math.PI * 0.5;
-        const radius = (0.24 + Math.sin(travel * Math.PI) * 0.12) * scale;
-        const p = from.clone().lerp(to, travel)
-          .addScaledVector(side, Math.cos(angle) * radius)
-          .addScaledVector(up, Math.sin(angle) * radius);
-        points.push(p);
-      }
-      const ribbon = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 72, 0.035 * scale, 7, false),
-        glowMaterial(lane % 2 ? 0x9beaff : 0xffffff, 0),
-      );
-      group.add(ribbon); ribbons.push(ribbon);
-    }
-
-    const pressure: { mesh: THREE.Mesh; phase: number }[] = [];
-    for (let i = 0; i < 9; i++) {
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry((0.31 + (i % 3) * 0.035) * scale, 0.026 * scale, 7, 28),
-        glowMaterial(i % 2 ? 0xd8f8ff : 0x55cfff, 0),
-      );
-      ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), unit);
-      group.add(ring); pressure.push({ mesh: ring, phase: i / 9 });
-    }
-
-    const droplets: { mesh: THREE.Mesh; phase: number; lane: number; lift: number }[] = [];
-    for (let i = 0; i < 34; i++) {
-      const drop = new THREE.Mesh(
-        i % 4 === 0 ? new THREE.OctahedronGeometry((0.045 + (i % 3) * 0.015) * scale, 0)
-          : new THREE.SphereGeometry((0.035 + (i % 4) * 0.009) * scale, 7, 5),
-        glowMaterial(i % 3 ? 0x7bdcff : 0xf4ffff, 0),
-      );
-      group.add(drop);
-      droplets.push({ mesh: drop, phase: i / 34, lane: (i % 7) - 3, lift: ((i % 5) - 2) * 0.055 });
-    }
-
-    const splashArcs: THREE.Mesh[] = [];
-    for (let i = 0; i < 7; i++) {
-      const arc = new THREE.Mesh(
-        new THREE.TorusGeometry((0.36 + i * 0.07) * scale, (0.035 + (i % 2) * 0.012) * scale, 7, 30, Math.PI * 1.15),
-        glowMaterial(i % 2 ? 0xffffff : 0x4ecaff, 0),
-      );
-      arc.position.copy(to);
-      arc.rotation.set(-0.35 + (i % 3) * 0.35, Math.atan2(unit.x, unit.z), -1.25 + i * 0.38);
-      group.add(arc); splashArcs.push(arc);
-    }
-    const foam: { mesh: THREE.Mesh; vel: THREE.Vector3 }[] = [];
-    for (let i = 0; i < 24; i++) {
-      const angle = i / 24 * Math.PI * 2;
-      const bubble = new THREE.Mesh(
-        new THREE.SphereGeometry((0.045 + (i % 4) * 0.014) * scale, 7, 5),
-        glowMaterial(i % 3 ? 0xc8f7ff : 0xffffff, 0),
-      );
-      bubble.position.copy(to);
-      group.add(bubble);
-      foam.push({
-        mesh: bubble,
-        vel: new THREE.Vector3(Math.cos(angle) * (0.55 + (i % 5) * 0.12), 0.45 + (i % 4) * 0.17, Math.sin(angle) * (0.55 + (i % 3) * 0.14)).multiplyScalar(scale),
-      });
-    }
-
-    this.addTask(group, 0.94, (k, _dt, t) => {
+    this.addTask(group, 0.94, (k) => {
       const growth = Math.min(1, k / 0.2);
-      const fade = k < 0.8 ? 1 : Math.max(0, (1 - k) / 0.2);
+      const fade = k < 0.62 ? 1 : Math.max(0, (0.8 - k) / 0.18);
       [outer, flow, core].forEach(beam => setBeamGrowth(beam, from, to, growth));
       opacity(outer, growth * fade * (0.27 + Math.sin(k * Math.PI * 14) * 0.045));
-      opacity(flow, growth * fade * 0.7);
-      opacity(core, growth * fade);
-      ribbons.forEach((ribbon, i) => {
-        ribbon.rotation.y = Math.sin(k * Math.PI * 7 + i) * 0.025;
-        opacity(ribbon, growth * fade * (0.56 + Math.sin(k * Math.PI * 12 + i) * 0.16));
-      });
-      pressure.forEach((ring, i) => {
-        const travel = (k * 2.25 + ring.phase) % 1;
-        ring.mesh.position.copy(from).lerp(to, travel);
-        ring.mesh.rotation.z += 0.16 + i * 0.009;
-        ring.mesh.scale.setScalar(0.7 + travel * 0.55);
-        opacity(ring.mesh, growth * fade * Math.sin(travel * Math.PI) * 0.88);
-      });
-      droplets.forEach((drop, i) => {
-        const travel = (k * (2.1 + (i % 4) * 0.12) + drop.phase) % 1;
-        drop.mesh.position.copy(from).lerp(to, travel)
-          .addScaledVector(side, drop.lane * 0.065 * scale + Math.sin(travel * Math.PI * 5 + i) * 0.08)
-          .addScaledVector(up, drop.lift + Math.cos(travel * Math.PI * 6 + i) * 0.07);
-        drop.mesh.rotation.set(t * (5 + i % 3), t * 8, i);
-        opacity(drop.mesh, growth * fade * Math.sin(travel * Math.PI) * 0.9);
-      });
-      const impact = Math.max(0, Math.min(1, (k - 0.46) / 0.16));
-      const splashFade = k < 0.86 ? 1 : Math.max(0, (1 - k) / 0.14);
-      splashArcs.forEach((arc, i) => {
-        arc.scale.setScalar(0.35 + impact * (1.25 + i * 0.08));
-        opacity(arc, impact * splashFade * (i % 2 ? 0.72 : 0.9));
-      });
-      foam.forEach((bubble, i) => {
-        const age = Math.max(0, (k - 0.48 - (i % 4) * 0.012) / 0.42);
-        bubble.mesh.position.copy(to).addScaledVector(foam[i].vel, age);
-        bubble.mesh.position.y += foam[i].vel.y * age - age * age * 0.72;
-        bubble.mesh.scale.setScalar(0.5 + age * 0.8);
-        opacity(bubble.mesh, Math.max(0, impact * (1 - age) * splashFade));
-      });
+      opacity(flow, growth * fade * 0.6);
+      opacity(core, growth * fade * 0.8);
     }, 0.56, () => {
       this.burst(to, color, eff, scale * 1.48);
       onImpact?.();
@@ -1859,9 +1623,9 @@ export class MoveFX3D {
       const growth = Math.min(1, k / 0.22);
       const fade = k < 0.72 ? 1 : Math.max(0, (1 - k) / 0.28);
       [heat, flame, core].forEach(beam => setBeamGrowth(beam, from, to, growth));
-      opacity(heat, growth * fade * 0.28);
-      opacity(flame, growth * fade * (0.68 + Math.sin(k * Math.PI * 13) * 0.1));
-      opacity(core, growth * fade * 0.95);
+      opacity(heat, growth * fade * 0.05);
+      opacity(flame, growth * fade * (0.10 + Math.sin(k * Math.PI * 13) * 0.03));
+      opacity(core, growth * fade * 0.22);
       tongues.forEach((tongue, i) => {
         const travel = (k * 2.15 + tongue.phase) % 1;
         tongue.mesh.position.copy(from).lerp(to, travel)
@@ -1869,12 +1633,12 @@ export class MoveFX3D {
           .add(new THREE.Vector3(0, Math.sin(travel * Math.PI) * 0.22 + Math.cos(k * 15 + i) * 0.06, 0));
         tongue.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), unit);
         tongue.mesh.rotateY(k * 6 + i);
-        opacity(tongue.mesh, growth * fade * Math.sin(travel * Math.PI));
+        opacity(tongue.mesh, 0);
       });
       const impact = Math.max(0, Math.min(1, (k - 0.42) / 0.18));
       flare.forEach((f, i) => {
         f.scale.setScalar(0.45 + impact * (1.3 + i * 0.12));
-        opacity(f, Math.sin(impact * Math.PI) * 0.88);
+        opacity(f, 0);
       });
     }, 0.5, () => { this.burst(to, color || 0xff6328, eff, scale * 1.2); onImpact?.(); });
   }
@@ -1901,6 +1665,7 @@ export class MoveFX3D {
       meshes.push(outer, core);
     }
     group.add(glyph);
+    const burning = new THREE.Vector3();
     const embers: THREE.Mesh[] = [];
     for (let i = 0; i < 18; i++) {
       const ember = new THREE.Mesh(
@@ -1917,6 +1682,11 @@ export class MoveFX3D {
       glyph.rotation.z = Math.sin(k * Math.PI * 2) * 0.055;
       const fade = k < 0.78 ? 1 : (1 - k) / 0.22;
       meshes.forEach((mesh, i) => opacity(mesh, fade * (i % 2 ? 0.98 : 0.76)));
+      glyph.updateMatrixWorld(true);
+      if (fade >= 1) for (const [a, b] of strokes) for (let i = 0; i < 3; i++) {
+        this.elements.emit({ n: 1, spread: 0.05, burst: 0.25, lift: 0.8, life: 0.3, size: 0.26 * scale, grow: 0.7, colors: [0xffa02c, 0xff6416, 0xf04a0c], fade: 0x8a1404, sprite: Sprite.Puff, light: 0.45, power: 1.3, alpha: 0.75 },
+          burning.copy(a).lerp(b, Math.random()).applyMatrix4(glyph.matrixWorld));
+      }
       embers.forEach((ember, i) => {
         const age = (k * 1.8 + i / embers.length) % 1;
         ember.position.copy(from).lerp(glyph.position, Math.max(0, 1 - age * 0.62));
@@ -2233,7 +2003,7 @@ export class MoveFX3D {
       const radius = (i === 7 ? 0.08 : 0.28 + (i % 4) * 0.16) * scale;
       const end = new THREE.Vector3(at.x + Math.cos(angle) * radius, 0.18, at.z + Math.sin(angle) * radius);
       const start = end.clone().add(new THREE.Vector3(i % 2 ? -1.2 : 1.1, 3.8 + (i % 3) * 0.55, i % 3 - 1));
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry((i === 7 ? 0.31 : 0.16 + (i % 3) * 0.04) * scale, 0), glowMaterial(i % 2 ? 0x742bd1 : 0xb85cff, 0));
+      const rock = stoneMesh((i === 7 ? 0.36 : 0.18 + (i % 3) * 0.05) * scale, 0x4a3560);
       rock.position.copy(start);
       const trail = beamMesh(start, start.clone().lerp(end, 0.42), (i === 7 ? 0.11 : 0.055) * scale, i % 2 ? 0xe4b4ff : color, 0);
       group.add(trail, rock); meteors.push({ rock, trail, start, end, delay: i === 7 ? 0.18 : (i % 4) * 0.045 });
@@ -2245,6 +2015,7 @@ export class MoveFX3D {
         meteor.rock.rotation.set(k * 8 + i, k * 11, i);
         meteor.trail.position.copy(meteor.rock.position).lerp(meteor.start, 0.2);
         const fade = local < 0.9 ? 1 : Math.max(0, (1 - local) / 0.1);
+        if (local > 0 && local < 0.92) this.elements.trail('dragon', meteor.rock.position, i === 7 ? 0.8 : 0.4);
         opacity(meteor.rock, fade); opacity(meteor.trail, Math.sin(local * Math.PI) * 0.7);
       });
     }, 0.7, () => { this.burst(new THREE.Vector3(at.x, 0.2, at.z), color, eff, scale * 1.55); onImpact?.(); });
@@ -2310,7 +2081,7 @@ export class MoveFX3D {
   /** 활빈다람 전용기: acorn seal, three hero slashes and leaf shrapnel. */
   private outlawLeafstorm(at: THREE.Vector3, color: number, scale: number): void {
     const group = new THREE.Group();
-    group.position.copy(at).add(new THREE.Vector3(0, 0.95, 0));
+    group.position.copy(at);
     const seal = new THREE.Mesh(
       new THREE.TorusGeometry(0.52 * scale, 0.055 * scale, 9, 44),
       glowMaterial(0xd6f07a, 0),
@@ -2356,16 +2127,18 @@ export class MoveFX3D {
   /** Expanding shockwave and directional shard spray used by every solid hit. */
   burst(at: THREE.Vector3, color: number, eff = 1, strength = 1): void {
     const big = (eff > 1 ? 1.35 : eff === 0 ? 0.58 : 1) * strength;
+    this.elements.impact(this.element, at, eff === 0 ? 0.35 : big);
+    this.onContact?.(at, eff);
     const group = new THREE.Group();
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.18, 0.3, 28),
-      glowMaterial(mixWhite(color, 0.3), 0.95),
+      new THREE.RingGeometry(0.262, 0.3, 48),
+      glowMaterial(mixWhite(color, 0.3), 0.5),
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(at.x, 0.06, at.z);
     group.add(ring);
     const shards: { mesh: THREE.Mesh; vel: THREE.Vector3 }[] = [];
-    const n = Math.round(12 * big);
+    const n = Math.round(5 * big);
     for (let i = 0; i < n; i++) {
       const a = i / n * Math.PI * 2 + Math.random() * 0.35;
       const mesh = new THREE.Mesh(new THREE.TetrahedronGeometry(0.065 * big), glowMaterial(mixWhite(color, 0.12), 1));
@@ -2378,7 +2151,7 @@ export class MoveFX3D {
     }
     this.addTask(group, 0.56 * Math.max(1, big * 0.72), (k, _dt, t) => {
       ring.scale.setScalar(1 + k * 6 * big);
-      opacity(ring, 0.95 * (1 - k));
+      opacity(ring, 0.5 * (1 - k) * (1 - k));
       for (let i = 0; i < shards.length; i++) {
         const s = shards[i];
         s.mesh.position.set(
@@ -2429,6 +2202,8 @@ export class MoveFX3D {
     const orbit = new THREE.Mesh(new THREE.TorusGeometry(0.28 * scale, 0.025, 5, 22), glowMaterial(accent, 0.85));
     orbit.rotation.x = Math.PI / 2; group.add(orbit);
     group.position.copy(from);
+    group.scale.setScalar(0.6);
+    group.userData.dim = 0.7;
     this.addTask(group, 0.4, (k) => {
       const p = from.clone().lerp(to, easeInOut(k));
       p.y += Math.sin(k * Math.PI) * (type === 'ground' ? 0.25 : 0.62);
@@ -2466,11 +2241,11 @@ export class MoveFX3D {
       setBeamGrowth(core, from, to, grow);
       setBeamGrowth(halo, from, to, grow);
       const fade = k < 0.68 ? 1 : 1 - (k - 0.68) / 0.32;
-      opacity(core, fade); opacity(halo, fade * 0.38);
+      opacity(core, fade * 0.42); opacity(halo, fade * 0.12);
       for (let i = 0; i < rings.length; i++) {
         rings[i].rotation.z += 0.22 + i * 0.018;
         rings[i].scale.setScalar(0.72 + Math.sin(k * Math.PI * 9 - i) * 0.22);
-        opacity(rings[i], Math.max(0, fade * 0.82));
+        opacity(rings[i], Math.max(0, fade * 0.2));
       }
     }, 0.48, () => { this.burst(to, color, eff, scale * 1.08); onImpact?.(); });
   }
@@ -2484,71 +2259,26 @@ export class MoveFX3D {
   ): void {
     const group = new THREE.Group();
     const boosted = Math.min(1.95, scale * 1.3);
-    const dir = to.clone().sub(from);
-    const side = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
-    const boltMeshes: THREE.Mesh[] = [];
-    const branchMeshes: THREE.Mesh[] = [];
-
-    for (let lane = -1; lane <= 1; lane++) {
-      const pts: THREE.Vector3[] = [from.clone().addScaledVector(side, lane * 0.08 * boosted)];
-      for (let i = 1; i < 11; i++) {
-        const p = from.clone().lerp(to, i / 11);
-        const taper = Math.sin(i / 11 * Math.PI);
-        p.addScaledVector(side, lane * 0.12 * boosted + (Math.random() - 0.5) * 0.42 * boosted * taper);
-        p.y += Math.sin(i * 2.4 + lane) * 0.16 * boosted + taper * 0.24;
-        pts.push(p);
-      }
-      pts.push(to.clone());
-      for (let i = 0; i < pts.length - 1; i++) {
-        const core = lane === 0;
-        const segment = segmentMesh(pts[i], pts[i + 1], (core ? 0.05 : 0.028) * boosted,
-          core && i % 2 === 0 ? 0xffffff : color, 0);
-        group.add(segment); boltMeshes.push(segment);
-        if (core && i > 1 && i < pts.length - 2 && i % 2 === 0) {
-          const end = pts[i].clone().addScaledVector(side, (i % 4 ? 0.42 : -0.42) * boosted)
-            .add(new THREE.Vector3(0, (i % 3 - 1) * 0.2, 0));
-          const branch = segmentMesh(pts[i], end, 0.019 * boosted, 0xffffbd, 0);
-          group.add(branch); branchMeshes.push(branch);
-        }
-      }
-    }
-
-    const charge = new THREE.Mesh(new THREE.SphereGeometry(0.22 * boosted, 12, 9),
-      glowMaterial(0xffffff, 0));
-    charge.position.copy(from); group.add(charge);
-    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.7 * boosted, 14, 10),
-      glowMaterial(color, 0));
-    halo.position.copy(to); group.add(halo);
-
-    const cage: THREE.Mesh[] = [];
-    for (let i = 0; i < 14; i++) {
-      const a = i / 14 * Math.PI * 2;
-      const inner = to.clone().add(new THREE.Vector3(Math.cos(a) * 0.24 * boosted,
-        Math.sin(a) * 0.32 * boosted, Math.sin(a * 2) * 0.12 * boosted));
-      const kink = to.clone().add(new THREE.Vector3(Math.cos(a + 0.18) * 0.68 * boosted,
-        Math.sin(a + 0.18) * 0.82 * boosted, Math.cos(a * 1.7) * 0.3 * boosted));
-      const outer = to.clone().add(new THREE.Vector3(Math.cos(a) * 0.92 * boosted,
-        Math.sin(a) * 1.08 * boosted, Math.sin(a * 1.4) * 0.4 * boosted));
-      const s1 = segmentMesh(inner, kink, 0.022 * boosted, i % 2 ? color : 0xffffe2, 0);
-      const s2 = segmentMesh(kink, outer, 0.018 * boosted, 0xffff7a, 0);
-      group.add(s1, s2); cage.push(s1, s2);
-    }
-
-    this.addTask(group, 0.74, (k) => {
-      const chargeLife = Math.min(1, k / 0.2) * Math.max(0, 1 - Math.max(0, k - 0.2) / 0.18);
-      charge.scale.setScalar(0.55 + chargeLife * 1.4);
-      opacity(charge, chargeLife);
-      const strike = Math.max(0, Math.min(1, (k - 0.18) / 0.28));
-      const fade = k < 0.72 ? 1 : Math.max(0, (1 - k) / 0.28);
-      const flicker = 0.65 + Math.sin(k * Math.PI * 28) * 0.35;
-      for (const bolt of boltMeshes) opacity(bolt, strike * fade * flicker);
-      for (const branch of branchMeshes) opacity(branch, strike * fade * flicker * 0.78);
-      const wrap = Math.max(0, Math.min(1, (k - 0.38) / 0.2));
-      for (let i = 0; i < cage.length; i++) opacity(cage[i], wrap * fade * ((Math.floor(k * 25 + i) % 4) < 3 ? 0.94 : 0.18));
-      halo.scale.setScalar(0.5 + wrap * 1.15);
-      opacity(halo, wrap * fade * 0.42);
-    }, 0.55, () => {
-      this.burst(to, color, eff, boosted * 1.12);
+    const main = lightning(from, to, 0.034 * boosted, color, 0.2, 5);
+    const second = lightning(from, to, 0.016 * boosted, 0xffe98a, 0.3, 3);
+    group.add(main.group, second.group);
+    // Arcs crawl over the target after the hit
+    const cage = Array.from({ length: 5 }, (_, i) => {
+      const a = i / 5 * Math.PI * 2, r = 0.72 * boosted;
+      const arc = lightning(
+        to.clone().add(new THREE.Vector3(Math.cos(a) * r, -0.5 * boosted, Math.sin(a) * r)),
+        to.clone().add(new THREE.Vector3(Math.cos(a + 1.7) * r, 0.62 * boosted, Math.sin(a + 1.7) * r)),
+        0.013 * boosted, color, 0.4, 1);
+      group.add(arc.group);
+      return arc;
+    });
+    this.addTask(group, 0.92, (k, _dt, t) => {
+      const strike = Math.max(0, Math.min(1, (k - 0.2) / 0.05)) * Math.max(0, Math.min(1, (0.66 - k) / 0.14));
+      main.show(strike, t); second.show(strike * 0.7, t + 0.03);
+      const wrap = Math.max(0, Math.min(1, (k - 0.44) / 0.08)) * Math.max(0, (1 - k) / 0.4);
+      cage.forEach((arc, i) => arc.show(Math.sin(t * 21 + i * 2.4) > -0.1 ? wrap : 0, t + i * 0.07));
+    }, 0.42, () => {
+      this.burst(to, color, eff, boosted * 1.05);
       onImpact?.();
     });
   }
@@ -2558,156 +2288,68 @@ export class MoveFX3D {
     scale: number, eff: number, onImpact?: () => void,
   ): void {
     const group = new THREE.Group();
-    const dir = to.clone().sub(from), len = dir.length();
-    const side = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
-    const pts: THREE.Vector3[] = [from.clone()];
-    for (let i = 1; i < 10; i++) {
-      const p = from.clone().lerp(to, i / 10);
-      p.addScaledVector(side, (Math.random() - 0.5) * 0.5 * scale);
-      p.y += (Math.random() - 0.35) * 0.35 * scale + Math.sin(i / 10 * Math.PI) * 0.35;
-      pts.push(p);
-    }
-    pts.push(to.clone());
-    const bolts: THREE.Mesh[] = [];
-    for (let i = 0; i < pts.length - 1; i++) {
-      const b = segmentMesh(pts[i], pts[i + 1], 0.035 * scale, i % 2 ? color : 0xffffff, 1);
-      group.add(b); bolts.push(b);
-    }
-    const branches: THREE.Mesh[] = [];
-    for (let i = 2; i < pts.length - 1; i += 2) {
-      const end = pts[i].clone().addScaledVector(side, (i % 4 ? 0.35 : -0.35) * scale).add(new THREE.Vector3(0, 0.18, 0));
-      const b = segmentMesh(pts[i], end, 0.018 * scale, 0xffffd8, 0.8);
-      group.add(b); branches.push(b);
-    }
-    this.addTask(group, 0.34, (k) => {
-      const pulse = k < 0.72 ? (0.65 + Math.sin(k * Math.PI * 18) * 0.35) : (1 - k) / 0.28;
-      for (const b of [...bolts, ...branches]) opacity(b, Math.max(0, pulse));
-      group.scale.setScalar(0.9 + Math.sin(k * Math.PI * 14) * 0.08);
-      group.position.y = Math.sin(k * Math.PI * 12) * 0.025;
-    }, 0.68, () => { this.burst(to, color, eff, scale * 1.15); onImpact?.(); });
-    void len;
+    const arc = lightning(from, to, 0.026 * scale, color, 0.24, 4);
+    group.add(arc.group);
+    this.addTask(group, 0.46, (k, _dt, t) => arc.show(k < 0.7 ? 1 : (1 - k) / 0.3, t),
+      0.5, () => { this.burst(to, color, eff, scale * 1.15); onImpact?.(); });
   }
 
-  /** Thunderstorm strike: dark storm clouds gather in the sky above the target,
-   *  flicker with inner light, then a jagged bolt cracks straight down onto it.
-   *  Drives every Electric attack. */
+  /** Thunderstorm strike: clouds pile up over the target, flicker from inside,
+   *  then a bolt cracks straight down onto it. */
   private thunderStorm(
     to: THREE.Vector3, color: number, scale: number, eff: number, onImpact?: () => void,
   ): void {
     const boltColor = color || 0xfff2a0;
-    // Kept fairly low over the target: high enough to read as overhead clouds, but
-    // not so high that they leave the battle camera frame — and a lower strike
-    // column means less perspective lean, so the bolt lands on the target's centre.
-    const cloudY = to.y + 2.0 * scale;
+    // Low enough to stay inside the battle camera's frame
+    const sky = new THREE.Vector3(to.x, to.y + 1.75 * scale, to.z);
     const group = new THREE.Group();
-
-    // Dark storm clouds — a clustered ring of dim puffs high above the target.
-    const cloudGeo = new THREE.SphereGeometry(1, 12, 8);
-    const puffs: THREE.Mesh[] = [];
-    for (let i = 0; i < 10; i++) {
-      const puff = new THREE.Mesh(cloudGeo, new THREE.MeshBasicMaterial({
-        color: 0x272c37, transparent: true, opacity: 0, depthWrite: false,
-      }));
-      const a = (i / 10) * Math.PI * 2;
-      const r = (0.4 + (i % 3) * 0.5) * scale;
-      puff.position.set(to.x + Math.cos(a) * r, cloudY + ((i % 2) - 0.5) * 0.3 * scale, to.z + Math.sin(a) * r);
-      puff.scale.set((0.9 + Math.random() * 0.7) * scale, (0.55 + Math.random() * 0.3) * scale, (0.9 + Math.random() * 0.7) * scale);
-      group.add(puff); puffs.push(puff);
-    }
-
-    // Inner flash that flickers within the clouds before and during the strike.
-    const flash = new THREE.Mesh(
-      new THREE.SphereGeometry(1.5 * scale, 10, 8),
-      new THREE.MeshBasicMaterial({ color: 0xcdd6ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
-    );
-    flash.position.set(to.x, cloudY, to.z);
-    group.add(flash);
-
-    // The bolt lands on the Pokémon itself. `to` projects a touch left of the
-    // model's visible centre under the diagonal battle camera, so nudge the strike
-    // point to world-right (screen-right) so the bolt hits the target squarely.
-    const strike = to.clone(); strike.x += 0.55 * scale;
-    const boltTop = new THREE.Vector3(to.x, cloudY - 0.6 * scale, to.z);
-    const segs = 9;
-    const pts: THREE.Vector3[] = [boltTop.clone()];
-    for (let i = 1; i < segs; i++) {
-      const p = boltTop.clone().lerp(strike, i / segs);
-      // Jitter tapers to zero toward the bottom so the bolt converges onto the
-      // strike point instead of drifting off to one side.
-      const j = (1 - i / segs) * 0.4 * scale;
-      p.x += (Math.random() - 0.5) * j;
-      p.z += (Math.random() - 0.5) * j;
-      pts.push(p);
-    }
-    pts.push(strike.clone());
-    const bolts: THREE.Mesh[] = [];
-    for (let i = 0; i < pts.length - 1; i++) {
-      bolts.push(segmentMesh(pts[i], pts[i + 1], 0.055 * scale, i % 2 ? 0xffffff : boltColor, 0));
-    }
-    const branches: THREE.Mesh[] = [];
-    for (let i = 2; i < pts.length - 1; i += 2) {
-      const end = pts[i].clone().add(new THREE.Vector3((i % 4 ? 0.42 : -0.42) * scale, -0.12 * scale, (i % 3 ? 0.24 : -0.3) * scale));
-      branches.push(segmentMesh(pts[i], end, 0.026 * scale, 0xffffd8, 0));
-    }
-    for (const b of [...bolts, ...branches]) group.add(b);
-
-    const dur = 0.95, strikeAt = 0.58;
-    this.addTask(group, dur, (k) => {
-      if (k < strikeAt) {
-        // Clouds roll in, darken and swirl; inner light flickers.
-        const g = k / strikeAt;
-        group.rotation.y = g * 0.6;
-        for (const p of puffs) opacity(p, Math.min(0.94, g * 1.15));
-        opacity(flash, (Math.sin(k * Math.PI * 22) > 0.6 ? 0.32 : 0.03) * g);
-        for (const b of [...bolts, ...branches]) opacity(b, 0);
-      } else {
-        // The bolt cracks down, flickers bright, then everything dissipates.
-        const s = (k - strikeAt) / (1 - strikeAt);
-        const flick = s < 0.5 ? (0.7 + Math.sin(s * Math.PI * 26) * 0.3) : Math.max(0, 1 - (s - 0.5) / 0.5);
-        for (const b of bolts) opacity(b, flick);
-        for (const b of branches) opacity(b, flick * 0.8);
-        opacity(flash, s < 0.35 ? 0.9 * (1 - s / 0.35) : 0);
-        flash.scale.setScalar((1 + s * 1.4) * scale);
-        for (const p of puffs) opacity(p, 0.9 * Math.max(0, 1 - s * 1.1));
-      }
-    }, strikeAt, () => { this.burst(strike, boltColor, eff, scale * 1.35); onImpact?.(); });
+    const ground = new THREE.Vector3(to.x, 0.05, to.z);
+    const main = lightning(sky, ground, 0.05 * scale, boltColor, 0.16, 6);
+    const twin = lightning(sky.clone().add(new THREE.Vector3(0.5 * scale, 0, -0.3)), ground, 0.022 * scale, 0xbfd0ff, 0.26, 4);
+    group.add(main.group, twin.group);
+    const inner = Array.from({ length: 3 }, (_, i) => {
+      const x = (i - 1) * 0.9 * scale;
+      const arc = lightning(sky.clone().add(new THREE.Vector3(x - 0.7, 0.1, 0.4)), sky.clone().add(new THREE.Vector3(x + 0.7, -0.2, -0.3)), 0.016 * scale, 0xcfdcff, 0.4, 2);
+      group.add(arc.group);
+      return arc;
+    });
+    const strikeAt = 0.5;
+    this.addTask(group, 1.15, (k, _dt, t) => {
+      if (k < 0.82) this.elements.cloud(sky, scale, Math.min(1, k * 4));
+      inner.forEach((arc, i) => arc.show(k > 0.12 && k < 0.8 && Math.sin(t * 19 + i * 2.6) > 0.5 ? 0.7 : 0, t + i * 0.11));
+      const flash = k < strikeAt ? 0 : k < 0.72 ? 1 : Math.max(0, (0.86 - k) / 0.14);
+      main.show(flash, t); twin.show(flash * 0.8, t + 0.04);
+    }, strikeAt, () => { this.burst(to, boltColor, eff, scale * 1.35); onImpact?.(); });
   }
 
   private waterWave(
     from: THREE.Vector3, to: THREE.Vector3, color: number,
     scale: number, eff: number, onImpact?: () => void,
   ): void {
-    const group = new THREE.Group();
-    const dir = to.clone().sub(from).normalize();
+    const dir = to.clone().sub(from).setY(0).normalize();
     const side = new THREE.Vector3(-dir.z, 0, dir.x);
-    const crests: THREE.Mesh[] = [];
-    for (let i = -3; i <= 3; i++) {
-      const crest = new THREE.Mesh(
-        new THREE.TorusGeometry((0.34 + Math.abs(i) * 0.025) * scale, 0.09 * scale, 7, 20, Math.PI),
-        glowMaterial(i % 2 ? color : 0xd8f7ff, 0.64),
-      );
-      crest.position.copy(side).multiplyScalar(i * 0.27 * scale);
-      crest.rotation.x = Math.PI / 2;
-      crest.rotation.z = Math.atan2(dir.z, dir.x) - Math.PI / 2;
-      group.add(crest); crests.push(crest);
-    }
-    const foam: THREE.Mesh[] = [];
-    for (let i = 0; i < 10; i++) {
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.07 + (i % 3) * 0.02, 7, 5), glowMaterial(0xffffff, 0.72));
-      b.position.copy(side).multiplyScalar((i - 4.5) * 0.18).add(new THREE.Vector3(0, 0.18 + (i % 2) * 0.12, 0));
-      group.add(b); foam.push(b);
-    }
-    group.position.copy(from);
-    this.addTask(group, 0.56, (k) => {
-      group.position.copy(from).lerp(to, easeInOut(k));
-      group.position.y = 0.05 + Math.sin(k * Math.PI) * 0.38;
-      group.scale.setScalar(0.72 + k * 0.62);
-      for (let i = 0; i < crests.length; i++) {
-        crests[i].rotation.y = Math.sin(k * Math.PI * 4 + i) * 0.16;
-        opacity(crests[i], Math.min(1, (1 - k) * 1.7) * 0.68);
+    const group = new THREE.Group();
+    const wall = new THREE.Mesh(waveGeometry(1.9 * scale, 1.45 * scale, color || 0x2f8fd6), new THREE.MeshPhysicalMaterial({
+      vertexColors: true, emissive: 0x0a3a5c, emissiveIntensity: 0.35, transparent: true, opacity: 0,
+      roughness: 0.1, clearcoat: 1, envMapIntensity: 1.4, side: THREE.DoubleSide, depthWrite: false,
+    }));
+    wall.rotation.y = Math.atan2(dir.x, dir.z);
+    group.add(wall);
+    const at = new THREE.Vector3(), vel = new THREE.Vector3();
+    this.addTask(group, 0.72, (k) => {
+      const travel = Math.min(1.12, k / 0.62), swell = Math.min(1, k / 0.25) * Math.max(0, Math.min(1, (0.86 - k) / 0.2));
+      wall.position.copy(from).lerp(to, travel).setY(0);
+      wall.scale.set(0.8 + k * 0.4, Math.max(0.02, swell), 1);
+      opacity(wall, 0.9 * Math.min(1, swell * 2));
+      if (k > 0.75) return;
+      vel.copy(dir).multiplyScalar(3.4);
+      for (let i = 0; i < 9; i++) {
+        const u = Math.random() * 2 - 1, lane = u * 1.75 * scale, foot = i > 5;
+        at.copy(wall.position).addScaledVector(side, lane).addScaledVector(dir, (foot ? 0.05 : 0.6 - u * u * 0.5) * scale).setY(foot ? 0.12 : 1.38 * scale * swell * (1 - Math.abs(u) ** 3 * 0.55));
+        this.elements.emit({ n: 2, spread: 0.12, burst: 1, lift: 0.7, life: 0.5, size: 0.085, colors: [0x8fd6f8, 0xe6f8ff, 0x4fb0ea], sprite: Sprite.Drop, light: 0.1, gravity: 7 }, at, vel);
+        this.elements.emit({ n: 0.8, spread: 0.12, burst: 0.5, life: 0.42, size: 0.3, grow: 1.6, colors: [0xf2fbff, 0xcfeefb], sprite: Sprite.Puff, light: 0.1, alpha: 0.5 }, at, vel);
       }
-      for (let i = 0; i < foam.length; i++) foam[i].position.y += Math.sin(k * 12 + i) * 0.006;
-    }, 0.43, () => { this.burst(to, color, eff, scale * 1.18); onImpact?.(); });
+    }, 0.56, () => { this.burst(to, color, eff, scale * 1.18); onImpact?.(); });
   }
 
   private groundSurge(
@@ -2718,7 +2360,7 @@ export class MoveFX3D {
     const rocks: THREE.Mesh[] = [];
     for (let i = 0; i < 9; i++) {
       const p = from.clone().lerp(to, (i + 1) / 9);
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry((0.12 + i * 0.012) * scale, 0), glowMaterial(i % 2 ? color : 0xd9bd83, 0.95));
+      const rock = stoneMesh((0.12 + i * 0.012) * scale, i % 2 ? color : 0xd9bd83);
       rock.position.set(p.x + (Math.random() - 0.5) * 0.28, -0.2, p.z + (Math.random() - 0.5) * 0.28);
       rock.rotation.set(Math.random(), Math.random(), Math.random());
       group.add(rock); rocks.push(rock);
@@ -2729,6 +2371,10 @@ export class MoveFX3D {
         rocks[i].position.y = -0.18 + Math.sin(local * Math.PI) * (0.55 + i * 0.035) * scale;
         rocks[i].scale.setScalar(Math.max(0.01, Math.sin(local * Math.PI)));
         rocks[i].rotation.y += 0.08;
+        if (local > 0.02 && local < 0.4) {
+          this.elements.emit({ n: 0.9, spread: 0.18, burst: 1, lift: 1.4, life: 0.55, size: 0.34, grow: 1.9, colors: [0xb08a5c, 0x8f6c46], sprite: Sprite.Puff, light: 0, alpha: 0.4, drag: 3 }, rocks[i].position);
+          this.elements.emit({ n: 0.9, spread: 0.12, burst: 1.4, lift: 3.4, life: 0.7, size: 0.1, colors: [0x7a5a3c, 0x97744e], sprite: Sprite.Shard, light: 0, gravity: 10 }, rocks[i].position);
+        }
         opacity(rocks[i], local < 0.85 ? 1 : (1 - local) / 0.15);
       }
     }, 0.36, () => { this.burst(to, color, eff, scale * 1.2); onImpact?.(); });
@@ -2745,7 +2391,7 @@ export class MoveFX3D {
     const rocks: THREE.Mesh[] = [];
     for (let i = 0; i < 14; i++) {
       const angle = i / 14 * Math.PI * 2, radius = (0.35 + (i % 5) * 0.18) * scale;
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry((0.07 + (i % 4) * 0.025) * scale, 0), rockMaterial(i % 2 ? 0x755d46 : 0x987450));
+      const rock = stoneMesh((0.07 + (i % 4) * 0.025) * scale, i % 2 ? 0x755d46 : 0x987450);
       rock.position.set(at.x + Math.cos(angle) * radius, -0.12, at.z + Math.sin(angle) * radius);
       group.add(rock); rocks.push(rock);
     }
@@ -2817,7 +2463,7 @@ export class MoveFX3D {
   }
 
   private aerialImpact(at: THREE.Vector3, color: number, scale: number): void {
-    const group = new THREE.Group(); group.position.copy(at).add(new THREE.Vector3(0, 0.85, 0));
+    const group = new THREE.Group(); group.position.copy(at);
     const arcs: THREE.Mesh[] = [];
     for (let i = 0; i < 6; i++) {
       const arc = new THREE.Mesh(new THREE.TorusGeometry((0.34 + i * 0.06) * scale, 0.03 * scale, 6, 28, Math.PI * 1.12), glowMaterial(i % 2 ? 0xffffff : color, 0));
@@ -2841,7 +2487,7 @@ export class MoveFX3D {
   }
 
   private toxicJab(at: THREE.Vector3, color: number, scale: number): void {
-    const group = new THREE.Group(); group.position.copy(at).add(new THREE.Vector3(0, 0.82, 0));
+    const group = new THREE.Group(); group.position.copy(at);
     const spear = new THREE.Mesh(new THREE.ConeGeometry(0.12 * scale, 1.25 * scale, 6), glowMaterial(0xd66bed, 0));
     spear.rotation.z = -Math.PI / 2; group.add(spear);
     const drops: THREE.Mesh[] = [];
@@ -2877,28 +2523,40 @@ export class MoveFX3D {
   }
 
   private slashImpact(at: THREE.Vector3, color: number, scale: number): void {
-    const group = new THREE.Group(); group.position.copy(at).add(new THREE.Vector3(0, 0.9, 0));
-    const slashes: THREE.Mesh[] = [];
+    const group = new THREE.Group(); group.position.copy(at);
+    group.userData.dim = 2.4;
+    const cuts: { edge: THREE.Mesh; core: THREE.Mesh; start: number }[] = [];
     for (let i = 0; i < 3; i++) {
-      const slash = new THREE.Mesh(new THREE.TorusGeometry(0.42 * scale, 0.045 * scale, 5, 20, Math.PI * 0.82), glowMaterial(i === 1 ? 0xffffff : color, 0.95));
-      slash.rotation.set(0.35 + i * 0.22, 0.55, -0.85 + i * 0.52);
-      slash.position.x = (i - 1) * 0.12;
-      group.add(slash); slashes.push(slash);
+      const pivot = new THREE.Group();
+      pivot.userData.dim = 2.4;
+      pivot.position.set((i - 1) * 0.26 * scale, (1 - i) * 0.16 * scale, 0.25);
+      pivot.rotation.set(0, 0.35, -0.72);
+      const edge = new THREE.Mesh(crescent(0.92 * scale, 0.15 * scale), glowMaterial(color, 0));
+      const core = new THREE.Mesh(crescent(0.90 * scale, 0.06 * scale), glowMaterial(0xffffff, 0));
+      pivot.add(edge, core); group.add(pivot);
+      cuts.push({ edge, core, start: i * 0.13 });
     }
-    this.addTask(group, 0.34, (k) => {
-      group.scale.setScalar(0.5 + k * 1.35);
-      for (const s of slashes) opacity(s, Math.sin(k * Math.PI));
-      group.rotation.y = -0.25 + k * 0.5;
+    this.addTask(group, 0.42, (k) => {
+      for (const c of cuts) {
+        // Each claw opens fast from one end, then thins out
+        const t = Math.max(0, Math.min(1, (k - c.start) / 0.62));
+        const open = Math.min(1, t * 3.4), gone = Math.max(0, (t - 0.3) / 0.7);
+        for (const m of [c.edge, c.core]) {
+          m.scale.set(0.35 + open * 0.75, 1 - gone * 0.7, 1);
+          opacity(m, t <= 0 ? 0 : (1 - gone) * (1 - gone));
+        }
+      }
     });
   }
 
   private biteImpact(at: THREE.Vector3, color: number, scale: number): void {
-    const group = new THREE.Group(); group.position.copy(at).add(new THREE.Vector3(0, 0.9, 0));
+    const group = new THREE.Group(); group.position.copy(at);
     const teeth: THREE.Mesh[] = [];
     for (const side of [-1, 1]) for (let i = -2; i <= 2; i++) {
-      const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.075 * scale, 0.28 * scale, 5), glowMaterial(i % 2 ? color : 0xffffff, 0.96));
+      const tooth = new THREE.Mesh(new THREE.ConeGeometry((i === 0 ? 0.06 : 0.075) * scale, (Math.abs(i) === 1 ? 0.42 : 0.27) * scale, 12, 1), solidMaterial(mixWhite(color, 0.78), 0));
       tooth.position.set(i * 0.13 * scale, side * 0.45 * scale, 0);
       tooth.rotation.z = side < 0 ? 0 : Math.PI;
+      tooth.material.depthTest = false; tooth.renderOrder = 8;
       group.add(tooth); teeth.push(tooth);
     }
     this.addTask(group, 0.32, (k) => {
@@ -2908,24 +2566,26 @@ export class MoveFX3D {
         teeth[i].position.y = side * (0.46 - close * 0.28) * scale;
         opacity(teeth[i], Math.sin(k * Math.PI));
       }
-      group.scale.setScalar(0.8 + close * 0.35);
+      group.scale.setScalar(1.25 + close * 0.45);
     });
   }
 
   private punchImpact(at: THREE.Vector3, color: number, scale: number): void {
-    const group = new THREE.Group(); group.position.copy(at).add(new THREE.Vector3(0, 0.82, 0));
-    const knuckles: THREE.Mesh[] = [];
-    for (let i = 0; i < 4; i++) {
-      const k = new THREE.Mesh(new THREE.SphereGeometry(0.13 * scale, 8, 6), glowMaterial(i % 2 ? color : 0xffffff, 0.94));
-      k.position.set((i - 1.5) * 0.16 * scale, 0.12 * Math.sin(i), 0);
-      group.add(k); knuckles.push(k);
-    }
-    this.addTask(group, 0.3, (k) => {
-      const hit = Math.sin(k * Math.PI);
-      group.position.z = at.z + (1 - hit) * 0.55;
-      group.scale.setScalar(0.6 + hit * 0.75);
-      for (const m of knuckles) opacity(m, hit);
+    const group = new THREE.Group(); group.position.copy(at);
+    group.userData.dim = 1.6;
+    // Two pressure shells open off the point of contact, with speed lines between
+    const shells = [0, 1].map((i) => {
+      const shell = new THREE.Mesh(new THREE.TorusGeometry(0.34 * scale, 0.06 * scale, 10, 48), glowMaterial(i ? color : 0xffffff, 0));
+      shell.rotation.set(0.25 - i * 0.6, 0.5 + i * 0.4, 0);
+      group.add(shell);
+      return shell;
     });
+    this.elements.emit({ n: 22, spread: 0.1, burst: 9 * scale, life: 0.24, size: 0.12, colors: [0xffffff, 0xffe2b8, color], sprite: Sprite.Streak, power: 1.8, drag: 3 }, at);
+    this.addTask(group, 0.34, (k) => shells.forEach((shell, i) => {
+      const t = Math.max(0, Math.min(1, k * 1.25 - i * 0.18));
+      shell.scale.setScalar(0.3 + Math.sqrt(t) * (2 + i * 0.5));
+      opacity(shell, t <= 0 ? 0 : (1 - t) * (1 - t));
+    }));
   }
 
   private rockImpact(at: THREE.Vector3, color: number, scale: number): void {
@@ -2933,7 +2593,7 @@ export class MoveFX3D {
     const rocks: THREE.Mesh[] = [];
     for (let i = 0; i < 8; i++) {
       const a = i / 8 * Math.PI * 2;
-      const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.13 * scale, 0), glowMaterial(i % 2 ? color : 0xd7bd8c, 0.95));
+      const r = stoneMesh(0.13 * scale, i % 2 ? color : 0xd7bd8c);
       r.position.set(at.x + Math.cos(a) * 0.45, 0, at.z + Math.sin(a) * 0.45);
       group.add(r); rocks.push(r);
     }
@@ -2955,12 +2615,15 @@ export class MoveFX3D {
     impact?: () => void,
     done?: () => void,
   ): void {
+    refineEffect(group);
     this.root.add(group);
     this.active.push({ group, t: 0, dur, update, impactAt, impact, done });
   }
 
   update(dt: number): void {
     const step = Math.min(0.05, Math.max(0, dt));
+    tickFxShapes(step);
+    this.elements.update(step);
     for (const fx of this.persistentStatuses.values()) {
       fx.t += step;
       fx.group.position.copy(fx.anchor.position);
@@ -3025,23 +2688,63 @@ function statusSegmentMesh(a: THREE.Vector3, b: THREE.Vector3, radius: number, c
   return mesh;
 }
 
-function rockMaterial(color: number): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({
-    color,
-    roughness: 0.9,
-    metalness: 0.04,
-    flatShading: true,
-    emissive: new THREE.Color(color).multiplyScalar(0.12),
-    transparent: true,
-  });
+/** Blade-shaped arc along x: pointed at both ends, thickest in the middle. */
+function crescent(length: number, thickness: number): THREE.BufferGeometry {
+  const pos: number[] = [], idx: number[] = [], steps = 22;
+  for (let i = 0; i <= steps; i++) {
+    const u = (i / steps) * 2 - 1, x = u * length, bow = (1 - u * u) * length * 0.3;
+    const w = thickness * Math.pow(1 - u * u, 0.8);
+    pos.push(x, bow + w, 0, x, bow - w * 0.5, 0);
+    if (i < steps) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  return g;
 }
+
+/** Jagged stone lance, wide foot down. */
+function stoneSpike(radius: number, height: number, color: number): THREE.Mesh {
+  const geo = new THREE.ConeGeometry(radius, height, 8, 7).toNonIndexed();
+  const pos = geo.getAttribute('position'), tint = new Float32Array(pos.count * 3);
+  const base = new THREE.Color(color), c = new THREE.Color(), seed = Math.random() * 40;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), a = Math.atan2(z, x), h = y / height + 0.5;
+    const chip = 1 + 0.26 * Math.sin(a * 2 + seed) * Math.sin(h * 9 + seed) + 0.14 * Math.sin(a * 5 + h * 17);
+    pos.setXYZ(i, x * chip + Math.sin(h * 5 + seed) * radius * 0.16, y, z * chip);
+    c.copy(base).multiplyScalar(0.6 + h * 0.75 + 0.14 * Math.sin(h * 26 + seed)).toArray(tint, i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(tint, 3));
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true, transparent: true }));
+}
+
+/** Breaking wave: a sheet that rises and curls forward (+z) at the lip. */
+function waveGeometry(halfWidth: number, height: number, color: number): THREE.BufferGeometry {
+  const geo = new THREE.PlaneGeometry(2, 1, 44, 16), pos = geo.getAttribute('position');
+  const tint = new Float32Array(pos.count * 4), deep = new THREE.Color(color).multiplyScalar(0.55), crest = new THREE.Color(0xeafaff), c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const u = pos.getX(i), v = pos.getY(i) + 0.5, end = 1 - Math.pow(Math.abs(u), 3) * 0.55;
+    const lip = v * v * v, ripple = Math.sin(u * 9) * 0.05 + Math.sin(u * 4.3 + 1) * 0.07;
+    pos.setXYZ(i, u * halfWidth, height * end * (Math.sin(v * 1.9) + ripple * v), height * (lip * 0.62 - v * 0.12 + ripple * 0.7) - u * u * height * 0.35);
+    c.copy(deep).lerp(crest, Math.min(1, v ** 4 + Math.max(0, ripple) * v * 2.2)).toArray(tint, i * 4);
+    tint[i * 4 + 3] = Math.min(1, (1 - Math.abs(u)) * 4) * Math.min(1, 0.25 + v * 2.5);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(tint, 4));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const GLOW = 0.6;
 
 function opacity(mesh: THREE.Object3D, value: number): void {
   const material = (mesh as THREE.Mesh).material;
   const mats = Array.isArray(material) ? material : material ? [material] : [];
   for (const m of mats) {
     const mm = m as THREE.Material & { opacity: number; transparent: boolean };
-    mm.transparent = true; mm.opacity = Math.max(0, Math.min(1, value));
+    // Glowing primitives are only the light inside an attack; particles are its body.
+    const dim = mm.blending === THREE.AdditiveBlending ? GLOW * (mesh.parent?.userData.dim ?? 1) : 1;
+    mm.transparent = true; mm.opacity = Math.max(0, Math.min(1, value * dim));
   }
 }
 

@@ -7,7 +7,7 @@ export const RYEO_BATTLE_TEST_TEAM = [
   { id: 0, level: 52, custom: 'martbadger' },
   { id: 462, level: 52 },
   { id: 373, level: 53 },
-  { id: 381, level: 54 },
+  { id: 149, level: 54 },
 ] as const;
 
 /** Apply the same battle setup used by the post-capture Jeju Vents scene. */

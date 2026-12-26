@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { captureSound } from './CaptureSequence';
+import type { CaptureState } from '../engine3d/CaptureBall';
 import { battlePokemonModelKey } from './BattlePokemonSprite';
 import { playPokemonCry } from './PokemonCry';
 
@@ -17,6 +19,8 @@ const BALL_STYLES: Record<string, BallStyle> = {
   greatball:  { top: 0x285ea8, wood: 0x966135, accent: 0xd43f2f, clasp: 0xe2b24e, button: 0xfff4d8 },
   ultraball:  { top: 0x272a33, wood: 0x85552e, accent: 0xe8bc4c, clasp: 0xe8bc4c, button: 0xffe69c },
   masterball: { top: 0x6c358e, wood: 0x7d4c2a, accent: 0xe8b84e, clasp: 0xf0c65a, button: 0xfff6e0 },
+  // Team display only: the Ball of a Pokémon that can no longer battle
+  fainted:    { top: 0x6a6d74, wood: 0x8b8e95, accent: 0x9a9da4, clasp: 0xa6a9b0, button: 0xc2c4c9 },
 };
 
 function styleFor(key: BattleBallKey): BallStyle {
@@ -81,7 +85,7 @@ export function drawBattleBall(
   g.fillStyle(style.wood, 1);
   g.slice(x, y, r, Phaser.Math.DegToRad(0), Phaser.Math.DegToRad(180), false);
   g.fillPath();
-  g.lineStyle(Math.max(1, r * 0.09), 0xba844f, 0.62);
+  g.lineStyle(Math.max(1, r * 0.09), ballKey === 'fainted' ? 0xa2a5ab : 0xba844f, 0.62);
   g.beginPath();
   g.arc(x, y + r * 0.06, r * 0.70, Phaser.Math.DegToRad(24), Phaser.Math.DegToRad(156), false);
   g.strokePath();
@@ -108,13 +112,13 @@ export function drawBattleBall(
   const chimX = x + lean * 0.75;
   g.fillStyle(style.clasp, 1);
   g.fillRoundedRect(chimX - r * 0.26, y - r - r * 0.22, r * 0.52, r * 0.26, 1.5);
-  g.fillStyle(0xf5cf6e, 1);
+  g.fillStyle(ballKey === 'fainted' ? 0xb4b7bd : 0xf5cf6e, 1);
   g.fillRect(chimX - r * 0.18, y - r - r * 0.30, r * 0.36, r * 0.10);
   g.fillStyle(0x201c20, 1);
   g.fillRect(chimX - r * 0.10, y - r - r * 0.31, r * 0.20, r * 0.06);
 
   // Soft watercolor sheen on upper Tumblestone dome
-  g.fillStyle(0xffead2, 0.38);
+  g.fillStyle(ballKey === 'fainted' ? 0xffffff : 0xffead2, ballKey === 'fainted' ? 0.16 : 0.38);
   g.fillEllipse(x - r * 0.34 + lean * 0.4, y - r * 0.44, r * 0.40, r * 0.24);
 
   // Dark forged-iron equatorial seam ring + brass clasp & ivory release stud
@@ -173,10 +177,21 @@ export function playBallSendOut(
   const endX = target.x;
   const endY = target.y;
 
+  // The 3D stage throws a real Ball that opens in the air; the drawing below is
+  // only for when there is no stage to throw it on.
+  const show = (state: CaptureState | null): boolean => {
+    const ask = { target: pokemon, state, sendOut: true, handled: false };
+    scene.events.emit('pk3d-capture', ask);
+    return ask.handled;
+  };
+  const staged = !options.skipBall && show({ stage: 'flight', k: 0, ballKey });
+  const plain = !options.skipBall && !staged;
+  if (!options.skipBall) captureSound(scene, 'throw');
+
   const ball = scene.add.graphics().setDepth(28).setData('no3d', true);
-  ball.setVisible(!options.skipBall);
+  ball.setVisible(plain);
   const flight = { t: 0 };
-  if (!options.skipBall) drawBattleBall(ball, startX, startY, ballKey, 12);
+  if (plain) drawBattleBall(ball, startX, startY, ballKey, 12);
 
   scene.tweens.add({
     targets: flight,
@@ -185,12 +200,16 @@ export function playBallSendOut(
     ease: 'Cubic.easeOut',
     onUpdate: () => {
       const t = flight.t;
+      if (staged) { show({ stage: 'flight', k: t, ballKey }); return; }
       const x = Phaser.Math.Linear(startX, endX, t);
       const y = Phaser.Math.Linear(startY, endY, t) - Math.sin(t * Math.PI) * 105;
-      if (!options.skipBall) drawBattleBall(ball, x, y, ballKey, 12, 0, t * Math.PI * 6);
+      if (plain) drawBattleBall(ball, x, y, ballKey, 12, 0, t * Math.PI * 6);
     },
     onComplete: () => {
-      if (!options.skipBall) drawBattleBall(ball, endX, endY, ballKey, 12, 7);
+      if (plain) drawBattleBall(ball, endX, endY, ballKey, 12, 7);
+      if (!options.skipBall) captureSound(scene, 'open');
+      if (staged) scene.tweens.addCounter({ from: 0, to: 1, duration: 1050, onUpdate: tw => show({ stage: 'release', k: tw.getValue() ?? 0, ballKey }), onComplete: () => show(null) });
+      if (!staged) {
       const flash = scene.add.circle(endX, endY, 9, 0xfff0c2, 0.95)
         .setDepth(27).setBlendMode(Phaser.BlendModes.ADD);
       scene.tweens.add({ targets: flash, scale: 6, alpha: 0, duration: 360, onComplete: () => flash.destroy() });
@@ -223,7 +242,8 @@ export function playBallSendOut(
           onComplete: () => spark.destroy(),
         });
       }
-      scene.time.delayedCall(90, () => {
+      }
+      scene.time.delayedCall(staged ? 150 : 90, () => {
         playPokemonCry(scene, battlePokemonModelKey(pokemon) || pokemon.texture.key, 'sendout', {
           isAlpha: Boolean(pokemon.getData?.('battleBossThreat')),
         });

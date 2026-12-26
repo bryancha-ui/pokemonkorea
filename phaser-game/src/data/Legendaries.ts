@@ -30,14 +30,54 @@ export const LEGENDARY_IDS = new Set<number>([
   1014, 1015, 1016, 1017, 1020, 1021, 1022, 1023, 1024, 1025,
 ]);
 
+export const LEGENDARY_CUSTOM_KEYS = new Set<string>([
+  // Custom Onnuri myth/shrine legendaries flagged `legendary: true` in Pokedex.ts
+  'moktakgwi',
+  'nabicocoon',
+  'nabihalmang',
+  'hwanwoong',
+  'poongbaek',
+  'woosa',
+  'woonsa',
+  'noeryong',
+]);
+
 export function isLegendary(id: number): boolean {
   return LEGENDARY_IDS.has(id);
+}
+
+export function isLegendaryCustom(key?: string): boolean {
+  return !!key && LEGENDARY_CUSTOM_KEYS.has(key);
 }
 
 // Strong but NON-legendary substitutes (pseudo-legendaries / heavy hitters).
 const SUBS = [248, 149, 376, 445, 373, 635, 306, 464, 530, 612];
 
+// Strong NON-legendary custom substitutes paired with custom legendary keys.
+const CUSTOM_SUBS: Record<string, string> = {
+  poongbaek: 'falcrush',
+  woosa: 'turtleship',
+  woonsa: 'thunderon',
+  noeryong: 'seuphaisin',
+  moktakgwi: 'daejangseung',
+  nabicocoon: 'hallowknight',
+  nabihalmang: 'hallowknight',
+  hwanwoong: 'seuphaisin',
+};
+
 /** Return a safe, non-legendary id for a trainer's Pokémon (id `0` = custom is untouched). */
 export function deLegendify(id: number): number {
   return isLegendary(id) ? SUBS[id % SUBS.length] : id;
+}
+
+/** Return a safe, non-legendary trainer roster entry (guards both numeric IDs and custom legendaries). */
+export function deLegendifyEntry<T extends { id: number; level: number; custom?: string }>(entry: T): T {
+  if (entry.custom) {
+    if (isLegendaryCustom(entry.custom)) {
+      return { ...entry, custom: CUSTOM_SUBS[entry.custom] ?? 'seuphaisin' };
+    }
+    return entry;
+  }
+  const safeId = deLegendify(entry.id);
+  return safeId === entry.id ? entry : { ...entry, id: safeId };
 }

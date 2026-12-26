@@ -249,7 +249,7 @@ export class JejuVentScene extends Phaser.Scene {
             { id: 0, level: 52, custom: 'martbadger' },  // Steel/Dark — bulky support
             { id: 462, level: 52 },                      // Magnezone (Electric/Steel) — coverage
             { id: 373, level: 53 },                      // Salamence (Dragon/Flying) — sweeper
-            { id: 381, level: 54 },                      // Kyogre (Water) — ace
+            { id: 149, level: 54 },                      // Dragonite (Dragon/Flying) — ace
           ]));
           this.registry.set('trainerExpPool', 3600);
           this.registry.set('trainerReturnScene', 'JejuVentScene');

@@ -1,3 +1,4 @@
+import type { Surroundings } from './ThreeStage';
 import { localLight } from './LocalLight';
 import { atmosphere } from './Atmosphere';
 import { waterSurface } from './WaterSurface';
@@ -47,7 +48,7 @@ export type DioramaPropKind =
 export interface PropPlot {
   x: number; y: number;
   kind: 'tree' | 'pine' | 'palm' | 'lantern' | 'rock' | 'flower' | 'glowplant' | 'woodbridge' | 'icestatue' | 'rail' | 'obelisk' | 'statue' | 'arch' | 'pot' | 'streetlamp' | 'minecart' | 'cherry' | 'stall' | 'waterfall' | 'boat' | 'fishstall' | 'crates' | 'dryingrack' | 'bollard' | 'buoy' | 'net'
-  | 'trainingpost' | 'strawdummy' | 'weaponrack' | 'sparringring' | 'banner' | 'bellframe' | 'meditationrock' | 'firewood' | 'pokeball' | 'starterbench' | 'ferry'
+  | 'trainingpost' | 'strawdummy' | 'weaponrack' | 'sparringring' | 'banner' | 'bellframe' | 'meditationrock' | 'firewood' | 'pokeball' | 'starterbench' | 'ferry' | 'cairn' | 'summitcairn' | 'fortgate'
   | DioramaPropKind
   | StoreFixtureKind;
   scale?: number; rot?: number;
@@ -55,9 +56,13 @@ export interface PropPlot {
   w?: number; d?: number; color?: number; // fixture footprint / ferry beam / theme
   active?: boolean;
 }
-import { allowsHeavy3DAssets } from './GlbModels';
 import { getProp, pickProp, primeProps, propById, propFailed, propLoading, propsFor } from './PropModels';
 import type { EnvProfile } from './ThreeStage';
+import { EARTH, EARTH_BUMP } from './NaturalGround';
+import { makeTurf, type Turf } from './Turf';
+import { makeCairn } from './Cairn';
+import { makeCityBlock, makeFortGate } from './CityBlock';
+import { GROUND_NOISE } from './Daylight';
 
 let sharedTerrainNormalBase: THREE.Texture | null = null;
 function getTerrainMicroNormal(cols: number, rows: number): THREE.Texture | null {
@@ -114,6 +119,10 @@ export interface TerrainResult {
   env: EnvProfile;
   /** playerPos is local to this terrain group (tiles, x/z). */
   update(t: number, playerPos?: { x: number; z: number } | null): void;
+  /** Lays tall grass flat around a point (tiles, local); `k` is how far, 0–1. */
+  press?: { x: number; z: number; k: number } | null;
+  /** Tall grass growing at a point (tiles, local). */
+  grassy?(x: number, z: number): boolean;
   /** world size in tiles */
   cols: number; rows: number;
   /** detected building plots (debug/inspection) */
@@ -122,6 +131,10 @@ export interface TerrainResult {
   blockers: { node: THREE.Object3D; r: number; fade: number }[];
   /** environment classifier inputs (debug) */
   envStats: { dark: number; vivid: number; light: number };
+  /** walkable surface elevation (in terrain-local units) at local tile coords (x, z) */
+  surfaceY?: (x: number, z: number) => number;
+  /** Land and sea beyond the map edge; absent indoors and underground */
+  surroundings?: Surroundings;
 }
 
 interface HSL { h: number; s: number; l: number }
@@ -143,51 +156,6 @@ function rgbToHsl(r: number, g: number, b: number): HSL {
 type Cell =
   | 'flat' | 'wall-high' | 'wall-low' | 'tree' | 'pine' | 'grass' | 'flower'
   | 'water' | 'rock' | 'building';
-
-// ── Built-in facade texture ─────────────────────────────────────────────────
-// The previous code requested optional facade.png/roof.png files that were not
-// shipped, producing two guaranteed 404s on every fresh mobile session. Keep
-// the exact procedural facade and painted-footprint roof without the requests.
-
-function proceduralFacade(): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = c.height = 96;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#f2ede4'; ctx.fillRect(0, 0, 96, 96);
-  ctx.fillStyle = '#d8d2c6'; ctx.fillRect(0, 88, 96, 8);         // base course
-  for (let ry = 0; ry < 2; ry++) {
-    for (let rx = 0; rx < 2; rx++) {
-      const x = 14 + rx * 44, y = 14 + ry * 38;
-      ctx.fillStyle = '#5f7f9f'; ctx.fillRect(x - 2, y - 2, 28, 26);
-      ctx.fillStyle = '#bcd8ee'; ctx.fillRect(x, y, 24, 22);
-      ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.fillRect(x + 2, y + 2, 8, 18);
-    }
-  }
-  return c;
-}
-
-function facadeMaterial(tint: number, repX: number, repY: number): THREE.MeshToonMaterial {
-  const base = new THREE.CanvasTexture(proceduralFacade());
-  base.colorSpace = THREE.SRGBColorSpace;
-  base.wrapS = base.wrapT = THREE.RepeatWrapping;
-  base.repeat.set(repX, repY);
-  return new THREE.MeshToonMaterial({ map: base, color: tint, gradientMap: toonRamp() });
-}
-
-function roofMaterial(
-  groundTex: THREE.Texture,
-  b: { x: number; z: number; w: number; d: number },
-  cols: number, rows: number,
-): THREE.MeshBasicMaterial {
-  // Default: the building's own painted footprint (keeps the original design).
-  const crop = groundTex.clone();
-  crop.repeat.set(b.w / cols, b.d / rows);
-  crop.offset.set(b.x / cols, (rows - (b.z + b.d)) / rows);
-  crop.needsUpdate = true;
-  // Unlit for the same reason as the ground: the roof IS the original painting.
-  return new THREE.MeshBasicMaterial({ map: crop });
-}
 
 function classify(hsl: HSL, snowy: boolean, variance = 0, cavey = false, interior = false, grass3D = false): Cell {
   const { h, s, l } = hsl;
@@ -383,36 +351,57 @@ export function buildTerrain(
     emissiveIntensity: interior ? 0.13 : 0.056,
     envMapIntensity: 0.28,
   });
+  // Streets keep their ruled edges; everything grown or trodden loses them
+  const wander = !cityTiles3D && !flatTerrain3D && kinds.length > 0;
   if (!interior) {
     groundMat.onBeforeCompile = (shader) => {
       shader.uniforms.uArceusCloudTime = arceusCloudTime;
       shader.uniforms.uArceusCloudStrength = arceusCloudStrength;
       shader.uniforms.uArceusMapSpan = arceusMapSpan;
+      shader.uniforms.uWander = { value: wander ? 1 : 0 };
       shader.fragmentShader =
-        'uniform float uArceusCloudTime;\nuniform float uArceusCloudStrength;\nuniform vec2 uArceusMapSpan;\n' +
-        shader.fragmentShader.replace(
-          '#include <opaque_fragment>',
-          `#ifdef USE_MAP
-          if ( uArceusCloudStrength > 0.001 ) {
-            vec2 pkWorldXZ = vMapUv * uArceusMapSpan;
-            vec2 pkDriftA = pkWorldXZ * 0.075 + vec2( uArceusCloudTime * 0.032, uArceusCloudTime * 0.019 );
-            vec2 pkDriftB = pkWorldXZ * 0.135 - vec2( uArceusCloudTime * 0.021, -uArceusCloudTime * 0.026 );
-            float pkCloud = 0.5 + 0.30 * sin( pkDriftA.x + cos( pkDriftA.y * 1.3 ) )
-                                + 0.20 * cos( pkDriftB.y + sin( pkDriftB.x * 1.2 ) );
-            float pkShadowMask = smoothstep( 0.34, 0.72, pkCloud );
-            vec3 pkCloudShade = mix( vec3( 0.81, 0.86, 0.96 ), vec3( 1.04, 1.02, 0.97 ), pkShadowMask );
-            outgoingLight *= mix( vec3( 1.0 ), pkCloudShade, uArceusCloudStrength * 1.35 );
-          }
-          #endif
-          #include <opaque_fragment>`,
-        );
+        'uniform float uArceusCloudTime;\nuniform float uArceusCloudStrength;\nuniform float uWander;\nuniform vec2 uArceusMapSpan;\nfloat pkRelief=0.;\n' + EARTH + '\n' +
+        shader.fragmentShader
+          .replace('#include <map_fragment>', `
+            vec2 g = vec2( vMapUv.x, 1.0 - vMapUv.y ) * uArceusMapSpan;
+            vec2 stray = pkWander( g ) * uWander / uArceusMapSpan;
+            // Only what grows or is trodden may stray; laid stone keeps its drawing
+            vec3 laid = texture2D( map, vMapUv ).rgb;
+            float loose = step( 1.10, max( laid.g, laid.r ) / max( laid.b, 0.004 ) );
+            vec3 painted = mix( laid, texture2D( map, vMapUv + vec2( stray.x, -stray.y ) ).rgb, loose );
+            float earthRough;
+            #ifdef PK_SNOW
+              diffuseColor.rgb *= painted;
+            #else
+              diffuseColor.rgb *= pkEarth( g, painted, length( vViewPosition ), pkRelief, earthRough );
+            #endif`)
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + EARTH_BUMP)
+          .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;')
+          .replace('#include <opaque_fragment>', `
+            #ifdef PK_SNOW
+              // Wind ripples, blue hollows and ice crystals that catch the eye as the camera moves
+              float ripple = sin( g.x * 3.1 + g.y * 5.2 + pkNoise( g * 0.9 ) * 6.0 ) * 0.5 + 0.5;
+              float snowy = smoothstep( 0.55, 0.75, dot( diffuseColor.rgb, vec3( 0.333 ) ) );
+              outgoingLight *= mix( vec3( 1.0 ), mix( vec3( 0.90, 0.95, 1.03 ), vec3( 1.03 ), ripple ), snowy * 0.8 );
+              vec2 cellId = floor( g * 38.0 );
+              float facet = pkHash( cellId + floor( normalize( vViewPosition ).xy * 24.0 ) );
+              outgoingLight += snowy * step( 0.9965, facet ) * 0.55 * dot( outgoingLight, vec3( 0.333 ) );
+              outgoingLight *= mix( vec3( 0.84, 0.89, 0.90 ), vec3( 1.10, 1.06, 0.96 ), smoothstep( 0.22, 0.78, pkNoise( g * 0.17 ) * 0.6 + pkNoise( g * 0.45 + 5.0 ) * 0.4 ) );
+            #endif
+            if ( uArceusCloudStrength > 0.001 ) {
+              // Slow cloud shadows crossing the land
+              float cover = pkNoise( g * 0.055 + uArceusCloudTime * vec2( 0.012, 0.007 ) ) * 0.65 + pkNoise( g * 0.13 + uArceusCloudTime * vec2( 0.02, 0.011 ) ) * 0.35;
+              outgoingLight *= mix( vec3( 1.0 ), mix( vec3( 0.60, 0.68, 0.82 ), vec3( 1.05, 1.03, 0.98 ), smoothstep( 0.36, 0.60, cover ) ), min( 1.0, uArceusCloudStrength * 2.4 ) );
+            }
+            #include <opaque_fragment>`);
     };
-    groundMat.customProgramCacheKey = () => 'pk-hisui-terrain-cloud-v1';
+    groundMat.customProgramCacheKey = () => 'pk-natural-ground-v1';
   }
   const segX = !interior && !flatTerrain3D ? Math.min(64, Math.max(8, cols * 2)) : 1;
   const segZ = !interior && !flatTerrain3D ? Math.min(64, Math.max(8, rows * 2)) : 1;
   const groundGeo = new THREE.PlaneGeometry(cols, rows, segX, segZ);
-  if (!interior && !flatTerrain3D && !cityTiles3D && segX > 1 && segZ > 1) {
+  const hasMeadowSwell = !interior && !flatTerrain3D && !cityTiles3D && segX > 1 && segZ > 1;
+  if (hasMeadowSwell) {
     // Organic Hisui meadow micro-relief: subtle undulating earth normals that catch
     // golden-hour grazing light while staying flush at map edges and building plots.
     const posAttr = groundGeo.getAttribute('position') as THREE.BufferAttribute;
@@ -442,7 +431,8 @@ export function buildTerrain(
   const skirt = new THREE.Mesh(new THREE.BoxGeometry(cols, 0.46, rows), skirtMat);
   skirt.name = 'generated-terrain-skirt';
   skirt.userData.noShadow = true;
-  skirt.position.set(cols / 2, -0.25, rows / 2);
+  // Clear of the ±0.024 meadow relief: any higher and bare earth pokes through every dip.
+  skirt.position.set(cols / 2, -0.28, rows / 2);
   group.add(skirt);
 
   // ── Sample average color per tile ──
@@ -498,6 +488,7 @@ export function buildTerrain(
     }
   }
   const snowy = lightCells / total > 0.4 || (kinds.length>0 && /Seorae|Baekdu|Snowfield|IceCave|Samjiyon|NorthernReaches/.test(sceneKey));
+  if (snowy && !interior) groundMat.defines = { ...groundMat.defines, PK_SNOW: '' };
   const caveNamed = /cave|mine|vent|cavern|tunnel|grotto|hideout|ruins/i.test(sceneKey);
   const cavey = caveNamed
     ? darkCells / total > 0.3
@@ -1004,7 +995,7 @@ export function buildTerrain(
   }
 
   const canopy = /Chilbo/.test(sceneKey) ? 0xd35c36 : /Geumgang|HanRiver/.test(sceneKey) ? 0xf798b3 :
-    /Forest|Route5/.test(sceneKey) ? 0x357f61 : 0x57a453;
+    /Forest|Route5/.test(sceneKey) ? 0x46915c : 0x57a453;
   const trees: InstancedProp = snowy ? makePines(nTree + 8) : makeTrees(nTree + 8,canopy);
   const safeGrassDensity = Math.max(0, Math.min(6, grassDensity3D));
   const grassCapacity = Math.ceil(nGrass * safeGrassDensity) + 8;
@@ -1016,27 +1007,7 @@ export function buildTerrain(
   const walls = new WallBuilder();
 
 
-  // Blend a bounded number of locally vendored CC0 nature models into the
-  // instanced procedural foliage. The cap keeps large routes draw-call friendly
-  // while giving forests and rocky areas authored silhouettes and variation.
   primeProps();
-  const sceneryDefs = propsFor('scenery').filter(d => d.tags?.includes('naturefree'));
-  const natureTreeDefs = sceneryDefs.filter(d => d.tags?.includes('tree') && !d.tags?.includes('pine'));
-  const natureRockDefs = sceneryDefs.filter(d => d.tags?.includes('rock'));
-  const pendingScenery: {
-    group: THREE.Group;
-    def: import('./PropModels').PropDef;
-    scale: number;
-    rot: number;
-    wait: number;
-  }[] = [];
-  let communityNatureCount = 0;
-  // How many authored Kenney nature models a single map may place (trees, rocks and
-  // the rocks/pines that dress mountain ridges all draw from this shared budget).
-  // Each is its own draw call, so this trades a fuller Pokémon-style world against
-  // mobile frame-rate — bump it up on desktop-only builds.
-  const NATURE_BUDGET = allowsHeavy3DAssets() ? 56 : 24;
-
   const rnd = mulberry(12345);
 
   // Merge horizontal runs of wall cells into single blocks; place props per cell.
@@ -1079,19 +1050,7 @@ export function buildTerrain(
             const x = cx + (rnd() - 0.5) * 0.3;
             const z = cz + (rnd() - 0.5) * 0.3;
             const rot = rnd() * Math.PI * 2;
-            // Keep snow on every pine. Generic evergreen props have bare
-            // green branches, so use the instanced snow-laden model here.
-            const tileKind = kinds[r * cols + c] ?? '';
-            const natureDef = !snowy && tileKind !== 'PALM' && tileKind !== 'TANGERINE' && communityNatureCount < NATURE_BUDGET && rnd() > 0.42
-              ? pickProp(natureTreeDefs, c * 31 + r * 17)
-              : null;
-            if (natureDef) {
-              const holder = new THREE.Group();
-              holder.position.set(x, 0, z);
-              group.add(holder);
-              pendingScenery.push({ group: holder, def: natureDef, scale: 1.5 + rnd() * 0.8, rot, wait: 0 });
-              communityNatureCount++;
-            } else {
+            {
               if (kinds[r*cols+c]==='PALM') {
                 const palm=makePalmTree(r*cols+c);
                 palm.position.set(x,0,z);
@@ -1139,18 +1098,7 @@ export function buildTerrain(
             const x = cx + (rnd() - 0.5) * 0.4;
             const z = cz + (rnd() - 0.5) * 0.4;
             const rot = rnd() * Math.PI * 2;
-            const natureDef = communityNatureCount < NATURE_BUDGET && rnd() > 0.4
-              ? pickProp(natureRockDefs, c * 19 + r * 37)
-              : null;
-            if (natureDef) {
-              const holder = new THREE.Group();
-              holder.position.set(x, 0, z);
-              group.add(holder);
-              pendingScenery.push({ group: holder, def: natureDef, scale: 0.6 + rnd() * 0.55, rot, wait: 0 });
-              communityNatureCount++;
-            } else {
-              rocks.place(x, z, 0.7 + rnd() * 0.6, rot);
-            }
+            rocks.place(x, z, 0.7 + rnd() * 0.6, rot);
           }
           break;
         }
@@ -1196,36 +1144,10 @@ export function buildTerrain(
   const blockers: { node: THREE.Object3D; r: number; fade: number }[] = [];
   const pendingProps: { group: THREE.Group; fallback: THREE.Group; def: import('./PropModels').PropDef; b: typeof buildings[number]; h: number; rot: number }[] = [];
 
-  /** Facade+roof volume built from the original painted art (always available). */
-  const extrudeBuilding = (b: typeof buildings[number], into: THREE.Object3D, local = false) => {
-    const h = plotHeight(b.w, b.d);
-    const floors = Math.max(1, Math.round(h / 1.95));
-    const cx = local ? 0 : b.x + b.w / 2, cz = local ? 0 : b.z + b.d / 2;
-    const wallMat = facadeMaterial(b.tint, Math.max(1, Math.round((b.w + b.d) / 2 * 0.8)), floors);
-    const wallsBox = new THREE.Mesh(new THREE.BoxGeometry(b.w, h, b.d), wallMat);
-    wallsBox.position.set(cx, h / 2, cz);
-    into.add(wallsBox);
-    // Layered plinth and corner rhythm make a generic extrusion read as a
-    // designed building rather than a single texture-wrapped cube.
-    const base = new THREE.Mesh(
-      new THREE.BoxGeometry(b.w + 0.08, 0.18, b.d + 0.08),
-      new THREE.MeshToonMaterial({ color: 0xd8d1c4, gradientMap: toonRamp() }),
-    );
-    base.position.set(cx, 0.09, cz);
-    into.add(base);
-    const roofH = Math.max(0.48, Math.min(1.25, Math.min(b.w, b.d) * 0.24));
-    const roof = new THREE.Mesh(
-      makeHipRoofGeometry(b.w + 0.54, b.d + 0.54, roofH),
-      roofMaterial(tex, b, cols, rows),
-    );
-    roof.position.set(cx, h + 0.02, cz);
-    into.add(roof);
-    const eave = new THREE.Mesh(
-      new THREE.BoxGeometry(b.w + 0.5, 0.11, b.d + 0.5),
-      new THREE.MeshToonMaterial({ color: 0x4a4038, gradientMap: toonRamp() }),
-    );
-    eave.position.set(cx, h + 0.015, cz);
-    into.add(eave);
+  /** An ordinary town building for a plot that names no model of its own. */
+  const extrudeBuilding = (b: typeof buildings[number], into: THREE.Object3D) => {
+    const block = makeCityBlock(b.w, b.d, plotHeight(b.w, b.d), b.x * 31 + b.z * 17 + b.w * 7 + b.d * 13, snowy, /Pyeongyang|Kaesong|Sinuiju|Hamhung|Northern|Nosdan/i.test(sceneKey));
+    into.add(block);
   };
 
   /** A recognisable three-stone dolmen while its authored Draco GLB decodes.
@@ -1388,7 +1310,6 @@ export function buildTerrain(
   // scene.buildingPlots). Every other footprint falls back to the procedural
   // facade+roof extruded straight from that scene's own painted art, so each
   // city keeps looking like itself.
-  const cityfreeDefs = freeBuildings ? propsFor('building').filter(d => d.tags?.includes('cityfree')) : [];
   // Regional pool of generic Higgsfield buildings for model-less footprints,
   // replacing the old facade-texture box extrusion. Picked deterministically per
   // footprint so each city stays stable between loads.
@@ -1399,6 +1320,8 @@ export function buildTerrain(
     : 'gen-town';
   const genericDefs = propsFor('building').filter(d => d.tags?.includes(genericRegion));
   const placeGenericBuilding = (b: typeof buildings[number]): boolean => {
+    // Capital streets are mid-rise: one cottage stretched over a city plot reads as a toy
+    if (genericRegion === 'gen-city' || (genericRegion === 'gen-north' && b.w * b.d >= 20)) return false;
     const gdef = pickProp(genericDefs, b.x * 31 + b.z * 17 + Math.round(b.w * 7 + b.d * 13));
     if (!gdef) return false;
     const holder = new THREE.Group();
@@ -1406,7 +1329,7 @@ export function buildTerrain(
     holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
     group.add(holder);
     const fallback = new THREE.Group();
-    extrudeBuilding(b, fallback, true);
+    extrudeBuilding(b, fallback);
     holder.add(fallback);
     pendingProps.push({ group: holder, fallback, def: gdef, b, h: plotHeight(b.w, b.d), rot: 0 });
     blockers.push({ node: holder, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
@@ -1604,37 +1527,18 @@ export function buildTerrain(
       const bg = new THREE.Group();
       bg.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
       group.add(bg);
-      extrudeBuilding(b, bg, true);
+      extrudeBuilding(b, bg);
       blockers.push({ node: bg, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
       continue;
     }
     // Scene wants only its named landmarks in 3D — heuristic footprints are
     // skipped, while authored plots above remain visible.
     if (onlyNamedBuildings) continue;
-    // Towns without authored models can opt into free CC0 city buildings: pick
-    // one deterministically per footprint (so it's varied but stable).
-    if (freeBuildings) {
-      const fdef = pickProp(cityfreeDefs, b.x * 31 + b.z * 17);
-      if (fdef) {
-        const holder = new THREE.Group();
-        holder.name = `building:${fdef.id}`;
-        holder.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
-        group.add(holder);
-        // Face every free city building the same way — facade toward the camera (+z)
-        // like the named landmarks — instead of a random per-tile hash rotation.
-        const fallback = new THREE.Group();
-        extrudeBuilding(b, fallback, true);
-        holder.add(fallback);
-        pendingProps.push({ group: holder, fallback, def: fdef, b, h: plotHeight(b.w, b.d), rot: 0 });
-        blockers.push({ node: holder, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
-        continue;
-      }
-    }
     if (placeGenericBuilding(b)) continue;
     const bg = new THREE.Group();
     bg.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
     group.add(bg);
-    extrudeBuilding(b, bg, true);
+    extrudeBuilding(b, bg);
     blockers.push({ node: bg, r: Math.max(b.w, b.d) / 2 + 0.6, fade: 0 });
   }
 
@@ -1862,6 +1766,7 @@ export function buildTerrain(
 
   // Scene-pinned decorative props (pines, stone lanterns, ice statues), placed
   // at the centre of their tile.
+  const woodBridges: { x: number; z: number; hw: number; hd: number; scale: number; cos: number; sin: number }[] = [];
   for (const p of propPlots) {
     if (isDioramaKind(p.kind)) {
       const obj = spawnDioramaProp(
@@ -1914,10 +1819,24 @@ export function buildTerrain(
                                                         : p.kind === 'firewood' ? makeFirewoodStack()
                                                           : p.kind === 'pokeball' ? makePokeBallProp()
                                                           : p.kind === 'starterbench' ? makeStarterBenchProp()
+                                                          : p.kind === 'cairn' || p.kind === 'summitcairn' ? makeCairn(snowy, p.kind === 'summitcairn')
+                                                          : p.kind === 'fortgate' ? makeFortGate(p.w ?? 12, p.d ?? 3, p.len ?? 4, !p.active, snowy)
                                                           : makeIceStatue();
     obj.position.set(p.x + (storeFixture ? (p.w ?? 1) / 2 : 0.5), 0, p.y + (storeFixture ? (p.d ?? 1) / 2 : 0.5));
     if (p.scale) obj.scale.setScalar(p.scale);
     if (p.rot) obj.rotation.y = p.rot;
+    if (p.kind === 'woodbridge') {
+      const rot = p.rot ?? 0;
+      woodBridges.push({
+        x: p.x + 0.5,
+        z: p.y + 0.5,
+        hw: (p.w ?? 2) * 0.5,
+        hd: (p.d ?? 3) * 0.5,
+        scale: p.scale ?? 1,
+        cos: Math.cos(rot),
+        sin: Math.sin(rot),
+      });
+    }
     group.add(obj);
     const propRadius = p.kind === 'ferry'
       ? Math.max(p.len ?? 6.5, p.w ?? 2.4) / 2
@@ -1928,7 +1847,7 @@ export function buildTerrain(
   // ── AAA street layer ──
   // Rebuild roads and pavements as real 3D surfaces. The painted versions are
   // wiped from the ground decal first so nothing shows through the new meshes.
-  let cityDetail: { group: THREE.Group; update(t: number): void } | null = null;
+  let cityDetail: { group: THREE.Group; update(t: number): void; surfaceY(x: number, z: number): number } | null = null;
   if (!interior && cityTiles3D && tileMap && tileMap.length === rows && (tileMap[0]?.length ?? 0) === cols) {
     const gctx = ground.getContext('2d');
     if (gctx) {
@@ -1961,6 +1880,20 @@ export function buildTerrain(
     group.add(garden);
     tex.needsUpdate = true;
   }
+  let turf: Turf | null = null;
+  if (!interior && !snowy && env === 'day' && !/MineScene|Cavern|IceCave|Ocean|Ferry/.test(sceneKey)) {
+    const allow = new Uint8Array(cols * rows).fill(1), lift = new Float32Array(cols * rows);
+    for (let i = 0; i < allow.length; i++) {
+      const cell = cells[i];
+      if (cell === 'water' || cell === 'wall-high' || cell === 'wall-low') allow[i] = 0;
+      if (cityDetail) lift[i] = cityDetail.surfaceY(i % cols + .5, Math.floor(i / cols) + .5);
+    }
+    for (const b of [...knownPlots, ...buildings.map((b) => ({ x: b.x, y: b.z, w: b.w, h: b.d }))])
+      for (let z = Math.max(0, Math.floor(b.y)); z < Math.min(rows, b.y + b.h); z++)
+        for (let x = Math.max(0, Math.floor(b.x)); x < Math.min(cols, b.x + b.w); x++) allow[z * cols + x] = 0;
+    turf = makeTurf(tex, cols, rows, allow, lift, undefined, wander);
+    group.add(turf.mesh);
+  }
   if (!interior) {
     const minerals: THREE.Vector3[] = [];
     kinds.forEach((kind,i) => {
@@ -1973,15 +1906,59 @@ export function buildTerrain(
   const crowd = (!interior && crowdPlots.length) ? buildAmbientCrowd(crowdPlots) : null;
   if (crowd) group.add(crowd.group);
 
-  return {
-    group, env, cols, rows,
+  const surfaceY = (x: number, z: number): number => {
+    let h = 0;
+    if (cityDetail) {
+      h = cityDetail.surfaceY(x, z);
+    } else if (hasMeadowSwell) {
+      const edgeFade = Math.min(1, x * 0.5, (cols - x) * 0.5, z * 0.5, (rows - z) * 0.5);
+      h = (Math.sin(x * 0.62 + z * 0.41) * 0.55 + Math.cos(x * 1.15 - z * 0.88) * 0.45) * 0.024 * Math.max(0, edgeFade);
+    }
+    for (const b of woodBridges) {
+      const dx = x - b.x, dz = z - b.z;
+      const lx = (dx * b.cos - dz * b.sin) / b.scale;
+      const lz = (dx * b.sin + dz * b.cos) / b.scale;
+      if (Math.abs(lx) <= b.hw && Math.abs(lz) <= b.hd) {
+        const u = Math.max(0, Math.min(1, (lz + b.hd) / (b.hd * 2)));
+        const bridgeY = b.scale * (0.14 + 0.055 + Math.sin(u * Math.PI) * 0.08);
+        if (bridgeY > h) h = bridgeY;
+      }
+    }
+    return h;
+  };
+
+  let surroundings: Surroundings | undefined;
+  if (!interior && (env === 'day' || env === 'snow') && sceneKey !== 'SacredPeakScene') {
+    const wet = (n: number, at: (i: number) => number) => {
+      if (/OceanScene|FerryScene/.test(sceneKey)) return 1;
+      let hits = 0;
+      for (let i = 0; i < n; i++) if (cells[at(i)] === 'water') hits++;
+      return hits / n > 0.5 ? 1 : 0;
+    };
+    surroundings = {
+      x: cols / 2, z: rows / 2, w: cols / 2, d: rows / 2,
+      ground: snowy ? 0xd3e2ee : /Forest|Route5/.test(sceneKey) ? 0x3f7a4c : /Vent/.test(sceneKey) ? 0x6a6058 : 0x5c9148,
+      sea: 0x2f9dc0,
+      water: [
+        wet(cols, (i) => i), wet(rows, (i) => i * cols + cols - 1),
+        wet(cols, (i) => (rows - 1) * cols + i), wet(rows, (i) => i * cols),
+      ],
+    };
+  }
+
+  const result: TerrainResult = {
+    press: null,
+    grassy: (x, z) => (grassBuckets.get(`${Math.floor(x / grassBucketSize)}:${Math.floor(z / grassBucketSize)}`) ?? []).some(i => Math.hypot(grass.placements[i].x - x, grass.placements[i].z - z) < 0.8),
+    group, env, cols, rows, surroundings,
     plots: buildings.map(b => ({ x: b.x, z: b.z, w: b.w, d: b.d })),
     blockers,
     envStats: { dark: darkCells / total, vivid: vividCells / total, light: lightCells / total },
+    surfaceY,
     update(t: number, playerPos?: { x: number; z: number } | null) {
       const dt = lastT < 0 ? 0 : Math.max(0, Math.min(0.5, t - lastT));
       lastT = t;
       arceusCloudTime.value = t;
+      if (playerPos) turf?.update(t, playerPos, playerPos);
       cityDetail?.update(t);
       crowd?.update(dt);
       sacredPeakNature?.update(t);
@@ -2007,6 +1984,11 @@ export function buildTerrain(
         }
       }
 
+      const press = result.press;
+      if (press) {
+        const bx = Math.floor(press.x / grassBucketSize), bz = Math.floor(press.z / grassBucketSize);
+        for (let oz = -1; oz <= 1; oz++) for (let ox = -1; ox <= 1; ox++) for (const index of grassBuckets.get(`${bx + ox}:${bz + oz}`) ?? []) activeGrass.add(index);
+      }
       let grassDirty = false;
       for (const i of activeGrass) {
         const motion = grassMotion[i];
@@ -2034,8 +2016,13 @@ export function buildTerrain(
           ? (Math.sin(t * 2.35 - p.x * 0.52 - p.z * 0.36 + motion.phase * 0.18) * 0.085
             + Math.cos(t * 3.8 - p.x * 0.85 + motion.phase * 0.35) * 0.032)
           : 0;
-        const pitch = -motion.dirZ * kick + gustWave;
-        const roll = motion.dirX * kick + gustWave * 0.68;
+        let pitch = -motion.dirZ * kick + gustWave;
+        let roll = motion.dirX * kick + gustWave * 0.68;
+        if (press) {
+          // Open further toward the camera, so what lies there can be seen
+          const ax = p.x - press.x, az = p.z - press.z, d = Math.hypot(ax, az / (az > 0 ? 1.7 : 1)) || 0.01, w = press.k * THREE.MathUtils.smoothstep(1.45 - d, 0, 0.7);
+          if (w > 0) { const len = Math.hypot(ax, az) || 1; pitch += (az / len || 0.4) * 1.32 * w; roll -= (ax / len || 0.4) * 1.32 * w; }
+        }
         if (Math.abs(pitch - motion.pitch) > 0.0015 || Math.abs(roll - motion.roll) > 0.0015) {
           motion.pitch = pitch;
           motion.roll = roll;
@@ -2092,19 +2079,6 @@ export function buildTerrain(
         p.holder.add(model);
         pendingDioramaGlbs.splice(i, 1);
       }
-      for (let i = pendingScenery.length - 1; i >= 0; i--) {
-        const p = pendingScenery[i];
-        const model = getProp(p.def);
-        if (!model) {
-          p.wait += dt;
-          if (propFailed(p.def) || (!propLoading(p.def) && p.wait > 2.5)) pendingScenery.splice(i, 1);
-          continue;
-        }
-        model.scale.multiplyScalar(p.scale);
-        model.rotation.y = p.rot;
-        p.group.add(model);
-        pendingScenery.splice(i, 1);
-      }
       for (let i = pendingVehicles.length - 1; i >= 0; i--) {
         const v = pendingVehicles[i];
         const model = getProp(v.def);
@@ -2116,6 +2090,7 @@ export function buildTerrain(
       }
     },
   };
+  return result;
 }
 
 /** Small deterministic PRNG so prop placement is stable between rebuilds. */

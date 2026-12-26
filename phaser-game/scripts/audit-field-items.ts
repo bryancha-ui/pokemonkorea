@@ -53,12 +53,11 @@ expect(mainSource.includes('installFieldItems(game)'), 'global field item instal
 expect(fieldSource.includes('SaveManager.save'), 'picked-up field items are not durably saved');
 expect(fieldSource.includes('sfxItemGet(this.scene)'), 'pickup does not play the item-get sound');
 expect(fieldSource.includes('this.scene.collides?.(x, y)'), 'placements are not corrected against map collision');
-expect(fieldSource.includes('mobileSafeInsets(designW, designH)')
-  && fieldSource.includes('fontScaleForScene(this.scene)'),
-  'field-item banner does not respect mobile safe bounds and scaled typography');
-expect(fieldSource.includes('.setScale(1 / cameraZoom)')
-  && fieldSource.includes('toCameraY(screenY'),
-  'field-item banner can still be clipped by an overworld camera zoom');
+const noticeSource = readFileSync('src/systems/PickupNotice.ts', 'utf8');
+expect(fieldSource.includes('showPickup(this.scene') && noticeSource.includes('layer(scene'),
+  'field-item notice is not drawn over the canvas, so camera zoom or the 3D mirror could displace it');
+expect(/font-size:max\(calc\(var\(--u\)\*\d+\),\d/.test(noticeSource) && noticeSource.includes('92%'),
+  'field-item notice does not keep readable type and stay inside a phone screen');
 expect(mirrorSource.includes("kind: 'field-item'"), '3D overworld cannot track field pickups');
 expect(mirrorSource.includes('buildFieldItem3D'), '3D overworld cannot build field pickups');
 expect(modelSource.includes('field-item-pickup'), 'field pickup has no volumetric model');

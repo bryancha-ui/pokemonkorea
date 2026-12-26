@@ -11,8 +11,9 @@ import { PartySystem } from '../systems/PartySystem';
 import { awardBenchExp } from '../systems/BattleExp';
 import { buildFromEntry, buildReplacement, persistMovePP, persistSwitchOut, transferReplacementState } from '../systems/PartyBattle';
 import { openSwitchPanel } from '../systems/SwitchPanel';
+import { openBattleBag } from '../systems/BattleBag';
 import { DexTracker } from '../systems/DexTracker';
-import { ITEMS, Inventory, formatMoney, itemDef, itemName, useItemOnSlot } from '../systems/Items';
+import { Inventory, formatMoney, itemDef, useItemOnSlot } from '../systems/Items';
 import { SaveManager } from '../utils/SaveManager';
 import { portraitFor, fitPortrait } from '../data/BattlePortraits';
 import { pushBgm, popBgm, stopBgm } from '../systems/Music';
@@ -30,9 +31,12 @@ import {
 import { actsBefore, battleWeather } from '../systems/AbilitySystem';
 import { mergeLearnset } from '../data/Learnsets';
 import { BattleStatusBadge } from '../systems/BattleStatusBadge';
+import { BattleTeamBalls, partyBalls } from '../systems/BattleTeamBalls';
+import { battleCurtain, pictureOf, showLastStand, showVictory } from '../systems/Showtime';
+import { AVATAR_URL, playerAvatarKey } from '../data/PlayerAvatar';
 import { blackoutMessage, blackoutToCenter } from '../systems/Blackout';
 import { queuePostBattleReward } from '../systems/PostBattleRewards';
-import { configureBattleDialogText, createBattleHud, hpColor, modernButton, modernMoveButton, sortBattleBagItems, styleBattleDialogBar, syncBattleHudTypes, typeBattleDialog, type BattleHud } from '../systems/ProductionUi';
+import { configureBattleDialogText, createBattleHud, hpColor, modernButton, modernMoveButton, styleBattleDialogBar, syncBattleHudTypes, typeBattleDialog, type BattleHud } from '../systems/ProductionUi';
 import { animateBattleHp, BATTLE_PACING } from '../systems/BattlePacing';
 import { BossPotionAI, type BossPotionUse } from '../systems/BossTrainerItems';
 import { playBattleEndTurn } from '../systems/BattleEndTurn';
@@ -73,6 +77,8 @@ export class GymLeaderBattleScene extends Phaser.Scene {
   private playerNameText!: Phaser.GameObjects.Text;
   private enemyNameText!:  Phaser.GameObjects.Text;
   private playerStatusBadge?: BattleStatusBadge;
+  private playerTeamBalls?: BattleTeamBalls;
+  private enemyTeamBalls?: BattleTeamBalls;
   private enemyStatusBadge?: BattleStatusBadge;
   private playerBattleHud?: BattleHud;
   private enemyBattleHud?: BattleHud;
@@ -81,8 +87,6 @@ export class GymLeaderBattleScene extends Phaser.Scene {
   private leaderPortrait?: Phaser.GameObjects.Image;
   private actionPanel!:  Phaser.GameObjects.Container;
   private movePanel!:    Phaser.GameObjects.Container;
-  private bagPanel!:     Phaser.GameObjects.Container;
-  private bagPage = 0;
   private hudGroup: Phaser.GameObjects.GameObject[] = [];
   private spaceKey!: Phaser.Input.Keyboard.Key;
   private hisuiBattle?: HisuiBattleController;
@@ -107,9 +111,9 @@ export class GymLeaderBattleScene extends Phaser.Scene {
   async create() {
     this.hudGroup = [];
     this.cameras.main.fadeIn(500);
+    const curtain = battleCurtain(this, 'trainer');
     this.state = 'intro';
     this.resolvingFaint = false;
-    this.bagPage = 0;
     this.battleTurn = 1;
     this.lastEnemyMove = '';
     this.bossPotionAI = new BossPotionAI('gym');
@@ -131,12 +135,18 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     this.createDialogBox();
     this.createActionPanel();
     this.createMovePanel();
-    this.createBagPanel();
     this.spaceKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     // Open party/bag menu anytime
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.M).on('down', () => this.scene.launch('MenuScene'));
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.B).on('down', () => this.scene.launch('MenuScene'));
     this.hideAllPanels();
+    const jin = portraitFor('capitol-jin'), mine = playerAvatarKey(this.registry);
+    if (jin) await curtain.versus({
+      foe: pictureOf(this, jin.key, jin.url), foeName: t('Jin', '진', 'ジン'), foeTitle: t('GYM LEADER', '체육관 관장', 'ジムリーダー'),
+      me: AVATAR_URL[mine], meName: String(this.registry.get('playerName') ?? '') || t('YOU', '나', 'あなた'),
+    });
+    curtain.open();
+    if (!this.scene.isActive()) return;
     this.startIntro();
   }
 
@@ -282,6 +292,8 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     this.enemyStatusBadge.text.setAlpha(0);
     this.hudGroup.push(this.enemyStatusBadge.text);
 
+    this.enemyTeamBalls = new BattleTeamBalls(this, enemy, 'enemy', () => this.leaderTeam.map(mon => mon.hp <= 0));
+
     const player = createBattleHud(this, {
       side: 'player', name: this.playerHudName(), level: this.player.level,
       hp: this.player.hp, maxHp: this.player.maxHp,
@@ -296,6 +308,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     this.playerStatusBadge = new BattleStatusBadge(this.playerNameText, () => this.playerLvText.x - 36);
     this.playerStatusBadge.text.setAlpha(0);
     this.hudGroup.push(this.playerStatusBadge.text);
+    this.playerTeamBalls = new BattleTeamBalls(this, player, 'player', partyBalls(this, () => ({ slot: this.activeSlot, mon: this.player })));
     this.hpW = player.hpWidth;
   }
 
@@ -407,7 +420,6 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     ]);
     this.actionPanel.setVisible(!onDeck);
     this.movePanel.setVisible(false);
-    if (this.bagPanel) this.bagPanel.setVisible(false);
     this.hisuiBattle?.refresh();
   }
   private showMovePanel() {
@@ -418,79 +430,20 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     );
     this.movePanel.setVisible(!onDeck);
     this.actionPanel.setVisible(false);
-    if (this.bagPanel) this.bagPanel.setVisible(false);
     this.hisuiBattle?.refresh();
   }
-  private hideAllPanels()   { deckHideBattleActions(); this.actionPanel.setVisible(false); this.movePanel.setVisible(false); if (this.bagPanel) this.bagPanel.setVisible(false); this.hisuiBattle?.refresh(); }
+  private hideAllPanels()   { deckHideBattleActions(); this.actionPanel.setVisible(false); this.movePanel.setVisible(false); this.hisuiBattle?.refresh(); }
 
   // ── Bag (healing / status / PP / revive items — no catching in a gym) ─────
-  private createBagPanel() {
-    this.bagPanel = this.add.container(0, this.H - 120).setDepth(10).setVisible(false);
-    this.rebuildBagPanel();
-  }
 
   private onBag() {
     if (this.state !== 'playerAction' && this.state !== 'bag') return;
     this.state = 'bag';
-    this.rebuildBagPanel();
     this.hideAllPanels();
-    this.bagPanel.setVisible(true);
+    openBattleBag(this, { balls: false, pick: key => this.useHealItem(key), back: () => this.playerAction() });
     this.typeDialog('Choose an item!');
   }
 
-  private rebuildBagPanel() {
-    this.bagPanel.removeAll(true);
-    const bg = this.add.rectangle(this.W / 2, 58, this.W - 20, 114, 0x091328, 0.94)
-      .setStrokeStyle(1.8, 0xb268db, 0.92);
-    this.bagPanel.add(bg);
-    this.bagPanel.add(this.add.text(this.W - 26, 10, tr('← BACK'), { fontSize: '13px', color: '#ffe57a', fontStyle: 'bold' })
-      .setOrigin(1, 0)
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => this.playerAction()));
-
-    const inv = Inventory.all(this.registry);
-    const heals = sortBattleBagItems(ITEMS.filter(it => (inv[it.key] ?? 0) > 0 &&
-      (it.category === 'heal' || it.category === 'status' || it.category === 'ppheal' || it.category === 'revive')));
-    if (heals.length === 0) {
-      this.bagPanel.add(this.add.text(32, 44, tr('No usable items. Buy some at a Poké Mart!'),
-        { fontSize: '15px', color: '#d4e4f7' }));
-      return;
-    }
-
-    const pageSize = 8;
-    const pageCount = Math.max(1, Math.ceil(heals.length / pageSize));
-    this.bagPage = Phaser.Math.Clamp(this.bagPage, 0, pageCount - 1);
-    const slice = heals.slice(this.bagPage * pageSize, (this.bagPage + 1) * pageSize);
-
-    const cols = [22, 248, 474, 700];
-    slice.forEach((def, i) => {
-      const x = cols[i % 4], y = 16 + Math.floor(i / 4) * 49;
-      const r = this.add.rectangle(x + 104, y + 17, 212, 41, 0x13342a, 0.95)
-        .setStrokeStyle(1.4, 0x4ad688, 0.88).setInteractive({ useHandCursor: true });
-      this.bagPanel.add(r);
-      this.bagPanel.add(this.add.text(x + 10, y + 4, `${def.icon} ${itemName(def)}`, { fontSize: '13px', color: '#fff', fontStyle: 'bold' }));
-      this.bagPanel.add(this.add.text(x + 10, y + 22, `×${inv[def.key]}`, { fontSize: '11px', color: '#ffe44e', fontStyle: 'bold' }));
-      r.on('pointerover', () => r.setFillStyle(0x1f5443, 0.98));
-      r.on('pointerout',  () => r.setFillStyle(0x13342a, 0.95));
-      r.on('pointerdown', () => this.useHealItem(def.key));
-    });
-
-    if (pageCount > 1) {
-      const navX = 995;
-      const prevBtn = this.add.rectangle(navX - 42, 74, 44, 34, 0x15284a, 0.96)
-        .setStrokeStyle(1.4, 0xb268db, 0.9).setInteractive({ useHandCursor: true });
-      const prevTxt = this.add.text(navX - 42, 74, '◀', { fontSize: '14px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
-      const pageTxt = this.add.text(navX + 12, 74, `${this.bagPage + 1}/${pageCount}`, {
-        fontSize: '13px', color: '#ffe57a', fontStyle: 'bold',
-      }).setOrigin(0.5);
-      const nextBtn = this.add.rectangle(navX + 66, 74, 44, 34, 0x15284a, 0.96)
-        .setStrokeStyle(1.4, 0xb268db, 0.9).setInteractive({ useHandCursor: true });
-      const nextTxt = this.add.text(navX + 66, 74, '▶', { fontSize: '14px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
-      prevBtn.on('pointerdown', () => { this.bagPage = (this.bagPage - 1 + pageCount) % pageCount; this.rebuildBagPanel(); });
-      nextBtn.on('pointerdown', () => { this.bagPage = (this.bagPage + 1) % pageCount; this.rebuildBagPanel(); });
-      this.bagPanel.add([prevBtn, prevTxt, pageTxt, nextBtn, nextTxt]);
-    }
-  }
 
   private useHealItem(itemKey: string) {
     if (this.state !== 'bag') return;
@@ -761,7 +714,9 @@ export class GymLeaderBattleScene extends Phaser.Scene {
     const intro = this.leaderSlot === 2
       ? 'Leader Jin: Now... my pride. Go, Corrpanda!'
       : `Leader Jin: You are strong. ${pokeNameEn(this.enemy.name)}, come!`;
-    this.typeDialog(intro, () => {
+    const jin = this.leaderSlot === this.leaderTeam.length - 1 ? portraitFor('capitol-jin') : undefined;
+    const moment = jin ? showLastStand(this, pictureOf(this, jin.key, jin.url), t('Gym Leader Jin', '체육관 관장 진', 'ジムリーダー ジン')) : Promise.resolve();
+    void moment.then(() => this.scene.isActive() && this.typeDialog(intro, () => {
       this.enemySprite.setAlpha(0);
       this.tweens.add({
         targets: this.enemySprite, alpha: 1, x: ENEMY_STAGE_X, y: ENEMY_STAGE_Y, duration: 400,
@@ -774,7 +729,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
           }
         },
       });
-    });
+    }));
     void names;
   }
 
@@ -868,6 +823,7 @@ export class GymLeaderBattleScene extends Phaser.Scene {
 
   private handleWin() {
     this.state = 'over';
+    showVictory(this);
     stopBgm(this);               // silence the gym-leader theme so only the badge jingle plays
     this.hideAllPanels();
     this.registry.set('gymLeaderDefeated', true);
@@ -925,6 +881,8 @@ export class GymLeaderBattleScene extends Phaser.Scene {
   update(_time?: number, delta?: number): void {
     this.enemyStatusBadge?.sync(this.enemy?.status);
     this.playerStatusBadge?.sync(this.player?.status);
+    this.playerTeamBalls?.sync();
+    this.enemyTeamBalls?.sync();
     this.hisuiBattle?.update((delta ?? 16) / 1000);
   }
 

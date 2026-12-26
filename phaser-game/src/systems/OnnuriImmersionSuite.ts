@@ -1,11 +1,14 @@
 import Phaser from 'phaser';
+import { showArrival } from './Showtime';
 import { setBattlePartnerBond } from '../battle/HisuiStyleState';
 import { REGION_NODES, nodeForScene } from '../data/RegionMap';
 import { dexKeyFor } from '../data/Pokedex';
+import { performanceProfile } from '../engine3d/PerformanceProfile';
 import { WILD_FIELD_ROSTERS } from './HisuiFieldAction';
 import { HisuiSurveySystem, showHisuiToast } from './HisuiSurveySystem';
 import { Inventory, formatMoney } from './Items';
 import { PartySystem } from './PartySystem';
+import { MOBILE_ACTION_EVENT, isTouchDevice } from './TouchControls';
 import { pokeName, pokeNameEn, t } from './i18n';
 import { sfxConfirm, sfxItemGet, sfxMove } from './UiSfx';
 import { SaveManager } from '../utils/SaveManager';
@@ -463,6 +466,7 @@ class SceneImmersionController {
   private keyJ?: Phaser.Input.Keyboard.Key;
   private keyE?: Phaser.Input.Keyboard.Key;
   private lastBondTime = 0;
+  private particleStepAccum = 0;
 
   constructor(
     private readonly scene: ImmersionHostScene,
@@ -566,64 +570,20 @@ class SceneImmersionController {
   // ── 1. Korean Sumi-Ink & Dancheong Region Arrival Banner ───────────────────
 
   private showRegionArrivalBanner(kr: string, en: string, ja: string, atm: RegionAtmosphereDef): void {
-    const W = this.scene.scale.width;
-    const c = this.scene.add.container(W / 2, 84)
-      .setScrollFactor(0)
-      .setDepth(475)
-      .setAlpha(0)
-      .setData('no3d', true);
-
-    const cardW = 410;
-    const cardH = 66;
-    const g = this.scene.add.graphics().setData('no3d', true);
-    // Deep sumi-indigo hanji scroll plaque with gold & vermilion dancheong end-caps
-    g.fillStyle(0x091120, 0.88);
-    g.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 10);
-    g.lineStyle(1.8, atm.accent, 0.92);
-    g.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 10);
-    g.lineStyle(1, 0xf6ecd6, 0.25);
-    g.strokeRoundedRect(-cardW / 2 + 5, -cardH / 2 + 5, cardW - 10, cardH - 10, 7);
-    // Left & right vermilion seal bars
-    g.fillStyle(0xc83e2e, 0.92);
-    g.fillRoundedRect(-cardW / 2 + 11, -cardH / 2 + 12, 4, cardH - 24, 2);
-    g.fillRoundedRect(cardW / 2 - 15, -cardH / 2 + 12, 4, cardH - 24, 2);
-
-    const title = this.scene.add.text(0, -11, `${t(en, kr, ja)}  ·  ${atm.hanja.split('·')[0].trim()}`, {
-      fontSize: '16px',
-      color: '#fff5d8',
-      fontStyle: 'bold',
-      stroke: '#050a14',
-      strokeThickness: 3,
-    }).setOrigin(0.5).setData('no3d', true);
-
-    const sub = this.scene.add.text(0, 13, t(atm.epithetEn, atm.epithetKo, atm.epithetJa), {
-      fontSize: '11.5px',
-      color: '#dfd5be',
-      stroke: '#050a14',
-      strokeThickness: 2,
-    }).setOrigin(0.5).setData('no3d', true);
-
-    c.add([g, title, sub]);
-    this.syncCameraOverlayTransform(c, W / 2, 86);
-
-    this.scene.tweens.add({
-      targets: c,
-      alpha: 1,
-      duration: 460,
-      ease: 'Cubic.Out',
-      onComplete: () => {
-        this.scene.time.delayedCall(2350, () => {
-          if (!c.active) return;
-          this.scene.tweens.add({
-            targets: c,
-            alpha: 0,
-            duration: 520,
-            ease: 'Sine.In',
-            onComplete: () => c.destroy(true),
-          });
-        });
-      },
-    });
+    const card = {
+      title: t(en, kr, ja), hanja: atm.hanja.split('·')[0].trim(),
+      epithet: t(atm.epithetEn, atm.epithetKo, atm.epithetJa).trim(), accent: atm.accent,
+    };
+    this.scene.registry.set('pk3dArrival', this.scene.scene.key);
+    // Wait until the 3D world is on screen, so the title lands on the view it names
+    const since = performance.now();
+    const look = () => {
+      if (!this.alive || !this.scene.scene.isActive()) return;
+      const engine = (window as unknown as { __pk3d?: { isRendering(scene: Phaser.Scene): boolean } }).__pk3d;
+      if (engine && !engine.isRendering(this.scene) && performance.now() - since < 5000) window.setTimeout(look, 120);
+      else if (!this.isBusy()) showArrival(this.scene, card);
+    };
+    window.setTimeout(look, 350);
   }
 
   private syncCameraOverlayTransform(obj: Phaser.GameObjects.Container | Phaser.GameObjects.Graphics, screenX: number, screenY: number): void {
@@ -770,18 +730,31 @@ class SceneImmersionController {
     const tag = this.scene.add.text(0, -24, discovered ? '📜' : '✨📜', {
       fontSize: '12px',
     }).setOrigin(0.5, 1).setData('no3d', true);
-    marker.add([g, tag]);
+    const hitZone = this.scene.add.rectangle(0, -8, 44, 48, 0xffffff, 0.001)
+      .setInteractive({ useHandCursor: true })
+      .setData('no3d', true);
+    hitZone.on('pointerdown', () => {
+      if (this.isBusy() || !this.stelePos) return;
+      const p = this.playerPos();
+      if (Math.hypot(p.x - this.stelePos.x, p.y - this.stelePos.y) < TILE * 2.8) {
+        this.interactWithStele();
+      }
+    });
+    marker.add([g, tag, hitZone]);
     this.steleMarker = marker;
 
     this.stelePrompt = this.scene.add.text(chosen.x, chosen.y - 38, '', {
-      fontSize: '11px',
+      fontSize: '11.5px',
       color: '#ffe999',
       backgroundColor: '#0c1628e6',
-      padding: { x: 7, y: 3 },
+      padding: { x: 9, y: 5 },
       fontStyle: 'bold',
       stroke: '#040812',
       strokeThickness: 2,
-    }).setOrigin(0.5, 1).setDepth(245).setVisible(false).setData('no3d', true);
+    }).setOrigin(0.5, 1).setDepth(245).setVisible(false).setInteractive({ useHandCursor: true }).setData('no3d', true);
+    this.stelePrompt.on('pointerdown', () => {
+      if (!this.isBusy()) this.interactWithStele();
+    });
   }
 
   private discoveredSteleSet(): Set<string> {
@@ -815,12 +788,6 @@ class SceneImmersionController {
   // ── 4. Real-Time Partner Field Bonding (`[Y]` 파트너 교감) & Chronicle (`[J]`) ──
 
   private setupImmersionKeys(): void {
-    const kb = this.scene.input.keyboard;
-    if (!kb) return;
-    this.keyY = kb.addKey(Phaser.Input.Keyboard.KeyCodes.Y);
-    this.keyJ = kb.addKey(Phaser.Input.Keyboard.KeyCodes.J);
-    this.keyE = kb.addKey(Phaser.Input.Keyboard.KeyCodes.E);
-
     const onY = () => {
       if (this.isBusy()) return;
       this.interactWithPartner();
@@ -838,11 +805,24 @@ class SceneImmersionController {
       }
     };
 
-    this.keyY.on('down', onY);
-    this.keyJ.on('down', onJ);
-    this.keyE.on('down', onE);
+    window.addEventListener('pokemonkorea:onnuri-bond', onY);
+    window.addEventListener('pokemonkorea:onnuri-chronicle', onJ);
+    window.addEventListener(MOBILE_ACTION_EVENT, onE);
+
+    const kb = this.scene.input.keyboard;
+    if (kb) {
+      this.keyY = kb.addKey(Phaser.Input.Keyboard.KeyCodes.Y);
+      this.keyJ = kb.addKey(Phaser.Input.Keyboard.KeyCodes.J);
+      this.keyE = kb.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+      this.keyY.on('down', onY);
+      this.keyJ.on('down', onJ);
+      this.keyE.on('down', onE);
+    }
 
     this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener('pokemonkorea:onnuri-bond', onY);
+      window.removeEventListener('pokemonkorea:onnuri-chronicle', onJ);
+      window.removeEventListener(MOBILE_ACTION_EVENT, onE);
       this.keyY?.off('down', onY);
       this.keyJ?.off('down', onJ);
       this.keyE?.off('down', onE);
@@ -964,8 +944,8 @@ class SceneImmersionController {
       { fontSize: '12px', color: '#9ee8ff', fontStyle: 'bold' },
     ).setData('no3d', true);
 
-    const closeBtn = this.scene.add.text(W / 2 + 404, H / 2 - 234, t('✕ Close [ESC]', '✕ 닫기 [ESC]', '✕ 閉じる'), {
-      fontSize: '14px', color: '#ffd584', backgroundColor: '#1b2d48', padding: { x: 10, y: 5 }, fontStyle: 'bold',
+    const closeBtn = this.scene.add.text(W / 2 + 404, H / 2 - 236, isTouchDevice() ? t('✕ Close', '✕ 닫기', '✕ 閉じる') : t('✕ Close [ESC]', '✕ 닫기 [ESC]', '✕ 閉じる'), {
+      fontSize: '15px', color: '#ffd584', backgroundColor: '#1b2d48', padding: { x: 14, y: 8 }, fontStyle: 'bold',
     }).setOrigin(1, 0).setInteractive({ useHandCursor: true }).setData('no3d', true);
 
     const contentTitle = this.scene.add.text(W / 2 - 126, H / 2 - 156, '', {
@@ -1043,6 +1023,9 @@ class SceneImmersionController {
       root.destroy(true);
     };
     closeBtn.on('pointerdown', close);
+    dim.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
+      if (Math.abs(ptr.x - W / 2) > 432 || Math.abs(ptr.y - H / 2) > 262) close();
+    });
     const escKey = this.scene.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
     escKey?.once('down', close);
   }
@@ -1050,7 +1033,15 @@ class SceneImmersionController {
   private onPostUpdate(_time: number, deltaMs: number): void {
     if (!this.alive) return;
     const dt = Math.min(0.08, Math.max(0.001, deltaMs / 1000));
-    this.updateParticles(dt);
+    if (performanceProfile().mobile) {
+      this.particleStepAccum += dt;
+      if (this.particleStepAccum >= 0.032) {
+        this.updateParticles(this.particleStepAccum);
+        this.particleStepAccum = 0;
+      }
+    } else {
+      this.updateParticles(dt);
+    }
 
     if (this.steleDef && this.stelePos && this.stelePrompt) {
       if (this.isBusy()) {
@@ -1060,11 +1051,16 @@ class SceneImmersionController {
         const near = Math.hypot(p.x - this.stelePos.x, p.y - this.stelePos.y) < TILE * 1.85;
         if (near) {
           const read = this.discoveredSteleSet().has(this.steleDef.id);
+          const touch = isTouchDevice();
           this.stelePrompt
             .setText(
-              read
-                ? t('📜 [E] Read Onnuri Stele · [J] All Chronicles', '📜 [E] 팔도 비록 비석 읽기 · [J] 전체 열람', '📜 [E] 石碑を読む')
-                : t('✨ [E] Decipher Ancient Onnuri Stele!', '✨ [E] 온누리 고문서 비석 해독하기!', '✨ [E] 古碑を解読する！'),
+              touch
+                ? (read
+                  ? t('📜 Tap or [A] Read Onnuri Stele', '📜 터치 또는 [A] 팔도 비록 비석 읽기', '📜 タップで石碑を読む')
+                  : t('✨ Tap or [A] Decipher Ancient Stele!', '✨ 터치 또는 [A] 고문서 비석 해독하기!', '✨ タップで古碑を解読！'))
+                : (read
+                  ? t('📜 [E] Read Onnuri Stele · [J] All Chronicles', '📜 [E] 팔도 비록 비석 읽기 · [J] 전체 열람', '📜 [E] 石碑を読む')
+                  : t('✨ [E] Decipher Ancient Onnuri Stele!', '✨ [E] 온누리 고문서 비석 해독하기!', '✨ [E] 古碑を解読する！')),
             )
             .setVisible(true);
         } else {
@@ -1127,6 +1123,7 @@ export function installOnnuriImmersionSuite(game: Phaser.Game): void {
     }
   });
 
+  let stepTick = 0;
   const attach = () => {
     for (const rawScene of game.scene.getScenes(true)) {
       const key = rawScene.scene.key;
@@ -1149,5 +1146,8 @@ export function installOnnuriImmersionSuite(game: Phaser.Game): void {
     }
   };
 
-  game.events.on(Phaser.Core.Events.POST_STEP, attach);
+  game.events.on(Phaser.Core.Events.READY, attach);
+  game.events.on(Phaser.Core.Events.POST_STEP, () => {
+    if ((++stepTick % 6) === 0) attach();
+  });
 }

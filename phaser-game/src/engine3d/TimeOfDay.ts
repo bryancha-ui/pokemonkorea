@@ -40,36 +40,36 @@ export const KEYFRAMES: TimeKeyframe[] = [
   {
     hour: 5.5,
     skyTop: 0x1f305e, skyBottom: 0x766180, fog: 0x4b4a6e,
-    hemiSky: 0x939fd1, hemiGround: 0x36323e, hemiIntensity: 0.74,
-    sunColor: 0xffb588, sunIntensity: 0.80, sunElevation: 0.24,
+    hemiSky: 0x939fd1, hemiGround: 0x36323e, hemiIntensity: 0.56,
+    sunColor: 0xffb588, sunIntensity: 1.15, sunElevation: 0.24,
     lampGlow: 0.72, starOpacity: 0.50, cloudOpacity: 0.48, bloomBoost: 0.07, exposure: 0.90,
   },
   {
     hour: 7.5,
-    skyTop: 0x3c8ad4, skyBottom: 0xf4e5cf, fog: 0xe8e5db,
-    hemiSky: 0xfff3e2, hemiGround: 0x8f9a7d, hemiIntensity: 1.04,
-    sunColor: 0xffe6bd, sunIntensity: 1.44, sunElevation: 0.52,
-    lampGlow: 0.06, starOpacity: 0.0, cloudOpacity: 0.82, bloomBoost: 0.015, exposure: 0.93,
+    skyTop: 0x2b7bd6, skyBottom: 0xd9e2e2, fog: 0xc9d9e0,
+    hemiSky: 0xe9eefc, hemiGround: 0x8f9a7d, hemiIntensity: 0.7,
+    sunColor: 0xffe6bd, sunIntensity: 2.15, sunElevation: 0.52,
+    lampGlow: 0.06, starOpacity: 0.0, cloudOpacity: 0.9, bloomBoost: 0.015, exposure: 0.93,
   },
   {
     hour: 13.0,
-    skyTop: 0x2675d4, skyBottom: 0xeee9da, fog: 0xe4e8e1,
-    hemiSky: 0xf4f5ec, hemiGround: 0x929a7c, hemiIntensity: 1.06,
-    sunColor: 0xffefcf, sunIntensity: 1.64, sunElevation: 1.02,
-    lampGlow: 0.0, starOpacity: 0.0, cloudOpacity: 0.86, bloomBoost: 0.01, exposure: 0.94,
+    skyTop: 0x1160cf, skyBottom: 0xa9d2ee, fog: 0xacd0e6,
+    hemiSky: 0xe2edff, hemiGround: 0x929a7c, hemiIntensity: 0.72,
+    sunColor: 0xffefcf, sunIntensity: 2.55, sunElevation: 1.02,
+    lampGlow: 0.0, starOpacity: 0.0, cloudOpacity: 0.92, bloomBoost: 0.01, exposure: 0.94,
   },
   {
     hour: 17.8,
-    skyTop: 0x484d8c, skyBottom: 0xf59d63, fog: 0xebb186,
-    hemiSky: 0xffcfa3, hemiGround: 0x6b4f4a, hemiIntensity: 0.94,
-    sunColor: 0xff8f50, sunIntensity: 1.34, sunElevation: 0.26,
+    skyTop: 0x484d8c, skyBottom: 0xf59d63, fog: 0xe0a582,
+    hemiSky: 0xe0b9b4, hemiGround: 0x6b4f4a, hemiIntensity: 0.62,
+    sunColor: 0xff8f50, sunIntensity: 2.2, sunElevation: 0.26,
     lampGlow: 0.58, starOpacity: 0.14, cloudOpacity: 0.76, bloomBoost: 0.055, exposure: 0.93,
   },
   {
     hour: 19.6,
     skyTop: 0x232c5c, skyBottom: 0x9c6482, fog: 0x433d63,
-    hemiSky: 0x7c82b5, hemiGround: 0x2b283b, hemiIntensity: 0.68,
-    sunColor: 0xffa080, sunIntensity: 0.64, sunElevation: 0.18,
+    hemiSky: 0x7c82b5, hemiGround: 0x2b283b, hemiIntensity: 0.54,
+    sunColor: 0xffa080, sunIntensity: 0.85, sunElevation: 0.18,
     lampGlow: 0.92, starOpacity: 0.62, cloudOpacity: 0.36, bloomBoost: 0.09, exposure: 0.89,
   },
   {
@@ -157,7 +157,9 @@ export function sampleTimeOfDay(hourInput: number): SampledTimeLighting {
   cachedSample.sunColor.set(a.sunColor).lerp(scratchColorB.set(b.sunColor), t);
   cachedSample.sunIntensity = lerp(a.sunIntensity, b.sunIntensity, t);
   cachedSample.sunOffset.set(
-    -Math.cos(azimuth) * Math.cos(elev) * dist,
+    // Keep the midday sun off the camera axis: raking light is what gives walls,
+    // paving and people a lit side, a shaded side and a visible shadow.
+    -Math.cos(azimuth) * Math.cos(elev) * dist + 10 * Math.max(0, Math.sin(azimuth)),
     Math.max(7.5, Math.sin(elev) * dist),
     (Math.sin(azimuth) * 0.35 + 0.55) * 16,
   );

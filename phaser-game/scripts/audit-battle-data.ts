@@ -8,6 +8,7 @@ import { levelUpMoves, mergeLearnset } from '../src/data/Learnsets';
 import { POKEDEX } from '../src/data/Pokedex';
 import { findForm } from '../src/data/StarterData';
 import { actsBefore, battleWeather, setBattleWeather } from '../src/systems/AbilitySystem';
+import { isLegendary, isLegendaryCustom } from '../src/data/Legendaries';
 
 const failures: string[] = [];
 const warnings: string[] = [];
@@ -187,6 +188,20 @@ for (const file of readdirSync('src/scenes').filter(f => f.endsWith('.ts'))) {
     }
     if (championRareSpecies.has(sp) && weight > 2) {
       fail(`src/scenes/${file} gives Champion species '${sp}' excessive wild weight ${weight} (expected <= 2)`);
+    }
+  }
+}
+
+// Trainers must never field legendary Pokémon (neither National-Dex nor custom).
+for (const file of readdirSync('src/scenes').filter(f => f.endsWith('.ts'))) {
+  const src = readFileSync(`src/scenes/${file}`, 'utf8');
+  for (const m of src.matchAll(/\{\s*id:\s*(\d+)\s*,\s*level:\s*(\d+)(?:\s*,\s*custom:\s*'([^']+)')?\s*\}/g)) {
+    const numId = Number(m[1]);
+    const customKey = m[3];
+    if (customKey && isLegendaryCustom(customKey)) {
+      fail(`src/scenes/${file} assigns custom legendary '${customKey}' to a trainer team`);
+    } else if (!customKey && numId > 0 && isLegendary(numId)) {
+      fail(`src/scenes/${file} assigns legendary #${numId} to a trainer team`);
     }
   }
 }

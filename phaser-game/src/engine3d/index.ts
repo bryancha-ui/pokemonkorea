@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import Phaser from 'phaser';
 import { BattleMirror } from './BattleMirror';
 import { CameraRig } from './CameraRig';
@@ -63,10 +64,19 @@ class Engine3D {
     for (const sc of game.scene.scenes) this.watchScene(sc);
   }
 
+  private readonly fieldPoint = new THREE.Vector3();
+
   /** Visual systems use this to suppress their 2D fallback particles only
    *  while this exact scene is actively being mirrored in 3D. */
   isRendering(scene: Phaser.Scene): boolean {
     return this.enabled && this.mirrorApplied && !!this.mirror && this.mirrorScene === scene;
+  }
+
+  /** Where a field position (world pixels, height in tiles) falls on the 1280x720 screen. */
+  projectField(scene: Phaser.Scene, x: number, y: number, h: number): { x: number; y: number } | null {
+    if (!this.isRendering(scene) || !this.stage) return null;
+    const p = this.fieldPoint.set(x / 32, h, y / 32).project(this.stage.camera);
+    return p.z > 1 ? null : { x: (p.x * 0.5 + 0.5) * 1280, y: (0.5 - p.y * 0.5) * 720 };
   }
 
   /** Start/stop the camera-relative nursery sequence without allocating a
@@ -226,8 +236,10 @@ class Engine3D {
       const targetFps = heldPaused ? this.performance.paused3DFps : this.performance.target3DFps;
       const interval = 1 / targetFps;
       // Scene changes bypass the FPS limiter so even the first Phaser frame
-      // stays covered while the new 3D world is constructed.
-      if (this.renderAccumulator + 0.0005 < interval && (this.pickScene()?.scene ?? null) === this.mirrorScene) return;
+      // stays covered while the new 3D world is constructed. Avoid allocating
+      // getScenes(true).filter(...) on every skipped sub-frame when the current
+      // mirrored scene is still active and no battle scene was launched over it.
+      if (this.renderAccumulator + 0.0005 < interval && this.isMirrorSceneUnchanged()) return;
       const renderDt = Math.min(this.renderAccumulator, 0.1);
       this.renderAccumulator = Math.max(0, this.renderAccumulator - interval);
       if (this.renderAccumulator > interval * 2) this.renderAccumulator = 0;
@@ -235,6 +247,24 @@ class Engine3D {
     } catch (err) {
       this.recover3DOnly(this.mirrorScene, err);
     }
+  }
+
+  private isMirrorSceneUnchanged(): boolean {
+    const cur = this.mirrorScene;
+    if (!cur || !cur.sys.isActive()) return false;
+    if ((cur as unknown as { disable3D?: boolean }).disable3D) return false;
+    if (cur.scene.key.endsWith('BattleScene')) return true;
+    const scenes = this.game.scene.scenes;
+    for (let i = scenes.length - 1; i >= 0; i--) {
+      const sc = scenes[i];
+      if (!sc.sys.isActive() || (sc as Phaser.Scene & { __deferredScene?: boolean }).__deferredScene) continue;
+      if ((sc as unknown as { disable3D?: boolean }).disable3D) continue;
+      if (sc.scene.key.endsWith('BattleScene')) return false;
+      if (sc === cur) return true;
+      if ((sc as unknown as { interior3D?: boolean }).interior3D && sc.cameras?.main) return false;
+      if (sc.cameras?.main && OverworldMirror.findPlayer(sc)) return false;
+    }
+    return false;
   }
 
   /** Observe Phaser's real frame cadence and lower only the 3D drawing-buffer

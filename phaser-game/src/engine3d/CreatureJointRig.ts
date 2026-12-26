@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { analyzeLimbs, type LimbLayout } from './CreatureLimbAnalysis';
 
 // ── Distortion-Free 3D Creature Joint Rigging Engine ─────────────────────────
 // Eliminates mesh shearing, candy-wrapper shoulder twist, and fused-sculpture
@@ -116,6 +117,14 @@ export function classifyAttackJointStyle(
   return 'kick_charge';
 }
 
+/** Rig data of one sculpture, reused by every later clone that shares its geometry. */
+interface SculptureRig {
+  layout: LimbLayout | null;
+  hasDistinctTail: boolean;
+  skinned: Map<THREE.BufferGeometry, THREE.BufferGeometry>;
+}
+const sculptureRigs = new WeakMap<THREE.BufferGeometry, SculptureRig>();
+
 const enum AxialBoneIdx {
   Pelvis = 0,
   Spine = 1,
@@ -135,6 +144,7 @@ function autoRigStaticCreature(root: THREE.Object3D): {
   rigRoot: THREE.Object3D;
   bones: SemanticBoneSet;
   wingLike: boolean;
+  articulated: boolean;
 } | null {
   const inner = (root.children[0] as THREE.Object3D | undefined) ?? root;
   root.updateMatrixWorld(true);
@@ -182,7 +192,8 @@ function autoRigStaticCreature(root: THREE.Object3D): {
   // Detect genuine narrow posterior tail extending behind the torso
   let rearTailSamples = 0;
   let rearBroadSamples = 0;
-  for (let mIdx = 0; mIdx < staticMeshes.length; mIdx++) {
+  const cached = sculptureRigs.get(staticMeshes[0].geometry);
+  for (let mIdx = 0; mIdx < (cached ? 0 : staticMeshes.length); mIdx++) {
     const pos = staticMeshes[mIdx].geometry.getAttribute('position');
     const mat = meshToInner[mIdx];
     const step = Math.max(1, Math.floor(pos.count / 2500));
@@ -197,7 +208,16 @@ function autoRigStaticCreature(root: THREE.Object3D): {
       }
     }
   }
-  const hasDistinctTail = rearTailSamples >= 14 && rearTailSamples > rearBroadSamples * 1.35;
+  const rigData: SculptureRig = cached ?? {
+    layout: analyzeLimbs(staticMeshes.map((m, i) => ({ geometry: m.geometry, matrix: meshToInner[i] })), box),
+    hasDistinctTail: rearTailSamples >= 14 && rearTailSamples > rearBroadSamples * 1.35,
+    skinned: new Map(),
+  };
+  if (!cached) sculptureRigs.set(staticMeshes[0].geometry, rigData);
+  const layout = rigData.layout;
+  const limbs = layout?.limbs ?? [];
+  const hasTailLimb = limbs.some(l => l.kind === 'tail');
+  const hasDistinctTail = rigData.hasDistinctTail && !hasTailLimb;
 
   const mkBone = (name: string, x: number, y: number, z: number, parent?: THREE.Object3D): THREE.Bone => {
     const b = new THREE.Bone();
@@ -221,10 +241,21 @@ function autoRigStaticCreature(root: THREE.Object3D): {
   const tail   = mkBone('Auto_Tail',   center.x, minY + H * 0.32, center.z - halfZ * 0.42, pelvis);
 
   const boneArray: THREE.Bone[] = [pelvis, spine, chest, neck, head, tail];
+  // Two bones per discovered limb. Hind legs and tail hang off the pelvis;
+  // forelegs, arms, wings and head follow the chest.
+  const limbBones = limbs.map((l, i) => {
+    const parent = l.kind === 'leg' || l.kind === 'tail' ? pelvis : chest;
+    const up = mkBone(`Auto_${l.kind}${i}_upper`, l.root.x, l.root.y, l.root.z, parent);
+    const low = mkBone(`Auto_${l.kind}${i}_lower`, l.mid.x, l.mid.y, l.mid.z, up);
+    boneArray.push(up, low);
+    return { up, low };
+  });
   inner.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(boneArray);
 
-  const wBuf = new Float32Array(6);
+  const boneCount = boneArray.length;
+  const wBuf = new Float32Array(boneCount);
+  const limbW: [number, number] = [0, 0];
   const topIdx = [0, 0, 0, 0];
   const topW = [1, 0, 0, 0];
 
@@ -234,6 +265,8 @@ function autoRigStaticCreature(root: THREE.Object3D): {
     if (!parent) continue;
 
     const srcGeo = srcMesh.geometry;
+    let skinnedGeo = rigData.skinned.get(srcGeo);
+    if (!skinnedGeo) {
     const pos = srcGeo.getAttribute('position');
     const vCount = pos.count;
     const matToInner = meshToInner[mIdx];
@@ -286,10 +319,23 @@ function autoRigStaticCreature(root: THREE.Object3D): {
       wBuf[AxialBoneIdx.Neck]   = wNeck;
       wBuf[AxialBoneIdx.Head]   = wHead;
       wBuf[AxialBoneIdx.Tail]   = wTail;
+      if (layout) {
+        let sum = 0;
+        for (let l = 0; l < limbs.length; l++) {
+          layout.sample(l, v, limbW);
+          wBuf[6 + l * 2] = Math.max(0, limbW[0] - limbW[1]);
+          wBuf[7 + l * 2] = limbW[1];
+          sum += limbW[0];
+        }
+        const norm = sum > 1 ? 1 / sum : 1;
+        const trunk = 1 - Math.min(1, sum);
+        for (let b = 0; b < 6; b++) wBuf[b] *= trunk;
+        if (norm < 1) for (let b = 6; b < boneCount; b++) wBuf[b] *= norm;
+      }
 
       topIdx[0] = 0; topIdx[1] = 0; topIdx[2] = 0; topIdx[3] = 0;
       topW[0] = 0;   topW[1] = 0;   topW[2] = 0;   topW[3] = 0;
-      for (let b = 0; b < 6; b++) {
+      for (let b = 0; b < boneCount; b++) {
         const w = wBuf[b];
         if (w <= topW[3]) continue;
         let slot = 3;
@@ -315,7 +361,7 @@ function autoRigStaticCreature(root: THREE.Object3D): {
       }
     }
 
-    const skinnedGeo = new THREE.BufferGeometry();
+    skinnedGeo = new THREE.BufferGeometry();
     for (const attrName of Object.keys(srcGeo.attributes)) {
       skinnedGeo.setAttribute(attrName, srcGeo.getAttribute(attrName));
     }
@@ -327,6 +373,10 @@ function autoRigStaticCreature(root: THREE.Object3D): {
     skinnedGeo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
     if (srcGeo.boundingBox) skinnedGeo.boundingBox = srcGeo.boundingBox.clone();
     if (srcGeo.boundingSphere) skinnedGeo.boundingSphere = srcGeo.boundingSphere.clone();
+    rigData.skinned.set(srcGeo, skinnedGeo);
+    const owned = skinnedGeo;
+    srcGeo.addEventListener('dispose', () => owned.dispose());
+    }
 
     const skinned = new THREE.SkinnedMesh(skinnedGeo, srcMesh.material);
     skinned.name = srcMesh.name || 'auto-rigged-creature';
@@ -360,11 +410,29 @@ function autoRigStaticCreature(root: THREE.Object3D): {
     spine: wrap(spine),
     chest: wrap(chest),
     neck: wrap(neck),
-    head: wrap(head),
     tail: hasDistinctTail ? [wrap(tail)] : [],
   };
+  limbs.forEach((l, i) => {
+    const up = wrap(limbBones[i].up), low = wrap(limbBones[i].low);
+    up.limbDirInner = l.mid.clone().sub(l.root).normalize();
+    low.limbDirInner = l.tip.clone().sub(l.mid).normalize();
+    const left = l.side > 0;
+    switch (l.kind) {
+      case 'leg': if (left) { bones.legL = up; bones.shinL = low; } else { bones.legR = up; bones.shinR = low; } break;
+      case 'foreleg': up.isQuadForeleg = true; // falls through: forelegs use the arm slots
+      case 'arm': if (left) { bones.armL = up; bones.foreL = low; } else { bones.armR = up; bones.foreR = low; } break;
+      case 'wing': if (left) { bones.wingL = up; bones.foreL = low; } else { bones.wingR = up; bones.foreR = low; } break;
+      case 'tail': bones.tail = [up, low]; break;
+      case 'head': bones.head = up; break;
+    }
+  });
 
-  return { rigRoot: inner, bones, wingLike: false };
+  return {
+    rigRoot: inner,
+    bones,
+    wingLike: limbs.some(l => l.kind === 'wing'),
+    articulated: limbs.some(l => l.kind !== 'head' && l.kind !== 'tail'),
+  };
 }
 
 /** Compute a node's position in `rigRoot` (`inner`) coordinate space. */
@@ -516,7 +584,10 @@ export class CreatureJointRig {
   private readonly rigRoot: THREE.Object3D;
   private readonly bones: SemanticBoneSet;
   readonly wingLike: boolean;
+  /** Trunk-only motion: a sculpture in which no limb could be told apart. */
   readonly isAutoRigged: boolean;
+  /** Skeleton was derived from the shape rather than authored in the GLB. */
+  sculpture = false;
 
   private readonly parentInnerQuat = new THREE.Quaternion();
   private readonly localAxis = new THREE.Vector3();
@@ -545,7 +616,9 @@ export class CreatureJointRig {
     }
     const auto = autoRigStaticCreature(root);
     if (auto) {
-      return new CreatureJointRig(auto.rigRoot, auto.bones, auto.wingLike, true);
+      const rig = new CreatureJointRig(auto.rigRoot, auto.bones, auto.wingLike, !auto.articulated);
+      rig.sculpture = true;
+      return rig;
     }
     return null;
   }
@@ -595,9 +668,13 @@ export class CreatureJointRig {
     angleRad: number,
   ): void {
     if (!bound || Math.abs(angleRad) < 1e-5 || !Number.isFinite(angleRad)) return;
-    // Keep face, head, neck, and jaw completely rigid so facial features never distort;
-    // only body, limb, and tail joints articulate procedurally.
-    if (bound === this.bones.head || bound === this.bones.neck || bound === this.bones.jaw) return;
+    // The jaw stays shut (few models paint an inside of the mouth). Head and neck
+    // turn as rigid pieces through poseHead(), so facial features never distort.
+    if (bound === this.bones.jaw) return;
+    if (this.sculpture && innerAxis === AXIS_X && (bound === this.bones.spine || bound === this.bones.chest)) {
+      // A long horizontal back folds in half long before an upright one does.
+      angleRad *= this.bones.armL?.isQuadForeleg || this.bones.armR?.isQuadForeleg ? 0.38 : 0.7;
+    }
     const bone = bound.bone;
     this.computeParentInnerQuat(bone, this.parentInnerQuat);
     this.localAxis.copy(innerAxis).applyQuaternion(this.parentInnerQuat.invert());
@@ -653,6 +730,91 @@ export class CreatureJointRig {
     this.rotateInnerAxis(bound, this.swingAxisInner, angle);
   }
 
+  // ── Head acting ────────────────────────────────────────────────────────────
+  /** Aim the head: +pitch looks down, +yaw toward creature-left, roll is a tilt. */
+  private poseHead(pitch: number, yaw: number, roll: number): void {
+    const { neck, head } = this.bones;
+    if (!head) return;
+    const lim = THREE.MathUtils.clamp;
+    const p = lim(pitch, -0.42, 0.36), y = lim(yaw, -0.5, 0.5), r = lim(roll, -0.24, 0.24);
+    // A sculpture's trunk "neck" bone carries no skin; its head pivots at the real neck.
+    const share = neck && !this.sculpture ? 0.4 : 0;
+    if (share) {
+      this.rotateInnerAxis(neck, AXIS_X, p * share);
+      this.rotateInnerAxis(neck, AXIS_Y, y * share);
+    }
+    this.rotateInnerAxis(head, AXIS_X, p * (1 - share));
+    this.rotateInnerAxis(head, AXIS_Y, y * (1 - share));
+    this.rotateInnerAxis(head, AXIS_Z, r);
+  }
+
+  /** Curious look-around: quick turn, hold, quick return, on an irregular beat. */
+  private glance(t: number, phase: number): { yaw: number; tilt: number } {
+    const beat = t / 3.1 + phase;
+    const n = Math.floor(beat), f = beat - n;
+    const rnd = (k: number) => { const q = Math.sin(k * 127.1 + phase * 31.7) * 43758.5453; return (q - Math.floor(q)) * 2 - 1; };
+    const target = (k: number) => (Math.abs(rnd(k)) < 0.38 ? 0 : rnd(k + 0.5) * 0.34);
+    const k = smoothC2(0, 0.14, f);
+    return {
+      yaw: THREE.MathUtils.lerp(target(n - 1), target(n), k),
+      tilt: THREE.MathUtils.lerp(target(n - 1.25), target(n - 0.25), k) * 0.3,
+    };
+  }
+
+  // ── Overlapping action ─────────────────────────────────────────────────────
+  private springs = new Map<THREE.Bone, { q: THREE.Quaternion; w: THREE.Vector3; hz: number; damp: number }>();
+  private readonly springErr = new THREE.Quaternion();
+  private readonly springAxis = new THREE.Vector3();
+
+  /**
+   * Call once per frame after an apply*() pose. Every joint chases the posed
+   * target on its own damped spring: the trunk leads, limbs follow, wrists,
+   * shins and tail tips arrive last and overshoot a little. The same springs
+   * carry momentum across state changes, so attack → idle never snaps.
+   */
+  settle(dt: number): void {
+    const b = this.bones;
+    if (!this.springs.size) {
+      const add = (item: BoundBone | undefined, hz: number, damp: number) => {
+        if (item) this.springs.set(item.bone, { q: item.bone.quaternion.clone(), w: new THREE.Vector3(), hz, damp });
+      };
+      for (const x of [b.pelvis, b.spine, b.chest]) add(x, 38, 0.9);
+      for (const x of [b.armL, b.armR, b.legL, b.legR, b.wingL, b.wingR]) add(x, 34, 0.72);
+      for (const x of [b.foreL, b.foreR, b.shinL, b.shinR]) add(x, 26, 0.55);
+      add(b.neck, 28, 0.75);
+      add(b.head, 24, 0.6);
+      b.tail.forEach((x, i) => add(x, Math.max(9, 19 - i * 3.5), 0.42));
+      return;
+    }
+    const time = Math.min(0.1, Math.max(0, dt));
+    const n = Math.max(1, Math.ceil(time / (1 / 90)));
+    const h = time / n;
+    for (const [bone, s] of this.springs) {
+      for (let i = 0; i < n; i++) {
+        // error = target · current⁻¹, as a rotation vector
+        this.springErr.copy(s.q).invert().premultiply(bone.quaternion);
+        if (this.springErr.w < 0) this.springErr.set(-this.springErr.x, -this.springErr.y, -this.springErr.z, -this.springErr.w);
+        const sin = Math.hypot(this.springErr.x, this.springErr.y, this.springErr.z);
+        const angle = 2 * Math.atan2(sin, this.springErr.w);
+        const gain = sin > 1e-7 ? angle / sin : 2;
+        const k = s.hz * s.hz, c = 2 * s.damp * s.hz;
+        s.w.x += (this.springErr.x * gain * k - s.w.x * c) * h;
+        s.w.y += (this.springErr.y * gain * k - s.w.y * c) * h;
+        s.w.z += (this.springErr.z * gain * k - s.w.z * c) * h;
+        const speed = s.w.length();
+        if (speed > 1e-6) {
+          this.springAxis.copy(s.w).multiplyScalar(1 / speed);
+          s.q.premultiply(this.deltaQuat.setFromAxisAngle(this.springAxis, speed * h)).normalize();
+        }
+      }
+      bone.quaternion.copy(s.q);
+    }
+    this.rigRoot.updateMatrixWorld(true);
+  }
+
+  /** Forget spring momentum (slot reuse, or an authored clip took over the bones). */
+  resetSprings(): void { this.springs.clear(); }
+
   /** Natural idle breathing, weight shift, secondary joint poise, and organic tail S-wave. */
   applyIdle(t: number, phase: number, preserveClipPose = false): void {
     if (preserveClipPose) return;
@@ -660,6 +822,8 @@ export class CreatureJointRig {
     const b = this.bones;
     const breath = Math.sin(t * 2.3 + phase);
     const weightShift = Math.sin(t * 1.15 + phase * 1.4);
+    const look = this.glance(t, phase);
+    this.poseHead(-breath * 0.035 + Math.sin(t * 0.7 + phase) * 0.03, look.yaw, look.tilt);
 
     this.rotateInnerAxis(b.pelvis, AXIS_Y, weightShift * (this.isAutoRigged ? 0.015 : 0.032));
     this.rotateInnerAxis(b.spine, AXIS_X, breath * (this.isAutoRigged ? 0.024 : 0.034));
@@ -699,7 +863,7 @@ export class CreatureJointRig {
     }
 
     for (let i = 0; i < b.tail.length; i++) {
-      const sway = Math.sin(t * 2.8 + phase - i * 0.62) * (this.isAutoRigged ? 0.085 : 0.125 + i * 0.028);
+      const sway = Math.sin(t * 2.8 + phase - i * 0.62) * (0.15 + i * 0.05) * (0.7 + 0.3 * Math.sin(t * 0.43 + phase));
       const lift = Math.cos(t * 2.0 + phase - i * 0.45) * (this.isAutoRigged ? 0.038 : 0.052 + i * 0.012);
       this.rotateInnerAxis(b.tail[i], AXIS_Y, sway);
       this.rotateInnerAxis(b.tail[i], AXIS_X, lift);
@@ -736,6 +900,9 @@ export class CreatureJointRig {
     const doubleStep = Math.sin(cyc * 2);
     const breath = Math.sin(t * (2.4 + al * 1.4) + walkPhase * 0.2);
 
+    // Counter the stride so the gaze stays level; an alarmed creature lifts its head.
+    this.poseHead(-doubleStep * 0.05 * g - al * 0.16, -s * 0.05 * g + Math.sin(t * 2.6) * 0.12 * al * (1 - g), c * 0.03 * g);
+
     if (this.isAutoRigged) {
       // Smooth C2 lower-vertebral stride roll & pitch (upper torso/face ny >= 0.46 stays 100% rigid)
       this.rotateInnerAxis(b.pelvis, AXIS_Y, s * 0.045 * g);
@@ -770,9 +937,9 @@ export class CreatureJointRig {
       this.swingLimbOffset(b.shinR, 0, 0, -0.16 * g, 0.18);
     } else if (quadFore) {
       // Quadruped diagonal-pair trot (FL + HR move forward together while FR + HL push back)
-      const stride = (0.34 * g) + (0.04 * al);
-      const liftA = Math.max(0, c) * 0.22 * g;
-      const liftB = Math.max(0, -c) * 0.22 * g;
+      const stride = (0.52 * g) + (0.04 * al);
+      const liftA = Math.max(0, c) * 0.34 * g;
+      const liftB = Math.max(0, -c) * 0.34 * g;
 
       this.rotateInnerAxis(b.pelvis, AXIS_Y, s * 0.05 * g);
       this.rotateInnerAxis(b.spine, AXIS_X, doubleStep * 0.045 * g + al * 0.04);
@@ -780,20 +947,20 @@ export class CreatureJointRig {
       this.rotateInnerAxis(b.chest, AXIS_Y, -s * 0.05 * g);
 
       // Front-left & Hind-right diagonal pair
-      this.swingLimbOffset(b.armL, 0, liftA * 0.65, s * stride, 0.30);
-      this.swingLimbOffset(b.foreL, 0, 0, -liftA * 1.15, 0.24);
-      this.swingLimbOffset(b.legR, 0, liftA * 0.55, s * stride * 0.95, 0.30);
-      this.swingLimbOffset(b.shinR, 0, 0, -liftA * 1.25, 0.26);
+      this.swingLimbOffset(b.armL, 0, liftA * 0.65, s * stride, 0.50);
+      this.swingLimbOffset(b.foreL, 0, 0, -liftA * 1.15, 0.38);
+      this.swingLimbOffset(b.legR, 0, liftA * 0.55, s * stride * 0.95, 0.50);
+      this.swingLimbOffset(b.shinR, 0, 0, -liftA * 1.25, 0.40);
 
       // Front-right & Hind-left diagonal pair
-      this.swingLimbOffset(b.armR, 0, liftB * 0.65, -s * stride, 0.30);
-      this.swingLimbOffset(b.foreR, 0, 0, -liftB * 1.15, 0.24);
-      this.swingLimbOffset(b.legL, 0, liftB * 0.55, -s * stride * 0.95, 0.30);
-      this.swingLimbOffset(b.shinL, 0, 0, -liftB * 1.25, 0.26);
+      this.swingLimbOffset(b.armR, 0, liftB * 0.65, -s * stride, 0.50);
+      this.swingLimbOffset(b.foreR, 0, 0, -liftB * 1.15, 0.38);
+      this.swingLimbOffset(b.legL, 0, liftB * 0.55, -s * stride * 0.95, 0.50);
+      this.swingLimbOffset(b.shinL, 0, 0, -liftB * 1.25, 0.40);
     } else {
       // Biped contralateral walk/run: counter-rotating hips & chest, knee flexion, and pumped elbows
-      const legStride = 0.38 * g;
-      const armSwing = 0.32 * g;
+      const legStride = 0.54 * g;
+      const armSwing = 0.46 * g;
       const liftL = Math.max(0, c) * 0.28 * g;
       const liftR = Math.max(0, -c) * 0.28 * g;
 
@@ -802,9 +969,9 @@ export class CreatureJointRig {
       this.rotateInnerAxis(b.chest, AXIS_Y, s * 0.095 * g);
       this.rotateInnerAxis(b.chest, AXIS_X, (0.04 * g) - (0.05 * al));
 
-      this.swingLimbOffset(b.legL, 0, liftL * 0.5, s * legStride + al * 0.06, 0.34);
+      this.swingLimbOffset(b.legL, 0, liftL * 0.5, s * legStride + al * 0.06, 0.52);
       this.swingLimbOffset(b.shinL, 0, 0, -liftL * 1.35 - al * 0.08, 0.30);
-      this.swingLimbOffset(b.legR, 0, liftR * 0.5, -s * legStride - al * 0.06, 0.34);
+      this.swingLimbOffset(b.legR, 0, liftR * 0.5, -s * legStride - al * 0.06, 0.52);
       this.swingLimbOffset(b.shinR, 0, 0, -liftR * 1.35 - al * 0.08, 0.30);
 
       this.swingLimbOffset(b.armL, -0.04 * al, -0.04 + 0.08 * al, -s * armSwing + 0.12 * al, 0.28);
@@ -834,6 +1001,7 @@ export class CreatureJointRig {
 
     const crouch = k < 0.28 ? Math.sin((k / 0.28) * Math.PI) : 0;
     const roar = k >= 0.22 && k < 0.78 ? Math.sin(((k - 0.22) / 0.56) * Math.PI) : 0;
+    this.poseHead(0.24 * crouch - 0.36 * roar * boost, Math.sin(k * 38) * 0.05 * roar, 0);
 
     if (this.isAutoRigged) {
       this.rotateInnerAxis(b.spine, AXIS_X, (0.07 * crouch - 0.10 * roar) * boost);
@@ -891,6 +1059,17 @@ export class CreatureJointRig {
     this.resetPose();
     const b = this.bones;
     const p = Math.max(0.7, Math.min(1.25, power));
+    const coil = k < 0.28 ? Math.sin((k / 0.28) * Math.PI * 0.5) : Math.max(0, 1 - (k - 0.28) / 0.1);
+    const burst = k >= 0.28 && k < 0.8 ? Math.sin(((k - 0.28) / 0.52) * Math.PI) : 0;
+    switch (style) {
+      case 'bite_fang': this.poseHead((-0.34 * coil + 0.34 * burst) * p, 0, Math.sin(k * 30) * 0.12 * burst); break;
+      case 'beam_roar': this.poseHead((-0.30 * coil + 0.10 * burst) * p, Math.sin(k * 60) * 0.025 * burst, 0); break;
+      case 'tail_strike': this.poseHead(0, (0.30 * coil - 0.36 * burst) * p, 0); break;
+      case 'claw_punch': this.poseHead(0.10 * burst, (0.22 * coil - 0.20 * burst) * p, 0); break;
+      case 'status_flourish': this.poseHead(-0.20 * Math.sin(k * Math.PI), 0, Math.sin(k * Math.PI * 4) * 0.14); break;
+      case 'combo_rush': this.poseHead(0.10, -Math.sin(k * Math.PI * 8) * 0.14, 0); break;
+      default: this.poseHead((0.10 * coil + 0.22 * burst) * p, 0, 0);
+    }
 
     // Smooth C2 static-sculpture vertebral motion: subtle, cohesive, zero tearing
     if (this.isAutoRigged) {
@@ -900,7 +1079,6 @@ export class CreatureJointRig {
         const spin = (-0.09 * wind + 0.18 * strike) * p;
         this.rotateInnerAxis(b.spine, AXIS_Y, spin * 0.5);
         this.rotateInnerAxis(b.chest, AXIS_Y, spin * 0.55);
-        this.rotateInnerAxis(b.head, AXIS_Y, -spin * 0.45);
         for (const tb of b.tail) this.rotateInnerAxis(tb, AXIS_Y, spin * 1.4);
       } else if (style === 'combo_rush') {
         const env = Math.sin(Math.min(1, k / 0.18) * Math.PI * 0.5)
@@ -909,30 +1087,25 @@ export class CreatureJointRig {
         this.rotateInnerAxis(b.spine, AXIS_Y, weave * 0.55);
         this.rotateInnerAxis(b.chest, AXIS_Y, weave * 0.75);
         this.rotateInnerAxis(b.chest, AXIS_X, 0.08 * env * p);
-        this.rotateInnerAxis(b.head, AXIS_Y, -weave * 0.5);
       } else if (style === 'beam_roar') {
         const charge = k < 0.40 ? Math.sin((k / 0.40) * Math.PI * 0.5) : 0;
         const fire = k >= 0.38 ? Math.sin(((k - 0.38) / 0.62) * Math.PI) : 0;
         const flex = (-0.09 * charge + 0.12 * fire) * p;
         this.rotateInnerAxis(b.spine, AXIS_X, flex * 0.55);
         this.rotateInnerAxis(b.chest, AXIS_X, flex * 0.75);
-        this.rotateInnerAxis(b.neck, AXIS_X, flex * 0.65);
       } else if (style === 'status_flourish') {
         const wave = Math.sin(k * Math.PI * 2) * 0.10;
         const lift = Math.sin(k * Math.PI) * 0.08;
         this.rotateInnerAxis(b.chest, AXIS_Y, wave);
         this.rotateInnerAxis(b.chest, AXIS_X, -lift);
-        this.rotateInnerAxis(b.neck, AXIS_X, -lift * 0.6);
       } else {
         const flex = (-0.08 * wind + 0.14 * strike) * p;
         const twist = (style === 'claw_punch' ? (-0.07 * wind + 0.13 * strike) : 0) * p;
         this.rotateInnerAxis(b.spine, AXIS_X, flex * 0.55);
         this.rotateInnerAxis(b.chest, AXIS_X, flex * 0.75);
-        this.rotateInnerAxis(b.neck, AXIS_X, flex * 0.55);
         if (twist) {
           this.rotateInnerAxis(b.spine, AXIS_Y, twist * 0.5);
           this.rotateInnerAxis(b.chest, AXIS_Y, twist * 0.7);
-          this.rotateInnerAxis(b.head, AXIS_Y, -twist * 0.4);
         }
       }
       this.rigRoot.updateMatrixWorld(true);
@@ -1159,6 +1332,7 @@ export class CreatureJointRig {
     const flinch = Math.sin(Math.min(1, k / 0.20) * Math.PI * 0.5) * (1 - k);
     const p = Math.max(0.6, Math.min(1.3, power));
     const b = this.bones;
+    this.poseHead(-0.34 * flinch * p, Math.sin(k * 24) * 0.22 * (1 - k) * p, 0.12 * flinch);
 
     if (this.isAutoRigged) {
       const shudder = Math.sin(k * Math.PI * 6) * (1 - k) * 0.075 * p;
@@ -1202,6 +1376,7 @@ export class CreatureJointRig {
     this.resetPose();
     const fall = smoothC2(0, 1, k);
     const b = this.bones;
+    this.poseHead(-0.22 * Math.sin(Math.min(1, k / 0.45) * Math.PI) + 0.34 * fall, 0, 0.18 * fall);
 
     if (this.isAutoRigged) {
       this.rotateInnerAxis(b.spine, AXIS_X, 0.10 * fall);

@@ -35,7 +35,7 @@ interface RgConfig {
   southLabel: string; northLabel: string; westLabel?: string;
   enc: EncounterEntry[]; encTiles: Tile[]; trainers: Trainer[];
   prev: RgExit; next: RgExit; west?: RgExit; secret?: RgSecret; statue?: RgSecret;
-  build: () => Tile[][]; darkCave?: boolean; decorate?: (s: RangrimBaseScene) => void;
+  build: () => Tile[][]; darkCave?: boolean; blocked?: [col: number, row: number][]; decorate?: (s: RangrimBaseScene) => void;
 }
 
 const team = (...t: [number | string, number][]) => JSON.stringify(
@@ -354,7 +354,7 @@ export class RangrimBaseScene extends Phaser.Scene {
     return [[x-hw,y-4],[x+hw,y-4],[x-hw,y+8],[x+hw,y+8]].some(([cx, cy]) => {
       const col = Math.floor(cx / TILE), row = Math.floor(cy / TILE);
       if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return true;
-      return SOLID.has(this.map[row][col]);
+      return SOLID.has(this.map[row][col]) || !!this.cfg.blocked?.some(([c, r]) => c === col && r === row);
     });
   }
   private ledgeBelow(x: number, y: number): boolean {
@@ -603,7 +603,9 @@ const SUMMIT: RgConfig = {
   prev: rgExit('RangrimSnowfieldScene', 'rgSnow', NORTH_END),
   next: rgExit('SamjiyonCityScene', 'SamjiyonCityScene', { x: 13.5 * 32, y: 17 * 32 + 16 }),
   build: summit,
-  decorate: (s) => { const g = s.add.graphics().setDepth(6); for (let i = 0; i < 4; i++) { g.fillStyle(0x6a6356, 1); g.fillRect(11 * 32 + 10 - i, (11 - i) * 32 + 20, 12 + i * 2, 10); } s.label('돌탑 (summit cairn)', 11, 9, '#ffe9c0'); },
+  // The tower itself is a 3D prop (RangrimSummitScene.propPlots); it stands just off the way up
+  blocked: [[13, 9], [14, 9], [13, 10], [14, 10]],
+  decorate: (s) => s.label('돌탑 (summit cairn)', 16.4, 10, '#ffe9c0'),
 };
 
 export class RangrimFoothillsScene extends RangrimBaseScene {
@@ -648,5 +650,6 @@ export class RangrimSummitScene extends RangrimBaseScene {
   public onlyNamedBuildings = true;
   public mountainTileIds3D = [T.ROCK, T.BOULDER];
   public flatTileIds3D = [T.GROUND, T.PATH, T.SNOW];
+  public propPlots = [{ x: 13.5, y: 9.5, kind: 'summitcairn' as const }];
   constructor() { super(SUMMIT); }
 }

@@ -12,6 +12,9 @@ import {
 } from './GlbModels';
 import { makeBlobShadow } from './Props';
 
+/** Land-typed legends that ride the storm above the waves instead of waiting in their Ball. */
+const STORM_RIDERS = new Set(['noeryong']);
+
 interface CompanionVisual {
   model?: THREE.Group;
   relief?: THREE.Mesh;
@@ -97,6 +100,7 @@ export class OverworldCompanion {
   private readonly visualRoot = new THREE.Group();
   private readonly shadow = makeBlobShadow(1);
   private readonly requestMeshPreparation: () => void;
+  private readonly surfaceY?: (x: number, z: number) => number;
   private readonly baseFollowDistance: number;
   private readonly trail: FollowPoint[] = [];
   private readonly pathTarget: FollowPoint = { x: 0, z: 0 };
@@ -127,10 +131,12 @@ export class OverworldCompanion {
     requestMeshPreparation: () => void,
     interior: boolean,
     roomScale = 1,
+    surfaceY?: (x: number, z: number) => number,
   ) {
     this.scene = scene;
     this.root = root;
     this.requestMeshPreparation = requestMeshPreparation;
+    this.surfaceY = surfaceY;
     const effectiveScale = roomScale > 0 ? roomScale : 0.88;
     const framing = effectiveScale / 0.88;
     this.baseFollowDistance = (interior ? 0.96 : 1.02) * framing;
@@ -156,7 +162,10 @@ export class OverworldCompanion {
     appendFollowerPoint(this.trail, { x: player.x, z: player.z + followDistance }, 0);
     appendFollowerPoint(this.trail, player, 0);
     this.lastPlayer.copy(player);
-    this.position.set(player.x, 0, player.z + followDistance);
+    const startY = this.scene.scene.key === 'OpenWorldScene'
+      ? ground(player.x, player.z + followDistance)
+      : (this.surfaceY ? this.surfaceY(player.x, player.z + followDistance) : 0);
+    this.position.set(player.x, startY, player.z + followDistance);
     this.previousPosition.copy(this.position);
     this.wasMoving = false;
     this.gait = 0;
@@ -193,7 +202,9 @@ export class OverworldCompanion {
       this.position.x += (targetX - this.position.x) * blend;
       this.position.z += (targetZ - this.position.z) * blend;
     }
-    const y = this.scene.scene.key === 'OpenWorldScene' ? ground(this.position.x, this.position.z) : 0;
+    const y = this.scene.scene.key === 'OpenWorldScene'
+      ? ground(this.position.x, this.position.z)
+      : (this.surfaceY ? this.surfaceY(this.position.x, this.position.z) : 0);
     this.holder.position.set(this.position.x, y, this.position.z);
 
     const dx = this.position.x - this.previousPosition.x;
@@ -214,7 +225,9 @@ export class OverworldCompanion {
     // Land-bound partners wait in their Ball while the trainer is surfing.
     // Water, Flying and Ghost partners can visibly accompany the mount.
     const types = [this.lead.type1, this.lead.type2].filter(Boolean).map(type => type!.toLowerCase());
-    const canTravelOverWater = types.some(type => type === 'water' || type === 'flying' || type === 'ghost');
+    const canTravelOverWater = types.some(type => type === 'water' || type === 'flying' || type === 'ghost')
+      || STORM_RIDERS.has(canonicalKey(this.lead.spriteKey));
+    this.overWater = surfing && canTravelOverWater;
     this.holder.visible = !surfing || canTravelOverWater;
     if (!this.holder.visible) return;
 
@@ -225,6 +238,8 @@ export class OverworldCompanion {
     this.updateAnimation(dt, moving, types);
   }
 
+  private overWater = false;
+  private waterLift = 0;
   private lastPartyRaw: unknown = undefined;
 
   private syncLead(player: THREE.Vector3): void {
@@ -406,7 +421,9 @@ export class OverworldCompanion {
     const defaultHover = types.includes('flying')
       ? THREE.MathUtils.clamp(0.16 + this.companionHeight * 0.13, 0.22, 0.34)
       : types.includes('ghost') ? THREE.MathUtils.clamp(this.companionHeight * 0.14, 0.09, 0.18) : 0;
-    const hover = Math.max(companion3DHoverAltitude(this.lead?.spriteKey), defaultHover);
+    const rides = this.overWater && STORM_RIDERS.has(canonicalKey(this.lead?.spriteKey ?? ''));
+    this.waterLift += ((rides ? 0.42 + 0.05 * Math.sin(this.clock * 2.1) : 0) - this.waterLift) * (1 - Math.exp(-4 * dt));
+    const hover = Math.max(companion3DHoverAltitude(this.lead?.spriteKey), defaultHover) + this.waterLift;
     const stepBob = Math.abs(Math.sin(this.walkPhase)) * this.gait * Math.min(0.032, 0.028 * this.companionHeight);
     this.visualRoot.position.y = hover + stepBob;
     this.visualRoot.rotation.x = this.visual.model ? this.gait * 0.045 : 0;
@@ -428,6 +445,8 @@ export class OverworldCompanion {
       0,
       Boolean(this.visual.idle && this.gait < 0.12),
     );
+    if (this.visual.idle && this.gait < 0.12) this.visual.jointRig?.resetSprings();
+    else this.visual.jointRig?.settle(dt);
   }
 
   /** Larger partners trail slightly farther back so their body does not overlap

@@ -46,7 +46,7 @@ const SOVEREIGN = {
   pokemon: [
     { id: 0, level: 87, custom: 'halubang' }, { id: 0, level: 87, custom: 'snoqueen' },
     { id: 0, level: 88, custom: 'kkaakdang' }, { id: 0, level: 88, custom: 'komodread' },
-    { id: 0, level: 89, custom: 'mperodactyl' }, { id: 0, level: 90, custom: 'noeryong' },
+    { id: 0, level: 89, custom: 'mperodactyl' }, { id: 0, level: 90, custom: 'seuphaisin' },
   ],
 };
 

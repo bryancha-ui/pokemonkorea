@@ -4,7 +4,7 @@ import type { ItemDef } from './Items';
 import { tr, typeName } from './i18n';
 import { fontScaleForScene } from './UiScale';
 import { sfxConfirm, sfxMove } from './UiSfx';
-import { mobileSafeInsets } from './TouchControls';
+import { isTouchDevice, mobileSafeInsets } from './TouchControls';
 
 /** Pokémon Legends: Arceus inspired Hisui Survey Indigo + Brushed Gold + Washi Cream UI palette. */
 export const PROD_UI = {
@@ -45,18 +45,10 @@ export function roundedPanel(
     g.fillStyle(0x040811, 0.46);
     g.fillRoundedRect(x + 4, y + 6, width, height, radius);
   }
-  // Deep Hisui Survey Indigo lacquer body + subtle warm washi upper sheen
   g.fillStyle(fill, alpha);
   g.fillRoundedRect(x, y, width, height, radius);
-  g.fillStyle(0xfff3d8, 0.04);
-  g.fillRoundedRect(x + 2, y + 2, width - 4, Math.max(12, Math.round(height * 0.38)), Math.max(5, radius - 2));
-  // Outer brushed gold/accent frame + inner fine washi double-border rule
-  g.lineStyle(1.9, stroke, 0.90);
+  g.lineStyle(1.5, stroke, 0.55);
   g.strokeRoundedRect(x, y, width, height, radius);
-  if (width >= 60 && height >= 36) {
-    g.lineStyle(1, 0xf6ecd6, 0.24);
-    g.strokeRoundedRect(x + 4.5, y + 4.5, width - 9, height - 9, Math.max(4, radius - 4));
-  }
   return g;
 }
 
@@ -77,25 +69,13 @@ export function styleBattleDialogBar(
   const h = 104;
   const r = 15;
   const g = scene.add.graphics().setDepth(9).setScrollFactor(0).setData('battleUi2D', true);
-  // Sumi drop shadow
-  g.fillStyle(0x04070f, 0.48);
-  g.fillRoundedRect(x + 4, y + 6, w, h, r);
-  // Deep Hisui Survey Indigo scroll body
-  g.fillStyle(0x101a2d, 0.90);
+  g.fillStyle(0x04070f, 0.34);
+  g.fillRoundedRect(x + 1, y + 6, w, h, r);
+  g.fillStyle(0x0d1522, 0.90);
   g.fillRoundedRect(x, y, w, h, r);
-  // Warm parchment inner double hairline
-  g.lineStyle(2.0, accent, 0.92);
-  g.strokeRoundedRect(x, y, w, h, r);
-  g.lineStyle(1, 0xf6ecd6, 0.25);
-  g.strokeRoundedRect(x + 5, y + 5, w - 10, h - 10, r - 4);
-  // Vermilion Survey seal bar on left + brushed gold underline flourish
-  g.fillStyle(PROD_UI.red, 0.96);
-  g.fillRoundedRect(x + 9, y + 15, 4, h - 30, 2);
-  g.lineStyle(1.4, PROD_UI.gold, 0.48);
-  g.beginPath();
-  g.moveTo(x + r + 8, y + h - 5);
-  g.lineTo(x + w - r - 8, y + h - 5);
-  g.strokePath();
+  // Whose moment it is, as a slip of colour down the edge
+  g.fillStyle(accent, 1);
+  g.fillRoundedRect(x, y, 7, h, { tl: r, bl: r, tr: 0, br: 0 });
   return g;
 }
 
@@ -307,9 +287,10 @@ export function createBattleHud(scene: Phaser.Scene, config: BattleHudConfig): B
   const width = Math.min(scene.scale.width - 28, Math.max(296, desiredWidth));
   const height = 96;
   const margin = 14;
+  const bottomClearance = isTouchDevice() ? 236 : 134;
   const cardXY = (safe: ReturnType<typeof mobileSafeInsets>) => ({
     x: config.side === 'enemy' ? safe.left + margin : safe.right - margin - width,
-    y: config.side === 'enemy' ? safe.top + 16 : safe.bottom - 120 - height - 14,
+    y: config.side === 'enemy' ? safe.top + 16 : safe.bottom - bottomClearance - height,
   });
   const first = cardXY(mobileSafeInsets(scene.scale.width, scene.scale.height));
   const x = first.x;
@@ -359,10 +340,9 @@ export function createBattleHud(scene: Phaser.Scene, config: BattleHudConfig): B
     const chipX = x + 16 + chipW / 2 + index * (chipW + 7);
     const col = type ? (TYPE_COLORS as Record<string, number>)[type] ?? PROD_UI.line : PROD_UI.line;
     const chip = scene.add.rectangle(chipX, y + 75, chipW, 20, col, 0.95)
-      .setStrokeStyle(1.2, 0xfff3d6, 0.42).setDepth(91).setScrollFactor(0).setData('battleUi2D', true).setVisible(!!type);
+      .setDepth(91).setScrollFactor(0).setData('battleUi2D', true).setVisible(!!type);
     const label = scene.add.text(chipX, y + 75, type ? typeName(type) : '', {
-      fontSize: '10px', color: '#ffffff', fontStyle: 'bold',
-      stroke: '#091220', strokeThickness: 1.5,
+      fontSize: '13px', color: chipInk(col), fontStyle: 'bold',
     }).setOrigin(0.5).setDepth(92).setScrollFactor(0).setData('battleUi2D', true).setVisible(!!type);
     objects.push(chip, label);
     typeChips.push({ background: chip, label });
@@ -393,6 +373,12 @@ export function createBattleHud(scene: Phaser.Scene, config: BattleHudConfig): B
   return { objects, nameText, levelText, hpBar, hpText, hpWidth, typeChips };
 }
 
+/** Ink on pale type colours, paper on dark ones. */
+function chipInk(color: number): string {
+  const r = color >> 16 & 255, g = color >> 8 & 255, b = color & 255;
+  return r * 0.3 + g * 0.59 + b * 0.11 > 132 ? '#131c2b' : '#ffffff';
+}
+
 export function syncBattleHudTypes(hud: BattleHud | undefined, types: Array<string | undefined>): void {
   if (!hud) return;
   const visible = types.filter(Boolean) as string[];
@@ -402,7 +388,7 @@ export function syncBattleHudTypes(hud: BattleHud | undefined, types: Array<stri
     chip.label.setVisible(!!type);
     if (!type) return;
     chip.background.setFillStyle((TYPE_COLORS as Record<string, number>)[type] ?? PROD_UI.line, 0.95);
-    chip.label.setText(typeName(type));
+    chip.label.setText(typeName(type)).setColor(chipInk((TYPE_COLORS as Record<string, number>)[type] ?? PROD_UI.line));
   });
 }
 
@@ -417,41 +403,45 @@ export interface ModernButtonConfig {
   onPick: () => void;
 }
 
-/** Legends: Arceus Hisui Survey command plate with brushed gold frame & seal stripe. */
+const PAPER = 0xf5ead2, INK = 0x0d1522;
+
+/** A battle slab: dark glass with a coloured foot, turning to paper under the cursor. */
+function slab(scene: Phaser.Scene, container: Phaser.GameObjects.Container, x: number, y: number, w: number, h: number, accent: number, disabled: boolean): { hit: Phaser.GameObjects.Rectangle; paint(on: boolean): void } {
+  const g = scene.add.graphics(), l = x - w / 2, top = y - h / 2, r = Math.min(12, h * 0.24);
+  const paint = (on: boolean) => {
+    const rise = on ? 3 : 0;
+    g.clear();
+    g.fillStyle(0x04070f, on ? 0.46 : 0.30); g.fillRoundedRect(l + 1, top + 5, w, h, r);
+    g.fillStyle(accent, disabled ? 0.35 : 1); g.fillRoundedRect(l, top - rise, w, h, r);
+    g.fillStyle(on ? PAPER : INK, disabled ? 0.62 : on ? 1 : 0.94); g.fillRoundedRect(l, top - rise, w, h - 5, { tl: r, tr: r, bl: r * 0.75, br: r * 0.75 });
+    // The colour washes in from the left and is gone by the middle
+    if (!disabled) { const a = on ? 0.20 : 0.26; g.fillGradientStyle(accent, accent, accent, accent, a, 0, a, 0); g.fillRect(l + r, top - rise + 1, w * 0.66, h - 7); g.fillStyle(accent, a); g.fillRoundedRect(l, top - rise + 1, r, h - 7, { tl: r * 0.9, tr: 0, bl: r * 0.7, br: 0 }); }
+  };
+  paint(false);
+  const hit = scene.add.rectangle(x, y, w, h, 0xffffff, 0.001);
+  container.add([g, hit]);
+  return { hit, paint };
+}
+
+/** Command button for battles. */
 export function modernButton(
   scene: Phaser.Scene,
   container: Phaser.GameObjects.Container,
   config: ModernButtonConfig,
 ): Phaser.GameObjects.Rectangle {
-  const accent = config.accent ?? PROD_UI.gold;
-  const shadow = scene.add.rectangle(config.x + 2, config.y + 3, config.width, config.height, 0x04070f, 0.42);
-  const bg = scene.add.rectangle(config.x, config.y, config.width, config.height,
-    config.disabled ? 0x1b2230 : 0x132138, config.disabled ? 0.64 : 0.93)
-    .setStrokeStyle(1.7, config.disabled ? 0x455060 : accent, config.disabled ? 0.42 : 0.94);
-  const sheen = scene.add.rectangle(config.x, config.y - config.height * 0.24, config.width - 6, Math.max(8, config.height * 0.34),
-    0xfff3d6, config.disabled ? 0.015 : 0.04);
-  const stripe = scene.add.rectangle(config.x - config.width / 2 + 5, config.y, 5, config.height - 10,
-    config.disabled ? 0x555e6a : accent, 0.98);
-  const label = scene.add.text(config.x + 2, config.y, config.label, {
-    fontSize: '15px', color: config.disabled ? '#768292' : '#fbf5e6', fontStyle: 'bold', align: 'center',
-    stroke: '#070d18', strokeThickness: 2,
-    fixedWidth: config.width - 20,
+  const { hit, paint } = slab(scene, container, config.x, config.y, config.width, config.height, config.accent ?? PROD_UI.gold, !!config.disabled);
+  const label = scene.add.text(config.x, config.y - 2, config.label.replace(/^[^\p{L}\p{N}←]+/u, ''), {
+    fontSize: '17px', color: config.disabled ? '#7d8796' : '#fbf5e6', fontStyle: 'bold', align: 'center',
+    fixedWidth: config.width - 16,
   }).setOrigin(0.5);
-  container.add([shadow, bg, sheen, stripe, label]);
+  container.add(label);
   if (!config.disabled) {
-    bg.setInteractive({ useHandCursor: true })
-      .on('pointerover', () => {
-        bg.setFillStyle(0x21375c, 0.97).setStrokeStyle(2.1, PROD_UI.gold, 1);
-        label.setColor('#fff0ad');
-        sfxMove(scene);
-      })
-      .on('pointerout', () => {
-        bg.setFillStyle(0x132138, 0.93).setStrokeStyle(1.7, accent, 0.94);
-        label.setColor('#fbf5e6');
-      })
+    hit.setInteractive({ useHandCursor: true })
+      .on('pointerover', () => { paint(true); label.setColor('#131c2b').setY(config.y - 5); sfxMove(scene); })
+      .on('pointerout', () => { paint(false); label.setColor('#fbf5e6').setY(config.y - 2); })
       .on('pointerdown', () => { sfxConfirm(scene); config.onPick(); });
   }
-  return bg;
+  return hit;
 }
 
 export interface ModernMoveConfig {
@@ -464,52 +454,25 @@ export interface ModernMoveConfig {
   onHover?: (hovering: boolean) => void;
 }
 
-/** Legends: Arceus Hisui Survey move scroll plate with elemental seal emblem and PP readout. */
+/** A move: its name, its type in colour, and what is left of it. */
 export function modernMoveButton(
   scene: Phaser.Scene,
   container: Phaser.GameObjects.Container,
   config: ModernMoveConfig,
 ): Phaser.GameObjects.Rectangle {
-  const move = config.move;
-  const disabled = move.pp <= 0;
-  const accent = (TYPE_COLORS as Record<string, number>)[move.data.type] ?? PROD_UI.line;
-  const shadow = scene.add.rectangle(config.x + 2, config.y + 3, config.width, config.height, 0x04070f, 0.42);
-  const bg = scene.add.rectangle(config.x, config.y, config.width, config.height,
-    disabled ? 0x1c2330 : 0x122036, disabled ? 0.72 : 0.94)
-    .setStrokeStyle(1.8, disabled ? 0x485462 : accent, disabled ? 0.5 : 0.95);
-  const sheen = scene.add.rectangle(config.x, config.y - config.height * 0.26, config.width - 6, Math.max(10, config.height * 0.34),
-    0xfff3d6, disabled ? 0.015 : 0.045);
-  const stripe = scene.add.rectangle(config.x - config.width / 2 + 5, config.y, 7, config.height - 10,
-    disabled ? 0x5b646e : accent, 0.98);
-  const typeRing = scene.add.circle(config.x + config.width / 2 - 23, config.y - 13, 13,
-    disabled ? 0x39424c : accent, 0.26);
-  const typeDot = scene.add.circle(config.x + config.width / 2 - 23, config.y - 13, 9.5,
-    disabled ? 0x5f6871 : accent, 0.98).setStrokeStyle(1.3, 0xfff3d6, 0.52);
-  const name = scene.add.text(config.x - config.width / 2 + 18, config.y - 21, tr(move.data.name), {
-    fontSize: '14px', color: disabled ? '#737d87' : '#fbf5e6', fontStyle: 'bold',
-    stroke: '#070d18', strokeThickness: 2,
-    fixedWidth: config.width - 58,
-  });
-  const meta = scene.add.text(config.x - config.width / 2 + 18, config.y + 8,
-    `${typeName(move.data.type)}  ·  PP ${move.pp}/${move.data.pp}`, {
-      fontSize: '10px', color: disabled ? '#68717a' : '#e2d6bc', fontStyle: 'bold',
-      fixedWidth: config.width - 32,
-    });
-  container.add([shadow, bg, sheen, stripe, typeRing, typeDot, name, meta]);
+  const { move, x, y, width: w, height: h } = config, disabled = move.pp <= 0;
+  const accent = (TYPE_COLORS as Record<string, number>)[move.data.type] ?? PROD_UI.line, left = x - w / 2 + 16;
+  const { hit, paint } = slab(scene, container, x, y, w, h, accent, disabled);
+  const low = move.pp <= move.data.pp * 0.25;
+  const name = scene.add.text(left, y - h * 0.32, tr(move.data.name), { fontSize: '18px', color: disabled ? '#7d8796' : '#fbf5e6', fontStyle: 'bold', fixedWidth: w - 26 });
+  const type = scene.add.text(left, y + h * 0.10, typeName(move.data.type), { fontSize: '13px', color: disabled ? '#7d8796' : '#d9dee6', fontStyle: 'bold' });
+  const pp = scene.add.text(x + w / 2 - 14, y + h * 0.10, `PP ${move.pp}/${move.data.pp}`, { fontSize: '13px', color: disabled ? '#7d8796' : low ? '#ffb09c' : '#d9dee6', fontStyle: 'bold' }).setOrigin(1, 0);
+  container.add([name, type, pp]);
   if (!disabled) {
-    bg.setInteractive({ useHandCursor: true })
-      .on('pointerover', () => {
-        bg.setFillStyle(0x1f3559, 0.98).setStrokeStyle(2.1, PROD_UI.gold, 1);
-        name.setColor('#fff0ad');
-        sfxMove(scene);
-        config.onHover?.(true);
-      })
-      .on('pointerout', () => {
-        bg.setFillStyle(0x122036, 0.94).setStrokeStyle(1.8, accent, 0.95);
-        name.setColor('#fbf5e6');
-        config.onHover?.(false);
-      })
+    hit.setInteractive({ useHandCursor: true })
+      .on('pointerover', () => { paint(true); name.setColor('#131c2b'); type.setColor('#4d4a40'); pp.setColor(low ? '#b8331f' : '#4d4a40'); sfxMove(scene); config.onHover?.(true); })
+      .on('pointerout', () => { paint(false); name.setColor('#fbf5e6'); type.setColor('#d9dee6'); pp.setColor(low ? '#ffb09c' : '#d9dee6'); config.onHover?.(false); })
       .on('pointerdown', () => { sfxConfirm(scene); config.onPick(); });
   }
-  return bg;
+  return hit;
 }

@@ -19,6 +19,7 @@ import { t, tr, pokeNameEn } from '../systems/i18n';
 import { awardBenchExp } from '../systems/BattleExp';
 import { buildFromEntry, buildReplacement, ensurePartyTexture, persistMovePP, persistSwitchOut } from '../systems/PartyBattle';
 import { openSwitchPanel } from '../systems/SwitchPanel';
+import { askInBattle, openBattleBag } from '../systems/BattleBag';
 import { DexTracker } from '../systems/DexTracker';
 import { HisuiSurveySystem } from '../systems/HisuiSurveySystem';
 import {
@@ -26,9 +27,11 @@ import {
   earnsAgileExtraTurn, setActiveMoveStyle, tagBattleSpecies,
 } from '../systems/HisuiBattleStyle';
 import { LeaderboardProgress } from '../systems/LeaderboardProgress';
-import { ITEMS, Inventory, itemDef, itemName, useItemOnSlot } from '../systems/Items';
+import { Inventory, itemDef, useItemOnSlot } from '../systems/Items';
 import { SaveManager } from '../utils/SaveManager';
-import { drawBattleBall, playBallSendOut } from '../systems/BattleBallFX';
+import { drawBattleBall, playBallSendOut, type BattleBallKey } from '../systems/BattleBallFX';
+import { runCapture } from '../systems/CaptureSequence';
+import type { CaptureState } from '../engine3d/CaptureBall';
 import { playPokemonCry } from '../systems/PokemonCry';
 import { warmEndingCreditsMedia } from '../systems/EndingCreditsVideo';
 import { genderedName, genderForPokemon } from '../data/PokemonGender';
@@ -36,7 +39,9 @@ import { caughtLocationName } from '../data/PokemonOrigin';
 import { actsBefore, guaranteedEscape, preventsEscape, battleWeather } from '../systems/AbilitySystem';
 import { enemyLearnset, mergeLearnset } from '../data/Learnsets';
 import { BattleStatusBadge } from '../systems/BattleStatusBadge';
-import { configureBattleDialogText, createBattleHud, hpColor, modernButton, modernMoveButton, sortBattleBagItems, styleBattleDialogBar, syncBattleHudTypes, typeBattleDialog, type BattleHud } from '../systems/ProductionUi';
+import { BattleTeamBalls, partyBalls } from '../systems/BattleTeamBalls';
+import { battleCurtain } from '../systems/Showtime';
+import { configureBattleDialogText, createBattleHud, hpColor, modernButton, modernMoveButton, styleBattleDialogBar, syncBattleHudTypes, typeBattleDialog, type BattleHud } from '../systems/ProductionUi';
 import { animateBattleHp, BATTLE_PACING } from '../systems/BattlePacing';
 import { playBattleEndTurn } from '../systems/BattleEndTurn';
 import { chooseBattleMove } from '../systems/BattleAI';
@@ -51,11 +56,9 @@ export class WildBattleScene extends Phaser.Scene {
   private wild!: Pokemon;
   private wildCatchRate = 45;
   private ballRate = 1;
-  private activeBallKey = 'pokeball';
   private state: WildState = 'loading';
   private battleTurn = 1;
   private lastWildMove = '';
-  private bagPage = 0;
 
   // UI
   private dialogText!: Phaser.GameObjects.Text;
@@ -69,13 +72,13 @@ export class WildBattleScene extends Phaser.Scene {
   private wildLvText!: Phaser.GameObjects.Text;
   private wildNameText!: Phaser.GameObjects.Text;
   private playerStatusBadge?: BattleStatusBadge;
+  private playerTeamBalls?: BattleTeamBalls;
   private wildStatusBadge?: BattleStatusBadge;
   private playerBattleHud?: BattleHud;
   private wildSprite!: Phaser.GameObjects.Image;
   private playerSprite!: Phaser.GameObjects.Image;
   private actionPanel!: Phaser.GameObjects.Container;
   private movePanel!: Phaser.GameObjects.Container;
-  private bagPanel!: Phaser.GameObjects.Container;
   private ballGraphic?: Phaser.GameObjects.Graphics;
   private spaceKey!: Phaser.Input.Keyboard.Key;
   private aKey!: Phaser.Input.Keyboard.Key;
@@ -106,10 +109,10 @@ export class WildBattleScene extends Phaser.Scene {
 
   async create() {
     this.cameras.main.fadeIn(300);
+    const curtain = battleCurtain(this, this.registry.get('wildIsAlpha') ? 'boss' : 'wild');
     this.state = 'loading';
     this.battleTurn = 1;
     this.lastWildMove = '';
-    this.bagPage = 0;
     this.awaitingForcedSwitch = false;
     this.ballGraphic = undefined;
     this.wildIsAlpha = !!this.registry.get('wildIsAlpha');
@@ -157,11 +160,11 @@ export class WildBattleScene extends Phaser.Scene {
     });
     this.createActionPanel();
     this.createMovePanel();
-    this.createBagPanel();
     this.hideAllPanels();
 
     this.wildCatchRate = (this.registry.get('wildCatchRate') as number) ?? 45;
 
+    curtain.open();
     // Intro: wild Pokémon slides in
     this.wildSprite.setAlpha(0);
     this.tweens.add({
@@ -331,6 +334,7 @@ export class WildBattleScene extends Phaser.Scene {
     this.playerHpBar = player.hpBar;
     this.playerHpText = player.hpText;
     this.playerStatusBadge = new BattleStatusBadge(this.playerNameText, () => this.playerLvText.x - 34);
+    this.playerTeamBalls = new BattleTeamBalls(this, player, 'player', partyBalls(this, () => ({ slot: this.activeSlot, mon: this.player })));
     this.hpW = player.hpWidth;
   }
 
@@ -421,76 +425,7 @@ export class WildBattleScene extends Phaser.Scene {
 
   // ── Bag panel ─────────────────────────────────────────────────────────────
 
-  private createBagPanel() {
-    this.bagPanel = this.add.container(0, this.H - 120).setDepth(10).setVisible(false);
-    this.rebuildBagPanel();
-  }
 
-  /** Rebuild the in-battle bag from the current inventory (balls first + heals + pagination). */
-  private rebuildBagPanel() {
-    this.bagPanel.removeAll(true);
-    const bg = this.add.rectangle(this.W / 2, 58, this.W - 20, 114, 0x091328, 0.94)
-      .setStrokeStyle(1.8, 0xf4c84b, 0.9);
-    this.bagPanel.add(bg);
-    this.bagPanel.add(this.add.text(this.W - 26, 10, tr('← BACK'), {
-      fontSize: '13px', color: '#ffe57a', fontStyle: 'bold',
-    }).setOrigin(1, 0).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.playerAction()));
-
-    // Show owned balls FIRST (Master Ball → Ultra → Great → Poké), then healing/status/PP/revive items
-    const inv = Inventory.all(this.registry);
-    const usable = sortBattleBagItems(ITEMS.filter(it => (inv[it.key] ?? 0) > 0 &&
-      (it.category === 'ball' || it.category === 'heal' || it.category === 'status' || it.category === 'ppheal' || it.category === 'revive')));
-
-    if (usable.length === 0) {
-      this.bagPanel.add(this.add.text(32, 44, tr('No usable items in the bag.'), { fontSize: '15px', color: '#d4e4f7' }));
-      return;
-    }
-
-    const pageSize = 8;
-    const pageCount = Math.max(1, Math.ceil(usable.length / pageSize));
-    this.bagPage = Phaser.Math.Clamp(this.bagPage, 0, pageCount - 1);
-    const slice = usable.slice(this.bagPage * pageSize, (this.bagPage + 1) * pageSize);
-
-    const cols = [22, 248, 474, 700];
-    slice.forEach((def, i) => {
-      const x = cols[i % 4], y = 16 + Math.floor(i / 4) * 49;
-      const isBall = def.category === 'ball';
-      const baseFill = def.key === 'masterball' ? 0x2b1748 : isBall ? 0x13284c : 0x13342a;
-      const hoverFill = def.key === 'masterball' ? 0x43236e : isBall ? 0x21447d : 0x1f5443;
-      const stroke = def.key === 'masterball' ? 0xd982ff : isBall ? 0x59d8ff : 0x4ad688;
-      const r = this.add.rectangle(x + 104, y + 17, 212, 41, baseFill, 0.95)
-        .setStrokeStyle(1.4, stroke, 0.88).setInteractive({ useHandCursor: true });
-      this.bagPanel.add(r);
-      this.bagPanel.add(this.add.text(x + 10, y + 4, `${def.icon} ${itemName(def)}`, {
-        fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
-      }));
-      this.bagPanel.add(this.add.text(x + 10, y + 22, `×${inv[def.key]}`, {
-        fontSize: '11px', color: '#ffe44e', fontStyle: 'bold',
-      }));
-      r.on('pointerover', () => r.setFillStyle(hoverFill, 0.98));
-      r.on('pointerout',  () => r.setFillStyle(baseFill, 0.95));
-      r.on('pointerdown', () => {
-        if (def.category === 'ball') this.throwBall(def.key);
-        else this.useHealItem(def.key);
-      });
-    });
-
-    if (pageCount > 1) {
-      const navX = 995;
-      const prevBtn = this.add.rectangle(navX - 42, 74, 44, 34, 0x15284a, 0.96)
-        .setStrokeStyle(1.4, 0x59d8ff, 0.9).setInteractive({ useHandCursor: true });
-      const prevTxt = this.add.text(navX - 42, 74, '◀', { fontSize: '14px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
-      const pageTxt = this.add.text(navX + 12, 74, `${this.bagPage + 1}/${pageCount}`, {
-        fontSize: '13px', color: '#ffe57a', fontStyle: 'bold',
-      }).setOrigin(0.5);
-      const nextBtn = this.add.rectangle(navX + 66, 74, 44, 34, 0x15284a, 0.96)
-        .setStrokeStyle(1.4, 0x59d8ff, 0.9).setInteractive({ useHandCursor: true });
-      const nextTxt = this.add.text(navX + 66, 74, '▶', { fontSize: '14px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
-      prevBtn.on('pointerdown', () => { this.bagPage = (this.bagPage - 1 + pageCount) % pageCount; this.rebuildBagPanel(); });
-      nextBtn.on('pointerdown', () => { this.bagPage = (this.bagPage + 1) % pageCount; this.rebuildBagPanel(); });
-      this.bagPanel.add([prevBtn, prevTxt, pageTxt, nextBtn, nextTxt]);
-    }
-  }
 
   private useHealItem(itemKey: string) {
     if (this.state !== 'bag') return;
@@ -566,9 +501,8 @@ export class WildBattleScene extends Phaser.Scene {
   private onBag() {
     if (this.state !== 'playerAction' && this.state !== 'bag') return;
     this.state = 'bag';
-    this.rebuildBagPanel();
     this.hideAllPanels();
-    this.bagPanel.setVisible(true);
+    openBattleBag(this, { balls: true, pick: key => itemDef(key)?.category === 'ball' ? this.throwBall(key) : this.useHealItem(key), back: () => this.playerAction() });
     this.typeDialog('Choose an item!');
   }
 
@@ -630,54 +564,11 @@ export class WildBattleScene extends Phaser.Scene {
       this.typeDialog('You have none of that ball!', () => this.onBag());
       return;
     }
-    this.rebuildBagPanel();
     this.ballRate = itemDef(ballKey)?.ballRate ?? 1;
-    this.activeBallKey = ballKey;
     this.hideAllPanels();
-
-    // Ball animation
-    const ballG = this.ensureBallGraphic();
-    const startX = this.W * 0.14;
-    const startY = this.H * 0.62;
-    // In 3D mode the visible Pokémon no longer occupies the hidden 2D sprite's
-    // coordinates. BattleMirror replaces these fallbacks with the live screen
-    // projection of the 3D model's torso.
-    const target = { target: this.wildSprite, x: this.wildSprite.x, y: this.wildSprite.y, heightRatio: 0.52 };
-    this.events.emit('pk3d-screen-target', target);
-    const endX = target.x;
-    const endY = target.y;
-
-    const drawBall = (x: number, y: number, tilt = 0) =>
-      drawBattleBall(ballG, x, y, this.activeBallKey, 12, 0, tilt);
-    drawBall(startX, startY);
 
     this.typeDialog(`${pokeNameEn(this.player.name).toUpperCase()} threw a ${itemDef(ballKey)?.name ?? 'Poké Ball'}!`);
 
-    // Throw tween
-    this.tweens.add({
-      targets: { t: 0 },
-      t: 1,
-      duration: 520,
-      ease: 'Cubic.easeOut',
-      onUpdate: (_, obj: { t: number }) => {
-        const t = obj.t;
-        const bx = startX + (endX - startX) * t;
-        const by = startY + (endY - startY) * t - Math.sin(t * Math.PI) * 95;
-        drawBall(bx, by, t * Math.PI * 6);
-      },
-      onComplete: () => {
-        // Wild Pokémon disappears
-        this.wildSprite.setVisible(false);
-        ballG.clear();
-        drawBall(endX, endY);
-
-        // Shake sequence
-        this.doCatchShakes(endX, endY);
-      },
-    });
-  }
-
-  private doCatchShakes(bx: number, by: number) {
     const researchBonus = HisuiSurveySystem.researchCatchBonus(
       this.registry,
       this.registry.get('wildId') as string | number,
@@ -690,53 +581,43 @@ export class WildBattleScene extends Phaser.Scene {
     const caught = Math.random() < catchProb;
     const shakes = caught ? 3 : Math.floor(Math.random() * 3);
 
-    let s = 0;
-    const doShake = () => {
-      const ballG = this.ensureBallGraphic();
-      if (s >= shakes) {
-        this.time.delayedCall(400, () => {
-          if (caught) {
-            this.onCaught(bx, by);
-          } else {
-            this.ballGraphic?.clear();
-            this.wildSprite.setVisible(true);
-            playPokemonCry(this, this.registry.get('wildId') as string | number, 'field_alert', {
-              isAlpha: this.wildIsAlpha,
-            });
-            // A failed catch costs your turn — the wild Pokémon now attacks.
-            this.typeDialog(`Oh no! ${pokeNameEn(this.wild.name).toUpperCase()} broke free!`, () => this.enemyTurn(null));
-          }
-        });
-        return;
-      }
-      this.tweens.add({
-        targets: { t: 0 }, t: 1, duration: 350,
-        onUpdate: (_, obj: { t: number }) => {
-          const offset = Math.sin(obj.t * Math.PI * 2) * 8;
-          drawBattleBall(ballG, bx + offset, by, this.activeBallKey, 12, 0, obj.t * Math.PI * 2);
-        },
-        onComplete: () => { s++; this.time.delayedCall(200, doShake); },
-      });
-    };
-    doShake();
+    runCapture(this, {
+      ballKey, caught, shakes,
+      draw: state => this.drawCapture(state),
+      taken: () => this.wildSprite.setVisible(false),
+      verdict: ok => {
+        if (ok) return;
+        this.wildSprite.setVisible(true);
+        playPokemonCry(this, this.registry.get('wildId') as string | number, 'field_alert', { isAlpha: this.wildIsAlpha });
+      },
+      done: () => {
+        if (caught) { this.onCaught(); return; }
+        this.drawCapture(null);
+        // A failed catch costs your turn — the wild Pokémon now attacks.
+        this.typeDialog(`Oh no! ${pokeNameEn(this.wild.name).toUpperCase()} broke free!`, () => this.enemyTurn(null));
+      },
+    });
   }
 
-  private onCaught(bx: number, by: number) {
-    this.registry.set('wildOutcome', 'caught');
-    // Sparkle effect
-    for (let i = 0; i < 8; i++) {
-      const angle = (i / 8) * Math.PI * 2;
-      const star = this.add.text(bx, by, '✨', { fontSize: '14px' }).setDepth(29).setData('no3d', true);
-      this.tweens.add({
-        targets: star,
-        x: bx + Math.cos(angle) * 40,
-        y: by + Math.sin(angle) * 40,
-        alpha: 0, duration: 800,
-        onComplete: () => star.destroy(),
-      });
-    }
-    this.ballGraphic?.clear();
+  /** Hand the moment to the 3D stage; without one, draw a plain Ball instead. */
+  private drawCapture(state: CaptureState | null) {
+    const ask = { target: this.wildSprite, state, handled: false };
+    this.events.emit('pk3d-capture', ask);
+    if (ask.handled) return;
+    const g = this.ensureBallGraphic();
+    g.clear();
+    if (!state) return;
+    const { stage, k, side = 1 } = state, r = Math.max(12, this.H * 0.022);
+    const sx = this.W * 0.14, sy = this.H * 0.62, ex = this.wildSprite.x, ey = this.wildSprite.y, floor = ey + this.H * 0.08;
+    const fly = stage === 'flight' ? k : 1;
+    const x = sx + (ex - sx) * fly + (stage === 'shake' ? Math.sin(k * Math.PI * 2) * r * 0.7 * side : 0);
+    const y = stage === 'flight' ? sy + (ey - sy) * k - Math.sin(k * Math.PI) * 95 : stage === 'strike' || stage === 'absorb' ? ey : stage === 'drop' ? ey + (floor - ey) * k * k : floor;
+    if (stage === 'absorb' || stage === 'caught' || stage === 'break') { g.lineStyle(3, 0xffd884, 1 - k); g.strokeCircle(x, y, r * (1.2 + k * 5)); }
+    if (stage !== 'break') drawBattleBall(g, x, y, state.ballKey as BattleBallKey, r, 0, stage === 'flight' ? k * Math.PI * 6 : 0);
+  }
 
+  private onCaught() {
+    this.registry.set('wildOutcome', 'caught');
     // Add to party
     const wildId  = this.registry.get('wildId') as string | number;
     if (String(wildId) === 'hwanwoong') warmEndingCreditsMedia();
@@ -805,26 +686,14 @@ export class WildBattleScene extends Phaser.Scene {
 
   /** Party-full choice: swap a party member (it goes to the PC) or box the newcomer. */
   private promptFullParty(entry: PartyEntry, awardCaptureExp: (afterExp?: () => void) => void) {
-    const cx = this.W / 2, cy = this.H / 2;
-    const layer = this.add.container(0, 0).setDepth(60);
-    layer.add(this.add.rectangle(cx, cy, this.W, this.H, 0x000000, 0.62));
-    layer.add(this.add.rectangle(cx, cy, 500, 200, 0x10142a, 0.99).setStrokeStyle(2, 0x5577aa));
-    layer.add(this.add.text(cx, cy - 58, tr('Your party is full!'), { fontSize: '18px', color: '#ffe44e', fontStyle: 'bold' }).setOrigin(0.5));
-    layer.add(this.add.text(cx, cy - 26, tr(`Swap a Pokémon for ${pokeNameEn(entry.name).toUpperCase()}, or send it to the PC?`), { fontSize: '13px', color: '#cde' }).setOrigin(0.5));
-
-    const btn = (x: number, label: string, bg: string, onClick: () => void) => {
-      const b = this.add.text(x, cy + 42, label, { fontSize: '15px', color: '#fff', backgroundColor: bg, padding: { x: 14, y: 9 } })
-        .setOrigin(0.5).setInteractive({ useHandCursor: true });
-      b.on('pointerdown', onClick);
-      layer.add(b);
-    };
-    btn(cx - 120, '↔  Swap a Pokémon', '#2a5a8a', () => { layer.destroy(true); this.swapForCaught(entry, awardCaptureExp); });
-    btn(cx + 120, '📦  Send to PC', '#3a6a3a', () => {
-      layer.destroy(true);
-      PartySystem.boxAdd(this.registry, entry);
-      this.saveAfterCatch();
-      this.typeDialog(`${pokeNameEn(entry.name).toUpperCase()} was sent to the PC.`, () => awardCaptureExp());
-    });
+    askInBattle(this, tr('Your party is full!'), tr(`Swap a Pokémon for ${pokeNameEn(entry.name).toUpperCase()}, or send it to the PC?`), [
+      [t('Swap a Pokémon', '포켓몬 교체', 'ポケモンを いれかえる'), () => this.swapForCaught(entry, awardCaptureExp)],
+      [t('Send to PC', 'PC로 보내기', 'パソコンに おくる'), () => {
+        PartySystem.boxAdd(this.registry, entry);
+        this.saveAfterCatch();
+        this.typeDialog(`${pokeNameEn(entry.name).toUpperCase()} was sent to the PC.`, () => awardCaptureExp());
+      }],
+    ]);
   }
 
   /** Pick a party member to send to the PC; the caught Pokémon takes its place. */
@@ -1001,6 +870,7 @@ export class WildBattleScene extends Phaser.Scene {
   update(_time?: number, delta?: number): void {
     this.wildStatusBadge?.sync(this.wild?.status);
     this.playerStatusBadge?.sync(this.player?.status);
+    this.playerTeamBalls?.sync();
     this.hisuiBattle?.update((delta ?? 16) / 1000);
     if (this.state === 'playerAction' && this.aKey && Phaser.Input.Keyboard.JustDown(this.aKey)) {
       if (Inventory.count(this.registry, 'pokeball') > 0) this.throwBall('pokeball');
@@ -1021,7 +891,6 @@ export class WildBattleScene extends Phaser.Scene {
     ]);
     this.actionPanel.setVisible(!onDeck);
     this.movePanel.setVisible(false);
-    this.bagPanel.setVisible(false);
     this.hisuiBattle?.refresh();
   }
   private showMovePanel() {
@@ -1032,10 +901,9 @@ export class WildBattleScene extends Phaser.Scene {
     );
     this.movePanel.setVisible(!onDeck);
     this.actionPanel.setVisible(false);
-    this.bagPanel.setVisible(false);
     this.hisuiBattle?.refresh();
   }
-  private hideAllPanels()   { deckHideBattleActions(); this.actionPanel.setVisible(false); this.movePanel.setVisible(false); this.bagPanel.setVisible(false); this.hisuiBattle?.refresh(); }
+  private hideAllPanels()   { deckHideBattleActions(); this.actionPanel.setVisible(false); this.movePanel.setVisible(false); this.hisuiBattle?.refresh(); }
   private refreshMovePanel() { this.movePanel.destroy(true); this.createMovePanel(); this.movePanel.setVisible(false); }
 
   private animateHpBar(who: 'player' | 'wild', onDone: () => void) {

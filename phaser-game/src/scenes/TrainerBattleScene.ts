@@ -16,22 +16,23 @@ import { customForm } from '../data/CustomBattle';
 import { SIGNATURE_MOVE_BY_SPECIES } from '../data/SignatureMoves';
 import { PartySystem } from '../systems/PartySystem';
 import { blackoutToCenter, blackoutMessage } from '../systems/Blackout';
-import { t, tr, pokeNameEn } from '../systems/i18n';
+import { t, tr, pokeNameEn, speakerName } from '../systems/i18n';
 import { fontScaleForScene } from '../systems/UiScale';
 import { awardBenchExp } from '../systems/BattleExp';
 import { buildFromEntry, buildReplacement, ensurePartyTexture, persistMovePP, persistSwitchOut, transferReplacementState } from '../systems/PartyBattle';
-import { deLegendify } from '../data/Legendaries';
+import { deLegendifyEntry } from '../data/Legendaries';
 import { openSwitchPanel } from '../systems/SwitchPanel';
+import { openBattleBag } from '../systems/BattleBag';
 import { portraitFor, fitPortrait } from '../data/BattlePortraits';
 import { trainerClassPortrait } from '../data/TrainerClassPortrait';
-import { AVATAR_URL, rivalAvatarKey } from '../data/PlayerAvatar';
+import { AVATAR_URL, playerAvatarKey, rivalAvatarKey } from '../data/PlayerAvatar';
 import { DexTracker } from '../systems/DexTracker';
 import { HisuiSurveySystem } from '../systems/HisuiSurveySystem';
 import {
   HisuiBattleController, canMasterStyle, chooseEnemyMoveStyle,
   earnsAgileExtraTurn, setActiveMoveStyle, tagBattleSpecies,
 } from '../systems/HisuiBattleStyle';
-import { Inventory, formatMoney, ITEMS, useItemOnSlot, itemDef, itemName } from '../systems/Items';
+import { Inventory, formatMoney, useItemOnSlot, itemDef } from '../systems/Items';
 import { tmForMove } from '../data/TMs';
 import { SaveManager } from '../utils/SaveManager';
 import { playBallSendOut } from '../systems/BattleBallFX';
@@ -40,8 +41,10 @@ import { genderedName } from '../data/PokemonGender';
 import { actsBefore, battleWeather } from '../systems/AbilitySystem';
 import { enemyLearnset, mergeLearnset } from '../data/Learnsets';
 import { BattleStatusBadge } from '../systems/BattleStatusBadge';
+import { BattleTeamBalls, partyBalls } from '../systems/BattleTeamBalls';
+import { battleCurtain, pictureOf, showLastStand, showVictory } from '../systems/Showtime';
 import { queuePostBattleReward } from '../systems/PostBattleRewards';
-import { configureBattleDialogText, createBattleHud, hpColor, modernButton, modernMoveButton, sortBattleBagItems, styleBattleDialogBar, syncBattleHudTypes, typeBattleDialog, type BattleHud } from '../systems/ProductionUi';
+import { configureBattleDialogText, createBattleHud, hpColor, modernButton, modernMoveButton, styleBattleDialogBar, syncBattleHudTypes, typeBattleDialog, type BattleHud } from '../systems/ProductionUi';
 import { animateBattleHp, BATTLE_PACING, snapBattleHp } from '../systems/BattlePacing';
 import { BossPotionAI, type BossTrainerRank, type BossPotionUse } from '../systems/BossTrainerItems';
 import { playBattleEndTurn } from '../systems/BattleEndTurn';
@@ -165,6 +168,9 @@ export class TrainerBattleScene extends Phaser.Scene {
   private enemyLvText!: Phaser.GameObjects.Text;
   private enemyNameText!: Phaser.GameObjects.Text;
   private playerStatusBadge?: BattleStatusBadge;
+  private playerTeamBalls?: BattleTeamBalls;
+  private lastStandShown = -1;
+  private enemyTeamBalls?: BattleTeamBalls;
   private enemyStatusBadge?: BattleStatusBadge;
   private playerBattleHud?: BattleHud;
   private enemyBattleHud?: BattleHud;
@@ -177,8 +183,6 @@ export class TrainerBattleScene extends Phaser.Scene {
   private stopHwangeumIntro?: () => void;
   private actionPanel!: Phaser.GameObjects.Container;
   private movePanel!: Phaser.GameObjects.Container;
-  private bagPanel!: Phaser.GameObjects.Container;
-  private bagPage = 0;
   private spaceKey!: Phaser.Input.Keyboard.Key;
   private hisuiBattle?: HisuiBattleController;
 
@@ -211,6 +215,7 @@ export class TrainerBattleScene extends Phaser.Scene {
 
   async create() {
     this.cameras.main.fadeIn(350);
+    const curtain = battleCurtain(this, String(this.registry.get('trainerKey') ?? '').endsWith('-threat') ? 'boss' : 'trainer');
     this.trainerName = (this.registry.get('trainerName')     as string) ?? 'Trainer';
     this.trainerKey  = (this.registry.get('trainerKey')      as string) ?? 'trainer';
     this.resetTrainerPresentation();
@@ -224,19 +229,19 @@ export class TrainerBattleScene extends Phaser.Scene {
     catch (error) { console.error('[TrainerBattle] Invalid trainer roster.', error); }
     this.enemyQueue = (Array.isArray(decodedTeam) ? decodedTeam : []) as { id: number; level: number; custom?: string }[];
     this.enemyQueue = this.enemyQueue
-      // Guard: ordinary trainers never field a box-legendary — swap any for a strong
-      // non-legendary. (Custom species are untouched.)
-      .map(e => e.custom ? e : { ...e, id: deLegendify(e.id) });
+      // Guard: trainers never field a legendary (National-Dex or custom) — swap any
+      // for a strong non-legendary substitute.
+      .map(e => deLegendifyEntry(e));
     // Reset per-battle state: Phaser reuses the scene instance across scene.start(),
     // so these instance fields persist from the previous battle. Without this, a
     // trainer fought after another multi-Pokémon trainer loses Pokémon equal to the
     // previous team's size (e.g. Director Suri only sending out 1 after Commander Ryeo).
     this.enemyIdx = 0;
+    this.lastStandShown = -1;
     this.enemyTextureKey = '';
     this.advancingEnemy = false;
     this.battleTurn = 1;
     this.lastEnemyMove = '';
-    this.bagPage = 0;
     this.awaitingForcedSwitch = false;
     this.activeSlot = 0;
     this.participants = new Set<number>([0]);
@@ -309,7 +314,6 @@ export class TrainerBattleScene extends Phaser.Scene {
     this.createSprites();
     this.createActionPanel();
     this.createMovePanel();
-    this.createBagPanel();
     this.hideAllPanels();
 
     // Intro. Send the enemy out, then lead with the player.
@@ -333,6 +337,16 @@ export class TrainerBattleScene extends Phaser.Scene {
         onComplete: () => this.typeDialog(`${this.trainerName} sent out ${pokeNameEn(this.enemy.name).toUpperCase()}!`, leadPlayer),
       });
     };
+    // Face-off on the closed curtain. It spends the first half of the portrait hold
+    // below, so a trainer battle starts no later than it used to.
+    const foe = this.preparedTrainerPortrait;
+    if (foe && !this.hwangeum2D && !this.isWildBoss) {
+      const mine = playerAvatarKey(this.registry);
+      void curtain.versus({
+        foe: pictureOf(this, foe.key, foe.url), foeName: speakerName(this.trainerName), foeTitle: this.rankTitle(),
+        me: AVATAR_URL[mine], meName: String(this.registry.get('playerName') ?? '') || t('YOU', '나', 'あなた'),
+      }).then(() => curtain.open());
+    } else curtain.open();
     // Hold the trainer's 2D portrait on screen for ~3s before the Pokémon come out.
     if (this.trainerPortrait) this.tweens.add({ targets: this.trainerPortrait, alpha: 1, duration: 300 });
     if (!this.trainerKey.startsWith('rival')) this.typeDialog(`${this.trainerName} wants to battle!`);
@@ -487,6 +501,10 @@ export class TrainerBattleScene extends Phaser.Scene {
     this.enemyHpText = enemy.hpText;
     this.enemyStatusBadge = new BattleStatusBadge(this.enemyNameText, () => this.enemyLvText.x - 34);
 
+    // A lone rampaging boss has no trainer, so it gets no team display.
+    this.enemyTeamBalls = this.isWildBoss ? undefined : new BattleTeamBalls(this, enemy, 'enemy',
+      () => this.enemyQueue.map((_, i) => i < this.enemyIdx || (i === this.enemyIdx && this.enemy.hp <= 0)));
+
     const player = createBattleHud(this, {
       side: 'player', name: this.playerHudName(), level: this.player.level,
       hp: this.player.hp, maxHp: this.player.maxHp,
@@ -498,6 +516,7 @@ export class TrainerBattleScene extends Phaser.Scene {
     this.playerHpBar = player.hpBar;
     this.playerHpText = player.hpText;
     this.playerStatusBadge = new BattleStatusBadge(this.playerNameText, () => this.playerLvText.x - 34);
+    this.playerTeamBalls = new BattleTeamBalls(this, player, 'player', partyBalls(this, () => ({ slot: this.activeSlot, mon: this.player })));
     this.hpW = player.hpWidth;
   }
 
@@ -546,6 +565,15 @@ export class TrainerBattleScene extends Phaser.Scene {
 
   /** The portrait for this battle: the gender-based rival avatar for any rival fight,
    *  otherwise the NPC portrait mapped to the trainer key. */
+  private rankTitle(): string {
+    const k = this.trainerKey;
+    if (k.startsWith('champion-') || k.startsWith('north-taewang')) return t('CHAMPION', '챔피언', 'チャンピオン');
+    if (k.startsWith('e4-') || k.startsWith('north-')) return t('ELITE FOUR', '사천왕', '四天王');
+    if (this.badgeFlag) return t('GYM LEADER', '체육관 관장', 'ジムリーダー');
+    if (k.startsWith('rival')) return t('RIVAL', '라이벌', 'ライバル');
+    return '';
+  }
+
   private resetTrainerPresentation(): void {
     this.stopHwangeumIntro?.();
     this.trainerPortrait = undefined;
@@ -736,7 +764,6 @@ export class TrainerBattleScene extends Phaser.Scene {
     ]);
     this.actionPanel.setVisible(!onDeck);
     this.movePanel.setVisible(false);
-    this.bagPanel.setVisible(false);
     this.hisuiBattle?.refresh();
   }
   private showMovePanel() {
@@ -749,73 +776,16 @@ export class TrainerBattleScene extends Phaser.Scene {
     this.actionPanel.setVisible(false);
     this.hisuiBattle?.refresh();
   }
-  private hideAllPanels()   { deckHideBattleActions(); this.actionPanel.setVisible(false); this.movePanel.setVisible(false); this.bagPanel.setVisible(false); this.hisuiBattle?.refresh(); }
+  private hideAllPanels()   { deckHideBattleActions(); this.actionPanel.setVisible(false); this.movePanel.setVisible(false); this.hisuiBattle?.refresh(); }
 
   // ── Bag panel (heal / status / revive items — no balls in trainer battles) ──
-  private createBagPanel() {
-    this.bagPanel = this.add.container(0, this.H - 120).setDepth(10).setVisible(false);
-    this.rebuildBagPanel();
-  }
 
-  private rebuildBagPanel() {
-    this.bagPanel.removeAll(true);
-    const bg = this.add.rectangle(this.W / 2, 58, this.W - 20, 114, 0x091328, 0.94)
-      .setStrokeStyle(1.8, 0xf4c84b, 0.9);
-    this.bagPanel.add(bg);
-    this.bagPanel.add(this.add.text(this.W - 26, 10, tr('← BACK'), {
-      fontSize: '13px', color: '#ffe57a', fontStyle: 'bold',
-    }).setOrigin(1, 0)
-      .setInteractive({ useHandCursor: true }).on('pointerdown', () => this.playerAction()));
-
-    const inv = Inventory.all(this.registry);
-    const usable = sortBattleBagItems(ITEMS.filter(it => (inv[it.key] ?? 0) > 0 &&
-      (it.category === 'heal' || it.category === 'status' || it.category === 'ppheal' || it.category === 'revive')));
-    if (usable.length === 0) {
-      this.bagPanel.add(this.add.text(32, 44, tr('No usable items in the bag.'), { fontSize: '15px', color: '#d4e4f7' }));
-      return;
-    }
-
-    const pageSize = 8;
-    const pageCount = Math.max(1, Math.ceil(usable.length / pageSize));
-    this.bagPage = Phaser.Math.Clamp(this.bagPage, 0, pageCount - 1);
-    const slice = usable.slice(this.bagPage * pageSize, (this.bagPage + 1) * pageSize);
-
-    const cols = [22, 248, 474, 700];
-    slice.forEach((def, i) => {
-      const x = cols[i % 4], y = 16 + Math.floor(i / 4) * 49;
-      const r = this.add.rectangle(x + 104, y + 17, 212, 41, 0x13342a, 0.95)
-        .setStrokeStyle(1.4, 0x4ad688, 0.88).setInteractive({ useHandCursor: true });
-      this.bagPanel.add(r);
-      this.bagPanel.add(this.add.text(x + 10, y + 4, `${def.icon} ${itemName(def)}`, { fontSize: '13px', color: '#ffffff', fontStyle: 'bold' }));
-      this.bagPanel.add(this.add.text(x + 10, y + 22, `×${inv[def.key]}`, { fontSize: '11px', color: '#ffe44e', fontStyle: 'bold' }));
-      r.on('pointerover', () => r.setFillStyle(0x1f5443, 0.98));
-      r.on('pointerout',  () => r.setFillStyle(0x13342a, 0.95));
-      r.on('pointerdown', () => this.useHealItem(def.key));
-    });
-
-    if (pageCount > 1) {
-      const navX = 995;
-      const prevBtn = this.add.rectangle(navX - 42, 74, 44, 34, 0x15284a, 0.96)
-        .setStrokeStyle(1.4, 0x59d8ff, 0.9).setInteractive({ useHandCursor: true });
-      const prevTxt = this.add.text(navX - 42, 74, '◀', { fontSize: '14px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
-      const pageTxt = this.add.text(navX + 12, 74, `${this.bagPage + 1}/${pageCount}`, {
-        fontSize: '13px', color: '#ffe57a', fontStyle: 'bold',
-      }).setOrigin(0.5);
-      const nextBtn = this.add.rectangle(navX + 66, 74, 44, 34, 0x15284a, 0.96)
-        .setStrokeStyle(1.4, 0x59d8ff, 0.9).setInteractive({ useHandCursor: true });
-      const nextTxt = this.add.text(navX + 66, 74, '▶', { fontSize: '14px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
-      prevBtn.on('pointerdown', () => { this.bagPage = (this.bagPage - 1 + pageCount) % pageCount; this.rebuildBagPanel(); });
-      nextBtn.on('pointerdown', () => { this.bagPage = (this.bagPage + 1) % pageCount; this.rebuildBagPanel(); });
-      this.bagPanel.add([prevBtn, prevTxt, pageTxt, nextBtn, nextTxt]);
-    }
-  }
 
   private onBag() {
     if (this.state !== 'playerAction' && this.state !== 'bag') return;
     this.state = 'bag';
-    this.rebuildBagPanel();
     this.actionPanel.setVisible(false); this.movePanel.setVisible(false);
-    this.bagPanel.setVisible(true);
+    openBattleBag(this, { balls: false, pick: key => this.useHealItem(key), back: () => this.playerAction() });
     this.typeDialog('Choose an item!');
   }
 
@@ -1118,7 +1088,14 @@ export class TrainerBattleScene extends Phaser.Scene {
   private async sendNextEnemy(nextIdx: number): Promise<void> {
     try {
       const outgoing = this.enemy;
-      await this.loadEnemyPokemon(nextIdx);
+      // Down to the last one. The Champion has his own scene for this moment.
+      const last = nextIdx === this.enemyQueue.length - 1 && this.enemyQueue.length >= 3 && !this.isBossThreat;
+      const foe = this.preparedTrainerPortrait;
+      const cut = last && !this.isChampionHwangeum && nextIdx !== this.lastStandShown
+        ? showLastStand(this, foe ? pictureOf(this, foe.key, foe.url) : '', speakerName(this.trainerName)) : undefined;
+      if (last) this.lastStandShown = nextIdx;
+      await Promise.all([this.loadEnemyPokemon(nextIdx), cut]);
+      if (!this.scene.isActive()) return;
       if (!this.enemy) throw new Error(`Opponent roster slot ${nextIdx} did not produce a Pokémon`);
       if (outgoing && outgoing !== this.enemy) transferReplacementState(outgoing, this.enemy);
       syncBattleHudTypes(this.enemyBattleHud, [this.enemy.data.type1, this.enemy.data.type2]);
@@ -1192,6 +1169,7 @@ export class TrainerBattleScene extends Phaser.Scene {
 
   private handleWin() {
     this.state = 'over';
+    showVictory(this);
     // Silence the battle theme so only the win jingle plays (not both at once).
     stopBgm(this);
     // Milestone jingle: badge get for gym leaders, victory fanfare otherwise.
@@ -1567,6 +1545,8 @@ export class TrainerBattleScene extends Phaser.Scene {
   update(_time?: number, delta?: number): void {
     this.enemyStatusBadge?.sync(this.enemy?.status);
     this.playerStatusBadge?.sync(this.player?.status);
+    this.playerTeamBalls?.sync();
+    this.enemyTeamBalls?.sync();
     this.hisuiBattle?.update((delta ?? 16) / 1000);
   }
 

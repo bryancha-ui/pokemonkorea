@@ -2003,7 +2003,7 @@ export const KO_STRINGS: Record<string, string> = {
 
   // ── Scholars' Road trainers ──
   'Scholar-Trainer Hyeonu': '학자 트레이너 현우',
-  'Ace Trainer Dawon': '에이스 트레이너 다원',
+  'Ace Trainer Dawon': '엘리트 트레이너 다원',
   'The road tests the prepared. Recite your answer in battle.': '이 길은 준비된 자를 시험한다. 네 답을 배틀로 읊어라.',
   'Forty years a trainer. The League gate is just over my shoulder — earn your way past me.':
     '트레이너 생활 사십 년. 리그 관문이 바로 내 어깨 너머에 있다 — 날 지나갈 자격을 얻어라.',

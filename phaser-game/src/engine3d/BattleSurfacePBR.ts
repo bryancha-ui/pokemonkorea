@@ -1,3 +1,5 @@
+import { GROUND_NOISE } from './Daylight';
+import { makeBoulders } from './Stone';
 import * as THREE from 'three';
 import { performanceProfile } from './PerformanceProfile';
 
@@ -607,25 +609,43 @@ export function makeAnimatedWaterSurface(
       uniform float uOpacity;
       varying vec3 vWorld;
       varying vec2 vUv;
+      ${GROUND_NOISE}
+      float sea(vec2 p){
+        return pkNoise(p*.62+uTime*vec2(.10,.16))*.55+pkNoise(p*vec2(1.5,2.3)-uTime*vec2(.22,-.17))*.30
+          +pkNoise(p*vec2(3.4,5.2)+uTime*vec2(-.31,.44))*.15;
+      }
       void main() {
-        float r = length(vWorld.xz);
-        float shoreDist = abs(r - uShoreR);
-        float shallowMix = exp(-shoreDist * 0.38);
-        vec3 col = mix(uDeep, uShallow, shallowMix);
+        vec2 p = vWorld.xz;
+        float r = length(p), shoreDist = abs(r - uShoreR);
+        float h = sea(p); const float e = .09;
+        vec2 slope = vec2(sea(p + vec2(e, 0.)) - h, sea(p + vec2(0., e)) - h) / e;
+        vec3 n = normalize(vec3(-slope.x * .55, 1., -slope.y * .55));
+        vec3 v = normalize(cameraPosition - vWorld);
+        float facing = clamp(dot(n, v), 0., 1.), fresnel = pow(1. - facing, 3.6);
 
-        // Dual-scrolling procedural water caustics & sun sparkles
-        float c1 = sin(vWorld.x * 2.3 + uTime * 1.8) * cos(vWorld.z * 2.1 - uTime * 1.4);
-        float c2 = sin((vWorld.x + vWorld.z) * 1.7 - uTime * 2.1);
-        float caustic = smoothstep(0.48, 0.96, (c1 + c2) * 0.5 + 0.35);
-        col += uFoam * (caustic * 0.20);
+        // Clear over the shelf, deep further out, with light webbing through the shallows
+        float shelf = uShoreR > .5 ? exp(-shoreDist * .34) : exp(-r * r * .012) * .75;
+        vec3 col = mix(uDeep, uShallow, clamp(shelf + (h - .5) * .75, 0., 1.));
+        vec2 w = p * 1.15 + slope * .35;
+        float web = min(abs(pkNoise(w + uTime * .16) - .5), abs(pkNoise(w * 1.3 - uTime * .13 + 7.) - .5));
+        col += uFoam * (1. - smoothstep(.0, .07, web)) * .16 * (.35 + shelf);
 
-        // Animated lapping shoreline white-water foam bands
+        vec3 sky = mix(uFoam * .92, uDeep * 1.6 + .10, smoothstep(.05, .7, reflect(-v, n).y));
+        col = mix(col, sky, clamp(.05 + fresnel * .72, 0., .68));
+        vec3 sun = normalize(vec3(-.42, .62, -.66));
+        float glint = pow(max(dot(n, normalize(sun + v)), 0.), 210.);
+        col += vec3(1., .93, .78) * glint * 1.5;
+        col = mix(col, uFoam, smoothstep(.70, .80, h) * .42 * pkNoise(p * 6.5));
+
         if (uShoreR > 0.5) {
-          float lap = sin(shoreDist * 5.2 - uTime * 2.6 + sin(atan(vWorld.z, vWorld.x) * 6.0) * 0.5);
-          float foamBand = exp(-shoreDist * 1.15) * smoothstep(0.25, 0.9, lap);
-          col = mix(col, uFoam, clamp(foamBand * 0.85, 0.0, 0.9));
+          float ragged = (pkNoise(p * 1.7 + uTime * .25) - .5) * .8;
+          float lap = sin(shoreDist * 3.6 - uTime * 1.5 + ragged * 3.);
+          float foam = exp(-(shoreDist + ragged * .35) * 1.35) * smoothstep(.1, .9, lap) * (.55 + .45 * pkNoise(p * 9.));
+          foam = max(foam, (1. - smoothstep(.05, .24, shoreDist + ragged * .2)) * .8);
+          col = mix(col, uFoam, clamp(foam, 0., .9));
         }
-        gl_FragColor = vec4(col, uOpacity);
+        // Melt into the painted horizon instead of ending in a hard rim
+        gl_FragColor = vec4(mix(col, sky, smoothstep(13., 23., r) * .55), uOpacity * (1. - smoothstep(20.5, 23.9, r)));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -880,28 +900,17 @@ export function addStratifiedBoulder(
   scale = 1,
   snowCap = false,
 ): void {
-  const matMain = pbrStoneMat(color, 0.80);
-  const matDark = pbrStoneMat(mixHex(color, 0x1b1e26, 0.24), 0.84);
-
-  const main = new THREE.Mesh(new THREE.DodecahedronGeometry(0.68 * scale, 1), matMain);
-  main.scale.set(1.25, 0.82, 0.96);
-  main.position.set(x, 0.42 * scale, z);
-  main.rotation.set(0.14, x * 0.43, -0.09);
-  root.add(main);
-
-  const shoulder = new THREE.Mesh(new THREE.DodecahedronGeometry(0.46 * scale, 1), matDark);
-  shoulder.scale.set(1.15, 0.68, 1.05);
-  shoulder.position.set(x + (x < 0 ? 0.48 : -0.48) * scale, 0.26 * scale, z + 0.24 * scale);
-  shoulder.rotation.set(-0.1, x * 0.2, 0.16);
-  root.add(shoulder);
-
-  if (snowCap) {
-    const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, roughness: 0.62, metalness: 0.04 });
-    const cap = new THREE.Mesh(new THREE.DodecahedronGeometry(0.52 * scale, 1), snowMat);
-    cap.scale.set(1.18, 0.34, 0.88);
-    cap.position.set(x, 0.74 * scale, z);
-    root.add(cap);
-  }
+  // One worn mass, a shoulder leaning on it, and what has broken off at its foot
+  const side = x < 0 ? 1 : -1, dark = mixHex(color, 0x1b1e26, 0.22), pale = mixHex(color, 0xfff2d8, 0.14);
+  const rock = (dx: number, y: number, dz: number, w: number, h: number, d: number, yaw: number, tint: number) =>
+    ({ x: x + dx * side * scale, y: y * scale, z: z + dz * scale, w: w * scale, h: h * scale, d: d * scale, yaw, tint });
+  root.add(makeBoulders([
+    rock(0, 0.44, 0, 1.75, 1.35, 1.35, x * 0.43, color),
+    rock(0.66, 0.24, 0.30, 1.05, 0.78, 0.95, x * 0.2 + 1.1, dark),
+    rock(-0.70, 0.20, 0.36, 0.78, 0.60, 0.70, x * 0.7 + 2.3, pale),
+    rock(0.20, 0.09, 0.86, 0.44, 0.30, 0.40, x + 0.6, dark),
+    rock(-0.32, 0.06, 0.94, 0.28, 0.20, 0.26, x + 3.1, color),
+  ], snowCap ? 'snowy' : 'rock'));
 }
 
 /** Multi-prism translucent glowing PBR crystal cluster (for ice, cave, psychic, quarry arenas). */

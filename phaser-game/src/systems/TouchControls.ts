@@ -1,3 +1,4 @@
+import { FIELD_GLYPH } from './FieldGlyphs';
 import { LANG_EVENT, t, tr, typeName } from './i18n';
 import { calculateMobileShellLayout } from './MobileShellLayout';
 // ── Mobile "dual-screen" shell + on-screen controls ──────────────────────────
@@ -65,18 +66,19 @@ export interface DeckBattleAction {
 // hard text shadow instead of by an opaque panel, which stays readable over both
 // a sunlit route and a dark interior while the text underneath still reads
 // through. Only the pressed state briefly brightens, as touch feedback.
-const GLASS_BG = 'rgba(24,32,58,0.20)';
-const GLASS_BG_ACTIVE = 'rgba(126,162,240,0.42)';
-const GLASS_BORDER = 'rgba(214,230,255,0.34)';
+// Same ink, paper and vermilion as the rest of the interface.
+const GLASS_BG = 'rgba(10,16,28,0.42)';
+const GLASS_BG_ACTIVE = 'rgba(245,234,210,0.88)';
+const GLASS_BORDER = 'rgba(245,234,210,0.38)';
 const GLASS_TEXT_SHADOW = '0 1px 3px rgba(0,0,0,0.95),0 0 10px rgba(0,0,0,0.6)';
 
 const btnBase =
   'display:flex;align-items:center;justify-content:center;pointer-events:auto;' +
   'touch-action:none;user-select:none;-webkit-user-select:none;color:#fff;font-weight:700;' +
   '-webkit-touch-callout:none;' +
-  `border:2px solid ${GLASS_BORDER};background:${GLASS_BG};` +
+  `border:1.5px solid ${GLASS_BORDER};background:${GLASS_BG};transition:transform 90ms ease;` +
   `text-shadow:${GLASS_TEXT_SHADOW};` +
-  'box-shadow:0 1px 5px rgba(0,0,0,0.22);-webkit-tap-highlight-color:transparent;box-sizing:border-box;';
+  'box-shadow:0 3px 12px rgba(0,0,0,0.26);-webkit-tap-highlight-color:transparent;box-sizing:border-box;';
 
 /** One activation path shared by iOS Safari and Android browsers. Pointer
  * events are primary; click/touch are guarded fallbacks and never double-fire. */
@@ -118,6 +120,26 @@ if (typeof document !== 'undefined') {
   }
 }
 
+function pulseTap(ms = 6): void {
+  try { navigator.vibrate?.(ms); } catch { /* ignore */ }
+}
+
+const RUN_LOCK_KEY = 'pk_mobile_run_lock';
+let runLocked = false;
+let stickSprint = false;
+let bHeld = false;
+let shiftDispatched = false;
+try {
+  runLocked = typeof localStorage !== 'undefined' && localStorage.getItem(RUN_LOCK_KEY) === '1';
+} catch { /* ignore */ }
+
+function syncSprintKey(): void {
+  const want = !battleMode && (runLocked || stickSprint || bHeld);
+  if (want === shiftDispatched) return;
+  shiftDispatched = want;
+  dispatchKey(want ? 'keydown' : 'keyup', KEY.shift);
+}
+
 function bindTap(el: HTMLElement, callback: () => void): void {
   let lastActivation = -Infinity;
   const activate = (e: Event) => {
@@ -133,6 +155,7 @@ function bindTap(el: HTMLElement, callback: () => void): void {
       deckGestureDown = true;
       armGhostClickSwallow();
     }
+    pulseTap(6);
     callback();
   };
   el.addEventListener('pointerdown', activate);
@@ -189,8 +212,23 @@ function holdButton(label: string, css: string, code: number): HTMLElement {
   // Buttons declare their own resting tint after btnBase, so restore whatever the
   // element was actually built with instead of assuming the shared default.
   const idle = b.style.background || GLASS_BG;
-  const press = (e: Event) => { e.preventDefault(); if (held) return; held = true; b.style.background = GLASS_BG_ACTIVE; dispatchKey('keydown', code); };
-  const release = (e: Event) => { e.preventDefault(); if (!held) return; held = false; b.style.background = idle; dispatchKey('keyup', code); };
+  const press = (e: Event) => {
+    e.preventDefault();
+    if (held) return;
+    held = true;
+    b.style.background = GLASS_BG_ACTIVE;
+    pulseTap(5);
+    if (code === KEY.shift) { bHeld = true; syncSprintKey(); }
+    else dispatchKey('keydown', code);
+  };
+  const release = (e: Event) => {
+    e.preventDefault();
+    if (!held) return;
+    held = false;
+    b.style.background = idle;
+    if (code === KEY.shift) { bHeld = false; syncSprintKey(); }
+    else dispatchKey('keyup', code);
+  };
   b.addEventListener('pointerdown', press);
   b.addEventListener('pointerup', release);
   b.addEventListener('pointerleave', release);
@@ -367,46 +405,36 @@ function analogStick(): HTMLElement {
   base.setAttribute('role', 'application');
   localize(() => base.setAttribute('aria-label', t('Movement joystick', '이동 조이스틱')));
   base.style.cssText =
-    'position:absolute;left:max(env(safe-area-inset-left),calc(var(--u)*0.5));' +
-    'bottom:max(env(safe-area-inset-bottom),calc(var(--u)*0.5));' +
-    'width:min(calc(var(--u)*8.4),38vw,46vh);height:min(calc(var(--u)*8.4),38vw,46vh);border-radius:50%;' +
+    'position:absolute;left:max(env(safe-area-inset-left),calc(var(--u)*0.55));' +
+    'bottom:max(env(safe-area-inset-bottom),calc(var(--u)*0.55));' +
+    'width:min(calc(var(--u)*7.6),34vw,43vh);height:min(calc(var(--u)*7.6),34vw,43vh);border-radius:50%;' +
     'pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;' +
-    'box-sizing:border-box;border:2px solid rgba(180,208,255,0.30);' +
-    // The disc is the single largest thing on the deck, so it is the most
-    // transparent: a faint tint that reads as glass rather than a painted pad.
-    'background:radial-gradient(circle at 50% 50%,rgba(90,116,175,0.16) 0 20%,' +
-    'rgba(28,38,68,0.20) 21% 64%,rgba(12,18,36,0.24) 65% 100%);' +
+    'box-sizing:border-box;border:1.5px solid rgba(245,234,210,0.36);' +
+    'background:radial-gradient(circle at 50% 50%,rgba(245,234,210,0.05) 0 30%,rgba(10,16,28,0.30) 72%,rgba(10,16,28,0.44) 100%);' +
     'box-shadow:inset 0 0 0 calc(var(--u)*0.16) rgba(255,255,255,0.04),' +
-    'inset 0 calc(var(--u)*0.22) calc(var(--u)*0.6) rgba(160,190,255,0.07),' +
+    'inset 0 0 calc(var(--u)*0.8) rgba(5,9,17,0.22),' +
     '0 calc(var(--u)*0.12) calc(var(--u)*0.4) rgba(0,0,0,0.2);' +
     '-webkit-tap-highlight-color:transparent;overflow:hidden;';
 
-  // Subtle direction guides make the control readable without turning it back
-  // into four separate buttons.
   const guides = document.createElement('div');
   guides.style.cssText =
-    'position:absolute;inset:10%;border-radius:50%;pointer-events:none;opacity:0.4;' +
-    'background:linear-gradient(90deg,transparent 49.4%,rgba(180,205,255,0.22) 49.5% 50.5%,transparent 50.6%),' +
-    'linear-gradient(0deg,transparent 49.4%,rgba(180,205,255,0.22) 49.5% 50.5%,transparent 50.6%);';
+    'position:absolute;inset:6%;border-radius:50%;pointer-events:none;opacity:0.55;' +
+    'background:linear-gradient(#f5ead2,#f5ead2) 50% 0/2px 7% no-repeat,linear-gradient(#f5ead2,#f5ead2) 50% 100%/2px 7% no-repeat,' +
+    'linear-gradient(#f5ead2,#f5ead2) 0 50%/7% 2px no-repeat,linear-gradient(#f5ead2,#f5ead2) 100% 50%/7% 2px no-repeat;';
 
   const label = document.createElement('div');
-  localize(() => { label.textContent = t('DRAG TO MOVE', '밀어서 이동'); });
-  // Kept well inside the disc. At bottom:7% it sat on the very bottom edge of the
-  // screen, where scenes put their caption text, and the two read as one jumble.
+  localize(() => { label.textContent = t('DRAG · EDGE RUN', '밀어서 이동 · 끝까지 달리기'); });
   label.style.cssText =
-    'position:absolute;left:50%;bottom:19%;transform:translateX(-50%);white-space:nowrap;' +
-    'pointer-events:none;color:rgba(212,226,255,0.5);font-size:calc(var(--u)*0.58);' +
-    `font-weight:800;letter-spacing:0.08em;text-shadow:${GLASS_TEXT_SHADOW};`;
+    'position:absolute;left:50%;bottom:17%;transform:translateX(-50%);white-space:nowrap;' +
+    'pointer-events:none;color:rgba(212,226,255,0.52);font-size:calc(var(--u)*0.52);' +
+    `font-weight:800;letter-spacing:0.05em;text-shadow:${GLASS_TEXT_SHADOW};`;
 
   const thumb = document.createElement('div');
   thumb.style.cssText =
-    'position:absolute;left:50%;top:50%;width:calc(var(--u)*3.35);height:calc(var(--u)*3.35);' +
+    'position:absolute;left:50%;top:50%;width:calc(var(--u)*3.1);height:calc(var(--u)*3.1);' +
     'transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;box-sizing:border-box;' +
-    'border:2px solid rgba(228,240,255,0.55);' +
-    // The thumb keeps the most tint of anything on the deck — it is the part the
-    // player tracks while dragging — but is still see-through.
-    'background:radial-gradient(circle at 36% 30%,rgba(130,157,221,0.40),' +
-    'rgba(69,98,162,0.34) 46%,rgba(38,57,103,0.32) 100%);' +
+    'border:1.5px solid rgba(255,248,232,0.88);' +
+    'background:radial-gradient(circle at 38% 28%,rgba(255,250,238,0.74),rgba(245,234,210,0.48) 55%,rgba(214,198,164,0.40) 100%);' +
     'box-shadow:inset 0 calc(var(--u)*0.14) calc(var(--u)*0.34) rgba(255,255,255,0.18),' +
     '0 calc(var(--u)*0.18) calc(var(--u)*0.4) rgba(0,0,0,0.28);' +
     'will-change:transform;';
@@ -431,9 +459,13 @@ function analogStick(): HTMLElement {
   const release = () => {
     pointerId = null;
     setHeld(new Set());
+    if (stickSprint) {
+      stickSprint = false;
+      syncSprintKey();
+    }
     thumb.style.transition = 'transform 100ms ease-out';
     thumb.style.transform = 'translate(-50%,-50%)';
-    base.style.borderColor = 'rgba(180,208,255,0.30)';
+    base.style.borderColor = 'rgba(245,234,210,0.36)';
   };
   releaseMovement = release;
 
@@ -450,17 +482,24 @@ function analogStick(): HTMLElement {
 
     const strength = Math.min(1, distance / travel);
     const wanted = new Set<number>();
-    if (strength >= 0.18) {
+    if (strength >= 0.16) {
       const nx = dx / Math.max(1, distance);
       const ny = dy / Math.max(1, distance);
-      // A 0.38 component threshold creates broad diagonal sectors while still
-      // allowing a player to hold a clean cardinal direction.
       if (nx <= -0.38) wanted.add(KEY.left);
       if (nx >=  0.38) wanted.add(KEY.right);
       if (ny <= -0.38) wanted.add(KEY.up);
       if (ny >=  0.38) wanted.add(KEY.down);
     }
     setHeld(wanted);
+
+    const edgeRun = strength >= 0.86;
+    if (edgeRun !== stickSprint) {
+      stickSprint = edgeRun;
+      syncSprintKey();
+    }
+    base.style.borderColor = (edgeRun || runLocked)
+      ? 'rgba(230,188,86,0.90)'
+      : 'rgba(245,234,210,0.75)';
   };
 
   base.addEventListener('pointerdown', (event) => {
@@ -469,7 +508,7 @@ function analogStick(): HTMLElement {
     if (pointerId !== null) return;
     pointerId = e.pointerId;
     base.setPointerCapture?.(e.pointerId);
-    base.style.borderColor = 'rgba(205,225,255,0.62)';
+    base.style.borderColor = runLocked ? 'rgba(230,188,86,0.90)' : 'rgba(245,234,210,0.75)';
     update(e);
   });
   base.addEventListener('pointermove', (event) => {
@@ -497,16 +536,7 @@ function updateUnit(): void {
   if (!deckEl) return;
   const r = deckEl.getBoundingClientRect();
   if (r.width < 2 || r.height < 2) return;
-  // Keep the smallest landscape-phone controls at a comfortable thumb size.
-  // The old height / 12 calculation reduced D-pad cells to about 30px on a
-  // short 16:9 phone; the analog disc now keeps the whole drag range usable.
-  // The complete layout is 17.5u wide and 9.4u tall, so it still cannot overflow.
-  // Larger thumb/button targets for small phones: a higher floor (so tiny screens
-  // still get chunky buttons) and a higher cap, keeping the 17.5u×9.4u layout.
-  // The deck now spans the whole viewport, so size the control unit from it
-  // directly and cap it so buttons stay thumb-sized (not screen-huge) on tablets.
-  // The 17.5u×9.4u control cluster then anchors bottom-left (pad) / right (buttons).
-  const u = Math.max(9, Math.min(30, Math.min(r.width / 17.5, r.height / 9.4)));
+  const u = Math.max(11, Math.min(22, Math.min(r.width / 34, r.height / 19.5)));
   deckEl.style.setProperty('--u', u.toFixed(2) + 'px');
 }
 
@@ -659,6 +689,7 @@ export function deckSetImmersiveView(enabled: boolean): void {
  *  shutdown so the overworld controls return. */
 export function deckSetBattleMode(enabled: boolean): void {
   battleMode = enabled;
+  syncSprintKey();
   if (controlLayer) controlLayer.style.display = enabled ? 'none' : 'block';
 }
 
@@ -667,103 +698,118 @@ function buildControlLayer(): void {
   const layer = document.createElement('div');
   layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
 
-  // One continuous drag stick replaces the four independent D-pad buttons.
   const pad = analogStick();
 
-  // A / B — bottom-right cluster.
-  // A/B keep their green/red identity, but only as a wash — they sit on the same
-  // bottom band as the dialogue box, so a filled disc would cover the text.
-  const safeRight = 'max(env(safe-area-inset-right),calc(var(--u)*0.5))';
-  const safeBottom = 'max(env(safe-area-inset-bottom),calc(var(--u)*1.1))';
-  const a = tapButton('A',  `position:absolute;right:${safeRight};bottom:${safeBottom};width:calc(var(--u)*4.2);height:calc(var(--u)*4.2);border-radius:50%;font-size:calc(var(--u)*1.85);background:rgba(52,148,92,0.26);border-color:rgba(150,240,190,0.42);`, KEY.space);
-  const b = holdButton('B', 'position:absolute;right:max(env(safe-area-inset-right),calc(var(--u)*4.9));bottom:max(env(safe-area-inset-bottom),calc(var(--u)*1.2));width:calc(var(--u)*3.4);height:calc(var(--u)*3.4);border-radius:50%;font-size:calc(var(--u)*1.5);background:rgba(172,74,74,0.26);border-color:rgba(255,178,178,0.42);', KEY.shift);
+  const safeRight = 'max(env(safe-area-inset-right),calc(var(--u)*0.55))';
+  const safeBottom = 'max(env(safe-area-inset-bottom),calc(var(--u)*0.65))';
+  const a = tapButton('A',  `position:absolute;right:${safeRight};bottom:${safeBottom};width:calc(var(--u)*4.0);height:calc(var(--u)*4.0);border-radius:50%;font-size:calc(var(--u)*1.75);background:rgba(194,63,43,0.64);border-color:rgba(255,226,206,0.75);`, KEY.space);
+  const b = holdButton('B', 'position:absolute;right:max(env(safe-area-inset-right),calc(var(--u)*4.85));bottom:max(env(safe-area-inset-bottom),calc(var(--u)*0.75));width:calc(var(--u)*3.25);height:calc(var(--u)*3.25);border-radius:50%;font-size:calc(var(--u)*1.45);background:rgba(10,16,28,0.48);', KEY.shift);
 
-  // Utility pills — top-right of the deck.
-  const pill = 'top:calc(var(--u)*0.35);width:calc(var(--u)*2.7);height:calc(var(--u)*2.7);border-radius:calc(var(--u)*0.55);font-size:calc(var(--u)*1.25);';
-  const menu = tapButton('☰',  `position:absolute;right:max(env(safe-area-inset-right),calc(var(--u)*0.5));${pill}`, KEY.m);
-  const back = tapButton('✕',  `position:absolute;right:max(env(safe-area-inset-right),calc(var(--u)*3.5));${pill}`, KEY.esc);
-  const bike = tapButton('🚲', `position:absolute;right:max(env(safe-area-inset-right),calc(var(--u)*6.5));${pill}`, KEY.c);
+  const pill = 'top:max(env(safe-area-inset-top),calc(var(--u)*0.38));width:calc(var(--u)*2.55);height:calc(var(--u)*2.55);border-radius:50%;font-size:calc(var(--u)*1.18);';
+  const menu = tapButton('☰',  `position:absolute;right:max(env(safe-area-inset-right),calc(var(--u)*0.55));${pill}`, KEY.m);
+  const back = tapButton('✕',  `position:absolute;right:max(env(safe-area-inset-right),calc(var(--u)*3.35));${pill}`, KEY.esc);
+  const bike = tapButton('🚲', `position:absolute;right:max(env(safe-area-inset-right),calc(var(--u)*6.15));${pill}`, KEY.c);
+  const runBtn = document.createElement('div');
+  runBtn.style.cssText = btnBase + `position:absolute;right:max(env(safe-area-inset-right),calc(var(--u)*8.95));${pill}`;
+  runBtn.dataset.role = 'run-toggle';
+  const syncRunBtnVisual = () => {
+    runBtn.style.background = runLocked ? 'rgba(230,188,86,0.78)' : GLASS_BG;
+    runBtn.style.borderColor = runLocked ? 'rgba(255,246,214,0.95)' : GLASS_BORDER;
+    runBtn.style.color = runLocked ? '#131c2b' : '#fff';
+    runBtn.setAttribute('aria-pressed', runLocked ? 'true' : 'false');
+  };
+  localize(() => {
+    runBtn.setAttribute('aria-label', t('Auto-run lock', '항상 달리기 고정'));
+    runBtn.title = t('Auto-run lock', '항상 달리기 고정');
+  });
+  bindTap(runBtn, () => {
+    runLocked = !runLocked;
+    try { localStorage.setItem(RUN_LOCK_KEY, runLocked ? '1' : '0'); } catch { /* ignore */ }
+    syncRunBtnVisual();
+    syncSprintKey();
+  });
+
+  for (const [el, art] of [[menu, FIELD_GLYPH.menu], [back, FIELD_GLYPH.close], [bike, FIELD_GLYPH.bike], [runBtn, FIELD_GLYPH.roll]] as const) {
+    el.innerHTML = art;
+    (el.firstElementChild as SVGElement).style.cssText = 'width:52%;height:52%;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))';
+  }
+  syncRunBtnVisual();
+  syncSprintKey();
+
   menu.dataset.role = 'menu-button';
   back.dataset.role = 'back-button';
   bike.dataset.role = 'bike-button';
   a.dataset.role = 'action-a';
   b.dataset.role = 'action-b';
 
-  // A/B fade smoothly when dialogue makes them translucent.
   a.style.transition = (a.style.transition ? a.style.transition + ',' : '') + 'opacity 140ms ease';
   b.style.transition = (b.style.transition ? b.style.transition + ',' : '') + 'opacity 140ms ease';
 
-  layer.append(pad, a, b, menu, back, bike);
+  layer.append(pad, a, b, menu, back, bike, runBtn);
   controlLayer = layer;
   controlPad = pad;
   controlActionBtns = [a, b];
 }
 
-/** While an overworld dialogue is open, hide the movement stick (it sits over the
- *  dialogue box) and make the A/B buttons translucent so the text reads through.
- *  Restores them when the dialogue closes. No-op off mobile. */
 export function deckSetDialogueMode(active: boolean): void {
   if (!mobile) return;
   if (controlPad) controlPad.style.display = active ? 'none' : 'block';
-  // The buttons are already translucent, so the old 0.32 dialogue fade left them
-  // almost invisible — and A is how the player advances the very dialogue that
-  // triggered the fade. Fade to a lighter but still findable 0.6.
   for (const btn of controlActionBtns) btn.style.opacity = active ? '0.6' : '1';
 }
 
-/** Large direct battle commands. These call scene callbacks instead of
- * synthesising keyboard events, which iOS can drop between Phaser frames. */
+/** Docked bottom-right battle command console: leaves the bottom-left Battle
+ *  Dialog Bar, both Pokémon, and both HP HUD cards 100% unobstructed! */
 function buildBattleActionLayer(): void {
   const layer = document.createElement('div');
   layer.style.cssText =
-    'position:absolute;left:0;right:0;top:50%;bottom:0;height:auto;' +
-    'display:none;flex-direction:column;padding:calc(var(--u)*0.5);box-sizing:border-box;pointer-events:none;' +
-    // A light scrim only, so the battle dialogue line behind the commands stays
-    // readable instead of disappearing under a near-solid panel.
-    'background:linear-gradient(180deg,rgba(11,15,30,0) 0%,rgba(11,15,30,0.14) 14%,rgba(11,15,30,0.3) 36%);';
+    'position:absolute;left:59.4%;right:0;top:68%;bottom:0;height:auto;' +
+    'display:none;flex-direction:column;' +
+    'padding:calc(var(--u)*0.3) max(env(safe-area-inset-right),calc(var(--u)*0.55)) max(env(safe-area-inset-bottom),calc(var(--u)*0.45)) calc(var(--u)*0.35);' +
+    'box-sizing:border-box;pointer-events:none;' +
+    'background:linear-gradient(180deg,rgba(11,15,30,0) 0%,rgba(11,15,30,0.28) 22%,rgba(11,15,30,0.52) 100%);';
   const title = document.createElement('div');
   title.dataset.role = 'action-title';
-  // deckShowBattleActions overwrites this with the scene's own prompt; the
-  // registered version only matters until the first battle opens.
   localize(() => { title.textContent = t('BATTLE COMMAND', '배틀 명령'); });
   title.style.cssText =
-    'color:#ffe44e;font-weight:900;font-size:clamp(12px,calc(var(--u)*0.8),20px);' +
-    `text-shadow:${GLASS_TEXT_SHADOW};` +
-    'text-align:center;letter-spacing:1px;margin:clamp(1px,calc(var(--u)*0.12),4px) 0 ' +
-    'clamp(3px,calc(var(--u)*0.3),9px);flex:0 0 auto;';
+    'color:#ffe89c;font-weight:900;font-size:clamp(10px,calc(var(--u)*0.62),14px);' +
+    `text-shadow:${GLASS_TEXT_SHADOW};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;` +
+    'text-align:right;letter-spacing:0.6px;margin:0 2px clamp(2px,calc(var(--u)*0.2),5px);flex:0 0 auto;';
   const grid = document.createElement('div');
   grid.className = '__actiongrid';
   grid.style.cssText =
     'flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;' +
-    'grid-template-rows:1fr 1fr;gap:calc(var(--u)*0.5);pointer-events:auto;';
+    'grid-template-rows:1fr 1fr;gap:calc(var(--u)*0.38);pointer-events:auto;';
   layer.append(title, grid);
   battleActionLayer = layer;
 }
 
-/** The battle move-select bar (2×2), shown only while a move choice is offered. */
+/** Compact bottom move-select deck (2×2 moves + side BACK button) so neither
+ *  Pokémon nor HP HUD cards are covered while choosing a move. */
 function buildMoveLayer(): void {
   const layer = document.createElement('div');
-  // 66vh rather than 60vh: a move cell has to fit a name AND a type/PP line, and
-  // the tighter cap left it 41px on a short landscape phone — enough for the name
-  // only, so the type badge and remaining PP were silently clipped off. The layer
-  // is translucent now, so claiming the extra band costs nothing visually.
-  layer.style.cssText = 'position:absolute;left:0;right:0;top:50%;bottom:0;height:auto;display:none;flex-direction:column;padding:calc(var(--u)*0.5) max(env(safe-area-inset-right),calc(var(--u)*0.5)) max(env(safe-area-inset-bottom),calc(var(--u)*0.5)) max(env(safe-area-inset-left),calc(var(--u)*0.5));box-sizing:border-box;pointer-events:none;background:linear-gradient(180deg,rgba(11,15,30,0.08) 0%,rgba(11,15,30,0.32) 24%,rgba(11,15,30,0.5) 100%);';
+  layer.style.cssText =
+    'position:absolute;left:0;right:0;top:67.5%;bottom:0;height:auto;display:none;flex-direction:column;' +
+    'padding:calc(var(--u)*0.32) max(env(safe-area-inset-right),calc(var(--u)*0.55)) max(env(safe-area-inset-bottom),calc(var(--u)*0.45)) max(env(safe-area-inset-left),calc(var(--u)*0.55));' +
+    'box-sizing:border-box;pointer-events:none;' +
+    'background:linear-gradient(180deg,rgba(11,15,30,0.16) 0%,rgba(11,15,30,0.68) 26%,rgba(11,15,30,0.86) 100%);';
   const title = document.createElement('div');
   localize(() => { title.textContent = t('CHOOSE A MOVE', '기술을 선택하세요'); });
-  title.style.cssText = `color:#ffe44e;font-weight:800;font-size:clamp(11px,calc(var(--u)*0.7),18px);text-shadow:${GLASS_TEXT_SHADOW};text-align:center;letter-spacing:2px;margin:0 0 clamp(2px,calc(var(--u)*0.16),6px);flex:0 0 auto;`;
+  title.style.cssText = 'display:none;';
   const styleRow = document.createElement('div');
   styleRow.className = '__stylerow';
-  styleRow.style.cssText = 'display:none;gap:calc(var(--u)*0.35);margin:0 0 clamp(2px,calc(var(--u)*0.2),6px);flex:0 0 auto;pointer-events:auto;';
+  styleRow.style.cssText = 'display:none;gap:calc(var(--u)*0.35);margin:0 0 clamp(3px,calc(var(--u)*0.22),6px);flex:0 0 auto;pointer-events:auto;';
+  const deckRow = document.createElement('div');
+  deckRow.className = '__movedeck';
+  deckRow.style.cssText = 'flex:1;min-height:0;display:flex;gap:calc(var(--u)*0.42);pointer-events:auto;';
   const grid = document.createElement('div');
   grid.className = '__movegrid';
-  grid.style.cssText = 'flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:calc(var(--u)*0.5);pointer-events:auto;';
+  grid.style.cssText = 'flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:calc(var(--u)*0.38);pointer-events:auto;';
   const back = document.createElement('div');
-  back.style.cssText = btnBase + 'flex:0 0 auto;margin-top:clamp(2px,calc(var(--u)*0.3),9px);height:clamp(26px,calc(var(--u)*1.5),44px);border-radius:calc(var(--u)*0.4);font-size:clamp(12px,calc(var(--u)*0.8),20px);pointer-events:auto;background:rgba(60,70,100,0.24);';
+  back.style.cssText = btnBase + 'flex:0 0 clamp(64px,calc(var(--u)*3.8),96px);min-height:44px;border-radius:calc(var(--u)*0.5);font-size:clamp(12px,calc(var(--u)*0.76),17px);padding:0 6px;text-align:center;pointer-events:auto;background:rgba(36,48,74,0.72);';
   back.dataset.role = 'back';
-  layer.append(title, styleRow, grid, back);
+  deckRow.append(grid, back);
+  layer.append(title, styleRow, deckRow);
   moveLayer = layer;
-  // deckShowMoves swaps BACK for a fresh clone each time (to shed stale tap
-  // handlers), so resolve the LIVE node by role rather than capturing this one.
   localize(() => {
     const live = layer.querySelector('[data-role="back"]');
     if (live) live.textContent = t('← BACK', '← 뒤로');
@@ -783,7 +829,7 @@ function buildPartyLeadLayer(): void {
   title.textContent = t('CHANGE LEAD POKÉMON', '선두 포켓몬 변경');
   title.style.cssText =
     'height:clamp(30px,calc(var(--u)*1.65),52px);display:flex;align-items:center;justify-content:center;' +
-    'color:#ffe44e;font-weight:900;font-size:clamp(13px,calc(var(--u)*0.82),21px);' +
+    'color:#fbf5e6;font-weight:900;font-size:clamp(13px,calc(var(--u)*0.82),21px);' +
     `text-shadow:${GLASS_TEXT_SHADOW};letter-spacing:1px;flex:0 0 auto;`;
 
   const close = tapButton('',
@@ -917,10 +963,10 @@ export function deckShowBattleActions(
     const disabled = !!action.disabled;
     const accent = action.accent ?? '#668bc7';
     cell.style.cssText = btnBase +
-      `min-width:0;min-height:0;border-radius:calc(var(--u)*0.5);border-color:${accent};` +
-      `background:${disabled ? 'rgba(42,44,55,0.24)' : 'rgba(25,43,78,0.28)'};` +
-      `opacity:${disabled ? 0.5 : 1};font-size:clamp(14px,calc(var(--u)*1.05),26px);` +
-      'line-height:1.05;text-align:center;padding:calc(var(--u)*0.3);overflow-wrap:anywhere;';
+      `min-width:0;min-height:42px;border-radius:calc(var(--u)*0.5);border:1px solid rgba(245,234,210,0.22);box-shadow:inset 0 calc(var(--u)*-0.22) 0 ${accent},0 3px 12px rgba(0,0,0,.32);` +
+      `background:${disabled ? 'rgba(42,44,55,0.44)' : 'rgba(13,21,34,0.88)'};` +
+      `opacity:${disabled ? 0.5 : 1};font-size:clamp(13px,calc(var(--u)*0.88),20px);` +
+      'line-height:1.08;text-align:center;padding:calc(var(--u)*0.24);overflow-wrap:anywhere;';
     cell.textContent = tr(action.label);
     if (!disabled) bindTap(cell, () => {
       if (cell.dataset.picked === 'true') return;
@@ -968,22 +1014,23 @@ export function deckShowMoves(
   if (!mobile || !moveLayer || !controlLayer || !battleActionLayer || !partyLeadLayer) return false;
   releaseMovement?.();
   const styleRow = moveLayer.querySelector('.__stylerow') as HTMLElement | null;
+  moveLayer.style.top = styleOpts ? '61.5%' : '67.5%';
   if (styleRow) {
     styleRow.textContent = '';
     if (styleOpts) {
       styleRow.style.display = 'grid';
       styleRow.style.gridTemplateColumns = '1fr 1fr 1fr';
       const defs: Array<{ id: 'normal' | 'agile' | 'strong'; label: string; border: string; bg: string; enabled: boolean }> = [
-        { id: 'normal', label: t('● Normal', '● 일반', '● 通常'), border: '#d8b254', bg: 'rgba(22,38,64,0.45)', enabled: true },
-        { id: 'agile',  label: t('⚡ Agile', '⚡ 속공', '⚡ 早業'), border: '#4fd2f2', bg: 'rgba(19,61,84,0.52)', enabled: styleOpts.canMaster },
-        { id: 'strong', label: t('🔥 Strong', '🔥 강공', '🔥 力業'), border: '#ee643e', bg: 'rgba(77,29,24,0.52)', enabled: styleOpts.canMaster },
+        { id: 'normal', label: t('● Normal', '● 일반', '● 通常'), border: '#d8b254', bg: 'rgba(22,38,64,0.72)', enabled: true },
+        { id: 'agile',  label: t('⚡ Agile', '⚡ 속공', '⚡ 早業'), border: '#4fd2f2', bg: 'rgba(19,61,84,0.78)', enabled: styleOpts.canMaster },
+        { id: 'strong', label: t('🔥 Strong', '🔥 강공', '🔥 力業'), border: '#ee643e', bg: 'rgba(77,29,24,0.78)', enabled: styleOpts.canMaster },
       ];
       defs.forEach(d => {
         const pill = document.createElement('div');
         const active = styleOpts.current === d.id;
         pill.style.cssText = btnBase +
-          `height:clamp(22px,calc(var(--u)*1.25),36px);border-radius:calc(var(--u)*0.35);font-size:clamp(10px,calc(var(--u)*0.62),15px);` +
-          `border-color:${active ? '#fff0a8' : d.border};background:${active ? d.bg : GLASS_BG};opacity:${d.enabled ? 1 : 0.45};`;
+          `height:clamp(24px,calc(var(--u)*1.3),34px);border-radius:calc(var(--u)*0.35);font-size:clamp(10px,calc(var(--u)*0.62),14px);` +
+          `border-color:${active ? '#fff0a8' : d.border};background:${active ? d.bg : 'rgba(13,21,34,0.72)'};opacity:${d.enabled ? 1 : 0.45};`;
         pill.textContent = d.label;
         if (d.enabled) bindTap(pill, () => {
           styleOpts.onSelect(d.id);
@@ -1002,8 +1049,8 @@ export function deckShowMoves(
     const cell = document.createElement('div');
     const dim = m.pp <= 0;
     cell.style.cssText = btnBase +
-      `flex-direction:column;border-radius:calc(var(--u)*0.5);border-color:${col};min-width:0;` +
-      `background:${dim ? 'rgba(40,40,50,0.24)' : 'rgba(24,30,54,0.28)'};opacity:${dim ? 0.5 : 1};` +
+      `flex-direction:column;border-radius:calc(var(--u)*0.55);border:0;min-width:0;box-shadow:inset 0 calc(var(--u)*-0.2) 0 ${col},0 3px 12px rgba(0,0,0,.3);` +
+      `background:${dim ? 'rgba(40,40,50,0.4)' : `linear-gradient(100deg,${col}55,rgba(13,21,34,.80) 62%),rgba(13,21,34,.62)`};opacity:${dim ? 0.5 : 1};` +
       // Fonts are clamped so they never blow up on big/unfolded screens; the name wraps
       // instead of overflowing, and nothing gets clipped.
       'line-height:1.1;padding:clamp(3px,calc(var(--u)*0.3),12px);text-align:center;overflow:hidden;box-sizing:border-box;';

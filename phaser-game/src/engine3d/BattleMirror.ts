@@ -8,9 +8,10 @@ import { tickArenaAnimations } from './BattleSurfacePBR';
 import { buildCharacterModel, ChoreoPose, PlayerModel } from './CharacterModel';
 import { CreatureAnimator, MoveCategory } from './CreatureAnimator';
 import { getModel, hasModel, isBorrowedApiModel, isCompanionOnlyModel, isRenderableModel, manifestReady, modelLoadStatus, modelNormalizedHeight, normalizeKey, pinModel, preloadModel, primeManifest, unpinModel } from './GlbModels';
-import { MoveFX3D } from './MoveFX3D';
+import { auraMode, MoveFX3D } from './MoveFX3D';
 import { RainFX, SandstormFX, SnowFX, SunFX, type WeatherFX3D } from './WeatherFX3D';
-import { makeBlobShadow, makePokeBallProp } from './Props';
+import { makeBlobShadow } from './Props';
+import { CaptureFx, LightForm, makeBall, type CaptureState } from './CaptureBall';
 import { ROUTINE_LENGTH, sampleChampionIntro } from './ChampionChoreo';
 import {
   battle3DHoverAltitude, battle3DShapeScale, battle3DSizeScale, customStage3DScale,
@@ -260,6 +261,7 @@ const THROW_STANDBACK = 1.35;
 const BALL_TARGET_Y = 0.95;
 const THROW_GRAVITY = 15;
 
+const BALL_RADIUS = 0.17;
 const HELD_BALL_SCALE = 0.38;
 const FLIGHT_BALL_SCALE = 0.6;
 
@@ -409,6 +411,9 @@ interface ScreenTargetRequest {
   heightRatio?: number;
 }
 
+/** A Ball at work on a battler. `handled` tells the scene that it is being shown here. */
+export interface CaptureRequest { target: unknown; state: CaptureState | null; sendOut?: boolean; handled?: boolean }
+
 interface ChargeFxRequest {
   target: GO;
   phase: 'charge' | 'release';
@@ -484,6 +489,8 @@ export class BattleMirror {
     moveType?: string; moveName?: string; power?: number;
   }) => void;
   private onScreenTarget: (d: ScreenTargetRequest) => void;
+  private onCapture: (d: CaptureRequest) => void;
+  private readonly captures = new Map<Combatant, { fx: CaptureFx; form: LightForm; state: CaptureState; from: THREE.Vector3 }>();
   private onChargeFx: (d: ChargeFxRequest) => void;
   private onWeather: (w: unknown) => void;
   private onHisuiStyle: (d: { side?: 'player' | 'enemy'; style?: 'normal' | 'agile' | 'strong' }) => void;
@@ -504,13 +511,17 @@ export class BattleMirror {
     this.root = stage.resetWorld();
     primeManifest();
     this.preloadBattleModels();
-    stage.setEnvironment(this.buildArena());
+    stage.arena = this.buildArena();
+    stage.setEnvironment(stage.arena);
     rig.setMode('battle');
     this.fx = new MoveFX3D(this.root);
+    this.fx.onContact = () => this.landHit();
+    scene.events.on('pk3d-finale', this.finale);
     this.onMoveFx = (d) => {
       scene.time.delayedCall(BATTLE_PACING.effectWindupMs, () => this.handleMoveFx(d));
     };
     this.onScreenTarget = (d) => this.projectCombatantToScreen(d);
+    this.onCapture = (d) => this.setCapture(d);
     this.onChargeFx = (d) => {
       const cb = this.combatants.get(d.target);
       if (!cb) return;
@@ -559,6 +570,7 @@ export class BattleMirror {
     };
     scene.events.on('pk3d-movefx', this.onMoveFx);
     scene.events.on('pk3d-screen-target', this.onScreenTarget);
+    scene.events.on('pk3d-capture', this.onCapture);
     scene.events.on('pk3d-chargefx', this.onChargeFx);
     scene.events.on('pk3d-weather', this.onWeather);
     scene.events.on('pk3d-hisui-style', this.onHisuiStyle);
@@ -653,8 +665,11 @@ export class BattleMirror {
 
   destroy(): void {
     this.scene.events.off('addedtoscene', this.onAdded);
+    this.scene.events.off('pk3d-finale', this.finale);
     this.scene.events.off('pk3d-movefx', this.onMoveFx);
     this.scene.events.off('pk3d-screen-target', this.onScreenTarget);
+    this.scene.events.off('pk3d-capture', this.onCapture);
+    for (const cb of [...this.captures.keys()]) this.endCapture(cb);
     this.scene.events.off('pk3d-chargefx', this.onChargeFx);
     this.scene.events.off('pk3d-weather', this.onWeather);
     this.scene.events.off('pk3d-hisui-style', this.onHisuiStyle);
@@ -688,6 +703,47 @@ export class BattleMirror {
     return 'none';
   }
 
+  private setCapture(d: CaptureRequest): void {
+    const cb = this.active3D ? this.combatants.get(d.target as GO) : undefined;
+    if (!cb) return;
+    d.handled = true;
+    if (!d.state) { this.endCapture(cb); return; }
+    const running = this.captures.get(cb);
+    if (running) { running.state = d.state; return; }
+    // Thrown from beside whoever is throwing: a catch crosses the field, a send-out does not
+    const from = cb.side === 'player' || !d.sendOut ? ANCHORS.player[0].clone().add(this.facingVector.set(-0.95, 1.25, 1.35)) : ANCHORS.enemy[0].clone().add(this.facingVector.set(1.3, 1.35, -0.9));
+    const fx = new CaptureFx(BALL_RADIUS);
+    this.root.add(fx.root);
+    this.captures.set(cb, { fx, form: new LightForm(), state: d.state, from });
+    this.stage.requestMeshPreparation();
+  }
+
+  private endCapture(cb: Combatant): void {
+    const c = this.captures.get(cb);
+    if (!c) return;
+    c.form.dispose(); c.fx.dispose(); cb.holder.scale.setScalar(1);
+    this.captures.delete(cb);
+  }
+
+  private updateCaptures(): void {
+    for (const [cb, c] of this.captures) {
+      const st = c.state, feet = this.shotPos.copy(ANCHORS[cb.side][cb.slot]), hover = cb.glbKey ? battle3DHoverAltitude(cb.glbKey) : 0;
+      c.fx.update(st, { from: c.from, feet, tall: Math.max(0.5, cb.targetH + hover * 0.6) }, this.stage.camera, this.time);
+      if (cb.glb) c.form.set(cb.glb, LightForm.during(st), CaptureFx.light(st.ballKey));
+      const left = CaptureFx.remains(st);
+      cb.holder.scale.setScalar(Math.max(0.02, left));
+      cb.holder.position.lerp(c.fx.mouth, (1 - left) ** 1.6);
+      if (left < 0.03) cb.holder.visible = false;
+      cb.shadow.visible = cb.shadow.visible && left > 0.92;
+      // One slow walk toward the Ball while it decides, then back; nothing sharper
+      if (cb.side === 'enemy' && (st.stage === 'drop' || st.stage === 'rest' || st.stage === 'shake' || (st.stage === 'caught' && st.k < 1))) {
+        const eye = this.shotLook.copy(ANCHORS.player[0]).sub(feet).setY(0).normalize().multiplyScalar(3.1).add(feet).setY(1.15).clone();
+        this.rig.direct(eye, feet.clone().setY(0.35), { amount: 0.62, hold: 0.25 });
+      }
+      if (st.stage === 'break' && st.k < 0.1) this.rig.addShake(0.3);
+    }
+  }
+
   private projectCombatantToScreen(d: ScreenTargetRequest): void {
     if (!this.active3D) return;
     const cb = this.combatants.get(d.target);
@@ -707,6 +763,58 @@ export class BattleMirror {
     d.y = (1 - p.y) * 0.5 * this.scene.scale.height;
   }
 
+  private beat: { atk: Combatant; tgt: Combatant; power: number; eff: number; rush: boolean } | null = null;
+  /** Seconds of slowed time left after a decisive hit. */
+  private slowTime = 0;
+  /** Whoever the latest move was aimed at. */
+  private struck: Combatant | null = null;
+  private readonly shotPos = new THREE.Vector3();
+  private readonly shotLook = new THREE.Vector3();
+
+  /** Compose the wind-up shot and remember who is about to be hit. */
+  private stageMove(
+    atk: Combatant, tgt: Combatant, from: THREE.Vector3, to: THREE.Vector3,
+    category: MoveCategory, power: number, eff: number, moveName = '',
+  ): void {
+    const dir = to.clone().sub(from).setY(0);
+    const gap = dir.length();
+    dir.normalize();
+    // Stay on the home side of the action line so left and right never swap.
+    const side = new THREE.Vector3(-dir.z, 0, dir.x);
+    if (side.z < 0) side.negate();
+    if (category === 'status') {
+      // Keep the whole field in view and only glance at whoever the move acts on
+      this.rig.focusOn((auraMode(moveName) === 'sap' ? tgt : atk).holder.position, 0.5);
+      return;
+    }
+    this.beat = { atk, tgt, power, eff, rush: category === 'physical' };
+    // One gentle shot per move, held until the hit has landed
+    if (category === 'physical') {
+      this.shotLook.copy(from).lerp(to, 0.56).setY(0.8);
+      this.shotPos.copy(this.shotLook).addScaledVector(side, gap * 0.72 + 3.6).addScaledVector(dir, -0.7).setY(2);
+    } else {
+      this.shotLook.copy(from).lerp(to, 0.6).setY(0.9);
+      this.shotPos.copy(atk.holder.position).addScaledVector(dir, -3).addScaledVector(side, 3.2).setY(1.9 + atk.targetH * 0.25);
+    }
+    this.rig.direct(this.shotPos, this.shotLook, { amount: 0.42, hold: 1.25 });
+  }
+
+  /** The deciding blow: the arena hangs in the air while the camera leans in. */
+  private readonly finale = (): void => {
+    this.slowTime = 0.95;
+    const tgt = this.struck;
+    if (tgt) this.rig.focusOn(tgt.holder.position, 1.6);
+  };
+
+  /** The hit lands: the frame rattles, and decisive blows hang for a moment. */
+  private landHit(): void {
+    const b = this.beat;
+    if (!b) return;
+    this.beat = null;
+    const decisive = b.eff > 1 || b.power >= 110;
+    if (decisive && b.eff > 0) { this.slowTime = Math.max(this.slowTime, 0.09); this.rig.addShake(0.32); }
+  }
+
   private handleMoveFx(d: {
     attacker: GO; target: GO; color: number; category: string;
     moveType?: string; moveName?: string; power?: number; effectiveness: number;
@@ -714,6 +822,7 @@ export class BattleMirror {
     const atk = this.combatants.get(d.attacker);
     const tgt = this.combatants.get(d.target);
     if (!atk || !tgt) return;
+    this.struck = tgt;
     const atkHover = atk.glbKey ? battle3DHoverAltitude(atk.glbKey) : 0;
     const tgtHover = tgt.glbKey ? battle3DHoverAltitude(tgt.glbKey) : 0;
     const from = atk.holder.position.clone(); from.y += 1.0 + atkHover;
@@ -725,6 +834,8 @@ export class BattleMirror {
     const moveType = d.moveType ?? 'normal';
     const moveKey = moveName.toLowerCase().replace(/-/g, ' ').trim();
     const isCloseCombat = category === 'physical' && moveKey === 'close combat';
+    this.fx.prepare(moveType);
+    this.stageMove(atk, tgt, from, to, category, d.power ?? 60, d.effectiveness, d.moveName);
 
     if (category === 'physical' && moveKey === 'fly') {
       this.startFlightStrike(atk, tgt);
@@ -834,7 +945,7 @@ export class BattleMirror {
       });
       if (!atk.anim) this.rig.focusOn(tgt.holder.position, 0.6);
     } else {
-      this.fx.statusAura(atk.holder.position.clone(), moveType, d.moveName ?? 'Status', d.color);
+      this.fx.statusAura((auraMode(d.moveName ?? '') === 'sap' ? tgt : atk).holder.position.clone(), moveType, d.moveName ?? 'Status', d.color);
     }
   }
 
@@ -1430,7 +1541,7 @@ export class BattleMirror {
   private attachBall(w: TrainerWalker): void {
     const hand = w.glbHand ?? w.model.rightHandAttach?.();
     if (!hand) return;
-    const ball = makePokeBallProp();
+    const ball = makeBall('pokeball', BALL_RADIUS).group;
     ball.scale.setScalar(HELD_BALL_SCALE);
     ball.position.set(0, -0.02, 0.03);
     hand.add(ball);
@@ -1447,7 +1558,7 @@ export class BattleMirror {
     } else {
       from.copy(w.group.position).add(new THREE.Vector3(0, 1.15, 0));
     }
-    const ball = w.heldBall ?? makePokeBallProp();
+    const ball = w.heldBall ?? makeBall('pokeball', BALL_RADIUS).group;
     ball.scale.setScalar(FLIGHT_BALL_SCALE);
     ball.position.copy(from);
     this.root.add(ball);
@@ -1556,6 +1667,10 @@ export class BattleMirror {
     this.time += dt;
     this.motes?.(this.time);
     tickArenaAnimations(this.root, this.time);
+    if (this.slowTime > 0) {
+      this.slowTime -= dt;
+      dt *= 0.22;
+    }
     this.fx.update(dt * BATTLE_PACING.threeDEffectTimeScale);
     this.updateTrainers(dt);
     this.updateBalls3D(dt);
@@ -1678,18 +1793,26 @@ export class BattleMirror {
         cb.anim?.setFacing(this.cameraFacingYaw(cb.holder) + battleYawOffset(cb.glbKey ?? battlePokemonModelKey(cb.obj)));
       }
       const down = (o.alpha ?? 1) < 0.5 || o.visible === false;
-      if (down && !cb.fainted && cb.base) {
+      if (down && !cb.fainted && cb.base && !this.captures.has(cb)) {
         cb.fainted = true;
         cb.anim?.faint();
+        for (const other of this.combatants.values()) {
+          if (other.side !== cb.side && !other.fainted) this.scene.time.delayedCall(900, () => other.anim?.cheer());
+        }
         playPokemonCry(this.scene, cb.glbKey ?? battlePokemonModelKey(cb.obj), 'faint', {
           isAlpha: Boolean(cb.obj.getData?.('battleBossThreat')),
+          pan: cb.side === 'player' ? -0.35 : 0.35,
         });
       }
       if (!down && cb.fainted) {
         cb.fainted = false;
         cb.anim?.standUp();
       }
-      cb.anim?.update(dt, cb.targetH * uniformRel);
+      if (cb.anim) {
+        const foe = (this.scene as unknown as Record<string, { hp?: number; maxHp?: number } | undefined>)[cb.side];
+        cb.anim.setCondition(cb.targetH, foe?.maxHp ? (foe.hp ?? 0) / foe.maxHp : 1);
+        cb.anim.update(dt, cb.targetH * uniformRel);
+      }
       if (cb.glbVerifyFrames > 0) {
         if (!isRenderableModel(cb.glb)) {
           this.rejectGlbModel(cb);
@@ -1709,9 +1832,11 @@ export class BattleMirror {
         cb.holder.visible && !down,
       );
     }
+    this.updateCaptures();
     for (const d of dead) {
       const cb = this.combatants.get(d);
       if (cb) {
+        this.endCapture(cb);
         this.fx.removePersistentStatus(cb.holder);
         this.disposeAlphaAura(cb);
         this.releaseCombatantGlb(cb);

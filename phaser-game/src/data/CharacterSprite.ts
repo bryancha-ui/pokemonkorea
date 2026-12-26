@@ -89,11 +89,17 @@ export function markProceduralCharacter3D(
  * `outfit` colours the robe/coat; pass a portrait's signature colour so overworld
  * NPCs read like their battle art. Drawn around the origin (caller sets position).
  */
+type CachedPoseGraphics = Phaser.GameObjects.Graphics & { __pkPoseSig?: string };
+
 export function drawNpcBody(
   g: Phaser.GameObjects.Graphics, outfit: number,
   opts: { hair?: number; skin?: number; frame?: number } = {},
 ) {
   const hair = opts.hair ?? HAIR, skin = opts.skin ?? SKIN, f = opts.frame ?? 0;
+  const cg = g as CachedPoseGraphics;
+  const sig = `n:${outfit}:${hair}:${skin}:${f}`;
+  if (cg.__pkPoseSig === sig) return;
+  cg.__pkPoseSig = sig;
   markProceduralCharacter3D(g, { outfit, hair, skin, footY: 13, outfitStyle: 'coat' });
   const ly = f === 0 ? 9 : 7, ry = f === 0 ? 7 : 9;
   g.clear();
@@ -152,6 +158,7 @@ export function drawGymLeader(
   }).setOrigin(0.5).setDepth(10)
     .setData('characterLabel3D', true)
     .setData('characterLabelTarget3D', g);
+  void label;
   if (opts.trainerKey) markTrainerPortrait(g, opts.trainerKey);
   else markProceduralCharacter3D(g, {
     outfit: opts.body, hair, skin, footY: 17, outfitStyle: 'robe', hairStyle: 'short',
@@ -168,7 +175,11 @@ export function drawGymLeader(
 export function drawRiderBody(
   g: Phaser.GameObjects.Graphics, facing: number, frame: number, design: 'boy' | 'girl',
 ) {
-  drawTrainerBody(g, facing, frame, design);   // clears + draws the trainer first
+  const cg = g as CachedPoseGraphics;
+  const sig = `r:${facing}:${frame}:${design}`;
+  if (cg.__pkPoseSig === sig) return;
+  drawTrainerBodyInternal(g, facing, frame, design);
+  cg.__pkPoseSig = sig;
   g.setData('characterVehicle3D', 'bike');
   const side = facing === 2 || facing === 3;
   if (side) {
@@ -185,6 +196,16 @@ export function drawRiderBody(
 }
 
 export function drawTrainerBody(
+  g: Phaser.GameObjects.Graphics, facing: number, frame: number, design: 'boy' | 'girl',
+) {
+  const cg = g as CachedPoseGraphics;
+  const sig = `t:${facing}:${frame}:${design}`;
+  if (cg.__pkPoseSig === sig) return;
+  drawTrainerBodyInternal(g, facing, frame, design);
+  cg.__pkPoseSig = sig;
+}
+
+function drawTrainerBodyInternal(
   g: Phaser.GameObjects.Graphics, facing: number, frame: number, design: 'boy' | 'girl',
 ) {
   if (!g.getData('characterModel3DKey')) g.setData('characterModel3DKey', `trainer_${design}`);

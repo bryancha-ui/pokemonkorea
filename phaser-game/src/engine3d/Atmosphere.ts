@@ -1,3 +1,5 @@
+import { makeBoulders, type BoulderSpot } from './Stone';
+import { makeBushes, type BushSpot } from './Props';
 import * as THREE from 'three';
 import { InteriorKit } from './InteriorKit';
 import type { OutdoorBattleTheme } from './BattleGeography';
@@ -12,6 +14,7 @@ export function horizon(root: THREE.Group, theme: OutdoorBattleTheme) {
   const snow = theme.environment === 'snow';
   const cave = theme.environment === 'cave';
   const forest = ['forest', 'woodland', 'ruins', 'wetland', 'meadow', 'autumnCoast'].includes(theme.geography);
+  const bushes: BushSpot[] = [], drifts: BoulderSpot[] = [];
   let seed = 581;
   const rand = () => ((seed = Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
   for (let j = 0; j < 82; j++) {
@@ -21,17 +24,11 @@ export function horizon(root: THREE.Group, theme: OutdoorBattleTheme) {
       z = -Math.cos(a) * r;
     if (forest || snow) {
       const s = 0.54 + rand() * 0.65;
-      k.part(
-        'stone',
-        x,
-        z,
-        0.16,
-        s * 1.62,
-        s * 1.33,
-        s * 1.14,
-        snow ? 0xc4e4f5 : j % 3 === 0 ? 0x74aa46 : theme.tree,
-        a,
-      );
+      if (!snow) bushes.push({
+        x, y: 0.2, z, w: s * 1.75, d: s * 1.45, h: s * 1.2, yaw: a + j,
+        tint: j % 3 === 0 ? 0x74aa46 : theme.tree,
+      });
+      else drifts.push({ x, y: 0.12, z, w: s * 2.1, d: s * 1.7, h: s * 1.05, yaw: a + j * 1.3, tint: 0xe6f0f8 });
       if (!snow && j % 3 !== 0) {
         for (let i = 0; i < 3; i++)
           wildflower(
@@ -58,10 +55,16 @@ export function horizon(root: THREE.Group, theme: OutdoorBattleTheme) {
       const tint = snow
         ? 0xc6e1eb
         : new THREE.Color(theme.tree).lerp(new THREE.Color(0x98bd8c), 0.26 + rand() * 0.48).getHex();
-      k.part('stone', x, z, h * 0.27, 2.1, 1.63, h * 1.21, tint, a);
-      k.part('stone', x + 0.43, z + 0.22, h * 0.69, 1.14, 1.28, h * 0.77, snow ? 0xe6faff : tint, a + 0.73);
+      if (!snow) {
+        bushes.push({ x, y: h * 0.27, z, w: 2.2, d: 1.7, h: h * 1.25, yaw: a + j, tint });
+        bushes.push({ x: x + 0.43, y: h * 0.69, z: z + 0.22, w: 1.2, d: 1.3, h: h * 0.8, yaw: a + j * 1.7, tint });
+        continue;
+      }
+      drifts.push({ x, y: h * 0.22, z, w: 2.9, d: 2.1, h: h * 1.5, yaw: a + j, tint: 0xd6e6f0 });
     }
   }
+  if (bushes.length) root.add(makeBushes(bushes));
+  if (drifts.length) root.add(makeBoulders(drifts, 'drift'));
   // Sidelights and a few close flowers frame attacks without obscuring targets.
   for (let j = 0; j < 84 && forest; j++) {
     const x = rand() * 11 - 4,

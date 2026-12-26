@@ -1,3 +1,4 @@
+import { showHit } from './Showtime';
 import Phaser from 'phaser';
 import { BattleStat, createStruggleMove, Move, MoveData, MoveStatChange, Pokemon, STRUGGLE_MOVE_DATA } from '../battle/Pokemon';
 export { createStruggleMove, STRUGGLE_MOVE_DATA };
@@ -572,7 +573,12 @@ export function executeBattleMove(rawCtx: BattleMoveContext): void {
           && !ctx.target.hasAbility('Inner Focus') && !blocksSecondaryEffects(ctx.target, ctx.move.data)) {
           ctx.target.markFlinch();
         }
-        playMoveFX(ctx.scene, ctx.userSprite, ctx.targetSprite, ctx.move.data, hit.effectiveness, () => ctx.animateTargetHp(() => {
+        playMoveFX(ctx.scene, ctx.userSprite, ctx.targetSprite, ctx.move.data, hit.effectiveness, () => {
+          showHit(ctx.scene, {
+            side: ctx.targetSprite.getData('battlePokemonSide') === 'player' ? 'player' : 'enemy',
+            critical: hit.critical, effectiveness: hit.effectiveness, ko: ctx.target.isKO,
+          });
+          ctx.animateTargetHp(() => {
           const fx: AppliedEffects = hit.effectiveness === 0 ? {
             healed: 0, recoilDamage: 0, hpTarget: 'user', drain: false,
             messages: [], changeTarget: 'user', changeDirection: 0, visual: false,
@@ -595,7 +601,8 @@ export function executeBattleMove(rawCtx: BattleMoveContext): void {
             if (userHpChangedInHit) ctx.animateUserHp(finishHit);
             else finishHit();
           });
-        }));
+          });
+        });
         return;
       }
 

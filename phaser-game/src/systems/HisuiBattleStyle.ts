@@ -104,13 +104,13 @@ export class HisuiBattleController {
     const safe = mobileSafeInsets(scene.scale.width, scene.scale.height);
     this.cameraHintText = scene.add.text(
       safe.left + 16,
-      safe.top + 118,
-      t('🎥 Drag / [Q·E] Orbit 3D Arena', '🎥 드래그 / [Q·E] 3D 배틀 시점 회전', '🎥 ドラッグ / [Q·E] 3D視点回転'),
+      safe.top + 157,
+      t('Drag or Q · E to look around', '드래그 또는 Q · E 로 시점 회전', 'ドラッグか Q · E で 見まわす'),
       {
-        fontSize: '10.5px',
-        color: '#dfd4b8',
-        backgroundColor: '#0e182bb8',
-        padding: { x: 8, y: 4 },
+        fontSize: '12px',
+        color: '#f5ead2',
+        stroke: '#0d1522',
+        strokeThickness: 3,
         fontStyle: 'bold',
       },
     ).setDepth(89).setScrollFactor(0).setData('battleUi2D', true).setData('no3d', true)

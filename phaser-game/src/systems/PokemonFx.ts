@@ -49,12 +49,21 @@ export class PokemonFxPlugin extends Phaser.Plugins.ScenePlugin {
     if (!(obj instanceof Phaser.GameObjects.Text)) return;
     const current = obj.style.fontFamily ?? '';
     if (!current || /courier|monospace/i.test(current)) obj.setFontFamily(REMASTER_FONT);
+    const isMobile = performanceProfile().mobile;
     // The mobile 1280×720 game canvas is already downscaled into a much smaller
     // physical pane. A second 2× text backing store adds memory/upload cost but
     // no visible pixels there; desktop retains the existing supersampling.
-    obj.setResolution(performanceProfile().mobile
+    obj.setResolution(isMobile
       ? 1
       : Math.min(2, Math.max(1, window.devicePixelRatio || 1)));
+    // Hide desktop-only keyboard control cheat-sheets on touchscreens so they
+    // don't clutter the bottom edge under the mobile control deck.
+    if (isMobile && obj.scrollFactorX === 0 && obj.scrollFactorY === 0) {
+      const txt = obj.text ?? '';
+      if (/\bWASD\b[\s\S]*(?:SHIFT|SPACE)|ARROW KEYS\s*\/\s*WASD|▶\s*SPACE to advance/i.test(txt)) {
+        obj.setVisible(false);
+      }
+    }
   }
 
   private apply(): void {
@@ -62,6 +71,7 @@ export class PokemonFxPlugin extends Phaser.Plugins.ScenePlugin {
       noPokemonFx?: boolean;
       disable3D?: boolean;
       interior3D?: boolean;
+      playerG?: unknown;
     };
     if (!scene || scene.noPokemonFx) return;
 
@@ -69,7 +79,7 @@ export class PokemonFxPlugin extends Phaser.Plugins.ScenePlugin {
     // became active (and async scenes whose first visual batch already landed).
     for (const child of scene.children.list) this.styleObject(child);
 
-    const cam = scene.cameras?.main;
+    const cam = scene.cameras?.main as (Phaser.Cameras.Scene2D.Camera & { _follow?: unknown }) | undefined;
     if (!cam) return;
     // A full-screen overlay can't cleanly cover a zoomed camera, so only grade the
     // standard (zoom = 1) scenes.
@@ -79,10 +89,15 @@ export class PokemonFxPlugin extends Phaser.Plugins.ScenePlugin {
     // bloom and vignetting on the Three.js GPU composer. Skipping a second
     // full-screen Phaser SOFT_LIGHT + vignette blend pass over the transparent UI
     // canvas avoids double-compositing overhead and keeps UI text razor-sharp.
+    // Note: Engine3D attaches on POST_STEP after scene.create(), so detect 3D
+    // overworld maps directly via playerG / camera-follow as well.
     const pk3d = (window as unknown as { __pk3d?: { isRendering?: (s: Phaser.Scene) => boolean } }).__pk3d;
     const is3DScene = !scene.disable3D && (
       scene.scene.key.endsWith('BattleScene')
+      || scene.scene.key === 'OpenWorldScene'
       || !!scene.interior3D
+      || !!scene.playerG
+      || !!cam._follow
       || !!pk3d?.isRendering?.(scene)
     );
     if (is3DScene) return;

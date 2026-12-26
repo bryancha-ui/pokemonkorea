@@ -65,6 +65,7 @@ import { LeaderboardApi, type LeaderboardEntry } from './systems/LeaderboardApi'
 import { showRewardCeremony } from './systems/RewardCeremony';
 import { installFieldItems } from './systems/FieldItems';
 import { installHisuiFieldAction } from './systems/HisuiFieldAction';
+import { installShowtime } from './systems/Showtime';
 import { installOnnuriImmersionSuite } from './systems/OnnuriImmersionSuite';
 import { installPostBattleRewards } from './systems/PostBattleRewards';
 import { PostBattleRewardScene } from './scenes/PostBattleRewardScene';
@@ -485,6 +486,8 @@ async function launchRewardCeremonyTest(game: Phaser.Game): Promise<void> {
   // Production scenes are lazy-loaded, so materialise just this class first.
   const menu = await materializeScene(game, 'MenuScene');
   menu.events.once(Phaser.Scenes.Events.CREATE, () => {
+    // The menu page would cover the ceremony it is only hosting here
+    (menu as unknown as { sheet: { hide(on: boolean): void } }).sheet.hide(true);
     menu.time.delayedCall(250, () => showRewardCeremony(menu, { kind, key }));
   });
   game.scene.start('MenuScene');
@@ -629,7 +632,10 @@ const game = new Phaser.Game({
   loader: { crossOrigin: 'anonymous' },
   render: {
     powerPreference: 'high-performance',   // prefer the discrete GPU on dual-GPU laptops
-    antialias: true,
+    // On mobile, Three.js renders the 3D world underneath while Phaser only draws
+    // crisp 2D UI sprites/text on a transparent overlay; skipping MSAA on the
+    // overlay WebGL buffer saves substantial mobile tile-GPU bandwidth.
+    antialias: !shell.mobile,
     // Transparent canvas lets the engine3d WebGL layer show through underneath
     // while Phaser keeps drawing all UI (and, in 2D mode, the whole game) on top.
     // The page behind the canvas is black, so 2D mode looks identical to before.
@@ -689,6 +695,7 @@ installFieldItems(game);
 installHisuiFieldAction(game);
 installOnnuriImmersionSuite(game);
 installNavigationGuide(game);
+installShowtime(game);
 const tour = new URLSearchParams(location.search).get('tour') === '1';
 if (!tour) LeaderboardProgress.install(game, snapshot => LeaderboardApi.queue(snapshot));
 

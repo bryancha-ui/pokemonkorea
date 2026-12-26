@@ -325,6 +325,7 @@ function makeHandle(key: string, el: HTMLAudioElement, onStop?: () => void): Bgm
     stop() {
       if (!active) return;
       active = false;
+      el.playbackRate = 1;
       try {
         el.pause();
         if (el.currentTime > 0) el.currentTime = 0;
@@ -451,6 +452,19 @@ export function playBgm(scene: Phaser.Scene, key: string): void {
       }
     });
   }
+}
+
+/** Push the current track a little faster (a trainer's last Pokémon). Resets when the track stops. */
+export function setBgmTempo(rate: number): void {
+  if (activeBgmEl) activeBgmEl.playbackRate = rate;
+}
+
+/** Drop the music under a big moment, then bring it back. */
+export function duckBgm(ms: number, level: number): void {
+  const el = activeBgmEl;
+  if (!el) return;
+  el.volume = effectiveBgmVolume() * level;
+  setTimeout(() => { if (activeBgmEl === el) el.volume = effectiveBgmVolume(); }, ms);
 }
 
 /** Pre-warm a BGM track so future transitions have zero network latency. */

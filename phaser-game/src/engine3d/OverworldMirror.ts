@@ -1,3 +1,5 @@
+import { BattleParticles, Sprite } from './BattleParticles';
+import { RUN_CONTACT, strideRate } from './RunGait';
 import { ground } from '../data/TravelWorld';
 import type { OpenWorldScene } from '../scenes/OpenWorldScene';
 import { buildTravelTerrain } from './TravelTerrain';
@@ -38,7 +40,7 @@ import {
   type StormCliffModel3D,
   type StormCliffPropKind,
 } from './StormCliffGym3D';
-import { buildFieldItem3D, type FieldItemModel3D } from './FieldItem3D';
+import { buildFieldItem3D, buildForageNode, type FieldItemModel3D, type ForageNode3D } from './FieldItem3D';
 import {
   buildMineCartProp3D,
   type MineCartPropKind,
@@ -46,6 +48,7 @@ import {
 } from './MineCartRide3D';
 import { portraitFor } from '../data/BattlePortraits';
 import { classifyTrainerClass } from '../data/TrainerClassPortrait';
+import { spokenLine } from '../systems/DialogueEmotion';
 import { buildCharacterModel, buildPlayerModel, CharacterProfile, PlayerModel } from './CharacterModel';
 import { buildSurfMountModel, type SurfMountModel } from './SurfMountModel';
 import { buildFlatCard, buildRelief, reliefMaterials } from './Extruder';
@@ -54,7 +57,9 @@ import { CreatureJointRig } from './CreatureJointRig';
 import { generateNabihalmangAppearance, type GeneratedCreatureAnimation } from './GeneratedCreatureAnimation';
 import { getModel, hasModel, isCompanionOnlyModel, manifestReady, modelBaseYawRad, pinModel, preloadModel, primeManifest, unpinModel } from './GlbModels';
 import { HatchEffect3D, type HatchEffectProfile3D } from './HatchEffect3D';
-import { makeArceusApricornTumblestone, makeBlobShadow, makePokeBallProp } from './Props';
+import { makeArceusApricornTumblestone, makeBlobShadow } from './Props';
+import { drawSign, type SignKind } from './SignText';
+import { CaptureFx, LightForm, type CaptureState } from './CaptureBall';
 import { OverworldCompanion } from './OverworldCompanion';
 import { getProp, preloadProps, propFailed, type PropDef } from './PropModels';
 import { buildTerrain, PX, TerrainResult } from './TerrainBuilder';
@@ -125,9 +130,11 @@ interface Tracked {
   stormCliffProp?: StormCliffModel3D;
   fieldItem?: FieldItemModel3D;
   mineCartProp?: MineCartPropModel3D;
-  hisuiForage?: THREE.Group;
+  hisuiForage?: ForageNode3D;
   hisuiSmoke?: THREE.Group;
   hisuiBall?: THREE.Group;
+  sign?: SignKind;
+  homed?: boolean;
   creatureAlphaAura?: THREE.Group;
   fixedWorld?: { x: number; z: number };
 }
@@ -232,6 +239,7 @@ export class OverworldMirror {
   private root: THREE.Group;
   private terrain: TerrainResult | null = null;
   private tracked = new Map<GO, Tracked>();
+  private speaker: Tracked | null = null;
   private groundCanvas: HTMLCanvasElement | null = null;
   private groundTex: THREE.CanvasTexture | null = null;
   private mapGraphics = new Set<GO>();
@@ -254,6 +262,10 @@ export class OverworldMirror {
   private onAdded: (obj: Phaser.GameObjects.GameObject) => void;
   private hero: PlayerModel | null = null;
   private surfMount: SurfMountModel | null = null;
+  private stepDust: BattleParticles | null = null;
+  private heroStep = 0;
+  private readonly dustAt = new THREE.Vector3();
+  private readonly dustVel = new THREE.Vector3();
   private companion: OverworldCompanion | null = null;
   private heroWalkPhase = 0;
   private heroSpeed = 0;
@@ -382,6 +394,7 @@ export class OverworldMirror {
     const isInterior = this.isInterior;
     const envOverride = (this.scene as unknown as { environmentProfile3D?: EnvProfile }).environmentProfile3D;
     this.stage.setEnvironment(envOverride ?? (isInterior && t.env !== 'cave' ? 'interior' : t.env));
+    this.stage.setSurroundings(this.isInterior ? null : t.surroundings ?? null);
     const backgroundColor3D = (this.scene as unknown as { backgroundColor3D?: unknown }).backgroundColor3D;
     if (typeof backgroundColor3D === 'number') this.stage.setBackgroundColor(backgroundColor3D);
     const framing = this.actorScale / EXTERIOR_ACTOR_SCALE;
@@ -394,10 +407,20 @@ export class OverworldMirror {
     for (const obj of this.scene.children.list) this.adopt(obj as GO);
     this.companion = new OverworldCompanion(
       this.scene, this.root, () => this.stage.requestMeshPreparation(), this.isInterior, this.actorScale,
+      this.sampleSurfaceY,
     );
     this.built = true;
     return true;
   }
+
+  private readonly sampleSurfaceY = (wx: number, wz: number): number => {
+    const t = this.terrain;
+    if (!t?.surfaceY) return 0;
+    const unit = t.group.scale.x || 1;
+    const lx = (wx - t.group.position.x) / unit;
+    const lz = (wz - t.group.position.z) / unit;
+    return t.surfaceY(lx, lz) * (t.group.scale.y || 1);
+  };
 
   private readTileMap(): number[][] | null {
     const m = (this.scene as unknown as { map?: unknown }).map;
@@ -598,6 +621,7 @@ export class OverworldMirror {
     const t = this.buildTerrainPass();
     this.rig.setMode(this.isInterior ? 'interior' : 'overworld', this.actorScale / EXTERIOR_ACTOR_SCALE);
     this.stage.setEnvironment(this.isInterior && t.env !== 'cave' ? 'interior' : t.env);
+    this.stage.setSurroundings(this.isInterior ? null : t.surroundings ?? null);
     const backgroundColor3D = (this.scene as unknown as { backgroundColor3D?: unknown }).backgroundColor3D;
     if (typeof backgroundColor3D === 'number') this.stage.setBackgroundColor(backgroundColor3D);
   }
@@ -1400,6 +1424,7 @@ export class OverworldMirror {
   }
 
   private refreshGraphics(t: Tracked): void {
+    if (!t.relief || t.obj === this.playerObj) return;
     const g = t.obj as GO & Phaser.GameObjects.Graphics;
     const buf = (g as unknown as { commandBuffer: unknown[] }).commandBuffer;
     const hash = hashCommands(buf);
@@ -1445,23 +1470,14 @@ export class OverworldMirror {
     const resNode = im.getData?.('hisuiResourceNode3D') as { kind?: string; active?: boolean } | undefined;
     if (resNode) {
       const holder = new THREE.Group();
-      const forage = makeArceusApricornTumblestone();
-      forage.name = 'hisui-forage-body';
-      forage.scale.setScalar(0.92);
-      const glintColor = resNode.kind === 'tumblestone' ? 0xff9d3b : resNode.kind === 'herb' ? 0x62e6b5 : 0xffe066;
-      const glint = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.11, 0),
-        new THREE.MeshBasicMaterial({ color: glintColor, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
-      );
-      glint.position.set(0, 0.92, 0);
-      glint.name = 'hisui-glint';
+      const forage = buildForageNode(resNode.kind ?? 'apricorn');
       const shadow = makeBlobShadow(0.55);
-      holder.add(shadow, forage, glint);
+      holder.add(shadow, forage.group);
       this.root.add(holder);
       this.tracked.set(im, {
         obj: im, mesh: holder, mats: null, shadow, kind: 'image', hash: 0,
         footY: 0, halfW: 0.5, baseColor: new THREE.Color(0xffffff), phase: Math.random() * Math.PI * 2,
-        aspect: 1, texSig: 'hisui-forage', hisuiForage: holder,
+        aspect: 1, texSig: 'hisui-forage', hisuiForage: forage,
       });
       this.hideFrom2D(im);
       this.stage.requestMeshPreparation();
@@ -1499,40 +1515,10 @@ export class OverworldMirror {
 
     if (im.getData?.('hisuiBallProxy3D') || im.getData?.('hisuiThrownBall3D')) {
       const holder = new THREE.Group();
-      const pivot = new THREE.Group();
-      pivot.name = 'hisui-ball-pivot';
-      const ball = makePokeBallProp();
-      ball.scale.setScalar(0.46);
-      const chimney = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.036, 0.046, 0.075, 10),
-        new THREE.MeshStandardMaterial({ color: 0xdcb04c, roughness: 0.35, metalness: 0.65 }),
-      );
-      chimney.position.y = 0.21;
-      pivot.add(ball, chimney);
-      const steamGroup = new THREE.Group();
-      steamGroup.name = 'hisui-ball-steam';
-      for (let i = 0; i < 3; i++) {
-        const puff = new THREE.Mesh(
-          new THREE.SphereGeometry(0.068 + i * 0.025, 8, 6),
-          new THREE.MeshBasicMaterial({ color: 0xf7f6f0, transparent: true, opacity: 0, depthWrite: false }),
-        );
-        steamGroup.add(puff);
-      }
-      const sparkGroup = new THREE.Group();
-      sparkGroup.name = 'hisui-ball-sparks';
-      for (let i = 0; i < 6; i++) {
-        const star = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.068, 0),
-          new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffe478 : 0xff9442, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
-        );
-        sparkGroup.add(star);
-      }
-      const shadow = makeBlobShadow(0.28);
-      holder.add(shadow, pivot, steamGroup, sparkGroup);
-      holder.visible = false;
-      this.root.add(holder);
+      this.capture = { fx: new CaptureFx(0.145), form: new LightForm(), target: null, tall: 0, scale: new THREE.Vector3(1, 1, 1), from: new THREE.Vector3(), feet: new THREE.Vector3(), proxy: im, pressed: 0 };
+      this.root.add(holder, this.capture.fx.root);
       this.tracked.set(im, {
-        obj: im, mesh: holder, mats: null, shadow, kind: 'image', hash: 0,
+        obj: im, mesh: holder, mats: null, shadow: null, kind: 'image', hash: 0,
         footY: 0, halfW: 0.25, baseColor: new THREE.Color(0xffffff), phase: 0,
         aspect: 1, texSig: 'hisui-ball', hisuiBall: holder,
       });
@@ -1608,32 +1594,101 @@ export class OverworldMirror {
     } catch { return null; }
   }
 
-  private adoptText(txt: GO & Phaser.GameObjects.Text): void {
-    const c = this.textCanvas(txt);
+  private capture: {
+    fx: CaptureFx; form: LightForm; target: Tracked | null; tall: number; scale: THREE.Vector3;
+    from: THREE.Vector3; feet: THREE.Vector3; proxy: GO; pressed: number;
+  } | null = null;
+  private grassPress = 0;
+
+  /** Show a thrown Ball, and what it does to the creature it reaches. */
+  private updateCapture(): void {
+    const c = this.capture;
     if (!c) return;
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(c.width / PX / 2, c.height / PX / 2), mat);
+    const st = c.proxy.scene ? c.proxy.getData?.('hisuiThrownBall3D') as (CaptureState & { target?: GO | null }) | null | undefined : null;
+    const release = () => {
+      if (!c.target) return;
+      c.form.set(c.target.mesh, false);
+      c.target.mesh.scale.copy(c.scale);
+      c.target = null;
+    };
+    if (!st) { release(); c.fx.hide(); return; }
+    const t = st.target?.scene ? this.tracked.get(st.target) ?? null : null;
+    if (t !== c.target) {
+      release();
+      c.target = t; c.tall = 0;
+      if (t) c.scale.copy(t.mesh.scale);
+    }
+    const ground = this.playerObj ? this.tracked.get(this.playerObj)?.mesh.position.y ?? 0 : 0;
+    if (t) {
+      if (!c.tall) { const box = new THREE.Box3().setFromObject(t.mesh); c.tall = THREE.MathUtils.clamp(box.max.y - t.mesh.position.y, 0.35, 3.2) || 0.8; }
+      c.feet.copy(t.mesh.position);
+    } else {
+      const y = Number(c.proxy.getData?.('characterElevation3D'));
+      c.tall = 0.2;
+      c.feet.set((c.proxy.x ?? 0) / PX, Number.isFinite(y) ? y : ground, (c.proxy.y ?? 0) / PX);
+    }
+    const start = c.proxy.getData?.('hisuiBallFrom') as { x: number; y: number } | undefined;
+    if (start) c.from.set(start.x / PX, ground + 0.95, start.y / PX);
+    c.pressed = st.stage === 'flight' || st.stage === 'bounce' ? 0 : 1;
+    c.fx.update(st, { from: c.from, feet: c.feet, tall: c.tall, lift: this.terrain?.grassy?.((c.feet.x - this.terrain.group.position.x) / this.terrain.group.scale.x, (c.feet.z - this.terrain.group.position.z) / this.terrain.group.scale.z) ? 0.3 : 0 }, this.stage.camera, this.time);
+    if (!t) return;
+    const left = CaptureFx.remains(st);
+    c.form.set(t.mesh, LightForm.during(st), CaptureFx.light(st.ballKey));
+    t.mesh.scale.copy(c.scale).multiplyScalar(Math.max(0.02, left));
+    t.mesh.position.lerp(c.fx.mouth, (1 - left) ** 1.6);
+    if (left < 0.03) t.mesh.visible = false;
+  }
+
+  private adoptText(txt: GO & Phaser.GameObjects.Text): void {
+    const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false });
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
     plane.renderOrder = 5;
+    plane.userData.noShadow = true;
     const holder = new THREE.Group();
     holder.add(plane);
     this.root.add(holder);
-    this.tracked.set(txt, {
+    const t: Tracked = {
       obj: txt, mesh: holder, mats: null, shadow: null, kind: 'text', hash: 0,
       footY: 0, halfW: 0, baseColor: new THREE.Color(0xffffff), phase: 0, aspect: 1,
-    });
-    (holder as unknown as { __plane: THREE.Mesh }).__plane = plane;
+    };
+    this.tracked.set(txt, t);
+    this.letterSign(t, txt);
     this.hideFrom2D(txt);
   }
 
-  private textCanvas(txt: Phaser.GameObjects.Text): HTMLCanvasElement | null {
-    const src = (txt as unknown as { canvas?: HTMLCanvasElement }).canvas;
-    if (!src || src.width < 2) return null;
-    const c = document.createElement('canvas');
-    c.width = src.width; c.height = src.height;
-    c.getContext('2d')!.drawImage(src, 0, 0);
-    return c;
+  /** A short label floating just over somebody is that person's name. */
+  private homeLabel(t: Tracked): void {
+    t.homed = true;
+    const o = t.obj as GO & Phaser.GameObjects.Text;
+    if (o.text.length > 24 || Number.isFinite(Number(o.getData?.('textElevation3D') ?? NaN))) return;
+    let best: GO | null = null, near = 0.8;
+    for (const [actor, a] of this.tracked) {
+      if (!a.character || actor === this.playerObj) continue;
+      const dx = Math.abs((actor.x ?? 0) - (o.x ?? 0)) / PX, dy = ((actor.y ?? 0) - (o.y ?? 0)) / PX;
+      if (dy < -0.4 || dy > 1.8 || dx >= near) continue;
+      near = dx; best = actor;
+    }
+    if (best) o.setData('characterLabelTarget3D', best);
+  }
+
+  /** Write a label's words onto its board, again only when they change. */
+  private letterSign(t: Tracked, txt: Phaser.GameObjects.Text): void {
+    const person = !!(txt.getData?.('characterLabelTarget3D') || txt.getData?.('characterLabel3D'));
+    const sig = `${person}:${txt.text}`;
+    if (sig === t.texSig) return;
+    t.texSig = sig;
+    const plane = t.mesh.children[0] as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+    const art = drawSign(txt.text, person);
+    plane.material.map?.dispose();
+    plane.visible = !!art;
+    t.sign = art?.kind;
+    if (!art) return;
+    const tex = new THREE.CanvasTexture(art.canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    plane.material.map = tex;
+    plane.material.needsUpdate = true;
+    plane.scale.set(art.width, art.height, 1);
   }
 
   private adoptRect(rc: GO & Phaser.GameObjects.Rectangle): void {
@@ -1656,6 +1711,10 @@ export class OverworldMirror {
   }
 
   update(dt: number): void {
+    if (this.scene.registry.get('pk3dArrival') === this.scene.scene.key) {
+      this.scene.registry.remove('pk3dArrival');
+      if (!this.isInterior) this.rig.arrive();
+    }
     if (!this.built) { this.tryBuild(); return; }
     const livePlayer = OverworldMirror.findPlayer(this.scene);
     if (livePlayer && livePlayer !== this.playerObj) {
@@ -1684,6 +1743,7 @@ export class OverworldMirror {
       }
     }
     this.time += dt;
+    this.speaker = this.findSpeaker();
     const travel = this.travel;
     if (travel && Math.abs(this.stage.getTimeOfDayState().hour - travel.hour) > .001) {
       this.stage.setTimeOfDayHour(travel.hour);
@@ -1727,6 +1787,9 @@ export class OverworldMirror {
 
     const cam = this.scene.cameras.main as Phaser.Cameras.Scene2D.Camera & { _follow?: GO };
     const followT = cam._follow ?? this.playerObj;
+    const hasInteriorModel = this.hasInteriorModel3D();
+    const refPlayerX = followT?.x !== undefined ? followT.x / PX : null;
+    const refPlayerZ = followT?.y !== undefined ? followT.y / PX : null;
     let playerPos: THREE.Vector3 | null = null;
 
     const dead: GO[] = [];
@@ -1748,7 +1811,10 @@ export class OverworldMirror {
         : ((o.y ?? 0) + t.footY * ((o.scaleY ?? 1))) / PX;
       if (isHumanActor) t.mesh.scale.setScalar(this.actorScale);
       const authoredElevation = Number(o.getData?.('characterElevation3D') ?? 0);
-      const baseY = roomActor && this.hasInteriorModel3D() ? .06 : 0;
+      const surfaceY = (!travel && !(roomActor && hasInteriorModel) && !t.hisuiSmoke)
+        ? this.sampleSurfaceY(x, z)
+        : 0;
+      const baseY = roomActor && hasInteriorModel ? .06 : surfaceY;
       t.mesh.position.set(x, baseY + (Number.isFinite(authoredElevation) ? authoredElevation : 0), z);
       if (travel && (o === followT || t.kind === 'character')) {
         const slopeX = (ground(x + .36, z) - ground(x - .36, z)) / .72;
@@ -1839,23 +1905,16 @@ export class OverworldMirror {
         continue;
       }
       if (t.fieldItem) {
-        const state = o.getData?.('fieldItem3D') as { rare?: number } | undefined;
-        t.fieldItem.setRare(Number(state?.rare) > 0);
-        if (t.mesh.visible) t.fieldItem.update(this.time);
+        const state = o.getData?.('fieldItem3D') as { rare?: number; takenAt?: number } | undefined, hero = this.playerObj;
+        const near = hero ? THREE.MathUtils.clamp(1.7 - Math.hypot((hero.x ?? 0) - (o as unknown as { x: number }).x, (hero.y ?? 0) - (o as unknown as { y: number }).y) / PX / 1.6, 0, 1) : 0;
+        if (t.mesh.visible) t.fieldItem.update(this.time, near, state?.takenAt === undefined ? -1 : (this.scene.time.now - state.takenAt) / 1000);
         continue;
       }
       if (t.hisuiForage) {
         const state = o.getData?.('hisuiResourceNode3D') as { active?: boolean } | undefined;
         const active = state?.active !== false;
         t.mesh.visible = o.visible !== false;
-        const body = t.hisuiForage.getObjectByName('hisui-forage-body');
-        const glint = t.hisuiForage.getObjectByName('hisui-glint');
-        if (body) body.scale.setScalar(active ? 0.92 : 0.48);
-        if (glint) {
-          glint.visible = active;
-          glint.position.y = 0.92 + Math.sin(this.time * 3.4 + t.phase) * 0.11;
-          glint.rotation.y = this.time * 2.4;
-        }
+        if (t.mesh.visible) t.hisuiForage.update(this.time, active);
         continue;
       }
       if (t.hisuiSmoke) {
@@ -1869,56 +1928,6 @@ export class OverworldMirror {
         continue;
       }
       if (t.hisuiBall) {
-        const state = o.getData?.('hisuiThrownBall3D') as {
-          stage?: 'flight' | 'shake' | 'caught';
-          arcY?: number;
-          spin?: number;
-          shake?: number;
-          steam?: number;
-        } | null | undefined;
-        if (!state || o.visible === false) {
-          t.mesh.visible = false;
-          continue;
-        }
-        t.mesh.visible = true;
-        const pivot = t.hisuiBall.getObjectByName('hisui-ball-pivot');
-        const steamGroup = t.hisuiBall.getObjectByName('hisui-ball-steam');
-        const sparkGroup = t.hisuiBall.getObjectByName('hisui-ball-sparks');
-        if (pivot) {
-          pivot.position.y = 0.18 + (state.arcY ?? 0);
-          pivot.rotation.set(state.spin ?? 0, this.time * 1.6, state.shake ?? 0);
-        }
-        if (steamGroup) {
-          const showSteam = state.stage === 'shake' && (state.steam ?? 0) > 0;
-          for (let i = 0; i < steamGroup.children.length; i++) {
-            const puff = steamGroup.children[i] as THREE.Mesh;
-            const mat = puff.material as THREE.MeshBasicMaterial;
-            if (showSteam) {
-              const cyc = ((this.time * 3.8 + i * 0.33) % 1);
-              puff.position.set(Math.sin(this.time * 8 + i) * 0.04, 0.38 + cyc * 0.55, 0);
-              puff.scale.setScalar(0.65 + cyc * 0.75);
-              mat.opacity = (1 - cyc) * 0.78;
-            } else {
-              mat.opacity = 0;
-            }
-          }
-        }
-        if (sparkGroup) {
-          const caught = state.stage === 'caught';
-          for (let i = 0; i < sparkGroup.children.length; i++) {
-            const star = sparkGroup.children[i] as THREE.Mesh;
-            const mat = star.material as THREE.MeshBasicMaterial;
-            if (caught) {
-              const ang = (i / sparkGroup.children.length) * Math.PI * 2 + this.time * 2.5;
-              const burst = 0.25 + ((this.time * 2.4) % 0.65);
-              star.position.set(Math.cos(ang) * burst, 0.52 + burst * 0.65, Math.sin(ang) * burst);
-              star.rotation.y = this.time * 6;
-              mat.opacity = 0.92;
-            } else {
-              mat.opacity = 0;
-            }
-          }
-        }
         continue;
       }
 
@@ -2028,6 +2037,7 @@ export class OverworldMirror {
             const refZ = followT?.y !== undefined ? (followT.y / PX) : z;
             if (Math.hypot(x - refX, z - refZ) < 18) {
               t.creatureRig.applyLocomotion(this.time, walkPhase, gait, alert01, false);
+              t.creatureRig.settle(dt);
             }
           }
         }
@@ -2066,17 +2076,24 @@ export class OverworldMirror {
         const speed = THREE.MathUtils.damp(t.characterSpeed ?? 0, rawSpeed, 14, dt);
         t.characterSpeed = speed;
         const moving = speed > 0.28;
-        t.characterPhase = (t.characterPhase ?? 0) + (moving ? Math.min(14.5, 3.2 + speed * 1.48) : 1.9) * dt;
-        t.character.setRiding?.(o.getData?.('characterVehicle3D') === 'bike');
-        t.character.setWalk(t.characterPhase, moving, dt, speed);
-        const lookAt = o.getData?.('characterLookAt3D') as { x?: number; y?: number } | undefined;
-        if (!moving && typeof lookAt?.x === 'number' && typeof lookAt.y === 'number'
-          && Number.isFinite(lookAt.x) && Number.isFinite(lookAt.y)) {
-          t.character.face((lookAt.x / PX) - x, (lookAt.y / PX) - z, dt);
-        } else {
-          t.character.face(dx, dz, dt);
+        const speaking = t === this.speaker;
+        const nearPlayer = refPlayerX === null || refPlayerZ === null || Math.hypot(x - refPlayerX, z - refPlayerZ) <= 16;
+        if (moving || speaking || nearPlayer) {
+          t.characterPhase = (t.characterPhase ?? 0) + (moving ? strideRate(speed) : 1.9) * dt;
+          t.character.setRiding?.(o.getData?.('characterVehicle3D') === 'bike');
+          t.character.face3D?.perform(speaking ? spokenLine.mood : 'neutral', speaking && spokenLine.typing);
+          t.character.setWalk(t.characterPhase, moving, dt, speed);
+          const lookAt = o.getData?.('characterLookAt3D') as { x?: number; y?: number } | undefined;
+          if (!moving && typeof lookAt?.x === 'number' && typeof lookAt.y === 'number'
+            && Number.isFinite(lookAt.x) && Number.isFinite(lookAt.y)) {
+            t.character.face((lookAt.x / PX) - x, (lookAt.y / PX) - z, dt);
+          } else if (speaking && !moving && this.playerObj) {
+            t.character.face((this.playerObj.x ?? 0) / PX - x, (this.playerObj.y ?? 0) / PX - z, dt);
+          } else {
+            t.character.face(dx, dz, dt);
+          }
+          t.character.group.scale.x = Math.abs(t.character.group.scale.x) * (o.flipX ? -1 : 1);
         }
-        t.character.group.scale.x = Math.abs(t.character.group.scale.x) * (o.flipX ? -1 : 1);
         if (t.characterModelKey && !t.characterGlb && hasModel(t.characterModelKey) && !isCompanionOnlyModel(t.characterModelKey)) {
           const loaded = getModel(t.characterModelKey);
           if (loaded) {
@@ -2099,7 +2116,7 @@ export class OverworldMirror {
             this.stage.requestMeshPreparation();
           }
         }
-        if (t.characterGlb && t.characterModelKey) {
+        if (t.characterGlb && t.characterModelKey && (moving || nearPlayer)) {
           const ph = t.characterPhase ?? 0;
           const swing = moving ? Math.sin(ph) * 0.42 : 0;
           t.characterGlb.rotation.y = t.character.group.rotation.y + modelBaseYawRad(t.characterModelKey);
@@ -2111,34 +2128,47 @@ export class OverworldMirror {
           if (t.characterRig?.spine) t.characterRig.spine.rotation.z = moving ? Math.sin(ph) * 0.04 : Math.sin(ph * 0.7) * 0.018;
         }
       }
-      if (t.kind === 'graphics') this.refreshGraphics(t);
+      if (t.kind === 'graphics' && t.relief && o !== this.playerObj) this.refreshGraphics(t);
       if (t.kind === 'image') {
         const im = o as GO & Phaser.GameObjects.Image;
         const sig = `${im.texture.key}:${im.frame?.name ?? 0}`;
         if (sig !== t.texSig) { t.texSig = sig; this.refreshImage(t, im); }
       }
       if (t.kind === 'text') {
+        this.letterSign(t, o as GO & Phaser.GameObjects.Text);
+        if (t.sign === 'place' && !t.homed && this.time > 0.6) this.homeLabel(t);
         const labelTarget = o.getData?.('characterLabelTarget3D') as GO | undefined;
         if (labelTarget?.scene) {
           const actor = this.tracked.get(labelTarget);
           const elevation = Number(labelTarget.getData?.('characterElevation3D') ?? 0);
+          const actorY = actor ? actor.mesh.position.y : (Number.isFinite(elevation) ? elevation : 0);
           t.mesh.position.set(
             (labelTarget.x ?? 0) / PX,
-            2.25 * (this.actorScale / EXTERIOR_ACTOR_SCALE) + (Number.isFinite(elevation) ? elevation : 0),
+            2.25 * (this.actorScale / EXTERIOR_ACTOR_SCALE) + actorY,
             actor?.mesh.position.z ?? (labelTarget.y ?? 0) / PX,
           );
         } else {
           const customY = Number(o.getData?.('textElevation3D'));
-          const exitSign = !this.isInterior && /[←→↑↓]/.test((o as Phaser.GameObjects.Text).text);
+          const exitSign = !this.isInterior && t.sign === 'way';
           t.mesh.position.set((o.x ?? 0) / PX, Number.isFinite(customY) ? customY : exitSign ? 2.8 : 1.6, (o.y ?? 0) / PX);
         }
         t.mesh.quaternion.copy(this.stage.camera.quaternion);
+        // Boards far down the road stay readable, near ones keep out of the way,
+        // and nothing hangs between the camera and the player
+        const eye = this.stage.camera.position, far = t.mesh.position.distanceTo(eye), room = this.isInterior ? 0.8 : 1;
+        const me = this.playerObj ? this.tracked.get(this.playerObj)?.mesh.position : undefined;
+        t.mesh.scale.setScalar(room * (t.sign === 'person' ? THREE.MathUtils.clamp(far / 8, 0.85, 1.5) : THREE.MathUtils.clamp(far / 9, 0.45, 2)));
+        const clear = !me || t.sign === 'person' ? 1 : THREE.MathUtils.smoothstep(far / Math.max(1, me.distanceTo(eye)), 0.72, 0.98);
+        const board = t.mesh.children[0] as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+        board.material.opacity = clear * ((o as { alpha?: number }).alpha ?? 1);
+        board.visible = !!board.material.map && board.material.opacity > 0.01;
       }
       if (o === followT) {
         playerPos = this.playerPosition.copy(t.mesh.position);
         this.updateHero(t, dt);
       }
     }
+    this.updateCapture();
     for (const d of dead) {
       const t = this.tracked.get(d);
       if (t) {
@@ -2166,6 +2196,12 @@ export class OverworldMirror {
         localPlayer.x/=this.terrain.group.scale.x;
         localPlayer.z/=this.terrain.group.scale.z;
       }
+      // The blow that opens a Ball lays the grass flat around where it falls
+      const c = this.capture, held = c?.fx.root.visible ? c.pressed : 0;
+      this.grassPress += (held - this.grassPress) * (1 - Math.exp(-dt * (held ? 9 : 2.2)));
+      this.terrain.press = c && this.grassPress > 0.01
+        ? { x: (c.feet.x - this.terrain.group.position.x) / this.terrain.group.scale.x, z: (c.feet.z - this.terrain.group.position.z) / this.terrain.group.scale.z, k: this.grassPress }
+        : null;
       this.terrain.update(this.time, localPlayer);
     }
 
@@ -2182,7 +2218,13 @@ export class OverworldMirror {
       }
       this.rig.updateTravel(dt, target, travel.yaw, travel.pitch, travel.zoom);
     }
-    else this.rig.update(dt, playerPos, !!this.scene.registry.get('overheadView'));
+    else {
+      const aim = this.playerObj?.getData?.('characterAim3D') as { x: number; y: number } | null | undefined;
+      // Once a throw has struck, stay over the shoulder until the Ball has answered
+      const c = this.capture, waiting = c?.fx.root.visible && c.pressed && c.target;
+      this.rig.setAim(aim ? { x: aim.x / PX, z: aim.y / PX } : waiting ? { x: c.feet.x, z: c.feet.z } : null);
+      this.rig.update(dt, playerPos, !!this.scene.registry.get('overheadView'));
+    }
     if (playerPos) {
       this.fadeOccluders(playerPos, dt);
       if (!this.isInterior) {
@@ -2277,6 +2319,19 @@ export class OverworldMirror {
     });
   }
 
+  /** The person behind the open "Name: ..." line: the closest one to the player. */
+  private findSpeaker(): Tracked | null {
+    if (!spokenLine.open || !spokenLine.speaker || !this.playerObj) return null;
+    const px = (this.playerObj.x ?? 0) / PX, pz = (this.playerObj.y ?? 0) / PX;
+    let best: Tracked | null = null, bestDist = 4.5;
+    for (const t of this.tracked.values()) {
+      if (t.kind !== 'character' || !t.character || t.obj === this.playerObj || !t.mesh.visible) continue;
+      const d = Math.hypot((t.obj.x ?? 0) / PX - px, (t.obj.y ?? 0) / PX - pz);
+      if (d < bestDist) { best = t; bestDist = d; }
+    }
+    return best;
+  }
+
   private updateHero(t: Tracked, dt: number): void {
     const riding = t.obj.getData?.('characterVehicle3D') === 'bike';
     const surfing = t.obj.getData?.('characterSurfing3D') === true;
@@ -2312,29 +2367,56 @@ export class OverworldMirror {
     this.heroSpeed = THREE.MathUtils.damp(this.heroSpeed, rawSpeed, 15, dt);
     const speed = this.heroSpeed;
     const moving = speed > 0.32;
-    this.heroWalkPhase += (moving ? Math.min(14.8, 3.1 + speed * 1.52) : 0) * dt;
+    this.heroWalkPhase += (moving ? strideRate(speed) : 0) * dt;
 
-    const crouching = t.obj.getData?.('characterCrouch3D') === true;
+    const aiming = !!t.obj.getData?.('characterAim3D');
+    // Stooping for something on the ground
+    const pickAge = this.scene.time.now - Number(t.obj.getData?.('characterPick3D') ?? -99999);
+    const crouching = t.obj.getData?.('characterCrouch3D') === true || (pickAge >= 0 && pickAge < 330);
     const dodgeRoll = Number(t.obj.getData?.('characterDodgeRoll3D') ?? 0);
     const throwAt = Number(t.obj.getData?.('characterThrow3D') ?? -99999);
     const throwAge = (this.scene.time.now - throwAt) / 1000;
     this.hero.setHisuiAction?.(
       crouching,
       Number.isFinite(dodgeRoll) ? dodgeRoll : 0,
-      throwAge >= 0 && throwAge < 0.38 ? throwAge : -1,
+      throwAge >= 0 && throwAge < 0.38 ? throwAge : aiming ? 0.012 : -1,
     );
+    // The hero listens: mirrors strong emotions softly, otherwise stays open and friendly.
+    const heard = this.speaker ? spokenLine.mood : 'neutral';
+    this.hero.face3D?.perform(heard === 'angry' ? 'determined' : heard === 'surprised' ? 'worried' : heard, false);
     this.hero.setWalk(this.heroWalkPhase, moving, dt, speed);
+    this.kickDust(p, dx, dz, dt, speed > 5 && !riding && !waterRiding && !this.isInterior);
     if (this.surfMount) {
       this.surfMount.group.visible = surfing;
       this.surfMount.update(this.time, moving, dt);
     }
-    const lookAt = t.obj.getData?.('characterLookAt3D') as { x?: number; y?: number } | undefined;
-    if (!moving && typeof lookAt?.x === 'number' && typeof lookAt.y === 'number'
+    const lookAt = (t.obj.getData?.('characterAim3D') ?? t.obj.getData?.('characterLookAt3D')) as { x?: number; y?: number } | undefined;
+    if ((!moving || aiming) && typeof lookAt?.x === 'number' && typeof lookAt.y === 'number'
       && Number.isFinite(lookAt.x) && Number.isFinite(lookAt.y)) {
       this.hero.face((lookAt.x / PX) - p.x, (lookAt.y / PX) - p.z, dt);
     } else {
       this.hero.face(dx, dz, dt);
     }
+  }
+
+  /** A small puff under each running foot strike. */
+  private kickDust(p: THREE.Vector3, dx: number, dz: number, dt: number, on: boolean): void {
+    const step = Math.floor(this.heroWalkPhase / Math.PI + RUN_CONTACT);
+    if (on && step !== this.heroStep && p.y > -0.1) {
+      if (!this.stepDust) {
+        this.stepDust = new BattleParticles(48);
+        this.root.add(this.stepDust.mesh);
+      }
+      const d = Math.hypot(dx, dz) || 1, fx = dx / d, fz = dz / d, side = step % 2 ? 0.07 : -0.07;
+      const snow = /Snow|Baekdu|Summit/.test(this.scene.scene.key);
+      this.stepDust.emit({
+        n: 4, sprite: Sprite.Puff, at: this.dustAt.set(p.x + fz * side, p.y + 0.07, p.z - fx * side), spread: 0.06,
+        vel: this.dustVel.set(-fx * 0.5, 0, -fz * 0.5), burst: 0.3, lift: 0.4, life: 0.5, size: 0.15, grow: 2.3,
+        colors: snow ? [0xffffff, 0xe4eefa] : [0xcdbf9f, 0xb8ab8c], light: 0, power: 1, alpha: snow ? 0.55 : 0.34, drag: 3.2,
+      });
+    }
+    this.heroStep = step;
+    this.stepDust?.update(dt);
   }
 
   startHatchEffect(profile: HatchEffectProfile3D): boolean {
@@ -2358,7 +2440,7 @@ export class OverworldMirror {
 
   private releaseTrackedCreature(t: Tracked): void {
     if (t.creatureAlphaAura) { disposeDeep(t.creatureAlphaAura); t.creatureAlphaAura.removeFromParent(); t.creatureAlphaAura = undefined; }
-    if (t.hisuiForage) { disposeDeep(t.hisuiForage); t.hisuiForage = undefined; }
+    if (t.hisuiForage) { disposeDeep(t.hisuiForage.group); t.hisuiForage = undefined; }
     if (t.hisuiSmoke) { disposeDeep(t.hisuiSmoke); t.hisuiSmoke = undefined; }
     if (t.hisuiBall) { disposeDeep(t.hisuiBall); t.hisuiBall = undefined; }
     t.creatureAnimation?.dispose();

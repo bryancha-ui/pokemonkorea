@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { characterMaterial, surfaceOf, type SurfKind } from './CharacterSurface';
 
 /** Bake rigid, flat-colour parts in joint space. Child joints stay independently
  * animatable (including the throwing hand, eyes, and each bicycle wheel). */
-export function bakeJoint(joint: THREE.Group) {
+export function bakeJoint(joint: THREE.Group, surf?: SurfKind) {
   const parts = joint.children.filter(
     (o): o is THREE.Mesh<THREE.BufferGeometry, THREE.MeshToonMaterial> =>
       o instanceof THREE.Mesh && o.material instanceof THREE.MeshToonMaterial && !o.material.map,
@@ -15,13 +16,18 @@ export function bakeJoint(joint: THREE.Group) {
     colors = new Float32Array(vertices * 3);
   const indices: number[] = [];
   let start = 0;
+  let kinds: Float32Array | null = null;
   for (const mesh of parts) {
     mesh.updateMatrix();
     const geo = mesh.geometry.applyMatrix4(mesh.matrix);
     const count = geo.attributes.position.count;
     pos.set(geo.attributes.position.array, start * 3);
     normals.set(geo.attributes.normal.array, start * 3);
-    for (let n = 0; n < count; n++) mesh.material.color.toArray(colors, (start + n) * 3);
+    const kind = surfaceOf(mesh, mesh.material.color);
+    if (kind !== null) (kinds ??= new Float32Array(vertices)).fill(surf ?? kind, start, start + count);
+    // Parts with their own gradient keep it; the rest are one flat colour
+    if (geo.attributes.color) colors.set(geo.attributes.color.array, start * 3);
+    else for (let n = 0; n < count; n++) mesh.material.color.toArray(colors, (start + n) * 3);
     if (geo.index) for (const i of geo.index.array) indices.push(start + i);
     else for (let n = 0; n < count; n++) indices.push(start + n);
     start += count;
@@ -34,7 +40,8 @@ export function bakeJoint(joint: THREE.Group) {
   geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geometry.setIndex(indices);
-  joint.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 })));
+  if (kinds) geometry.setAttribute('aSurf', new THREE.BufferAttribute(kinds, 1));
+  joint.add(new THREE.Mesh(geometry, kinds ? characterMaterial() : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 })));
 }
 
 /** Convert repeated street furniture into instanced batches. Only called

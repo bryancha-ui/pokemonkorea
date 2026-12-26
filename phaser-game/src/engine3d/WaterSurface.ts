@@ -79,8 +79,8 @@ export function waterSurface(
     uniforms: {
       clock,
       center,
-      shallow: { value: new THREE.Color(alpine ? 0xb4f8f4 : 0x76f3df) },
-      deep: { value: new THREE.Color(alpine ? 0x245fa6 : ocean ? 0x155fa8 : 0x1f7fc0) },
+      shallow: { value: new THREE.Color(alpine ? 0xa9e6e6 : 0x6fd6c6) },
+      deep: { value: new THREE.Color(alpine ? 0x24598f : ocean ? 0x135289 : 0x1c6a98) },
       skyTint: { value: new THREE.Color(alpine ? 0xeef9ff : 0xdcf4ff) },
       twilight: { value: 0 },
       sunDirection: { value: new THREE.Vector3(-0.48, 0.74, 0.47) },
@@ -152,7 +152,12 @@ export function waterSurface(
         float ph3 = (q.x - q.y) * 6.80 - t * 5.20;
         float dHx = 0.042 * cos(ph1) * 2.35 - 0.024 * sin(ph2) * 4.40 + 0.014 * cos(ph3) * 6.80 + (wave - 0.5) * 0.16;
         float dHz = 0.042 * cos(ph1) * 1.65 + 0.024 * sin(ph2) * 3.15 - 0.014 * cos(ph3) * 6.80 + (wobble - 0.5) * 0.16;
-        vec3 nrm = normalize(vec3(-dHx, 1.0, -dHz));
+        // Wind chop from the drifting height field breaks up the regular swell
+        const float e = 0.07;
+        float h0 = waveHeight(p, clock);
+        vec2 chop = vec2(waveHeight(p + vec2(e, 0.0), clock) - h0, waveHeight(p + vec2(0.0, e), clock) - h0) / e;
+        float calm = 1.0 - 0.6 * smoothstep(12.0, 45.0, distance(cameraPosition, vWorldPos));
+        vec3 nrm = normalize(vec3(-dHx * 0.55 - chop.x * 0.20 * calm, 1.0, -dHz * 0.55 - chop.y * 0.20 * calm));
 
         vec2 f = fract(p);
         vec4 d = mix(vec4(2.0), vec4(f.x, 1.0 - f.x, f.y, 1.0 - f.y), edge);
@@ -174,32 +179,38 @@ export function waterSurface(
         float cA = abs(noise(p * 2.25 + vec2(wobble * 0.55, -t * 0.22)) - 0.485);
         float cB = abs(mix(wobble, wave, 0.45) - 0.49);
         float caustic = (1.0 - smoothstep(0.012, 0.088, min(cA, cB)));
-        color += vec3(0.092, 0.16, 0.16) * caustic * clamp(1.05 - water.y * 0.82, 0.12, 1.0);
+        color += vec3(0.055, 0.10, 0.095) * caustic * clamp(1.05 - water.y * 0.82, 0.12, 1.0);
 
         // Sky bounce on the surface, with moonlight retained in deep water.
-        color *= mix(vec3(1.), vec3(0.052,0.112,0.26), twilight);
+        color *= mix(vec3(1.), vec3(0.050,0.100,0.170), twilight);
         color *= mix(vec3(1.), sunTint, 0.34);
         color *= .65 + .35*smoothstep(.27,.94,reefDist);
         // Schlick Fresnel sky reflection + dual-lobe golden sun specular
         vec3 viewDir = normalize(cameraPosition - vWorldPos);
         float ndotv = clamp(dot(viewDir, nrm), 0.0, 1.0);
         float fresnel = 0.04 + 0.96 * pow(1.0 - ndotv, 4.0);
-        color = mix(color, skyTint, clamp(fresnel * 0.46, 0.0, 0.44));
+        // The reflected ray climbs toward a deeper zenith the more directly we look down
+        vec3 bounce = reflect(-viewDir, nrm);
+        vec3 zenith = skyTint * mix(vec3(0.36, 0.58, 0.88), vec3(0.34, 0.42, 0.62), twilight);
+        vec3 mirrored = mix(skyTint, zenith, smoothstep(0.02, 0.62, bounce.y));
+        color = mix(color, mirrored, clamp(0.06 + fresnel * 0.62, 0.0, 0.52));
 
         vec3 sunDir = sunDirection;
         vec3 halfV = normalize(sunDir + viewDir);
         float ndoth = max(dot(nrm, halfV), 0.0);
         float broadSheen = pow(ndoth, 24.0) * 0.22;
         // Legends: Arceus ukiyo-e cel-stepped sun ribbons across wave crests
-        float celRibbon = floor(pow(ndoth, 18.0) * 4.5) / 4.5 * 0.26;
-        float crispSparkle = step(0.986, ndoth) * 0.92 + pow(ndoth, 160.0) * 0.78;
+        float celRibbon = pow(ndoth, 60.0) * 0.30;
+        float crispSparkle = smoothstep(0.990, 0.998, ndoth) * 0.85 + pow(ndoth, 220.0) * 0.8;
         color += sunTint * (broadSheen + celRibbon + crispSparkle) * (1.0 - 0.61*twilight);
 
-        float glitter = smoothstep(0.76, 0.93, cap * 0.66 + wave * 0.34) * 0.52;
+        float glitter = smoothstep(0.76, 0.93, cap * 0.66 + wave * 0.34) * 0.16;
         float line = (1.0 - smoothstep(0.010, 0.036, abs(foam - 0.155))) * smoothstep(0.24, 0.56, wobble);
         float outerLine = (1.0 - smoothstep(0.008, 0.030, abs(foam - 0.275))) * smoothstep(0.32, 0.66, wave) * 0.72;
-        float surf = 1.0 - smoothstep(0.034, 0.098, foam);
-        float foamMask = clamp(glitter + 0.22 * smoothstep(0.74, 0.88, wave) + 0.90 * surf + 0.68 * line + 0.54 * outerLine + 0.52 * wake, 0.0, 1.0);
+        // Foam is lace, not a painted stripe: bubbles open holes in it as it thins out
+        float lace = smoothstep(0.30, 0.62, noise(p * 9.0 + vec2(t * 0.5, -t * 0.3)) * 0.6 + noise(p * 19.0 - t * 0.4) * 0.4);
+        float surf = (1.0 - smoothstep(0.03, 0.17, foam)) * mix(1.0, lace, smoothstep(0.02, 0.11, foam));
+        float foamMask = clamp(glitter + 0.06 * smoothstep(0.74, 0.88, wave) + 0.86 * surf + 0.42 * line * lace + 0.26 * outerLine * lace + 0.52 * wake, 0.0, 1.0);
         color = mix(color, mix(vec3(0.97,0.992,0.98),vec3(0.18,0.33,0.56),twilight),foamMask);
 
         gl_FragColor = vec4(color, 1.0);

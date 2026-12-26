@@ -16,7 +16,7 @@ const T = { SNOW: 0, ROCK: 1, WALL: 2, GATE: 3, PAVE: 4 } as const;
 type Tile = typeof T[keyof typeof T];
 const TILE = 32, COLS = 16, ROWS = 22;
 const COLORS: Record<Tile, number> = {
-  [T.SNOW]: 0xd8dce6, [T.ROCK]: 0x3a3640, [T.WALL]: 0x4a4a52, [T.GATE]: 0x2a2a30, [T.PAVE]: 0xb9b0c4,
+  [T.SNOW]: 0xd8dce6, [T.ROCK]: 0x3a3640, [T.WALL]: 0xb9b0c4, [T.GATE]: 0xb9b0c4, [T.PAVE]: 0xb9b0c4,
 };
 const SOLID = new Set<Tile>([T.ROCK, T.WALL]);
 function buildMap(): Tile[][] {
@@ -35,7 +35,9 @@ function buildMap(): Tile[][] {
 export class PyeongseongCheckpointScene extends Phaser.Scene {
   readonly terrainTiles3D = T;
   public mountainTileIds3D = [T.ROCK];
-  public flatTileIds3D = [T.SNOW, T.PAVE, T.GATE];
+  public flatTileIds3D = [T.SNOW, T.PAVE, T.GATE, T.WALL];
+  /** The rampart and its gatehouse stand in 3D; the gate shows whether it will let you by. */
+  public propPlots: { x: number; y: number; kind: 'fortgate'; w: number; d: number; len: number; active: boolean }[] = [];
   public onlyNamedBuildings = true;
   private map!: Tile[][];
   private playerG!: Phaser.GameObjects.Graphics;
@@ -73,6 +75,7 @@ export class PyeongseongCheckpointScene extends Phaser.Scene {
     this.spawnGuard = true;
     this.time.delayedCall(500, () => { this.spawnGuard = false; });
 
+    this.propPlots = [{ x: 7.5, y: 1, kind: 'fortgate', w: 12, d: 3, len: 4, active: this.cleared }];
     this.map = buildMap();
     this.drawMap();
     this.drawWardens();
@@ -106,14 +109,11 @@ export class PyeongseongCheckpointScene extends Phaser.Scene {
       g.fillStyle(t === T.GATE && gateOpen ? 0xc6bdd2 : COLORS[t], 1); g.fillRect(x, y, TILE, TILE);
       if (t === T.SNOW) { g.fillStyle(0xffffff, 0.6); g.fillCircle(x + 9, y + 12, 3); g.fillCircle(x + 22, y + 22, 2); }
       if (t === T.ROCK) { g.fillStyle(0x2a2630); g.fillRect(x + 4, y + 5, 8, 7); g.fillRect(x + 18, y + 18, 9, 8); }
-      if (t === T.WALL) { g.fillStyle(0x33333a); g.fillRect(x, y + 2, TILE, 2); g.fillRect(x, y + 18, TILE, 2); g.fillStyle(0x5a5a64); g.fillRect(x + 3, y + 5, 6, 10); }
       if (t === T.GATE) {
         if (gateOpen) {
           g.fillStyle(0xffe9a8, 0.28); g.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
         } else {
-          g.fillStyle(0x1a1a1f); g.fillRect(x, y, TILE, TILE);
-          g.fillStyle(0x8a7a3a);
-          for (let i = 0; i < 3; i++) g.fillRect(x + 4 + i * 9, y + 2, 3, TILE - 4);
+          g.fillStyle(0xa89ab8, 0.6); g.fillRect(x + 5, y + 10, 5, 3); g.fillRect(x + 18, y + 20, 5, 3);
         }
       }
       if (t === T.PAVE) { g.fillStyle(0xa89ab8, 0.6); g.fillRect(x + 5, y + 10, 5, 3); g.fillRect(x + 18, y + 20, 5, 3); }

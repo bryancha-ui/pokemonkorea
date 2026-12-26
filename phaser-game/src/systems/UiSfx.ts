@@ -6,9 +6,9 @@ import Phaser from 'phaser';
 // ship and nothing to preload — and, like the battle hit sounds, a suspended
 // context is resumed first so a click never lands silently.
 
-type Voice = (ac: AudioContext, at: number) => void;
+export type Voice = (ac: AudioContext, at: number) => void;
 
-function withContext(scene: Phaser.Scene, voice: Voice): void {
+export function withContext(scene: Phaser.Scene, voice: Voice): void {
   if (scene.game.registry.get('bgmMuted')) return;
   const mgr = scene.sound as Phaser.Sound.WebAudioSoundManager;
   const ac = mgr && mgr.context;

@@ -103,7 +103,7 @@ const TAEWANG: Member = {
   pokemon: [
     { id: 0, level: 83, custom: 'mperodactyl' }, { id: 0, level: 84, custom: 'turtleship' },
     { id: 149, level: 84 }, { id: 445, level: 85 }, { id: 0, level: 85, custom: 'komodread' },
-    { id: 0, level: 86, custom: 'noeryong' },
+    { id: 0, level: 86, custom: 'seuphaisin' },
   ],
   expPool: 10500,
 };

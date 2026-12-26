@@ -1,196 +1,17 @@
+import { runningFoot, type FootPose } from './RunGait';
 import * as T from 'three';
 import { bakeJoint } from './ModelBatch';
-import { toonMat } from './Props';
+import { beginSurfaces, endSurfaces, Surf } from './CharacterSurface';
+import { faceLine, facePatch, hairShell, joint, line, lock, oval, part, sculptFace, sculptHand, tailor, type Ring } from './CharacterSculpt';
 import type { ChoreoPose, PlayerModel } from './CharacterModel';
+import { FaceRig } from './FaceRig';
 
-type XYZ = [number, number, number];
-type Ring = [number, number, number, number?];
 type Cycle = () => { bike: T.Group; wheels: T.Group[]; crank: T.Vector3 };
 const ink = 0x231f2b,
   hair = 0x353638,
   white = 0xfffaf4,
   rose = 0xe89ab0,
   wine = 0x8b2635;
-const EYE_Y = -0.012;
-
-function joint(parent: T.Group, x = 0, y = 0, z = 0) {
-  const j = new T.Group();
-  j.position.set(x, y, z);
-  parent.add(j);
-  return j;
-}
-function part(g: T.Group, geo: T.BufferGeometry, c: number, x: number, y: number, z: number) {
-  const m = new T.Mesh(geo, toonMat(c));
-  m.position.set(x, y, z);
-  g.add(m);
-  return m;
-}
-function oval(g: T.Group, c: number, x: number, y: number, z: number, w: number, h: number, d: number, angle = 0) {
-  const m = part(g, new T.SphereGeometry(0.5, 16, 12), c, x, y, z);
-  m.scale.set(w, h, d);
-  m.rotation.z = angle;
-  return m;
-}
-function line(g: T.Group, c: number, r: number, ...points: XYZ[]) {
-  const curve = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)));
-  return part(g, new T.TubeGeometry(curve, points.length * 3, r, 6, false), c, 0, 0, 0);
-}
-function tailor(g: T.Group, c: number, rings: Ring[], fold = 0, radialSegs?: number) {
-  const pos: number[] = [],
-    idx: number[] = [];
-  const n = radialSegs ?? (fold ? 64 : 24);
-  rings.forEach(([y, w, d, z = 0], j) => {
-    for (let i = 0; i < n; i++) {
-      const a = (i * 2 * Math.PI) / n,
-        r = 1 + (fold * Math.cos(16 * a) * j) / rings.length;
-      pos.push(w * Math.sin(a) * r, y, d * Math.cos(a) * r + z);
-      const b = j * n + i,
-        e = j * n + ((i + 1) % n);
-      if (j) idx.push(b, e, b - n, b - n, e, e - n);
-    }
-  });
-  const geo = new T.BufferGeometry();
-  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return part(g, geo, c, 0, 0, 0);
-}
-
-function sampleFaceRing(rings: Ring[], y: number): [number, number, number] {
-  const first = rings[0];
-  if (y >= first[0]) return [first[1], first[2], first[3] ?? 0];
-  const last = rings[rings.length - 1];
-  if (y <= last[0]) return [last[1], last[2], last[3] ?? 0];
-  for (let i = 0; i < rings.length - 1; i++) {
-    const a = rings[i],
-      b = rings[i + 1];
-    if (y <= a[0] && y >= b[0]) {
-      const t = (a[0] - y) / Math.max(1e-5, a[0] - b[0]);
-      return [
-        a[1] + (b[1] - a[1]) * t,
-        a[2] + (b[2] - a[2]) * t,
-        (a[3] ?? 0) + ((b[3] ?? 0) - (a[3] ?? 0)) * t,
-      ];
-    }
-  }
-  return [last[1], last[2], last[3] ?? 0];
-}
-
-function faceSurface(rings: Ring[], x: number, y: number, offset = 0): { p: XYZ; n: XYZ } {
-  const [w, d, zc] = sampleFaceRing(rings, y);
-  const ww = Math.max(w, 1e-4),
-    dd = Math.max(d, 1e-4);
-  const u = T.MathUtils.clamp(x / ww, -0.965, 0.965);
-  const root = Math.sqrt(1 - u * u);
-  const zSurf = zc + dd * root;
-
-  const [wp, dp, zcp] = sampleFaceRing(rings, y + 0.004);
-  const [wm, dm, zcm] = sampleFaceRing(rings, y - 0.004);
-  const up = T.MathUtils.clamp(x / Math.max(wp, 1e-4), -0.965, 0.965);
-  const um = T.MathUtils.clamp(x / Math.max(wm, 1e-4), -0.965, 0.965);
-  const zp = zcp + dp * Math.sqrt(1 - up * up);
-  const zm = zcm + dm * Math.sqrt(1 - um * um);
-  const dzdy = (zp - zm) / 0.008;
-
-  let nx = u / ww;
-  let nz = root / dd;
-  let ny = -dzdy * nz;
-  const len = Math.hypot(nx, ny, nz) || 1;
-  nx /= len;
-  ny /= len;
-  nz /= len;
-  return {
-    p: [x + nx * offset, y + ny * offset, zSurf + nz * offset],
-    n: [nx, ny, nz],
-  };
-}
-
-function facePatch(
-  g: T.Group,
-  rings: Ring[],
-  c: number,
-  cx: number,
-  cy: number,
-  w: number,
-  h: number,
-  offset: number,
-  tilt = 0,
-  originY = 0,
-) {
-  const segs = 20;
-  const radii = [0.35, 0.7, 1.0];
-  const rx = w * 0.5,
-    ry = h * 0.5;
-  const cosT = Math.cos(tilt),
-    sinT = Math.sin(tilt);
-  const pos: number[] = [],
-    nrm: number[] = [],
-    idx: number[] = [];
-
-  const pushVertex = (du: number, dv: number) => {
-    const dx = du * cosT - dv * sinT;
-    const dy = du * sinT + dv * cosT;
-    const { p, n } = faceSurface(rings, cx + dx, cy + dy, offset);
-    pos.push(p[0], p[1] - originY, p[2]);
-    nrm.push(n[0], n[1], n[2]);
-  };
-
-  pushVertex(0, 0);
-  for (const r of radii) {
-    for (let i = 0; i < segs; i++) {
-      const a = (i * 2 * Math.PI) / segs;
-      pushVertex(Math.cos(a) * rx * r, Math.sin(a) * ry * r);
-    }
-  }
-  for (let i = 0; i < segs; i++) {
-    const next = (i + 1) % segs;
-    idx.push(0, 1 + i, 1 + next);
-  }
-  for (let k = 0; k < radii.length - 1; k++) {
-    const b0 = 1 + k * segs,
-      b1 = 1 + (k + 1) * segs;
-    for (let i = 0; i < segs; i++) {
-      const next = (i + 1) % segs;
-      idx.push(b0 + i, b1 + i, b1 + next, b0 + i, b1 + next, b0 + next);
-    }
-  }
-  const geo = new T.BufferGeometry();
-  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new T.Float32BufferAttribute(nrm, 3));
-  geo.setIndex(idx);
-  return part(g, geo, c, 0, 0, 0);
-}
-
-function faceLine(
-  g: T.Group,
-  rings: Ring[],
-  c: number,
-  r: number,
-  offset: number,
-  originY: number,
-  ...pts: [number, number][]
-) {
-  const worldPts: XYZ[] = pts.map(([x, y]) => {
-    const { p } = faceSurface(rings, x, y, offset);
-    return [p[0], p[1] - originY, p[2]];
-  });
-  return line(g, c, r, ...worldPts);
-}
-
-function lock(g: T.Group, c: number, w: number, ...points: XYZ[]) {
-  const curve = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)));
-  const geo = new T.TubeGeometry(curve, 14, 1, 10, false),
-    pos = geo.attributes.position;
-  for (let j = 0; j <= 14; j++) {
-    const u = j / 14,
-      v = curve.getPointAt(u),
-      r = w * (0.84 + 0.27 * Math.sin(Math.PI * u)) * (1 - u ** 2);
-    for (let i = j * 11; i < j * 11 + 11; i++)
-      pos.setXYZ(i, v.x + (pos.getX(i) - v.x) * r, v.y + (pos.getY(i) - v.y) * r, v.z + (pos.getZ(i) - v.z) * r * 0.68);
-  }
-  geo.computeVertexNormals();
-  part(g, geo, c, 0, 0, 0);
-}
 
 /**
  * Sculpted head & uncovered charcoal hair matched directly to official 2D
@@ -200,76 +21,8 @@ function lock(g: T.Group, c: number, w: number, ...points: XYZ[]) {
  *     low-mid back hair bun!
  */
 function portrait(head: T.Group, girl: boolean, skin: number) {
-  const eyes = joint(head, 0, EYE_Y, 0);
   const shade = girl ? hair : 0x313235;
-  const faceRings: Ring[] = [
-    [0.13, 0.003, 0.003, 0],
-    [0.088, 0.109, 0.104, 0],
-    [0.042, 0.135, 0.127, 0.002],
-    [0.012, 0.136, 0.122, 0],
-    [-0.012, 0.134, 0.12, 0],
-    [-0.046, 0.119, 0.118, 0.005],
-    [-0.094, 0.085, 0.092, 0.012],
-    [-0.123, 0.04, 0.058, 0.026],
-    [-0.13, 0.001, 0.001, 0.054],
-  ];
-  tailor(head, skin, faceRings, 0, 48);
-
-  const irisColor = girl ? 0x725049 : 0x504641;
-  for (const s of [-1, 1]) {
-    oval(head, skin, s * 0.122, -0.035, 0, 0.042, 0.066, 0.046);
-    oval(head, 0xe79e82, s * 0.136, -0.032, 0.016, 0.019, 0.039, 0.016);
-
-    const ex = s * 0.05;
-    const gazeX = s * 0.0485;
-    facePatch(eyes, faceRings, white, ex, -0.014, 0.053, 0.064, 0.0014, 0, EYE_Y);
-    facePatch(eyes, faceRings, ink, gazeX, -0.014, 0.038, 0.057, 0.0021, 0, EYE_Y);
-    facePatch(eyes, faceRings, irisColor, gazeX, -0.022, 0.031, 0.037, 0.0026, 0, EYE_Y);
-    facePatch(eyes, faceRings, 0x211b24, gazeX, -0.009, 0.022, 0.039, 0.0031, 0, EYE_Y);
-    facePatch(eyes, faceRings, 0xfff7eb, gazeX - 0.0085, 0.001, 0.0115, 0.015, 0.0036, 0, EYE_Y);
-    facePatch(eyes, faceRings, 0xffde9c, gazeX + 0.0075, -0.03, 0.006, 0.007, 0.0036, 0, EYE_Y);
-
-    faceLine(
-      eyes,
-      faceRings,
-      ink,
-      0.0036,
-      0.0032,
-      EYE_Y,
-      [s * 0.025, -0.005],
-      [s * 0.049, 0.018],
-      [s * 0.072, 0.009],
-      [s * 0.079, girl ? 0.016 : 0.003],
-    );
-    faceLine(
-      eyes,
-      faceRings,
-      0xd99b88,
-      0.0015,
-      0.0015,
-      EYE_Y,
-      [s * 0.036, -0.045],
-      [s * 0.054, -0.047],
-      [s * 0.069, -0.042],
-    );
-    faceLine(
-      head,
-      faceRings,
-      shade,
-      0.0034,
-      0.0026,
-      0,
-      [s * 0.024, 0.035],
-      [s * 0.055, girl ? 0.046 : 0.051],
-      [s * 0.082, 0.042],
-    );
-    facePatch(head, faceRings, 0xf49e91, s * 0.068, -0.046, 0.028, 0.01, 0.001, -s * 0.12, 0);
-  }
-  bakeJoint(eyes);
-
-  line(head, skin, 0.0052, [0, -0.016, 0.12], [0, -0.04, 0.129], [0, -0.048, 0.123]);
-  oval(head, skin, 0, -0.041, 0.127, 0.015, 0.014, 0.013);
-  faceLine(head, faceRings, 0x8b4947, 0.0024, 0.0018, 0, [-0.021, -0.071], [0, -0.075], [0.021, -0.069]);
+  const face = sculptFace(head, { skin, hair: shade, iris: girl ? 0x7d5248 : 0x5f4a40, girl });
 
   // Full uncovered charcoal hair volume + subtle specular sheen band
   oval(head, shade, 0, 0.058, -0.048, 0.322, 0.288, 0.256);
@@ -317,36 +70,24 @@ function portrait(head: T.Group, girl: boolean, skin: number) {
     [-0.138, -0.004, 0.044],
   );
   lock(head, shade, 0.022, [-0.016, 0.178, 0], [girl ? -0.055 : 0.05, 0.198, 0], [girl ? -0.058 : 0.032, 0.236, 0.01]);
-  for (let i = 0; i < 3; i++)
-    oval(
-      head,
-      0x585a62,
-      0.063 + i * 0.015,
-      0.143 - i * 0.005,
-      0.111 - i * 0.008,
-      0.008,
-      0.027 - i * 0.004,
-      0.013,
-      0.55,
-    );
+  hairShell(head, shade, {
+    center: [0, 0.075, -0.026], radii: [0.153, 0.137, 0.146],
+    front: null, side: girl ? -0.03 : -0.02, back: girl ? -0.06 : -0.105, count: 24, sweep: 0.3, ragged: 0.03, flare: girl ? 0 : 0.03,
+  });
+  // Crown: long strands sweep from the parting into the fringe
+  for (let i = 0; i < 9; i++) {
+    const x = -0.105 + i * 0.027, k = Math.abs(i - 3) * 0.006;
+    lock(head, i % 3 ? shade : 0x2b2c30, 0.024,
+      [-0.03 + x * 0.25, 0.212, -0.02], [-0.02 + x * 0.62, 0.196 - k, 0.07], [x + 0.004, 0.142 - k, 0.128], [x + 0.016, 0.078 - (i % 2) * 0.016, 0.137 - Math.abs(x) * 0.32]);
+  }
 
   if (girl) {
     // Girl's round low-mid back hair bun & subtle burgundy hair tie (`trainer_girl.png`)
     oval(head, wine, 0, -0.024, -0.152, 0.108, 0.108, 0.095);
-    oval(head, shade, 0, -0.028, -0.205, 0.184, 0.176, 0.168);
-    for (let i = -2; i <= 2; i++) {
-      const a = i * 0.36;
-      line(
-        head,
-        0x484950,
-        0.0028,
-        [Math.sin(a) * 0.082, -0.068, -0.258 + 0.018 * Math.abs(i)],
-        [Math.sin(a) * 0.086, -0.012, -0.28 + 0.009 * i * i],
-        [Math.sin(a) * 0.078, 0.02, -0.265 + 0.01 * i * i],
-      );
-    }
+    oval(head, shade, 0, -0.028, -0.205, 0.176, 0.168, 0.16);
+    hairShell(head, shade, { center: [0, -0.028, -0.205], radii: [0.09, 0.087, 0.083], front: -0.085, side: -0.09, back: -0.085, count: 11, sweep: 0.9, ragged: 0.012 });
   }
-  return eyes;
+  return new FaceRig(face, girl ? 0 : 1.54);
 }
 
 /**
@@ -412,7 +153,12 @@ export function schoolTrainer(design: 'girl' | 'boy', createBike: Cycle): Player
     torso = joint(rig, 0, 0.606, 0),
     head = joint(torso, 0, 0.531, 0.006);
   rig.scale.setScalar(MODEL_SCALE);
-  const eyes = portrait(head, girl, skin);
+  beginSurfaces([
+    [skin, Surf.skin], [hair, Surf.hair], [0x313235, Surf.hair], [knitVest, Surf.knit],
+    [0x26272c, Surf.leather], [0x232429, Surf.leather], [0x2b3340, Surf.leather], [0x2c3038, Surf.leather], [0x2c2e34, Surf.leather], [0x22242a, Surf.leather],
+    [0x26282e, Surf.leather], [0x24262c, Surf.leather], [0xe6e8ee, Surf.leather], [0xc8342e, Surf.leather],
+  ]);
+  const face3D = portrait(head, girl, skin);
 
   // Tailored Korean slate-grey school blazer (`#6f7278`) over crisp white dress shirt
   tailor(torso, blazer, [
@@ -547,9 +293,7 @@ export function schoolTrainer(design: 'girl' | 'boy', createBike: Cycle): Player
     oval(fore, white, 0, -0.146, 0, 0.079, 0.024, 0.082);
     oval(fore, 0x24262c, side * 0.038, -0.118, -0.012, 0.012, 0.012, 0.012);
     oval(fore, 0x24262c, side * 0.038, -0.132, -0.012, 0.012, 0.012, 0.012);
-    // Clean natural hands
-    oval(fore, skin, 0, -0.188, 0.003, 0.058, 0.078, 0.07);
-    oval(fore, skin, -side * 0.024, -0.182, 0.031, 0.024, 0.048, 0.032);
+    sculptHand(fore, skin, side, -0.152, 1);
 
     if (girl) {
       // Bare legs + crisp white crew socks (`trainer_girl.png`)
@@ -592,6 +336,9 @@ export function schoolTrainer(design: 'girl' | 'boy', createBike: Cycle): Player
       ]);
     }
 
+    // Rounded knee: fills the gap that opens between thigh and shin in a deep bend
+    oval(calf, girl ? skin : boyTrousers, 0, 0.004, 0.003, girl ? 0.087 : 0.099, girl ? 0.094 : 0.104, girl ? 0.096 : 0.108);
+
     // Crisp white Korean athletic sneakers + rubber outsole + twin black side stripes
     oval(shoe, 0x2c2e34, 0, -0.041, 0.028, 0.106, 0.026, 0.192);
     oval(shoe, white, 0, -0.014, 0.026, 0.101, 0.062, 0.182);
@@ -616,19 +363,7 @@ export function schoolTrainer(design: 'girl' | 'boy', createBike: Cycle): Player
   });
 
   for (const j of [head, torso, hem]) bakeJoint(j);
-  group.traverse((m) => {
-    if (!(m instanceof T.Mesh) || !m.material.vertexColors) return;
-    m.material.onBeforeCompile = (shader: T.WebGLProgramParametersWithUniforms) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `
-    float edge=abs(dot(normalize(vViewPosition),normal));
-    outgoingLight=mix(outgoingLight,diffuseColor.rgb,.28);
-    outgoingLight*=mix(.35,1.,smoothstep(.015,.28,edge));
-    #include <opaque_fragment>`,
-      );
-    };
-  });
+  endSurfaces();
 
   let vehicle: ReturnType<Cycle> | undefined,
     riding = false,
@@ -643,10 +378,14 @@ export function schoolTrainer(design: 'girl' | 'boy', createBike: Cycle): Player
     throwAgeSec = -1,
     clock = girl ? 0 : 1.54,
     angle = 0.32,
-    cycle = 0;
+    cycle = 0,
+    lastSpeed = 0,
+    drive = 0;
+  const runFoot: FootPose = { z: 0, lift: 0, pitch: 0 };
 
   return {
     group,
+    face3D,
     setHisuiAction(crouch, dodgeRoll, throwAge) {
       crouchTarget = crouch ? 1 : 0;
       dodgeRollAmt = dodgeRoll;
@@ -675,7 +414,7 @@ export function schoolTrainer(design: 'girl' | 'boy', createBike: Cycle): Player
       const step = wrapped * (1 - Math.exp(-dt * 16));
       yaw += step;
       // Subtle athletic corner-banking lean into turns when running/cycling!
-      const targetBank = T.MathUtils.clamp(-wrapped * 0.16 * (0.35 + run * 0.85), -0.14, 0.14);
+      const targetBank = T.MathUtils.clamp(-wrapped * 0.18 * (0.35 + run), -0.2, 0.2);
       turnBank = T.MathUtils.damp(turnBank, targetBank, 11, dt);
       group.rotation.y = yaw;
       group.rotation.z = turnBank;
@@ -723,20 +462,25 @@ export function schoolTrainer(design: 'girl' | 'boy', createBike: Cycle): Player
         cycle = T.MathUtils.damp(cycle, nearestPi, 9, dt);
       }
 
+      // Lean into the first strides and sit back when braking
+      const push = T.MathUtils.clamp(((moving ? speed : 0) - lastSpeed) / Math.max(dt, 0.004), -24, 24);
+      lastSpeed = moving ? speed : 0;
+      drive = T.MathUtils.damp(drive, mounted ? 0 : push * 0.0105, 9, dt);
+
       const sinC = Math.sin(cycle);
       const cosC = Math.cos(cycle);
       const wave = sinC * amount;
 
       // Natural human gait vertical trajectory:
       //   • Walk: inverted-pendulum rise over mid-stance (cos(2*cycle) < 0 → highest at single-leg pass, lowest at double support)
-      //   • Run: elastic aerial rebound peaking during flight phase after push-off!
+      //   • Run: sinks onto the loaded leg at mid-stance, highest while both feet are in the air
       const walkVertical = 0.011 * (-Math.cos(2 * cycle));
-      const runVertical = 0.025 * Math.sin(2 * cycle - 0.42);
+      const runVertical = -0.032 * Math.cos(2 * cycle - 0.12);
       const gaitBob = T.MathUtils.lerp(walkVertical, runVertical, run) * amount;
       // Subtle lateral hip weight shift over stance foot (`side > 0` right stance when sinC < 0)
       const lateralHipSway = -sinC * T.MathUtils.lerp(0.011, 0.006, run) * amount * (1 - sneak * 0.5);
 
-      const basePelvisY = T.MathUtils.lerp(0.592, 0.568, run * amount) - sneak * 0.142;
+      const basePelvisY = T.MathUtils.lerp(0.592, 0.57, run * amount) - sneak * 0.142;
       const y = surfing ? 0.88 / MODEL_SCALE : riding ? 0.606 : basePelvisY + gaitBob;
       const z = riding ? -0.064 : 0.018 * run * amount + sneak * 0.032;
 
@@ -745,12 +489,12 @@ export function schoolTrainer(design: 'girl' | 'boy', createBike: Cycle): Player
         ? 0.305
         : surfing
           ? 0.12
-          : sneak * 0.34 + (T.MathUtils.lerp(0.024, 0.175, run) + 0.014 * run * Math.sin(2 * cycle - 0.25)) * amount;
+          : sneak * 0.34 + (T.MathUtils.lerp(0.024, 0.2, run) + 0.022 * run * Math.cos(2 * cycle - 0.5)) * amount + drive;
       const idleBreath = (1 - amount * 0.75) * Math.sin(clock * 2.15);
       const idleWeightShift = (1 - amount) * Math.sin(clock * 0.95) * 0.006;
 
       torso.position.set(lateralHipSway + idleWeightShift, y + 0.004 * idleBreath, z);
-      const torsoTwist = T.MathUtils.lerp(0.088, 0.175, run);
+      const torsoTwist = T.MathUtils.lerp(0.088, 0.23, run);
       const torsoRoll = T.MathUtils.lerp(0.026, 0.048, run);
       torso.rotation.set(
         tilt,
@@ -760,13 +504,13 @@ export function schoolTrainer(design: 'girl' | 'boy', createBike: Cycle): Player
 
       // Head horizon stabilization: counter-rotates torso pitch/twist/roll so gaze stays level & natural
       head.rotation.set(
-        -tilt * 0.86 + 0.014 * Math.sin(clock * 2.0) - 0.018 * run * amount * Math.cos(2 * cycle - 0.3),
-        torsoTwist * 0.76 * wave + 0.032 * (1 - amount * 0.7) * Math.sin(clock * 1.08),
+        face3D.headPitch - tilt * 0.86 + 0.014 * Math.sin(clock * 2.0) + 0.02 * run * amount * Math.cos(2 * cycle - 0.9),
+        torsoTwist * 0.88 * wave + 0.032 * (1 - amount * 0.7) * Math.sin(clock * 1.08),
         torsoRoll * 0.78 * wave - turnBank * 0.35,
       );
 
       // Secondary lag on backpack
-      const bagBounce = Math.sin(2 * cycle - 0.72) * amount;
+      const bagBounce = T.MathUtils.lerp(Math.sin(2 * cycle - 0.72), -Math.cos(2 * cycle - 1.05), run) * amount;
       bag.position.set(0, 0.188 + (0.0035 + 0.011 * run) * bagBounce, -0.132 - 0.005 * run * Math.max(0, -bagBounce));
       bag.rotation.set(
         (0.022 + 0.055 * run) * bagBounce - 0.04 * run * amount,
@@ -777,13 +521,13 @@ export function schoolTrainer(design: 'girl' | 'boy', createBike: Cycle): Player
       // Pleated skirt / blazer hem follow-through
       hem.position.set(lateralHipSway + idleWeightShift, y + 0.055, z);
       hem.rotation.set(
-        mounted ? -0.82 : -T.MathUtils.lerp(0.028, 0.115, run) * amount - sneak * 0.2,
-        T.MathUtils.lerp(0.068, 0.13, run) * wave,
+        mounted ? -0.82 : -T.MathUtils.lerp(0.028, girl ? 0.34 : 0.115, run) * amount - sneak * 0.2,
+        T.MathUtils.lerp(0.068, girl ? 0.34 : 0.13, run) * wave,
         T.MathUtils.lerp(0.022, 0.042, run) * wave,
       );
-      hem.scale.set(mounted ? 1.14 : 1, 1, mounted ? 1.29 : 1 + amount * T.MathUtils.lerp(0.055, 0.135, run));
+      hem.scale.set(mounted ? 1.14 : 1, 1, mounted ? 1.29 : 1 + amount * T.MathUtils.lerp(0.055, girl ? 0.46 : 0.135, run));
 
-      eyes.scale.y = Math.max(0.05, Math.min(1, Math.abs((clock % 4.1) - 0.14) * 14));
+      face3D.update(dt);
       if (vehicle && riding) for (const wheel of vehicle.wheels) wheel.rotation.x = angle * 2.3;
 
       if (!mounted && dodgeRollAmt > 0) {
@@ -821,19 +565,25 @@ export function schoolTrainer(design: 'girl' | 'boy', createBike: Cycle): Player
           const forwardArm = Math.max(0, armSwing);
           const backArm = Math.max(0, -armSwing);
           const walkElbow = -0.16 - 0.18 * forwardArm + 0.08 * backArm;
-          const runElbow = -1.04 - 0.28 * forwardArm + 0.18 * backArm;
+          // The elbow closes as the fist comes up and opens as it drives past the hip
+          const runElbow = -1.62 - 0.34 * s + 0.1 * c;
           const targetElbow = T.MathUtils.lerp(walkElbow, runElbow, run) - sneak * 0.35;
 
           const crossYaw = -side * T.MathUtils.lerp(0.04, 0.24, run) * forwardArm - side * 0.05 * run * amount;
           const shoulderOut = side * (0.072 + 0.042 * run * amount + 0.02 * run * Math.abs(armSwing) + sneak * 0.05);
-          arm.rotation.set(-armSwing * armAmp + armBias, crossYaw, shoulderOut);
+          const runArm = (0.2 - 0.8 * Math.sin(legPhase - 0.1) - 0.07 * Math.sin(2 * legPhase)) * amount;
+          arm.rotation.set(
+            T.MathUtils.lerp(-armSwing * armAmp + armBias, runArm, run),
+            crossYaw - side * 0.16 * run * amount,
+            shoulderOut,
+          );
           fore.rotation.set(T.MathUtils.lerp(-0.11 - sneak * 0.38, targetElbow, amount), 0, -side * 0.04 * run * amount);
         }
 
         leg.position.set(
           lateralHipSway + idleWeightShift + side * (mounted ? 0.095 : 0.069 + sneak * 0.014),
-          y,
-          z,
+          y - 0.008 * c * run * amount,
+          z - 0.02 * s * run * amount,
         );
         let dy: number;
         let dz: number;
@@ -849,25 +599,21 @@ export function schoolTrainer(design: 'girl' | 'boy', createBike: Cycle): Player
         } else {
           // 2-bone IK foot target with authentic heel-recovery curl in sprint & crisp heel-to-toe roll in walk
           const swingGate = Math.max(0, -c);
-          const runSwingGate = T.MathUtils.clamp((-c + 0.14) / 1.14, 0, 1);
-          const activeSwing = T.MathUtils.lerp(swingGate, runSwingGate, run);
-          const earlySwing = Math.max(0, s) * activeSwing;   // toe-off → mid-swing heel fold
+          const earlySwing = Math.max(0, s) * swingGate;   // toe-off → mid-swing heel fold
           const lateSwing = Math.max(0, -s) * swingGate;     // mid-swing → heel strike extension
 
-          const stride = T.MathUtils.lerp(0.188, 0.278, run) * (1 - sneak * 0.22);
-          const heelLag = T.MathUtils.lerp(0.025, 0.105, run) * earlySwing;
-          const kneeDriveZ = 0.042 * run * lateSwing;
-          dz = (-stride * s - heelLag + kneeDriveZ) * amount - side * sneak * 0.032;
+          const foot = runningFoot(legPhase, runFoot);
+          const walkZ = -0.188 * (1 - sneak * 0.22) * s - 0.025 * earlySwing;
+          dz = T.MathUtils.lerp(walkZ, foot.z - leg.position.z, run) * amount - side * sneak * 0.032;
 
           const walkLift = 0.078 * swingGate + 0.028 * earlySwing;
-          const runLift = 0.135 * runSwingGate + 0.165 * earlySwing; // high athletic heel tuck on sprint recovery
-          const footLift = T.MathUtils.lerp(walkLift, runLift, run) * amount;
-          dy = 0.055 + footLift - y;
+          const footLift = T.MathUtils.lerp(walkLift, foot.lift, run) * amount;
+          dy = 0.055 + footLift - leg.position.y;
 
           // Dorsiflexion (+ toes up) before heel strike; plantarflexion (- toes point) on push-off!
-          const pushOffToe = Math.max(0, s) * (1 - 0.3 * swingGate) * T.MathUtils.lerp(0.28, 0.52, run);
-          const heelStrikeDorsi = -lateSwing * T.MathUtils.lerp(0.26, 0.18, run) - Math.max(0, -s) * Math.max(0, c) * 0.11;
-          anklePitch = (pushOffToe + heelStrikeDorsi) * amount;
+          const pushOffToe = Math.max(0, s) * (1 - 0.3 * swingGate) * 0.28;
+          const heelStrikeDorsi = -lateSwing * 0.26 - Math.max(0, -s) * Math.max(0, c) * 0.11;
+          anklePitch = T.MathUtils.lerp(pushOffToe + heelStrikeDorsi, foot.pitch, run) * amount;
         }
 
         let r = Math.hypot(dy, dz);
@@ -881,7 +627,8 @@ export function schoolTrainer(design: 'girl' | 'boy', createBike: Cycle): Player
         r = Math.max(0.16, r);
         const bend = Math.acos(T.MathUtils.clamp((r * r + 0.279 ** 2 - 0.265 ** 2) / (2 * r * 0.279), -1, 1));
         leg.rotation.x = Math.atan2(-dz, -dy) - bend;
-        leg.rotation.z = -lateralHipSway * 0.45;
+        // Running feet land close to the centre line
+        leg.rotation.z = -lateralHipSway * 0.45 - side * 0.06 * run * amount;
         calf.rotation.x =
           Math.PI - Math.acos(T.MathUtils.clamp((0.279 ** 2 + 0.265 ** 2 - r * r) / (2 * 0.279 * 0.265), -1, 1));
         shoe.rotation.x = -(leg.rotation.x + calf.rotation.x) + anklePitch;

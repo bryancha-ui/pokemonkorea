@@ -21,6 +21,8 @@ export interface CryOptions {
   isFleeing?: boolean;
   volume?: number;
   delayMs?: number;
+  /** Stereo position, -1 left … 1 right. */
+  pan?: number;
 }
 
 type VocalArchetype =
@@ -203,7 +205,7 @@ function classifyArchetype(
   return 'critter';
 }
 
-function resolveCryProfile(rawKey: string | number): SpeciesCryProfile {
+export function resolveCryProfile(rawKey: string | number): SpeciesCryProfile {
   const cleanKey = canonicalSpeciesKey(rawKey);
   const hit = profileCache.get(cleanKey);
   if (hit) return hit;
@@ -471,13 +473,71 @@ function adaptSyllablesForMood(
   };
 }
 
-function synthCry(
-  ac: AudioContext,
+let cachedRoomCtx: BaseAudioContext | null = null;
+let cachedRoom: AudioBuffer | null = null;
+
+/** Short outdoor impulse response: a few early valley reflections, then a soft diffuse tail. */
+function sharedRoomImpulse(ac: BaseAudioContext): AudioBuffer {
+  if (cachedRoomCtx === ac && cachedRoom) return cachedRoom;
+  const len = Math.floor(ac.sampleRate * 1.1);
+  const buf = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    let lp = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i / ac.sampleRate;
+      // High frequencies die first, as they do in open air
+      const k = 0.5 * Math.exp(-t * 3.2) + 0.06;
+      lp += ((Math.random() * 2 - 1) - lp) * k;
+      d[i] = lp * Math.exp(-t * 5.4) * Math.min(1, t / 0.012) * 0.55;
+    }
+    for (const [ms, g] of [[23, 0.34], [41, 0.24], [67, 0.17], [109, 0.10]] as const) {
+      const at = Math.floor(((ms + ch * 3.7) / 1000) * ac.sampleRate);
+      for (let n = 0; n < 24; n++) d[at + n] += g * (1 - n / 24) * (n % 2 ? -0.4 : 1);
+    }
+    // Unit energy, so the send level alone decides how wet a voice is
+    let energy = 0;
+    for (let i = 0; i < len; i++) energy += d[i] * d[i];
+    const unit = 1 / Math.sqrt(Math.max(1e-9, energy));
+    for (let i = 0; i < len; i++) d[i] *= unit;
+  }
+  cachedRoomCtx = ac;
+  cachedRoom = buf;
+  return buf;
+}
+
+/** Slow random drift. Real vocal folds never hold a perfectly steady pitch. */
+let cachedJitterCtx: BaseAudioContext | null = null;
+let cachedJitter: AudioBuffer | null = null;
+function sharedJitter(ac: BaseAudioContext): AudioBuffer {
+  if (cachedJitterCtx === ac && cachedJitter) return cachedJitter;
+  const len = Math.floor(ac.sampleRate * 2);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  const hop = Math.floor(ac.sampleRate / 55);
+  let a = 0, b = 0;
+  for (let i = 0; i < len; i++) {
+    if (i % hop === 0) { a = b; b = Math.random() * 2 - 1; }
+    d[i] = a + (b - a) * ((i % hop) / hop);
+  }
+  cachedJitterCtx = ac;
+  cachedJitter = buf;
+  return buf;
+}
+
+/** Build the audio graph of one cry on any context (live or offline). */
+export function synthCry(
+  ac: BaseAudioContext,
   profile: SpeciesCryProfile,
   mood: CryMood,
   options: CryOptions,
 ): void {
   const plan = adaptSyllablesForMood(profile, mood, options);
+  // No animal repeats itself exactly: each call varies a little in pitch, pace and stress.
+  plan.pitchMult *= 0.975 + Math.random() * 0.05;
+  plan.timeScale *= 0.95 + Math.random() * 0.12;
+  const { archetype } = profile;
+  const growls = archetype === 'beast' || archetype === 'dragon' || archetype === 'golem';
   const delaySec = Math.max(0, (options.delayMs ?? 0) / 1000);
   const tBase = ac.currentTime + 0.02 + delaySec;
   const userVol = Phaser.Math.Clamp(options.volume ?? 1, 0.05, 1.5);
@@ -485,7 +545,20 @@ function synthCry(
 
   const master = ac.createGain();
   master.gain.value = masterLevel;
-  master.connect(ac.destination);
+  const pan = ac.createStereoPanner();
+  pan.pan.value = Phaser.Math.Clamp(options.pan ?? 0, -0.8, 0.8);
+  master.connect(pan);
+  pan.connect(ac.destination);
+
+  // Every voice sits in the same outdoor space; big and spectral ones excite it more.
+  const room = ac.createConvolver();
+  room.normalize = false;
+  room.buffer = sharedRoomImpulse(ac);
+  const send = ac.createGain();
+  send.gain.value = (options.isAlpha || profile.legendary ? 0.34 : growls || archetype === 'spirit' ? 0.24 : 0.15);
+  master.connect(send);
+  send.connect(room);
+  room.connect(pan);
 
   // Subtle Hisui canyon/valley slapback reflection for Alphas, Legendaries, Dragons & Spirits
   let busOut: AudioNode = master;
@@ -533,6 +606,16 @@ function synthCry(
   f1Gain.gain.value = 0.78;
   const f2Gain = ac.createGain();
   f2Gain.gain.value = 0.62;
+  // Third formant: the bright 'edge' that lets the ear place a throat behind the tone
+  const f3 = ac.createBiquadFilter();
+  f3.type = 'bandpass';
+  f3.Q.value = 5.5;
+  f3.frequency.value = Math.min(9000, profile.f2Base * 1.62);
+  const f3Gain = ac.createGain();
+  f3Gain.gain.value = growls ? 0.34 : 0.24;
+  shaper.connect(f3);
+  f3.connect(f3Gain);
+  f3Gain.connect(busOut);
   const directWarmth = ac.createBiquadFilter();
   directWarmth.type = 'lowpass';
   directWarmth.frequency.value = Math.min(3400, profile.baseFreq * 4.5);
@@ -558,7 +641,7 @@ function synthCry(
           ? 'triangle'
           : 'sine';
 
-  for (const syl of plan.syllables) {
+  for (const [sylIndex, syl] of plan.syllables.entries()) {
     const t0 = tBase + syl.start * plan.timeScale;
     const dur = Math.max(0.07, syl.dur * plan.timeScale);
     const tMid = t0 + dur * 0.38;
@@ -612,6 +695,16 @@ function synthCry(
     vib.connect(vibGain);
     vibGain.connect(carrier.frequency);
 
+    // Pitch jitter: grows with effort, strongest in rough voices and when hurt
+    const jitter = ac.createBufferSource();
+    jitter.buffer = sharedJitter(ac);
+    const jitterGain = ac.createGain();
+    jitterGain.gain.value = fPeak * (growls ? 0.034 : 0.016) * (mood === 'faint' ? 1.8 : 1);
+    jitter.connect(jitterGain);
+    jitterGain.connect(carrier.frequency);
+    jitter.start(t0, Math.random());
+    jitter.stop(t1 + 0.02);
+
     // Syllable amplitude envelope
     const env = ac.createGain();
     const attackTime = Math.min(0.032, dur * 0.22);
@@ -621,7 +714,27 @@ function synthCry(
     env.gain.setValueAtTime(peakAmp * 0.92, Math.max(t0 + attackTime + 0.005, t1 - dur * 0.35));
     env.gain.exponentialRampToValueAtTime(0.0001, t1);
 
-    carrier.connect(env);
+    // Growl: the folds beat at a fraction of the pitch, swelling mid-syllable
+    const throat = ac.createGain();
+    throat.gain.value = 1;
+    if (growls || options.isAlpha) {
+      const beat = ac.createOscillator();
+      beat.type = 'triangle';
+      const rate = Phaser.Math.Clamp(fPeak / 5, 21, 46);
+      beat.frequency.setValueAtTime(rate, t0);
+      beat.frequency.linearRampToValueAtTime(rate * 0.7, t1);
+      const depth = ac.createGain();
+      const amount = mood === 'attack' ? 0.42 : 0.32;
+      depth.gain.setValueAtTime(0.04, t0);
+      depth.gain.linearRampToValueAtTime(amount, tMid);
+      depth.gain.linearRampToValueAtTime(amount * 1.2, t1);
+      beat.connect(depth);
+      depth.connect(throat.gain);
+      beat.start(t0);
+      beat.stop(t1 + 0.02);
+    }
+    carrier.connect(throat);
+    throat.connect(env);
     env.connect(shaper);
 
     // Sub-chest resonance for beasts, dragons, golems, and Alpha Pokémon
@@ -637,6 +750,26 @@ function synthCry(
       subGain.connect(env);
       sub.start(t0);
       sub.stop(t1 + 0.02);
+    }
+
+    // Quick intake of air before the first note
+    if (sylIndex === 0 && mood !== 'faint') {
+      const inhale = ac.createBufferSource();
+      inhale.buffer = sharedNoiseBuffer(ac);
+      const air = ac.createBiquadFilter();
+      air.type = 'bandpass';
+      air.Q.value = 1.4;
+      air.frequency.setValueAtTime(profile.f2Base * 0.7, t0);
+      air.frequency.linearRampToValueAtTime(profile.f2Base * 1.25, t0 + 0.05);
+      const airGain = ac.createGain();
+      airGain.gain.setValueAtTime(0.0001, t0);
+      airGain.gain.linearRampToValueAtTime(growls ? 0.16 : 0.09, t0 + 0.03);
+      airGain.gain.linearRampToValueAtTime(0.0001, t0 + 0.065);
+      inhale.connect(air);
+      air.connect(airGain);
+      airGain.connect(busOut);
+      inhale.start(t0);
+      inhale.stop(t0 + 0.08);
     }
 
     // Aspirated breath / roar rasp layer
@@ -663,9 +796,9 @@ function synthCry(
   }
 
   // Disconnect master node cleanly once playback finishes to avoid graph accumulation
-  const cleanupMs = Math.max(400, Math.ceil((totalEnd - ac.currentTime + 0.15) * 1000));
+  const cleanupMs = Math.max(400, Math.ceil((totalEnd - ac.currentTime + 1.25) * 1000));
   globalThis.setTimeout(() => {
-    try { master.disconnect(); } catch { /* ignore */ }
+    try { master.disconnect(); room.disconnect(); pan.disconnect(); } catch { /* ignore */ }
   }, cleanupMs);
 }
 

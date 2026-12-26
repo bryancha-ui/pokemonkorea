@@ -1,167 +1,111 @@
 import Phaser from 'phaser';
-import { tr } from '../systems/i18n';
-import { fontScaleForScene } from '../systems/UiScale';
-import { deckSetDialogueMode } from '../systems/TouchControls';
+import { autoTranslateDisplay, t, tr } from '../systems/i18n';
+import { beginSpokenLine, endConversation, endTyping } from '../systems/DialogueEmotion';
+import { addStyle, esc, overlay, setDeckAway } from '../systems/GameUi';
+import { isTouchDevice } from '../systems/TouchControls';
+import { sfxMove } from '../systems/UiSfx';
+
+// ── Conversation ─────────────────────────────────────────────────────────────
+// Someone speaks: their name on a slip of paper, their words large on dark glass,
+// the world still visible all round. The words are laid out in full before the
+// first letter appears, so a line never jumps while it is being written.
+
+const css = String.raw;
+const STYLE = css`
+.dg{font:600 25u/1.5 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;color:#fbf5e6;word-break:keep-all;overflow-wrap:anywhere;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.dg *{box-sizing:border-box}
+.dg.touch{font-size:20u}
+.dg-all{position:absolute;inset:0;display:none;pointer-events:auto;touch-action:none}
+.dg.touch .open~.dg-all{display:block}
+.dg-box{position:absolute;z-index:1;left:50%;bottom:28u;width:min(960u,94%);margin-left:calc(min(960u,94%)/-2);min-height:158u;padding:36u 60u 26u 44u;border-radius:20u;pointer-events:auto;cursor:pointer;visibility:hidden;opacity:0;
+  background:linear-gradient(180deg,rgba(16,27,45,.94),rgba(9,15,27,.97));box-shadow:inset 0 0 0 1.5u rgba(245,234,210,.26),0 14u 44u rgba(0,0,0,.42);transform:translateY(16u) scale(.985);transition:opacity .16s,transform .22s cubic-bezier(.2,.9,.3,1),visibility 0s .16s}
+.dg.touch .dg-box{bottom:max(14u,env(safe-area-inset-bottom));min-height:132u;padding:28u 48u 18u 32u}
+.dg-box.open{visibility:visible;opacity:1;transform:none;transition:opacity .16s,transform .22s cubic-bezier(.2,.9,.3,1)}
+.dg-box.plain{padding-top:26u}
+.dg-name{position:absolute;left:34u;top:-19u;padding:5u 20u 6u;border-radius:7u;background:#f5ead2;color:#131c2b;font-weight:800;font-size:.86em;line-height:1.35;transform:rotate(-.9deg);transform-origin:0 100%;box-shadow:0 5u 14u rgba(0,0,0,.32);white-space:nowrap}
+.dg-name:empty{display:none}
+.dg-name.in{animation:dg-name .3s cubic-bezier(.2,.9,.3,1) both}
+.dg-text{margin:0;white-space:pre-line;min-height:3em}
+.dg-text u{text-decoration:none;visibility:hidden}
+.dg-ruler{position:absolute;visibility:hidden;left:0;top:0;margin:0;white-space:pre-line;pointer-events:none}
+.dg-next{position:absolute;right:26u;bottom:20u;width:19u;height:14u;background:#e8674f;clip-path:polygon(0 0,100% 0,50% 100%);opacity:0}
+.dg-next.on{opacity:1;animation:dg-next .9s ease-in-out infinite alternate}
+.dg-next.last{clip-path:none;border-radius:3u;width:14u;height:14u}
+.dg-ask{position:absolute;z-index:2;right:calc(50% - min(960u,94%)/2 + 18u);bottom:206u;display:none;flex-direction:column;gap:9u;min-width:220u;pointer-events:auto}
+.dg.touch .dg-ask{bottom:calc(162u + env(safe-area-inset-bottom));gap:10u;min-width:236u}
+.dg-ask.open{display:flex}
+.dg-ask button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:44px;padding:12u 28u;border-radius:12u;background:rgba(11,18,32,.94);box-shadow:inset 0 0 0 1.5u rgba(245,234,210,.28),0 7u 22u rgba(0,0,0,.34);color:#e4e8ee;font-weight:700;text-align:center;transition:background .1s,color .1s,transform .16s cubic-bezier(.2,.9,.3,1);animation:dg-ask .24s cubic-bezier(.2,.9,.3,1) both}
+.dg-ask button+button{animation-delay:45ms}
+.dg-ask button.on{background:#f5ead2;color:#131c2b;transform:translateX(-10u)}
+@keyframes dg-name{from{opacity:0;transform:translateY(12px) rotate(-4deg)}}
+@keyframes dg-next{to{transform:translateY(6px)}}
+@keyframes dg-ask{from{opacity:0;translate:26px 0}}
+@media (prefers-reduced-motion:reduce){.dg *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+`;
+
+const LINES = 3;
+interface Page { name: string; text: string; spoken: string }
 
 export class DialogBox {
-  private bg!: Phaser.GameObjects.Graphics;
-  private msgText!: Phaser.GameObjects.Text;
-  private arrow!: Phaser.GameObjects.Text;
-  private choiceBg!: Phaser.GameObjects.Graphics;
-  private choiceItems!: Phaser.GameObjects.Text[];
+  private root!: HTMLDivElement;
+  private box!: HTMLElement;
+  private nameEl!: HTMLElement;
+  private textEl!: HTMLElement;
+  private ruler!: HTMLElement;
+  private nextEl!: HTMLElement;
+  private ask!: HTMLElement;
 
-  private queue: string[] = [];
+  private queue: Page[] = [];
+  private page: Page = { name: '', text: '', spoken: '' };
+  private firstLine = true;
   private onDone?: () => void;
+  private open = false;
   private typing = false;
-  private fullLine = '';
   private charIdx = 0;
   private typeTimer?: Phaser.Time.TimerEvent;
-  private arrowTween?: Phaser.Tweens.Tween;
-  private maxTextLines = 3;
-  private maxTextWidth = 700;
-  private maxTextHeight = 110;
 
   private inChoice = false;
   private choiceIdx = 0;
   private onYes?: () => void;
   private onNo?: () => void;
 
-  private root!: Phaser.GameObjects.Container;
-
-  constructor(private scene: Phaser.Scene, private W: number, private H: number) {
-    // All objects are placed at absolute screen-design coordinates, then parented
-    // into a container that counteracts the camera zoom so the dialog is always
-    // fully visible at the bottom of the screen (see applyZoomCompensation()).
-    // Box + font are sized large so dialogue stays legible when the 16:9 canvas is
-    // scaled down to fit a phone's narrow top pane.
-    // The global screen-ratio font multiplier grows the text below. Keep the
-    // panels compact instead of multiplying their dimensions by the same amount:
-    // long enlarged lines are paginated in show() rather than widening the UI.
-    const S = fontScaleForScene(scene);
-    const boxX = Math.max(16, Math.round(W * 0.055));
-    const boxW = W - boxX * 2;
-    const boxH = Math.min(Math.round(176 + 72 * (S - 1)), Math.round(H * 0.34));
-    const boxTop = H - boxH - 12;
-    const textInset = Math.round(18 + 4 * (S - 1));
-    const topPad = Math.round(12 + 3 * (S - 1));
-    this.maxTextWidth = Math.max(160, boxW - textInset * 2 - 8);
-    this.maxTextHeight = Math.max(52, boxH - topPad - 36);
-    this.maxTextLines = Math.min(3, Math.max(2, Math.floor(this.maxTextHeight / (30 * S))));
-    this.bg = this.makePanel(boxX, boxTop, boxW, boxH, 18).setVisible(false);
-
-    this.msgText = scene.add.text(boxX + textInset, boxTop + topPad, '', {
-      fontSize: '22px', color: '#fbf5e6',
-      wordWrap: { width: this.maxTextWidth, useAdvancedWrap: true }, lineSpacing: 8,
-    }).setVisible(false);
-
-    this.arrow = scene.add.text(boxX + boxW - Math.round(18 + 4 * (S - 1)), H - 38, tr('▼  ENTER'), {
-      fontSize: '15px', color: '#f4c95d', fontStyle: 'bold',
-    }).setOrigin(1, 0).setVisible(false);
-
-    const chW = Math.min(Math.round(150 * S), 210);
-    const chH = Math.min(Math.round(84 * S), 124);
-    const chX = boxX + boxW - chW, chY = boxTop - chH - 8;
-    this.choiceBg = this.makePanel(chX, chY, chW, chH, 14).setVisible(false);
-
-    this.choiceItems = [
-      scene.add.text(chX + chW / 2, chY + chH * 0.27, `▶ ${tr('YES')}`, { fontSize: '22px', color: '#ffe89c', fontStyle: 'bold' }).setOrigin(0.5).setVisible(false),
-      scene.add.text(chX + chW / 2, chY + chH * 0.73, `  ${tr('NO')}`,  { fontSize: '22px', color: '#9aa8be' }).setOrigin(0.5).setVisible(false),
-    ];
-
-    this.root = scene.add.container(0, 0, [
-      this.bg, this.msgText, this.arrow, this.choiceBg, ...this.choiceItems,
-    ]).setScrollFactor(0).setDepth(300);
-
-    this.applyZoomCompensation();
-    this.bindOwnInput(boxX, boxTop, boxW, boxH);
+  constructor(private scene: Phaser.Scene, _W?: number, _H?: number) {
+    addStyle('dg-style', STYLE);
+    this.root = overlay(scene, 'dg', 60);
+    this.root.innerHTML = '<div class="dg-box" role="dialog" aria-live="polite"><div class="dg-name"></div><p class="dg-text"></p><p class="dg-ruler"></p><i class="dg-next"></i></div><div class="dg-ask"></div><div class="dg-all"></div>';
+    const get = (q: string) => this.root.querySelector<HTMLElement>(q)!;
+    this.box = get('.dg-box'); this.nameEl = get('.dg-name'); this.textEl = get('.dg-text'); this.ruler = get('.dg-ruler'); this.nextEl = get('.dg-next'); this.ask = get('.dg-ask');
+    // On a phone any tap turns the page; with a mouse, a click on the box does
+    for (const el of [this.box, get('.dg-all')]) el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (!this.inChoice) this.advance(); });
+    this.bindEnter();
   }
 
-  /**
-   * The prompt reads "▼ ENTER", but 70 of the 74 scenes that use this box only
-   * forwarded SPACE to advance(). Pressing ENTER as instructed did nothing, so
-   * the conversation never closed and the player looked frozen (e.g. after a
-   * wrong step in Namsun's dance trial). The box now answers ENTER itself — and
-   * a tap on the panel for touch players — unless the scene already wires its
-   * own ENTER key (`enterKey`), which would otherwise advance twice.
-   */
-  private bindOwnInput(boxX: number, boxTop: number, boxW: number, boxH: number): void {
+  /** Most scenes only forward SPACE to advance(), so the box answers ENTER itself,
+   *  unless the scene wires its own ENTER key, which would then turn two pages. */
+  private bindEnter(): void {
     const scene = this.scene as Phaser.Scene & { enterKey?: Phaser.Input.Keyboard.Key };
     const onEnter = () => {
-      if (scene.enterKey || !this.isOpen() || !this.root.visible) return;
+      if (scene.enterKey || !this.isOpen()) return;
       if (this.inChoice) this.confirmChoice();
       else this.advance();
     };
     scene.input.keyboard?.on('keydown-ENTER', onEnter);
-    this.bg.setInteractive(new Phaser.Geom.Rectangle(boxX, boxTop, boxW, boxH), Phaser.Geom.Rectangle.Contains);
-    this.bg.on('pointerdown', () => { if (!this.inChoice) this.advance(); });
-    this.choiceItems.forEach((item, index) => {
-      item.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
-        if (!this.inChoice || !this.root.visible) return;
-        this.choiceIdx = index;
-        this.confirmChoice();
-      });
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      endConversation();
+      if (this.open) setDeckAway(false);
+      this.open = false;
+      scene.input.keyboard?.off('keydown-ENTER', onEnter);
     });
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.input.keyboard?.off('keydown-ENTER', onEnter));
-  }
-
-  /** Pokémon Legends: Arceus Hisui Survey Indigo, Washi-Gold & Vermilion Seal dialogue scroll. */
-  private makePanel(x: number, y: number, w: number, h: number, radius: number): Phaser.GameObjects.Graphics {
-    const g = this.scene.add.graphics();
-    const r = Math.min(radius, 12);
-    g.fillStyle(0x050912, 0.46);
-    g.fillRoundedRect(x + 4, y + 7, w, h, r);
-    g.fillStyle(0x111c30, 0.95);
-    g.fillRoundedRect(x, y, w, h, r);
-    g.fillStyle(0xf6ecd6, 0.062);
-    g.fillRoundedRect(x + 4, y + 4, w - 8, Math.max(18, Math.round(h * 0.34)), Math.max(5, r - 3));
-    g.lineStyle(2.3, 0xe2b653, 0.94);
-    g.strokeRoundedRect(x, y, w, h, r);
-    g.lineStyle(1, 0xf6ecd6, 0.26);
-    g.strokeRoundedRect(x + 5, y + 5, w - 10, h - 10, Math.max(4, r - 4));
-    // Vertical Hisui Survey Corps vermilion seal bar
-    g.fillStyle(0xc83e2e, 0.96);
-    g.fillRoundedRect(x + 9, y + 15, 4, Math.max(16, h - 30), 2);
-    // Brushed gold corner scroll brackets
-    g.lineStyle(2.4, 0xf7da86, 0.95);
-    g.beginPath();
-    g.moveTo(x + r, y + 1);
-    g.lineTo(x + Math.min(w * 0.28, r + 88), y + 1);
-    g.moveTo(x + Math.max(w * 0.72, w - r - 88), y + h - 1);
-    g.lineTo(x + w - r, y + h - 1);
-    g.strokePath();
-    // Subtle gold diamond accent at top-right seal corner
-    const dx = x + w - 18, dy = y + 14;
-    g.fillStyle(0xe2b653, 0.78);
-    g.fillPoints([
-      { x: dx, y: dy - 4 },
-      { x: dx + 4, y: dy },
-      { x: dx, y: dy + 4 },
-      { x: dx - 4, y: dy },
-    ], true);
-    return g;
-  }
-
-  /** Make the container render at exact screen coords regardless of camera zoom. */
-  private applyZoomCompensation() {
-    const zoom = this.scene.cameras.main?.zoom ?? 1;
-    const cx = this.W / 2, cy = this.H / 2;
-    const s = 1 / zoom;
-    this.root.setScale(s);
-    this.root.setPosition(cx * (1 - s), cy * (1 - s));
   }
 
   // ── Public API ─────────────────────────────────────────────────────────────
 
   show(lines: string[], onDone?: () => void) {
-    // Auto-translate first, then split only at the renderer's real wrap points.
-    // This keeps a larger font inside the same compact panel without clipping.
-    this.queue = lines.map(tr).flatMap(line => this.paginate(line));
+    this.queue = lines.map(line => autoTranslateDisplay(tr(line))).flatMap(line => this.paginate(line));
     this.onDone = onDone;
-    this.inChoice = false;
-    // On mobile, clear the movement stick and fade A/B so this box reads clearly.
-    deckSetDialogueMode(true);
-    this.bg.setVisible(true);
-    this.msgText.setVisible(true);
+    this.firstLine = true;
+    this.closeChoice();
+    this.reveal();
     this.typeNext();
   }
 
@@ -170,28 +114,21 @@ export class DialogBox {
     this.onNo  = onNo;
     this.inChoice = true;
     this.choiceIdx = 0;
-    // A Yes/No choice is navigated with the stick (up/down) and A (confirm), so
-    // bring the controls back for it — the choice UI sits above the dialog box.
-    deckSetDialogueMode(false);
-    // Keep the main dialog bg visible so isOpen() stays true
-    this.bg.setVisible(true);
-    this.choiceBg.setVisible(true);
-    this.choiceItems.forEach(t => t.setVisible(true));
+    this.reveal();
+    this.nextEl.className = 'dg-next';
+    this.ask.innerHTML = [tr('YES'), tr('NO')].map(label => `<button type="button">${esc(label)}</button>`).join('');
+    [...this.ask.children].forEach((el, i) => {
+      el.addEventListener('pointerenter', () => { if (this.choiceIdx !== i) { this.choiceIdx = i; this.refreshChoice(); } });
+      el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (!this.inChoice) return; this.choiceIdx = i; this.confirmChoice(); });
+    });
+    this.ask.classList.add('open');
     this.refreshChoice();
   }
 
   // Call this on SPACE / ENTER keydown
   advance() {
-    if (!this.isOpen()) return;
-    if (this.inChoice) return;
-
-    if (this.typing) {
-      this.typeTimer?.destroy();
-      this.msgText.setText(this.fullLine);
-      this.typing = false;
-      this.showArrow();
-      return;
-    }
+    if (!this.isOpen() || this.inChoice) return;
+    if (this.typing) { this.finishPage(); return; }
     this.typeNext();
   }
 
@@ -199,6 +136,7 @@ export class DialogBox {
   navigateChoice(dir: 1 | -1) {
     if (!this.inChoice) return;
     this.choiceIdx = (this.choiceIdx + dir + 2) % 2;
+    sfxMove(this.scene);
     this.refreshChoice();
   }
 
@@ -206,124 +144,111 @@ export class DialogBox {
   confirmChoice() {
     if (!this.inChoice) return;
     const yes = this.choiceIdx === 0;
-    this.choiceBg.setVisible(false);
-    this.choiceItems.forEach(t => t.setVisible(false));
-    this.inChoice = false;
+    this.closeChoice();
     this.hide();
     if (yes) this.onYes?.();
     else     this.onNo?.();
   }
 
-  isOpen()     { return this.bg.visible || this.inChoice; }
+  isOpen()     { return this.open || this.inChoice; }
   isInChoice() { return this.inChoice; }
+
+  hide() {
+    endConversation();
+    this.typeTimer?.destroy();
+    this.closeChoice();
+    this.typing = false;
+    if (this.open) setDeckAway(false);
+    this.open = false;
+    this.box.classList.remove('open');
+  }
 
   // ── Private ────────────────────────────────────────────────────────────────
 
-  /** Measure rendered pixel width & height on `msgText` to wrap CJK/em-dash
-   *  clauses and paginate cleanly so no line ever overflows `boxW` or `boxH`. */
-  private paginate(line: string): string[] {
-    const prevText = this.msgText.text;
-    const visualLines: string[] = [];
-    const rawLines = this.msgText.getWrappedText(line);
-    for (const seg of rawLines) {
-      this.msgText.setWordWrapWidth(0);
-      this.msgText.setText(seg);
-      if (this.msgText.width <= this.maxTextWidth) {
-        visualLines.push(seg);
-      } else {
-        let buf = '';
-        for (const ch of [...seg]) {
-          const cand = buf + ch;
-          this.msgText.setText(cand);
-          if (buf.length > 0 && this.msgText.width > this.maxTextWidth) {
-            visualLines.push(buf.trimEnd());
-            buf = ch.trimStart();
-          } else {
-            buf = cand;
-          }
-        }
-        if (buf) visualLines.push(buf);
-      }
-    }
-    this.msgText.setWordWrapWidth(this.maxTextWidth, true);
+  private reveal(): void {
+    this.open = true;
+    // The stick and buttons would sit on top of the words; a tap anywhere does their job
+    if (isTouchDevice()) setDeckAway(true);
+    this.box.classList.add('open');
+  }
 
-    const pages: string[] = [];
-    let curPage: string[] = [];
-    for (const vl of visualLines) {
-      const candidate = [...curPage, vl];
-      this.msgText.setText(candidate.join('\n'));
-      if (curPage.length > 0 && (candidate.length > this.maxTextLines || this.msgText.height > this.maxTextHeight)) {
-        pages.push(curPage.join('\n'));
-        curPage = [vl];
-      } else {
-        curPage = candidate;
-      }
+  private closeChoice(): void {
+    this.inChoice = false;
+    this.ask.classList.remove('open');
+  }
+
+  /** Split off the speaker's name, then break the words where the box really wraps. */
+  private paginate(line: string): Page[] {
+    const said = /^\s*([^:：\n]{1,30})\s*[:：]\s*(\S[\s\S]*)$/.exec(line);
+    // "3:00" and "Lv: 5" are not people speaking
+    const name = said && !/^\d+$/.test(said[1]) ? said[1].trim() : '';
+    const words = name ? said![2] : line;
+    this.box.classList.toggle('plain', !name);
+    const style = getComputedStyle(this.box), inner = this.box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    this.ruler.style.width = `${Math.max(120, inner)}px`;
+    const tall = (text: string): boolean => { this.ruler.textContent = text; return this.ruler.offsetHeight > limit; };
+    this.ruler.textContent = Array(LINES).fill('가').join('\n');
+    const limit = this.ruler.offsetHeight + 1, pages: string[] = [];
+    let now = '';
+    for (const part of words.split(/(\s+)/)) {
+      if (!now || !tall(now + part.trimEnd())) { now += part; continue; }
+      pages.push(now.trim());
+      now = part.trimStart();
     }
-    if (curPage.length > 0) pages.push(curPage.join('\n'));
-    this.msgText.setText(prevText);
-    return pages.length ? pages : [line];
+    if (now.trim()) pages.push(now.trim());
+    this.ruler.textContent = '';
+    // The first page keeps its "Name:" so the 3D characters know who is talking
+    return (pages.length ? pages : [words]).map((text, i) => ({ name, text, spoken: i === 0 && name ? `${name}: ${text}` : text }));
   }
 
   private typeNext() {
-    this.hideArrow();
+    this.nextEl.className = 'dg-next';
     if (this.queue.length === 0) {
       this.hide();
       this.onDone?.();
       return;
     }
-    this.fullLine = this.queue.shift()!;
-    this.charIdx  = 0;
-    this.typing   = true;
-    this.msgText.setText('');
+    const last = this.page.name;
+    this.page = this.queue.shift()!;
+    this.charIdx = 0;
+    this.typing = true;
+    beginSpokenLine(this.page.spoken, this.firstLine);
+    this.box.classList.toggle('plain', !this.page.name);
+    this.nameEl.textContent = this.page.name;
+    if (this.firstLine || last !== this.page.name) { this.nameEl.classList.remove('in'); void this.nameEl.offsetWidth; this.nameEl.classList.add('in'); }
+    this.firstLine = false;
+    this.write();
 
     this.typeTimer?.destroy();
     this.typeTimer = this.scene.time.addEvent({
       delay: 28,
-      repeat: this.fullLine.length - 1,
+      repeat: this.page.text.length - 1,
       callback: () => {
         if (!this.typing) return;
         // Never reveal half of a surrogate pair (emoji flashed as "�").
-        const c = this.fullLine.charCodeAt(this.charIdx);
+        const c = this.page.text.charCodeAt(this.charIdx);
         this.charIdx += (c >= 0xd800 && c <= 0xdbff) ? 2 : 1;
-        this.msgText.setText(this.fullLine.slice(0, this.charIdx));
-        if (this.charIdx >= this.fullLine.length) {
-          this.typing = false;
-          this.showArrow();
-        }
+        if (this.charIdx >= this.page.text.length) this.finishPage();
+        else this.write();
       },
     });
   }
 
-  private showArrow() {
-    this.arrow.setVisible(true).setAlpha(1);
-    this.arrowTween?.destroy();
-    this.arrowTween = this.scene.tweens.add({
-      targets: this.arrow, alpha: 0, duration: 420, yoyo: true, repeat: -1,
-    });
+  private write(): void {
+    this.textEl.innerHTML = `${esc(this.page.text.slice(0, this.charIdx))}<u>${esc(this.page.text.slice(this.charIdx))}</u>`;
   }
 
-  private hideArrow() {
-    this.arrowTween?.destroy();
-    this.arrow.setVisible(false);
-  }
-
-  private refreshChoice() {
-    this.choiceItems[0].setText(`${this.choiceIdx === 0 ? '▶' : '  '} ${tr('YES')}`)
-      .setColor(this.choiceIdx === 0 ? '#ffe89c' : '#9aa8be')
-      .setFontStyle(this.choiceIdx === 0 ? 'bold' : 'normal');
-    this.choiceItems[1].setText(`${this.choiceIdx === 1 ? '▶' : '  '} ${tr('NO')}`)
-      .setColor(this.choiceIdx === 1 ? '#ffe89c' : '#9aa8be')
-      .setFontStyle(this.choiceIdx === 1 ? 'bold' : 'normal');
-  }
-
-  hide() {
+  private finishPage(): void {
     this.typeTimer?.destroy();
-    this.hideArrow();
-    [this.bg, this.msgText, this.choiceBg].forEach(o => o.setVisible(false));
-    this.choiceItems.forEach(t => t.setVisible(false));
     this.typing = false;
-    this.inChoice = false;
-    // Restore the movement stick + solid A/B now the box is gone.
-    deckSetDialogueMode(false);
+    this.charIdx = this.page.text.length;
+    this.textEl.textContent = this.page.text;
+    endTyping();
+    this.nextEl.className = `dg-next on${this.queue.length ? '' : ' last'}`;
+    this.nextEl.title = t('Continue (SPACE)', '계속 (SPACE)', 'つづける (SPACE)');
+  }
+
+  private refreshChoice(): void {
+    [...this.ask.children].forEach((el, i) => el.classList.toggle('on', i === this.choiceIdx));
   }
 }

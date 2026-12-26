@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { daylight } from './Daylight';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
 /**
@@ -23,6 +24,7 @@ export class ContactShade extends ShaderPass {
         depthMap: { value: null },
         lens: { value: new THREE.Vector4() },
         pixel: { value: new THREE.Vector2() },
+        haze: { value: new THREE.Color() },
       },
       vertexShader: `
         varying vec2 vUv;
@@ -35,6 +37,7 @@ export class ContactShade extends ShaderPass {
         uniform sampler2D tDiffuse, depthMap;
         uniform vec4 lens;
         uniform vec2 pixel;
+        uniform vec3 haze;
 
         float linearDepthAt(vec2 q) {
           float depth = texture2D(depthMap, q).r;
@@ -61,10 +64,10 @@ export class ContactShade extends ShaderPass {
         void main() {
           vec4 color = texture2D(tDiffuse, vUv);
           float rawDepth = texture2D(depthMap, vUv).r;
-          if (rawDepth >= 0.9995) { gl_FragColor = color; return; }
+          if (rawDepth >= 0.9995) { gl_FragColor = vec4(color.rgb, 1.); return; }
           float centerZ = lens.z / (1.0 - lens.w * rawDepth);
           vec3 p = vec3((vUv * 2. - 1.) * lens.xy, -1.) * centerZ;
-          if (p.z < -68.0) { gl_FragColor = color; return; }
+          if (p.z < -68.0) { gl_FragColor = vec4(color.rgb, 1.); return; }
 
           vec3 n = normalAt(vUv, p);
           vec2 scale = -0.5 / (lens.xy * p.z);
@@ -115,9 +118,12 @@ export class ContactShade extends ShaderPass {
 
           float inkFade = 1.0 - smoothstep(18.0, 46.0, centerZ);
           float dryBrushBreak = smoothstep(-0.85, 0.35, brushWaveA + brushWaveB * 0.5);
-          float ink = max(silhouetteEdge, creaseEdge * (0.68 + 0.32 * dryBrushBreak)) * inkFade * 0.62;
+          float ink = max(silhouetteEdge, creaseEdge * (0.68 + 0.32 * dryBrushBreak)) * inkFade * 0.17;       // a breath of line around forms; light does the rest
 
           // Cool indigo-pine watercolor contact shadow + warm charcoal-indigo sumi brush ink
+          // Leaves and turf mark themselves with zero alpha: inked outlines there read as grit
+          float solid = clamp(color.a, 0., 1.);
+          ink *= solid; occ *= mix(.55, 1., solid);
           vec3 shaded = color.rgb * (1. - occ * vec3(0.96, 0.92, 0.81));
           vec3 sumiInkColor = mix(vec3(0.10, 0.13, 0.20), shaded * 0.30, 0.26);
           vec3 outRgb = mix(shaded, sumiInkColor, ink);
@@ -125,10 +131,10 @@ export class ContactShade extends ShaderPass {
           // 3) Multi-band Hisui celadon-parchment scroll aerial mist in mid-to-far distance
           float mistBand1 = smoothstep(20.0, 44.0, centerZ) * 0.10;
           float mistBand2 = smoothstep(36.0, 64.0, centerZ) * 0.14;
-          vec3 hisuiScrollMist = mix(vec3(0.84, 0.88, 0.86), vec3(0.93, 0.91, 0.84), clamp(vUv.y, 0.0, 1.0));
+          vec3 hisuiScrollMist = haze;
           outRgb = mix(outRgb, mix(outRgb, hisuiScrollMist, 0.65), clamp(mistBand1 + mistBand2, 0.0, 0.22));
 
-          gl_FragColor = vec4(outRgb, color.a);
+          gl_FragColor = vec4(outRgb, 1.);
         }`,
     });
     this.material.depthWrite = this.material.depthTest = false;
@@ -142,6 +148,7 @@ export class ContactShade extends ShaderPass {
     mask: boolean,
   ) {
     const { near, far, projectionMatrix } = this.camera;
+    (this.uniforms.haze.value as THREE.Color).copy(daylight.haze.value);
     this.uniforms.depthMap.value = read.depthTexture;
     this.uniforms.lens.value.set(
       1 / projectionMatrix.elements[0],

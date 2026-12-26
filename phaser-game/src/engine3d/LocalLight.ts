@@ -14,7 +14,7 @@ export function localLight(root: THREE.Group, minerals: THREE.Vector3[]) {
   const matrix = new THREE.Matrix4();
   root.updateMatrixWorld(true);
   root.traverseVisible((obj) => {
-    if (!(obj instanceof THREE.Mesh) || !obj.material.userData?.dioramaLamp) return;
+    if (!(obj instanceof THREE.Mesh) || !obj.material.userData?.dioramaLamp || obj.material.userData.noHalo) return;
     if (obj instanceof THREE.InstancedMesh) {
       for (let i = 0; i < obj.count; i++) {
         obj.getMatrixAt(i, matrix);

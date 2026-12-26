@@ -1,4 +1,12 @@
+import { itemArt, materialArt } from './ItemArt';
+import { findForm } from '../data/StarterData';
+import { FieldHud } from './FieldHud';
+import { FIELD_GLYPH } from './FieldGlyphs';
+import { showPickup } from './PickupNotice';
+import { AimOverlay, type AimPlate } from './AimOverlay';
 import Phaser from 'phaser';
+import { captureSound, runCapture } from './CaptureSequence';
+import type { CaptureState } from '../engine3d/CaptureBall';
 import { Pokemon } from '../battle/Pokemon';
 import { reconcileBadgeProgress } from '../data/Badges';
 import { customForm } from '../data/CustomBattle';
@@ -24,10 +32,8 @@ import { t, pokeName, pokeNameEn } from './i18n';
 import { Inventory, itemDef, itemName } from './Items';
 import { LeaderboardProgress } from './LeaderboardProgress';
 import { PartySystem, baseStatsFromData, type PartyEntry } from './PartySystem';
-import { mobileSafeInsets } from './TouchControls';
-import { fontScaleForScene } from './UiScale';
 import { playPokemonCry } from './PokemonCry';
-import { sfxCancel, sfxConfirm, sfxMove } from './UiSfx';
+import { sfxCancel, sfxConfirm, sfxItemGet, sfxMove } from './UiSfx';
 import { SaveManager } from '../utils/SaveManager';
 
 const TILE = 32;
@@ -290,6 +296,11 @@ type FieldHostScene = Phaser.Scene & {
 
 const BALL_CYCLE = ['pokeball', 'greatball', 'ultraball', 'masterball'] as const;
 
+const MARK_STYLE = { fontSize: '38px', fontStyle: 'bold', color: '#ffe27a', stroke: '#1a1206', strokeThickness: 7 };
+const NOWHERE = { x: 0, y: 0, ground: 0, tall: 1 };
+/** A tap still shows the arc for this long before the ball leaves the hand. */
+const MIN_AIM_MS = 260;
+
 class HisuiFieldController {
   alive = true;
   private readonly isOpenWorld: boolean;
@@ -314,17 +325,16 @@ class HisuiFieldController {
   private moveAngleRad = Math.PI / 2;
 
   // UI & 3D proxy anchors
-  private hudContainer!: Phaser.GameObjects.Container;
-  private modePillBg!: Phaser.GameObjects.Rectangle;
-  private modePillText!: Phaser.GameObjects.Text;
-  private ballPillText!: Phaser.GameObjects.Text;
-  private crouchPillBg!: Phaser.GameObjects.Rectangle;
-  private crouchPillText!: Phaser.GameObjects.Text;
-  private dodgePillText!: Phaser.GameObjects.Text;
-  private smokePillText!: Phaser.GameObjects.Text;
-  private craftPillText!: Phaser.GameObjects.Text;
-  private reticleGfx!: Phaser.GameObjects.Graphics;
-  private targetLabel!: Phaser.GameObjects.Text;
+  private aim!: AimOverlay;
+  /** Set while the ball is drawn back. The target stays locked until it leaves range. */
+  private aiming: { wild?: RoamingWildActor; since: number; release: boolean; lost: number } | null = null;
+  private throwPillState = '';
+  private idleAimScanTimer = 0;
+  private idleTargetWild?: RoamingWildActor;
+  private idleTargetNode?: ResourceNodeActor;
+  private vignetteDirty = false;
+  private readonly buttons = new Map<string, HTMLButtonElement>();
+  private readonly actGroups: HTMLElement[] = [];
   private vignetteGfx!: Phaser.GameObjects.Graphics;
   private ballProxy3D!: Phaser.GameObjects.Image;
 
@@ -352,18 +362,7 @@ class HisuiFieldController {
       .setDepth(25)
       .setData('hisuiBallProxy3D', true);
 
-    this.reticleGfx = scene.add.graphics()
-      .setDepth(240)
-      .setData('no3d', true);
-    this.targetLabel = scene.add.text(0, 0, '', {
-      fontSize: '11px',
-      color: '#fff6d8',
-      backgroundColor: '#0e182be0',
-      padding: { x: 7, y: 3 },
-      fontStyle: 'bold',
-      stroke: '#050a14',
-      strokeThickness: 2,
-    }).setOrigin(0.5, 1).setDepth(241).setVisible(false).setData('no3d', true);
+    this.aim = new AimOverlay(scene);
 
     this.vignetteGfx = scene.add.graphics()
       .setScrollFactor(0)
@@ -611,109 +610,46 @@ class HisuiFieldController {
   // ── HUD Construction (Top-Left Quick Satchel & Action Deck) ────────────────
 
   private buildHud(): void {
-    this.hudContainer = this.scene.add.container(0, 0)
-      .setScrollFactor(0)
-      .setDepth(490)
-      .setData('no3d', true);
+    const bar = FieldHud.of(this.scene).part('act');
+    const toolsGroup = document.createElement('div');
+    toolsGroup.className = 'fh-act-tools';
+    const aimGroup = document.createElement('div');
+    aimGroup.className = 'fh-act-aim';
+    bar.append(toolsGroup, aimGroup);
+    this.actGroups.push(toolsGroup, aimGroup);
 
-    const mkPill = (
-      w: number,
-      h: number,
-      fill: number,
-      stroke: number,
-      text: string,
-      onClick: () => void,
-    ): { bg: Phaser.GameObjects.Rectangle; txt: Phaser.GameObjects.Text } => {
-      const bg = this.scene.add.rectangle(0, 0, w, h, fill, 0.90)
-        .setScrollFactor(0)
-        .setStrokeStyle(1.5, stroke, 0.92)
-        .setData('no3d', true)
-        .setInteractive({ useHandCursor: true })
-        .on('pointerdown', (
-          _p: Phaser.Input.Pointer,
-          _lx: number,
-          _ly: number,
-          ev: Phaser.Types.Input.EventData,
-        ) => {
-          ev.stopPropagation();
-          if (!this.isSceneBusy()) onClick();
-        });
-      const txt = this.scene.add.text(0, 0, text, {
-        fontSize: '11px',
-        color: '#fbf5e6',
-        fontStyle: 'bold',
-        stroke: '#060c17',
-        strokeThickness: 2,
-      }).setOrigin(0.5).setScrollFactor(0).setData('no3d', true);
-      this.hudContainer.add([bg, txt]);
-      return { bg, txt };
+    const add = (group: HTMLElement, id: string, key: string, act: () => void, big = false): void => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `fh-do${big ? ' big' : ''}`;
+      b.innerHTML = `<kbd>${key}</kbd><span class="disc"></span><span></span>`;
+      b.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        if (this.isSceneBusy()) return;
+        act();
+        // Aiming lasts for as long as the button is held, wherever the finger wanders
+        if (id === 'throw') { const up = () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); this.releaseAim(); }; window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); }
+      });
+      group.appendChild(b);
+      this.buttons.set(id, b);
     };
-
-    const mode = mkPill(134, 28, 0x162742, 0xe6bc56, '', () => this.toggleThrowMode());
-    this.modePillBg = mode.bg;
-    this.modePillText = mode.txt;
-
-    const ball = mkPill(118, 28, 0x1a2d4c, 0xd8a84c, '', () => this.cycleBallOrThrow());
-    this.ballPillText = ball.txt;
-    this.hudContainer.list[this.hudContainer.list.length - 2] = ball.bg;
-
-    const throwBtn = mkPill(94, 28, 0x7c2820, 0xf2c25e, '', () => this.triggerThrowAction());
-    throwBtn.txt.setText(t('🎯 Throw [F]', '🎯 던지기 [F]', '🎯 投げる [F]'));
-
-    const crouch = mkPill(88, 28, 0x18342e, 0x62c2b2, '', () => this.toggleCrouch());
-    this.crouchPillBg = crouch.bg;
-    this.crouchPillText = crouch.txt;
-
-    const dodge = mkPill(88, 28, 0x26324a, 0x9ec5ff, '', () => this.triggerDodgeRoll());
-    this.dodgePillText = dodge.txt;
-
-    const smoke = mkPill(92, 28, 0x2d2442, 0xb89ef0, '', () => this.deploySmokeBomb());
-    this.smokePillText = smoke.txt;
-
-    const craft = mkPill(86, 28, 0x3b2c1a, 0xe2b653, '', () => this.openCrafting());
-    this.craftPillText = craft.txt;
-
-    this.layoutHud();
+    add(toolsGroup, 'craft', 'G', () => this.openCrafting());
+    add(toolsGroup, 'smoke', 'Q', () => this.deploySmokeBomb());
+    add(toolsGroup, 'dodge', 'X', () => this.triggerDodgeRoll());
+    add(toolsGroup, 'crouch', 'Z', () => this.toggleCrouch());
+    add(aimGroup, 'mode', 'Tab', () => this.toggleThrowMode());
+    add(aimGroup, 'ball', '1', () => this.cycleBallOrThrow());
+    add(aimGroup, 'throw', 'F', () => this.beginAim(), true);
     this.refreshHudLabels();
   }
 
-  private layoutHud(): void {
-    const camera = this.scene.cameras?.main;
-    if (!camera || !this.hudContainer?.active) return;
-    const zoom = Math.max(0.01, camera.zoom || 1);
-    const designW = this.scene.scale.width;
-    const designH = this.scene.scale.height;
-    const safe = mobileSafeInsets(designW, designH);
-    const uiScale = Math.min(1.12, Math.max(0.88, fontScaleForScene(this.scene) * 0.92));
-
-    const camCx = camera.x + camera.width / 2;
-    const camCy = camera.y + camera.height / 2;
-    const toCamX = (sx: number) => camCx + (sx - camCx) / zoom;
-    const toCamY = (sy: number) => camCy + (sy - camCy) / zoom;
-
-    this.hudContainer.setScale(uiScale / zoom);
-
-    const baseScreenX = safe.left + 12;
-    const baseScreenY = this.isOpenWorld ? safe.top + 104 : safe.top + 56;
-    this.hudContainer.setPosition(toCamX(baseScreenX), toCamY(baseScreenY));
-
-    const items = this.hudContainer.list;
-    const layoutSpecs: Array<[number, number]> = [
-      [67, 14],   // 0: mode (w=134)
-      [199, 14],  // 1: ball cycle (w=118)
-      [311, 14],  // 2: throw [F] (w=94)
-      [44, 46],   // 3: crouch [Z] (w=88)
-      [138, 46],  // 4: dodge [X] (w=88)
-      [234, 46],  // 5: smoke [Q] (w=92)
-      [329, 46],  // 6: craft [G] (w=86)
-    ];
-    for (let i = 0; i < layoutSpecs.length; i++) {
-      const bg = items[i * 2] as Phaser.GameObjects.Rectangle | undefined;
-      const txt = items[i * 2 + 1] as Phaser.GameObjects.Text | undefined;
-      if (!bg || !txt) continue;
-      bg.setPosition(layoutSpecs[i][0], layoutSpecs[i][1]);
-      txt.setPosition(layoutSpecs[i][0], layoutSpecs[i][1]);
-    }
+  /** One round button: its picture, its word, and how many are left. */
+  private face(id: string, art: string, label: string, count?: number): void {
+    const b = this.buttons.get(id);
+    if (!b) return;
+    b.querySelector('.disc')!.innerHTML = art + (count === undefined ? '' : `<em>${count}</em>`);
+    b.lastElementChild!.textContent = label;
+    b.classList.toggle('none', count === 0);
   }
 
   private pickAvailableBall(): void {
@@ -746,35 +682,19 @@ class HisuiFieldController {
 
   private refreshHudLabels(): void {
     this.pickAvailableBall();
-    const isCatch = this.throwMode === 'catch';
-    this.modePillBg.setFillStyle(isCatch ? 0x182b49 : 0x4a221c, 0.92);
-    this.modePillText.setText(
-      isCatch
-        ? t('🔴 Catch Mode [Tab]', '🔴 포획 모드 [Tab]', '🔴 捕獲モード [Tab]')
-        : t('⚔ Partner Battle [Tab]', '⚔ 파트너 배틀 [Tab]', '⚔ 相棒バトル [Tab]'),
-    );
-
-    if (isCatch) {
-      const def = itemDef(this.selectedBallKey);
-      const cnt = Inventory.count(this.scene.registry, this.selectedBallKey);
-      this.ballPillText.setText(`${def?.icon ?? '🔴'} ${def ? itemName(def) : 'Ball'} ×${cnt}`);
-    } else {
-      const lead = PartySystem.get(this.scene.registry).find(p => p && p.hp > 0);
-      const lName = lead ? pokeNameEn(lead.name) : t('Partner', '파트너', '相棒');
-      this.ballPillText.setText(`⚡ ${lName}`);
-    }
-
-    this.crouchPillBg.setFillStyle(this.crouching ? 0x1f5c4a : 0x162b26, 0.92);
-    this.crouchPillText.setText(
-      this.crouching
-        ? t('🌿 Sneaking [Z]', '🌿 은신 중 [Z]', '🌿 隠密中 [Z]')
-        : t('🌿 Crouch [Z]', '🌿 웅크리기 [Z]', '🌿 しゃがむ [Z]'),
-    );
-
-    this.dodgePillText.setText(t('💨 Roll [X]', '💨 구르기 [X]', '💨 回避 [X]'));
-    const smokeCnt = HisuiSurveySystem.materialCount(this.scene.registry, 'smoke_bomb');
-    this.smokePillText.setText(t(`💨 Smoke ×${smokeCnt}`, `💨 연막 ×${smokeCnt}`, `💨 煙幕 ×${smokeCnt}`));
-    this.craftPillText.setText(t('⚒ Craft [G]', '⚒ 공작 [G]', '⚒ クラフト [G]'));
+    const isCatch = this.throwMode === 'catch', reg = this.scene.registry;
+    const lead = PartySystem.get(reg).find(p => p && p.hp > 0);
+    const face = lead ? `<img class="ia" alt="" src="${findForm(lead.spriteKey)?.data.spriteUrl || lead.spriteUrl}">` : FIELD_GLYPH.swap;
+    const def = itemDef(this.selectedBallKey), count = Inventory.count(reg, this.selectedBallKey);
+    this.face('craft', FIELD_GLYPH.craft, t('Craft', '공작', 'クラフト'));
+    this.face('smoke', materialArt('smoke_bomb'), t('Smoke', '연막', '煙幕'), HisuiSurveySystem.materialCount(reg, 'smoke_bomb'));
+    this.face('dodge', FIELD_GLYPH.roll, t('Roll', '구르기', '回避'));
+    this.face('crouch', FIELD_GLYPH.crouch, this.crouching ? t('Hidden', '은신 중', '隠密中') : t('Crouch', '웅크리기', 'しゃがむ'));
+    this.buttons.get('crouch')?.classList.toggle('on', this.crouching);
+    this.face('mode', FIELD_GLYPH.swap, isCatch ? t('Catch', '포획', '捕獲') : t('Battle', '배틀', 'バトル'));
+    this.face('ball', isCatch && def ? itemArt(this.scene, def) : face, isCatch && def ? itemName(def) : t('Partner', '파트너', '相棒'), isCatch ? count : undefined);
+    this.throwPillState = '-';
+    this.refreshThrowPill();
   }
 
   private setupInputs(): void {
@@ -788,7 +708,8 @@ class HisuiFieldController {
     this.keyQ = kb.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
     this.keyOne = kb.addKey(Phaser.Input.Keyboard.KeyCodes.ONE);
 
-    const onF = () => { if (!this.isSceneBusy()) this.triggerThrowAction(); };
+    const onF = () => { if (!this.isSceneBusy()) this.beginAim(); };
+    const onFUp = () => this.releaseAim();
     const onZ = () => { if (!this.isSceneBusy()) this.toggleCrouch(); };
     const onX = () => { if (!this.isSceneBusy()) this.triggerDodgeRoll(); };
     const onTab = (ev: KeyboardEvent) => {
@@ -806,6 +727,8 @@ class HisuiFieldController {
     };
 
     this.keyF.on('down', onF);
+    this.keyF.on('up', onFUp);
+    this.scene.input.on('pointerup', onFUp);
     this.keyZ.on('down', onZ);
     this.keyX.on('down', onX);
     this.keyTab.on('down', onTab);
@@ -815,6 +738,7 @@ class HisuiFieldController {
 
     this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.keyF?.off('down', onF);
+      this.keyF?.off('up', onFUp);
       this.keyZ?.off('down', onZ);
       this.keyX?.off('down', onX);
       this.keyTab?.off('down', onTab);
@@ -883,6 +807,7 @@ class HisuiFieldController {
 
   private triggerDodgeRoll(): void {
     if (this.dodgeTimer > 0 || this.dodgeCooldown > 0 || this.throwBusy) return;
+    this.cancelAim();
     if (this.crouching) {
       this.crouching = false;
       this.playerObj()?.setData('characterCrouch3D', false);
@@ -927,13 +852,7 @@ class HisuiFieldController {
           w.object.setData('creatureAlpha3D', true);
           w.object.setData('creatureHeight3D', ((w.object.getData('creatureHeight3D') as number) || 0.72) * 1.45);
         }
-        const badgeText = this.scene.add.text(w.x * TILE, w.z * TILE - 22, '', {
-          fontSize: '11px',
-          color: '#fff5d6',
-          backgroundColor: '#121c30cc',
-          padding: { x: 5, y: 2 },
-          fontStyle: 'bold',
-        }).setOrigin(0.5, 1).setDepth(35).setData('no3d', true).setVisible(false);
+        const badgeText = this.scene.add.text(w.x * TILE, w.z * TILE - 22, '', MARK_STYLE).setOrigin(0.5, 1).setDepth(36).setData('no3d', true).setVisible(false);
 
         this.wilds.push({
           uid: `ow-${idx}`,
@@ -1021,13 +940,7 @@ class HisuiFieldController {
         .setData('creatureHeight3D', baseHeight)
         .setData('creatureAlpha3D', isAlpha);
 
-      const badgeText = this.scene.add.text(spot.x, spot.y - 26, '', {
-        fontSize: '10px',
-        color: '#fff6db',
-        backgroundColor: isAlpha ? '#4a1118dd' : useOutbreak ? '#1a3846dd' : '#101b30cc',
-        padding: { x: 5, y: 2 },
-        fontStyle: 'bold',
-      }).setOrigin(0.5, 1).setDepth(36).setData('no3d', true);
+      const badgeText = this.scene.add.text(spot.x, spot.y - 26, '', MARK_STYLE).setOrigin(0.5, 1).setDepth(36).setData('no3d', true).setVisible(false);
 
       this.wilds.push({
         uid: `${this.scene.scene.key}-w-${idx}`,
@@ -1124,6 +1037,11 @@ class HisuiFieldController {
 
   // ── Target Lock, Back Strike Evaluation & Real-Time Ball / Partner Throw ────
 
+  private isBehind(w: RoamingWildActor): boolean {
+    const p = this.playerPos(), dx = w.x - p.x, dy = w.y - p.y, len = Math.max(1, Math.hypot(dx, dy));
+    return (dx * Math.cos(w.facingRad) + dy * Math.sin(w.facingRad)) / len > 0.22 && w.awareness !== 'alert';
+  }
+
   private findBestTarget(): {
     wild?: RoamingWildActor;
     node?: ResourceNodeActor;
@@ -1152,17 +1070,7 @@ class HisuiFieldController {
       }
     }
 
-    if (bestWild) {
-      const toWildX = bestWild.x - p.x;
-      const toWildY = bestWild.y - p.y;
-      const len = Math.max(1, Math.hypot(toWildX, toWildY));
-      const wildLookX = Math.cos(bestWild.facingRad);
-      const wildLookY = Math.sin(bestWild.facingRad);
-      const align = (toWildX / len) * wildLookX + (toWildY / len) * wildLookY;
-      const isBackStrike = align > 0.22 && bestWild.awareness !== 'alert';
-      return { wild: bestWild, isBackStrike };
-    }
-
+    if (bestWild) return { wild: bestWild, isBackStrike: this.isBehind(bestWild) };
     let bestNode: ResourceNodeActor | undefined;
     let bestNodeDist = TILE * 4.5;
     for (const node of this.nodes) {
@@ -1176,14 +1084,27 @@ class HisuiFieldController {
     return { node: bestNode, isBackStrike: false };
   }
 
-  private triggerThrowAction(): void {
-    if (this.throwBusy || this.dodgeTimer > 0) return;
-    const { wild, node, isBackStrike } = this.findBestTarget();
+  /** Draw the ball back and lock on. Something to gather nearby is simply gathered. */
+  private beginAim(): void {
+    if (this.aiming || this.throwBusy || this.dodgeTimer > 0) return;
+    const { wild, node } = this.findBestTarget();
+    if (!wild && node) { this.harvestResourceNode(node); return; }
+    this.aiming = { wild, since: this.scene.time.now, release: false, lost: 0 };
+    sfxMove(this.scene);
+  }
 
-    if (!wild && node) {
-      this.harvestResourceNode(node);
-      return;
-    }
+  private releaseAim(): void {
+    if (this.aiming) this.aiming.release = true;
+  }
+
+  private cancelAim(): void {
+    if (!this.aiming) return;
+    this.aiming = null;
+    this.playerObj()?.setData('characterAim3D', null);
+  }
+
+  private triggerThrowAction(wild: RoamingWildActor | undefined, isBackStrike: boolean): void {
+    if (this.throwBusy || this.dodgeTimer > 0) return;
 
     const p = this.playerPos();
     const dir = this.aimDirection();
@@ -1221,12 +1142,11 @@ class HisuiFieldController {
     this.refreshHudLabels();
     this.launch3DBallThrow(p.x, p.y, endX, endY, this.selectedBallKey, () => {
       if (!wild || !wild.object.active) {
-        this.clear3DBall();
-        this.throwBusy = false;
+        this.dropBall(this.selectedBallKey, null);
         return;
       }
       this.resolveFieldBallHit(wild, this.selectedBallKey, isBackStrike);
-    });
+    }, wild?.object ?? null);
   }
 
   private harvestResourceNode(node: ResourceNodeActor): void {
@@ -1250,20 +1170,14 @@ class HisuiFieldController {
             ? [['tumblestone', 3], ['iron_chunk', 1]]
             : [['smoke_herb', 2], ['medicinal_leek', 2]];
 
-      const summary = drops.map(([k, q]) => {
+      const entries = drops.map(([k, q]) => {
         HisuiSurveySystem.addMaterial(this.scene.registry, k, q);
-        const def = HISUI_MATERIALS.find(m => m.key === k)!;
-        return `${def.icon} ${materialLabel(def)} +${q}`;
-      }).join('  ·  ');
+        return { art: materialArt(k), name: materialLabel(HISUI_MATERIALS.find(m => m.key === k)!), count: q };
+      });
 
       this.refreshHudLabels();
-      showHisuiToast(this.scene, {
-        badge: t('FORAGE', '채집완료', '採集完了'),
-        title: summary,
-        subtitle: t('Press [G] anytime to craft Onnuri Poké Balls & Smoke Bombs.', '[G] 키로 언제든 온누리 수제 몬스터볼·상처약·연막탄을 공작할 수 있습니다.', '[G] キーでいつでもボールや煙幕弾をクラフト可能！'),
-        accent: 0x62c2b2,
-        holdMs: 1900,
-      });
+      sfxItemGet(this.scene);
+      showPickup(this.scene, { entries, accent: '#6cc9b6', line: t('Press [G] to craft with these', '[G] 휴대 공작에 쓸 수 있어요', '[G] クラフトに つかえる') });
     });
   }
 
@@ -1274,6 +1188,7 @@ class HisuiFieldController {
     endY: number,
     ballKey: string,
     onImpact: () => void,
+    target: Phaser.GameObjects.GameObject | null = null,
   ): void {
     this.throwBusy = true;
     const pg = this.playerObj();
@@ -1281,34 +1196,36 @@ class HisuiFieldController {
     pg?.setData('characterThrow3D', this.scene.time.now);
     sfxMove(this.scene);
 
-    this.ballProxy3D.setVisible(true).setPosition(startX, startY);
+    // The proxy marks where the Ball is headed; the 3D view flies it there
+    this.ballProxy3D.setVisible(true).setPosition(endX, endY).setData('hisuiBallFrom', { x: startX, y: startY });
+    if (this.isOpenWorld) this.ballProxy3D.setData('characterElevation3D', openWorldGround(endX / TILE, endY / TILE));
+    captureSound(this.scene, 'throw');
     this.scene.tweens.add({
       targets: { t: 0 },
       t: 1,
       duration: 360,
       ease: 'Quad.Out',
       onUpdate: (_tw, obj: { t: number }) => {
-        if (!this.alive) return;
-        const u = obj.t;
-        const bx = startX + (endX - startX) * u;
-        const by = startY + (endY - startY) * u;
-        const arcH = Math.sin(u * Math.PI) * 1.15 + (1 - u) * 0.58;
-        this.ballProxy3D.setPosition(bx, by);
-        if (this.isOpenWorld) {
-          this.ballProxy3D.setData('characterElevation3D', openWorldGround(bx / TILE, by / TILE));
-        }
-        this.ballProxy3D.setData('hisuiThrownBall3D', {
-          stage: 'flight',
-          ballKey,
-          arcY: arcH,
-          spin: u * Math.PI * 5,
-          shake: 0,
-        });
+        if (this.alive) this.showBall({ stage: 'flight', k: obj.t, ballKey }, target);
       },
       onComplete: () => {
         if (!this.alive) return;
         onImpact();
       },
+    });
+  }
+
+  private showBall(state: CaptureState, target: Phaser.GameObjects.GameObject | null): void {
+    this.ballProxy3D.setData('hisuiThrownBall3D', { ...state, target });
+  }
+
+  /** The Ball glances off, or finds nothing, and drops away. */
+  private dropBall(ballKey: string, target: Phaser.GameObjects.GameObject | null): void {
+    captureSound(this.scene, 'strike');
+    this.scene.tweens.addCounter({
+      from: 0, to: 1, duration: 620,
+      onUpdate: tw => { if (this.alive) this.showBall({ stage: 'bounce', k: tw.getValue() ?? 0, ballKey }, target); },
+      onComplete: () => { if (!this.alive) return; this.clear3DBall(); this.throwBusy = false; },
     });
   }
 
@@ -1321,8 +1238,7 @@ class HisuiFieldController {
 
     if (odds.deflected) {
       sfxCancel(this.scene);
-      this.clear3DBall();
-      this.throwBusy = false;
+      this.dropBall(ballKey, wild.object);
       wild.awareness = 'alert';
       wild.awarenessTimer = 6.5;
       playPokemonCry(this.scene, wild.dexKey, 'field_alert', { isAlpha: wild.isAlpha });
@@ -1361,7 +1277,6 @@ class HisuiFieldController {
     }
 
     wild.awareness = 'capturing';
-    wild.object.setVisible(false);
     wild.badgeText.setVisible(false);
 
     if (isBackStrike) {
@@ -1378,86 +1293,51 @@ class HisuiFieldController {
     const caught = shakesPassed >= 3;
     const shakesToAnimate = caught ? 3 : Math.max(1, shakesPassed + 1);
 
-    let step = 0;
-    const runShake = () => {
-      if (!this.alive) return;
-      if (step >= shakesToAnimate) {
-        if (caught) {
-          this.ballProxy3D.setData('hisuiThrownBall3D', {
-            stage: 'caught',
-            ballKey,
-            arcY: 0.28,
-            spin: 0,
-            shake: 0,
-          });
-          this.scene.time.delayedCall(460, () => {
-            if (!this.alive) return;
-            this.clear3DBall();
-            this.throwBusy = false;
-            void this.finalizeOverworldCatch(wild, isBackStrike);
-          });
-        } else {
-          sfxCancel(this.scene);
-          this.clear3DBall();
-          this.throwBusy = false;
-          wild.breakoutCount++;
-          wild.object.setVisible(true);
-          wild.awareness = wild.temperament === 'skittish' ? 'flee' : 'alert';
-          wild.awarenessTimer = 6.5;
-          playPokemonCry(this.scene, wild.dexKey, 'field_alert', {
-            isAlpha: wild.isAlpha,
-            isFleeing: wild.awareness === 'flee',
-          });
-          const closeCall = shakesPassed === 2;
-          showHisuiToast(this.scene, {
-            badge: closeCall ? '!!' : '!',
-            title: closeCall
-              ? t(
-                  `So close! ${pokeName(wild.dexKey)} broke free on the final shake!`,
-                  `아깝다! ${pokeName(wild.dexKey)}(이)가 마지막 흔들림에서 볼을 박차고 나왔다!`,
-                  `惜しい！ ${pokeName(wild.dexKey)}が あと一歩で ボールから飛び出した！`,
-                )
-              : t(
-                  `${pokeName(wild.dexKey)} broke free!`,
-                  `앗! ${pokeName(wild.dexKey)}(이)가 볼에서 튀어나와 경계하기 시작했다!`,
-                  `しまった！ ${pokeName(wild.dexKey)}が ボールから出て警戒している！`,
-                ),
-            subtitle: t(
-              'Tip: Sneak behind with [Z]/[Q], use a stronger Ball [1], or weaken in [Tab] Partner Battle.',
-              '팁: [Z]은신·[Q]연막 배후 명중, 상위 볼[1], 또는 [Tab] 파트너 배틀로 체력을 낮추면 포획률이 크게 오릅니다.',
-              'ヒント: 隠密背面ヒット・上位ボール・相棒バトルで捕獲率アップ！',
-            ),
-            accent: 0xe08b3e,
-            holdMs: 1850,
-          });
-        }
-        return;
-      }
-
-      this.scene.tweens.add({
-        targets: { t: 0 },
-        t: 1,
-        duration: 330,
-        onUpdate: (_tw, o: { t: number }) => {
-          if (!this.alive) return;
-          this.ballProxy3D.setPosition(wild.x, wild.y);
-          this.ballProxy3D.setData('hisuiThrownBall3D', {
-            stage: 'shake',
-            ballKey,
-            arcY: 0,
-            spin: 0,
-            shake: Math.sin(o.t * Math.PI * 2) * 0.42,
-            steam: o.t < 0.45 ? 1 : 0,
-          });
-        },
-        onComplete: () => {
-          step++;
-          this.scene.time.delayedCall(170, runShake);
-        },
-      });
-    };
-
-    runShake();
+    this.ballProxy3D.setPosition(wild.x, wild.y);
+    runCapture(this.scene, {
+      ballKey, caught, shakes: shakesToAnimate, landed: true,
+      draw: state => { if (this.alive) this.showBall(state, wild.object); },
+      taken: () => { wild.object.setVisible(false); },
+      verdict: ok => {
+        if (ok || !this.alive) return;
+        wild.object.setVisible(true);
+        playPokemonCry(this.scene, wild.dexKey, 'field_alert', {
+          isAlpha: wild.isAlpha,
+          isFleeing: wild.temperament === 'skittish',
+        });
+      },
+      done: () => {
+        if (!this.alive) return;
+        this.clear3DBall();
+        this.throwBusy = false;
+        if (caught) { void this.finalizeOverworldCatch(wild, isBackStrike); return; }
+        wild.breakoutCount++;
+        wild.awareness = wild.temperament === 'skittish' ? 'flee' : 'alert';
+        wild.awarenessTimer = 6.5;
+        const closeCall = shakesPassed === 2;
+        showHisuiToast(this.scene, {
+          badge: closeCall ? '!!' : '!',
+          title: closeCall
+            ? t(
+                `So close! ${pokeName(wild.dexKey)} broke free on the final shake!`,
+                `아깝다! ${pokeName(wild.dexKey)}(이)가 마지막 흔들림에서 볼을 박차고 나왔다!`,
+                `惜しい！ ${pokeName(wild.dexKey)}が あと一歩で ボールから飛び出した！`,
+              )
+            : t(
+                `${pokeName(wild.dexKey)} broke free!`,
+                `앗! ${pokeName(wild.dexKey)}(이)가 볼에서 튀어나와 경계하기 시작했다!`,
+                `しまった！ ${pokeName(wild.dexKey)}が ボールから出て警戒している！`,
+              ),
+          subtitle: t(
+            'Tip: Sneak behind with [Z]/[Q], use a stronger Ball [1], or weaken in [Tab] Partner Battle.',
+            '팁: [Z]은신·[Q]연막 배후 명중, 상위 볼[1], 또는 [Tab] 파트너 배틀로 체력을 낮추면 포획률이 크게 오릅니다.',
+            'ヒント: 隠密背面ヒット・上位ボール・相棒バトルで捕獲率アップ！',
+          ),
+          accent: 0xe08b3e,
+          holdMs: 1850,
+        });
+      },
+    });
   }
 
   private spawnBackStrikeImpactBurst(wx: number, wy: number): void {
@@ -1669,13 +1549,11 @@ class HisuiFieldController {
   private onPostUpdate(_time: number, deltaMs: number): void {
     if (!this.alive) return;
     const dt = Math.min(0.08, Math.max(0.001, deltaMs / 1000));
-    this.layoutHud();
-
     const busy = this.isSceneBusy();
-    this.hudContainer.setVisible(!busy && !this.scene.photo && !this.scene.bigMap);
+    FieldHud.of(this.scene).show('act', !busy && !this.scene.photo && !this.scene.bigMap);
     if (busy) {
-      this.reticleGfx.clear();
-      this.targetLabel.setVisible(false);
+      this.cancelAim();
+      this.aim.update(dt, false, NOWHERE, NOWHERE, null);
       return;
     }
 
@@ -1728,7 +1606,7 @@ class HisuiFieldController {
 
     this.updateResourceNodes(dt);
     this.updateRoamingWilds(dt, curPos.x, curPos.y);
-    this.renderAimReticle();
+    this.updateAim(dt);
     this.renderFieldVignette(curPos.x, curPos.y);
   }
 
@@ -1741,6 +1619,15 @@ class HisuiFieldController {
         node.object.setData('hisuiResourceNode3D', { kind: node.kind, active: true });
       }
     }
+  }
+
+  /** The spot above a creature's head, as a position inside the 2D scene. */
+  private projectHead(w: RoamingWildActor): { x: number; y: number } | null {
+    const cam = this.scene.cameras.main, tall = (Number(w.object.getData('creatureHeight3D')) || 0.72) + 0.16;
+    const eng = (window as unknown as { __pk3d?: { projectField(s: Phaser.Scene, x: number, y: number, h: number): { x: number; y: number } | null; isRendering(s: Phaser.Scene): boolean } }).__pk3d;
+    if (!eng?.isRendering(this.scene)) return { x: w.x, y: w.y - 24 };
+    const p = eng.projectField(this.scene, w.x, w.y, this.groundAt(w.x, w.y) + tall);
+    return p ? { x: cam.worldView.x + p.x / cam.zoom, y: cam.worldView.y + p.y / cam.zoom } : null;
   }
 
   private updateRoamingWilds(dt: number, px: number, py: number): void {
@@ -1846,20 +1733,14 @@ class HisuiFieldController {
       });
       w.object.setData('creatureAlert3D', w.awareness === 'alert' ? 1 : 0);
 
-      const pName = pokeName(w.dexKey);
-      const stateIcon = w.awareness === 'alert' ? '❗ '
-        : w.awareness === 'curious' ? '❓ '
-          : w.awareness === 'flee' ? '💨 ' : '';
-      const alphaPrefix = w.isAlpha
-        ? t('🔥ALPHA ', '🔥우두머리 ', '🔥オヤブン ')
-        : w.isOutbreak
-          ? t('✨OUTBREAK ', '✨대량발생 ', '✨大量発生 ')
-          : '';
-      w.badgeText
-        .setPosition(w.x, w.y - (w.isAlpha ? 36 : 24))
-        .setText(`${stateIcon}${alphaPrefix}${pName} Lv.${w.level}`)
-        .setColor(w.isAlpha ? '#ffb8b0' : w.isOutbreak ? '#9bf0ff' : w.awareness === 'alert' ? '#ffd080' : '#f7efd8')
-        .setVisible(dist < TILE * 7.5);
+      // Overhead mark only while something is happening; names belong to the aim plate
+      const mark = w.awareness === 'alert' ? '!' : w.awareness === 'curious' ? '?' : '';
+      const at = mark && dist < TILE * 7.5 ? this.projectHead(w) : null;
+      w.badgeText.setVisible(!!at);
+      if (at) {
+        w.badgeText.setPosition(at.x, at.y).setScale(1 / Math.max(0.01, this.scene.cameras.main.zoom))
+          .setText(mark).setColor(mark === '!' ? '#ff6a4d' : '#ffe27a');
+      }
     }
   }
 
@@ -1910,77 +1791,92 @@ class HisuiFieldController {
     }
   }
 
-  private renderAimReticle(): void {
-    this.reticleGfx.clear();
-    const { wild, node, isBackStrike } = this.findBestTarget();
+  private groundAt(x: number, y: number): number {
+    return this.isOpenWorld ? openWorldGround(x / TILE, y / TILE) : 0;
+  }
 
-    if (!wild && !node) {
-      this.targetLabel.setVisible(false);
+  /** The throw button says what pressing it will do; that is the only hint outside aiming. */
+  private refreshThrowPill(wild?: RoamingWildActor, node?: ResourceNodeActor): void {
+    const state = this.aiming ? 'aim' : wild ? 'wild' : node ? node.kind : '';
+    if (state === this.throwPillState) return;
+    this.throwPillState = state;
+    const def = itemDef(this.selectedBallKey), pick = node && !this.aiming && !wild;
+    const art = pick ? materialArt(node.kind === 'herb' ? 'medicinal_leek' : node.kind) : this.throwMode === 'catch' && def ? itemArt(this.scene, def) : FIELD_GLYPH.aim;
+    this.face('throw', art, state === 'aim' ? t('Let go!', '놓으면 던지기', '離して投げる')
+      : state === 'tumblestone' ? t('Mine', '채굴', '採掘') : pick ? t('Gather', '채집', '採集') : t('Aim', '조준', '狙う'));
+    const b = this.buttons.get('throw');
+    b?.classList.toggle('hold', state === 'aim'); b?.classList.toggle('hot', state === 'wild'); b?.classList.toggle('pick', !!pick);
+  }
+
+  private updateAim(dt: number): void {
+    const a = this.aiming, p = this.playerPos(), pg = this.playerObj();
+    if (!a) {
+      this.idleAimScanTimer -= dt;
+      if (this.idleAimScanTimer <= 0) {
+        this.idleAimScanTimer = 0.1;
+        const found = this.findBestTarget();
+        this.idleTargetWild = found.wild;
+        this.idleTargetNode = found.node;
+      }
+      this.refreshThrowPill(this.idleTargetWild, this.idleTargetNode);
+      if (pg?.getData('characterAim3D')) pg.setData('characterAim3D', null);
+      this.aim.update(dt, false, NOWHERE, NOWHERE, null);
       return;
     }
+    this.refreshThrowPill();
 
-    const tx = wild ? wild.x : node!.x;
-    const ty = wild ? wild.y : node!.y;
-    const pulse = 1 + Math.sin(this.scene.time.now * 0.008) * 0.1;
+    // Hold the lock through small losses; only let go when the target is truly gone
+    const gone = (w: RoamingWildActor) => !w.object.active || !w.object.visible || w.awareness === 'capturing'
+      || Math.hypot(w.x - p.x, w.y - p.y) > TILE * 8.6;
+    if (a.wild && gone(a.wild)) { a.lost += dt; if (a.lost > 0.35) { a.wild = undefined; a.lost = 0; } }
+    else a.lost = 0;
+    if (!a.wild) a.wild = this.findBestTarget().wild;
 
-    const odds = wild && this.throwMode === 'catch'
-      ? this.evaluateFieldCatchOdds(wild, this.selectedBallKey, isBackStrike)
-      : undefined;
+    const dir = this.aimDirection(), w = a.wild;
+    const to = w ? { x: w.x, y: w.y } : { x: p.x + dir.x * TILE * 4.2, y: p.y + dir.y * TILE * 4.2 };
+    pg?.setData('characterAim3D', to);
+    const behind = !!w && this.isBehind(w);
+    this.aim.update(dt, true, { ...p, ground: this.groundAt(p.x, p.y) },
+      { ...to, ground: this.groundAt(to.x, to.y), tall: w ? Number(w.object.getData('creatureHeight3D')) || 0.72 : 0.1 },
+      w ? this.describeTarget(w, behind) : null);
 
-    const color = wild
-      ? (this.throwMode === 'partner'
-        ? (isBackStrike ? 0xffd24c : 0x67d8ff)
-        : (odds?.tierColor ?? 0xf06b4e))
-      : 0x6ee6b8;
-    const r = (wild?.isAlpha ? 22 : 16) * pulse;
-
-    this.reticleGfx.lineStyle(2.4, color, 0.94);
-    this.reticleGfx.strokeCircle(tx, ty - 8, r);
-    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
-      this.reticleGfx.lineBetween(tx + sx * (r + 4), ty - 8 + sy * 3, tx + sx * (r - 2), ty - 8 + sy * 3);
-    }
-
-    if (wild) {
-      let hint: string;
-      let labelColor = '#fbf5e6';
-      if (this.throwMode === 'partner') {
-        hint = isBackStrike
-          ? t('🎯 [F] Back Strike Battle (Surprise Turn!)', '🎯 [F] 배후 기습 배틀 (선제 행동!)', '🎯 [F] 背面奇襲バトル（先制行動！）')
-          : t('⚔ [F] Throw Partner to Battle', '⚔ [F] 파트너 볼 던져 배틀 시작', '⚔ [F] 相棒を投げてバトル');
-        labelColor = isBackStrike ? '#ffe885' : '#b8efff';
-      } else if (odds?.deflected) {
-        hint = odds.deflectReason === 'level_cap'
-          ? t('✖ [F] Deflected (High Lv · Stealth Back Strike or [Tab] Battle)', '✖ 정면 포획 불가 (고레벨 · 은신 배후 또는 [Tab] 배틀 권장)', '✖ 正面捕獲不可（隠密背面または[Tab]バトル）')
-          : t('✖ [F] Guarded! Use Smoke [Q] / Back Strike / [Tab] Battle', '✖ 경계 중! 연막[Q]·배후 기습 또는 [Tab] 파트너 배틀', '✖ 警戒中！煙幕・背面または[Tab]バトル');
-        labelColor = '#ff948a';
-      } else {
-        const pct = Math.round((odds?.finalProb ?? 0.25) * 100);
-        const chev = odds?.chevrons ?? '▲';
-        hint = isBackStrike
-          ? t(`🎯 [F] Back Strike Catch ${chev} (${pct}%)`, `🎯 [F] 배후 포획 ${chev} (성공률 ${pct}%)`, `🎯 [F] 背面捕獲 ${chev} (${pct}%)`)
-          : t(`🔴 [F] Direct Catch ${chev} (${pct}%)`, `🔴 [F] 무배틀 포획 ${chev} (성공률 ${pct}%)`, `🔴 [F] 直接捕獲 ${chev} (${pct}%)`);
-        labelColor = odds?.tierHex ?? '#fbf5e6';
-      }
-      this.targetLabel
-        .setPosition(tx, ty - (wild.isAlpha ? 56 : 44))
-        .setText(hint)
-        .setColor(labelColor)
-        .setVisible(true);
-    } else if (node) {
-      const label = node.kind === 'apricorn'
-        ? t('🌰 [F] Harvest Apricorn Tree', '🌰 [F] 규토리 나무 채집', '🌰 [F] ぼんぐりの木を採集')
-        : node.kind === 'tumblestone'
-          ? t('🔶 [F] Mine Tumblestone Ore', '🔶 [F] 옥돌 광맥 채굴', '🔶 [F] 玉石鉱脈を採掘')
-          : t('🌿 [F] Gather Medicinal Herbs', '🌿 [F] 약초·연막초 채집', '🌿 [F] 薬草・煙草を採集');
-      this.targetLabel
-        .setPosition(tx, ty - 30)
-        .setText(label)
-        .setColor('#b6ffe0')
-        .setVisible(true);
+    if (a.release && this.scene.time.now - a.since >= MIN_AIM_MS) {
+      this.aiming = null;
+      pg?.setData('characterAim3D', null);
+      this.triggerThrowAction(w, behind);
     }
   }
 
+  private describeTarget(w: RoamingWildActor, behind: boolean): AimPlate {
+    const partner = this.throwMode === 'partner';
+    const odds = partner ? null : this.evaluateFieldCatchOdds(w, this.selectedBallKey, behind);
+    const blocked = !!odds?.deflected;
+    return {
+      name: `${w.isAlpha ? t('Alpha ', '우두머리 ', 'オヤブン ') : ''}${pokeName(w.dexKey)}`,
+      level: `Lv.${w.level}`,
+      behind,
+      state: behind ? t('Back strike', '배후', '背面')
+        : w.awareness === 'alert' ? t('On guard', '경계 중', '警戒中')
+          : w.awareness === 'curious' ? t('Suspicious', '의심', '気配を察知')
+            : w.awareness === 'flee' ? t('Fleeing', '도망 중', '逃走中') : t('Unaware', '눈치 못 챔', '気づいていない'),
+      tone: partner ? (behind ? '#ffd766' : '#8fe0ff') : odds?.tierHex ?? '#ffffff',
+      odds: partner ? t('Battle', '배틀', 'バトル') : blocked ? t('Will deflect', '튕겨냄', '弾かれる') : `${Math.round((odds?.finalProb ?? 0) * 100)}%`,
+      blocked,
+      advice: !blocked ? '' : odds?.deflectReason === 'level_cap'
+        ? t('Level too high: strike from behind while hidden, or battle it [Tab]', '레벨이 높습니다. 숨어서 배후를 노리거나 [Tab] 배틀로 싸우세요', 'レベルが高い：隠れて背後を狙うか [Tab] バトルで')
+        : t('It is watching: use smoke [Q], circle behind, or battle it [Tab]', '지켜보고 있습니다. 연막 [Q], 배후, 또는 [Tab] 배틀을 노리세요', '警戒されている：煙幕 [Q]・背後・[Tab] バトルで'),
+    };
+  }
+
   private renderFieldVignette(px: number, py: number): void {
+    if (!this.crouching && this.trainerDamage <= 0) {
+      if (this.vignetteDirty) {
+        this.vignetteGfx.clear();
+        this.vignetteDirty = false;
+      }
+      return;
+    }
+    this.vignetteDirty = true;
     this.vignetteGfx.clear();
     const camera = this.scene.cameras?.main;
     if (!camera) return;
@@ -2023,13 +1919,16 @@ class HisuiFieldController {
     if (pg && pg.active) {
       pg.setData('characterCrouch3D', false);
       pg.setData('characterDodgeRoll3D', 0);
+      pg.setData('characterAim3D', null);
     }
     this.smokeCloud?.marker.destroy();
     this.ballProxy3D?.destroy();
-    this.reticleGfx?.destroy();
-    this.targetLabel?.destroy();
+    this.aim?.destroy();
     this.vignetteGfx?.destroy();
-    this.hudContainer?.destroy(true);
+    this.buttons.forEach(b => b.remove());
+    this.buttons.clear();
+    this.actGroups.forEach(g => g.remove());
+    this.actGroups.length = 0;
     for (const w of this.wilds) {
       if (!w.externalOpenWorldRef && w.object.active) w.object.destroy();
       if (w.badgeText.active) w.badgeText.destroy();
@@ -2044,6 +1943,7 @@ class HisuiFieldController {
 
 export function installHisuiFieldAction(game: Phaser.Game): void {
   const controllers = new WeakMap<Phaser.Scene, HisuiFieldController>();
+  let stepTick = 0;
   const attach = () => {
     for (const rawScene of game.scene.getScenes(true)) {
       const key = rawScene.scene.key;
@@ -2058,5 +1958,8 @@ export function installHisuiFieldAction(game: Phaser.Game): void {
       controllers.set(rawScene, new HisuiFieldController(host));
     }
   };
-  game.events.on(Phaser.Core.Events.POST_STEP, attach);
+  game.events.on(Phaser.Core.Events.READY, attach);
+  game.events.on(Phaser.Core.Events.POST_STEP, () => {
+    if ((++stepTick % 6) === 0) attach();
+  });
 }

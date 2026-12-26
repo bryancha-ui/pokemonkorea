@@ -72,6 +72,7 @@ interface Trainer { key: string; name: string; col: number; row: number; color: 
 
 export class AhobiryongPassScene extends Phaser.Scene {
   readonly terrainTiles3D = T;
+  public propPlots = [{ x: 8, y: 22, kind: 'cairn' as const }];
   // Painted tree tiles grow real 3D trees and their flat 2D art is wiped.
   public treeTileIds3D = [T.PINE];
   // Solid rock/cliff tiles become real 3D rock (masses → mountain range, lone
@@ -181,10 +182,7 @@ export class AhobiryongPassScene extends Phaser.Scene {
     this.add.image(0, 0, key).setOrigin(0, 0).setDepth(0);
 
     // Wayfarers' stone cairn (돌탑) at the summit, just north of the bridge.
-    const cx = 8 * TILE + 16, cy = 22 * TILE + 20;
-    const cg = this.add.graphics().setDepth(6);
-    cg.fillStyle(0x000000, 0.2); cg.fillEllipse(cx, cy + 8, 26, 7);
-    for (let i = 0; i < 5; i++) { cg.fillStyle(i % 2 ? 0x7a7064 : 0x8f867a, 1); const w = 22 - i * 3.5; cg.fillEllipse(cx, cy - i * 7, w, 6); }
+    const cx = 8 * TILE + 16, cy = 22 * TILE + 20;   // built in 3D: see propPlots
     this.add.text(cx, cy - 44, '돌탑', { fontSize: '8px', color: '#ffe', backgroundColor: '#00000088', padding: { x: 2, y: 1 } }).setOrigin(0.5).setDepth(7);
 
     this.add.text(11.5 * TILE, 51.4 * TILE, tr('↓ Parangpo'), {
@@ -277,7 +275,7 @@ export class AhobiryongPassScene extends Phaser.Scene {
     return [[x-hw,y-4],[x+hw,y-4],[x-hw,y+8],[x+hw,y+8]].some(([cx, cy]) => {
       const col = Math.floor(cx / TILE), row = Math.floor(cy / TILE);
       if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return true;
-      return SOLID.has(this.map[row][col]);
+      return SOLID.has(this.map[row][col]) || (col === 8 && row === 22);
     });
   }
 

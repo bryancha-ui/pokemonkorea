@@ -66,9 +66,9 @@ const PYEONGSEONG_CHIEF = {
   row: 29.2,
   color: 0x1a1a2e,
   team: [
-    { id: 0, level: 77, custom: 'poongbaek' }, { id: 0, level: 77, custom: 'woosa' },
-    { id: 0, level: 78, custom: 'woonsa' }, { id: 0, level: 78, custom: 'dracopaia' },
-    { id: 384, level: 79 }, { id: 0, level: 80, custom: 'noeryong' },
+    { id: 0, level: 77, custom: 'falcrush' }, { id: 0, level: 77, custom: 'turtleship' },
+    { id: 0, level: 78, custom: 'thunderon' }, { id: 0, level: 78, custom: 'dracopaia' },
+    { id: 373, level: 79 }, { id: 0, level: 80, custom: 'seuphaisin' },
   ],
   expPool: 9500,
   intro: [

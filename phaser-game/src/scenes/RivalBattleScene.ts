@@ -27,6 +27,8 @@ import { actsBefore, battleWeather } from '../systems/AbilitySystem';
 import { blackoutToCenter } from '../systems/Blackout';
 import { enemyLearnset, mergeLearnset } from '../data/Learnsets';
 import { BattleStatusBadge } from '../systems/BattleStatusBadge';
+import { BattleTeamBalls, partyBalls } from '../systems/BattleTeamBalls';
+import { battleCurtain, showVictory } from '../systems/Showtime';
 import { configureBattleDialogText, createBattleHud, fitImmediateBattleDialog, modernButton, modernMoveButton, styleBattleDialogBar, syncBattleHudTypes, typeBattleDialog, type BattleHud } from '../systems/ProductionUi';
 import { animateBattleHp, BATTLE_PACING, snapBattleHp } from '../systems/BattlePacing';
 import { playBattleEndTurn } from '../systems/BattleEndTurn';
@@ -58,6 +60,8 @@ export class RivalBattleScene extends Phaser.Scene {
   private playerNameText!: Phaser.GameObjects.Text;
   private rivalNameText!: Phaser.GameObjects.Text;
   private playerStatusBadge?: BattleStatusBadge;
+  private playerTeamBalls?: BattleTeamBalls;
+  private enemyTeamBalls?: BattleTeamBalls;
   private rivalStatusBadge?: BattleStatusBadge;
   private playerBattleHud?: BattleHud;
   private playerSprite!: Phaser.GameObjects.Image;
@@ -99,6 +103,7 @@ export class RivalBattleScene extends Phaser.Scene {
   create() {
     this.hudGroup = [];
     this.cameras.main.fadeIn(400);
+    const curtain = battleCurtain(this, 'trainer');
     this.state = 'intro';
     this.resolvingFaint = false;
     this.activeSlot = 0;
@@ -128,8 +133,14 @@ export class RivalBattleScene extends Phaser.Scene {
     this.hideAllPanels();
     // The first rival battle plays its challenge dialogue in the OVERWORLD; if that already
     // happened, skip straight to the fight. Otherwise fall back to the in-battle intro.
-    if (this.registry.get('rivalIntroSeen')) { this.registry.remove('rivalIntroSeen'); this.enterRivalBattle(); }
-    else this.startIntro();
+    if (this.registry.get('rivalIntroSeen')) { 
+      this.registry.remove('rivalIntroSeen');
+      const mine = playerAvatarKey(this.registry), theirs = rivalAvatarKey(this.registry);
+      void curtain.versus({
+        me: AVATAR_URL[mine], meName: String(this.registry.get('playerName') ?? '') || t('YOU', '나', 'あなた'),
+        foe: AVATAR_URL[theirs], foeName: this.rivalTName, foeTitle: t('RIVAL', '라이벌', 'ライバル'),
+      }).then(() => { curtain.open(); if (this.scene.isActive()) this.enterRivalBattle(); });
+    } else { curtain.open(); this.startIntro(); }
   }
 
   // ── Pokémon construction ──────────────────────────────────────────────────
@@ -241,6 +252,8 @@ export class RivalBattleScene extends Phaser.Scene {
     this.rivalStatusBadge.text.setAlpha(0);
     this.hudGroup.push(this.rivalStatusBadge.text);
 
+    this.enemyTeamBalls = new BattleTeamBalls(this, rival, 'enemy', () => [this.rival.hp <= 0]);
+
     const player = createBattleHud(this, {
       side: 'player', name: this.playerHudName(), level: this.player.level,
       hp: this.player.hp, maxHp: this.player.maxHp,
@@ -255,6 +268,7 @@ export class RivalBattleScene extends Phaser.Scene {
     this.playerStatusBadge = new BattleStatusBadge(this.playerNameText, () => this.playerLvText.x - 36);
     this.playerStatusBadge.text.setAlpha(0);
     this.hudGroup.push(this.playerStatusBadge.text);
+    this.playerTeamBalls = new BattleTeamBalls(this, player, 'player', partyBalls(this, () => ({ slot: this.activeSlot, mon: this.player })));
     this.HP_BAR_W = player.hpWidth;
   }
 
@@ -714,6 +728,7 @@ export class RivalBattleScene extends Phaser.Scene {
       return;
     }
     this.state = 'over';
+    showVictory(this);
     stopBgm(this);               // silence the rival theme so only the victory jingle plays
     playJingle(this, 'victory');
     this.hideAllPanels();
@@ -780,6 +795,8 @@ export class RivalBattleScene extends Phaser.Scene {
   update(_time?: number, delta?: number): void {
     this.rivalStatusBadge?.sync(this.rival?.status);
     this.playerStatusBadge?.sync(this.player?.status);
+    this.playerTeamBalls?.sync();
+    this.enemyTeamBalls?.sync();
     this.hisuiBattle?.update((delta ?? 16) / 1000);
   }
 

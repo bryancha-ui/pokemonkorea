@@ -73,7 +73,7 @@ function buildMap(): Tile[][] {
   fill(0, 5, 13, 22, T.SNOW);
   fill(6, 9, 18, 22, T.SNOW);
   // scattered highland boulders + a lone stone cairn (돌탑) beside the road
-  for (const [r, c] of [[16,6],[28,17],[46,17],[31,13]] as [number,number][]) m[r][c] = T.ROCK;
+  for (const [r, c] of [[16,6],[28,17],[46,17]] as [number,number][]) m[r][c] = T.ROCK;
   return m;
 }
 
@@ -81,6 +81,7 @@ interface Trainer { key: string; name: string; col: number; row: number; color: 
 
 export class KaemaPlateauScene extends Phaser.Scene {
   readonly terrainTiles3D = T;
+  public propPlots = [{ x: 13, y: 31, kind: 'cairn' as const }];
   // Solid rock/cliff tiles become real 3D rock (masses → mountain range, lone
   // tiles → a boulder) and their flat painted icons are wiped from the ground.
   public mountainTileIds3D = [T.ROCK];
@@ -302,7 +303,7 @@ export class KaemaPlateauScene extends Phaser.Scene {
     return [[x-hw,y-4],[x+hw,y-4],[x-hw,y+8],[x+hw,y+8]].some(([cx, cy]) => {
       const col = Math.floor(cx / TILE), row = Math.floor(cy / TILE);
       if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return true;
-      return SOLID.has(this.map[row][col]);
+      return SOLID.has(this.map[row][col]) || (col === 13 && row === 31);
     });
   }
 

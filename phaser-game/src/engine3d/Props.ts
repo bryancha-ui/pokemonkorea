@@ -1,4 +1,8 @@
+import { addLeafCards, leafSpray, type Spray } from './LeafCards';
 import { bakeJoint } from './ModelBatch';
+import { performanceProfile } from './PerformanceProfile';
+import { daylight, GROUND_NOISE } from './Daylight';
+import { makeBoulders } from './Stone';
 import * as THREE from 'three';
 
 // ── Procedural prop library ──────────────────────────────────────────────────
@@ -152,45 +156,191 @@ function botanical(max:number, draw:(part:(geo:THREE.BufferGeometry,color:number
   return makeInstanced([{geo:m.geometry,mat:m.material,y:0}],max);
 }
 
-export function makeTrees(max:number,canopy=0x479750,trunk=0x80503a):InstancedProp {
-  return botanical(max,add=>{
-    add(new THREE.CylinderGeometry(.085,.158,.98,8),trunk,0,.49,0);
-    for(const sign of [-1,1]) {
-      add(new THREE.CylinderGeometry(.043,.082,.54,6),trunk,.14*sign,.72,.03,-sign*.85);
-      add(new THREE.DodecahedronGeometry(.118).scale(1.6,.71,.8),trunk,.11*sign,.06,0);
-    }
-    const shade=mixColor(canopy,0x15372e,.45);
-    const light=mixColor(canopy,0xffec95,.17);
-    add(new THREE.DodecahedronGeometry(.57,1).scale(1,.91,1),shade,0,1.14,0);
-    for(let i=0;i<7;i++){
-      const a=i*2.39996;
-      const r=i<4?.38:.29,h=i<4?1.19+i*.054:1.51+(i%2)*.088;
-      const color=i<4?mixColor(canopy,shade,.33):i===4?light:canopy;
-      add(new THREE.DodecahedronGeometry(.36+(i%3)*.03,0).scale(1,.93,1),color,r*Math.cos(a),h,r*Math.sin(a),a);
-      for(let j=0;j<2;j++) {
-        const d=a+j*.38;
-        add(new THREE.OctahedronGeometry(.115).scale(1,.45,.74).rotateY(-d),light,
-          (r+.212)*Math.cos(d),h+.24+j*.04,(r+.212)*Math.sin(d),.3);
-      }
-    }
-    add(new THREE.DodecahedronGeometry(.38).scale(1,.89,1),light,-.06,1.753,.025,.41);
-  });
+function leafMaterial(source:THREE.MeshStandardMaterial,spray:Spray='broadleaf') {
+  source.side=THREE.DoubleSide;source.roughness=.82;source.map=leafSpray(spray);source.alphaTest=.5;
+  source.onBeforeCompile=shader=>{
+    shader.uniforms.uPkWindTime=foliageWindUniform;
+    shader.uniforms.uPkNight=daylight.night;
+    shader.vertexShader='uniform float uPkWindTime;\nattribute float aLeaf;\nattribute float aCore;\nvarying float vCore;\nvarying vec3 vBark;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      vCore=aCore;vBark=position;
+      #ifdef USE_INSTANCING
+        vec2 root=instanceMatrix[3].xz;
+      #else
+        vec2 root=vec2(0.);
+      #endif
+      float gust=.55+.45*sin(uPkWindTime*.47+dot(root,vec2(.13,.09)));
+      float lean=sin(uPkWindTime*1.15+dot(root,vec2(.31,.23)));
+      float flutter=sin(uPkWindTime*4.7+dot(position,vec3(19.,13.,17.)));
+      transformed+=vec3(lean*.10+flutter*.045,flutter*.03,cos(uPkWindTime*.9+root.y)*.05+flutter*.03)*aLeaf*gust;`);
+    // Both faces of a blade share the crown's outward normal, plus sun bleeding through thin leaves
+    shader.fragmentShader='uniform float uPkNight;\nvarying float vCore;\nvarying vec3 vBark;\n'+GROUND_NOISE+'\n'+shader.fragmentShader
+      .replace('#include <map_fragment>',`
+      float leafTone=1.;
+      if(vCore<.5){
+        vec4 spray=texture2D(map,vMapUv);
+        // Distant sprays keep their cover instead of thinning out as they shrink
+        vec2 fp=fwidth(vMapUv)*512.;float lod=max(0.,log2(max(fp.x,fp.y)));
+        diffuseColor.a=spray.a*(1.+lod*.13);leafTone=spray.r;
+        diffuseColor.rgb*=mix(.42,1.46,leafTone*leafTone);
+      } else if(vCore>1.5){
+        // Bark: long plates split by dark fissures, mossy where the trunk meets the ground
+        float turn=atan(vBark.x,vBark.z);
+        float plate=pkNoise(vec2(turn*3.4+pkNoise(vBark.yy*5.)*1.6,vBark.y*4.6));
+        float fissure=smoothstep(.0,.16,abs(plate-.5));
+        diffuseColor.rgb*=mix(.46,1.12,fissure)*(.86+.28*pkNoise(vec2(turn*9.,vBark.y*22.)));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.045),(1.-smoothstep(.03,.24,vBark.y))*.55*pkNoise(vec2(turn*4.,vBark.y*9.)));
+      }`)
+      .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal);')
+      .replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*(1.-.93*uPkNight)*max(0.,1.-vCore)*vec3(.24,.28,.07)*pow(1.-abs(dot(normalize(vViewPosition),normal)),2.);
+      #include <opaque_fragment>
+      #ifndef TONE_MAPPING                 // only on the way to post-processing, never straight to screen
+        gl_FragColor.a=vCore<.5?0.:1.;
+      #endif`);
+  };
+  source.customProgramCacheKey=()=>'pk-leaf-v5';
+  return source;
 }
 
-export function makePines(max:number,needles=0x28645b,trunk=0x65422e):InstancedProp {
-  return botanical(max,add=>{
-    add(new THREE.CylinderGeometry(.075,.126,.71,8),trunk,0,.35,0);
-    for (let i=0;i<3;i++) {
-      const r=.635-.139*i,h=.89-.064*i, y=.79+i*.41;
-      add(new THREE.ConeGeometry(r,h,12),mixColor(needles,0x6b9d81,.21*i),0,y,0);
-      add(new THREE.ConeGeometry(r*.87,h*.88,12),0xe2f5fa,0,y+.139,0);
-      for(let j=0;j<6;j++) {
-        const a=j*Math.PI/3+i*.48;
-        add(new THREE.IcosahedronGeometry(.17).scale(r*1.76,.68,r*1.76),j%2?0xf5ffff:0xd6eef7,
-          Math.sin(a)*r*.61,y-h*.24+.052*(j%2),Math.cos(a)*r*.61);
-      }
+type P3 = readonly [number, number, number];
+
+/** A limb that thins along its curve; the first ring can flare into roots. */
+function limb(points:readonly P3[],thick:readonly number[],sides=9,flare=0):THREE.BufferGeometry {
+  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))), steps=(points.length-1)*3;
+  const frames=curve.computeFrenetFrames(steps,false), pos:number[]=[], idx:number[]=[];
+  for(let i=0;i<=steps;i++){
+    const u=i/steps,c=curve.getPoint(u),q=u*(thick.length-1),k=Math.min(thick.length-2,Math.floor(q));
+    const r=THREE.MathUtils.lerp(thick[k],thick[k+1],q-k);
+    for(let j=0;j<=sides;j++){
+      const a=j/sides*Math.PI*2, root=flare*Math.max(0,1-i/2)*Math.max(0,Math.sin(a*2.5+.6))**2;
+      const w=r*(1+root+.07*Math.sin(a*3+u*5)),x=Math.cos(a)*w,y=Math.sin(a)*w,n=frames.normals[i],b=frames.binormals[i];
+      pos.push(c.x+n.x*x+b.x*y,c.y+n.y*x+b.y*y,c.z+n.z*x+b.z*y);
     }
+  }
+  for(let i=0;i<steps;i++)for(let j=0;j<sides;j++){const a=i*(sides+1)+j,b=a+sides+1;idx.push(a,b,a+1,a+1,b,b+1);}
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  // Winding depends on the curve's frame; make sure the bark faces outwards
+  const nr=g.getAttribute('normal'),c0=curve.getPoint(0);
+  if(nr.getX(0)*(pos[0]-c0.x)+nr.getY(0)*(pos[1]-c0.y)+nr.getZ(0)*(pos[2]-c0.z)<0){
+    for(let i=0;i<idx.length;i+=3){const q=idx[i];idx[i]=idx[i+1];idx[i+1]=q;}
+    g.setIndex(idx);g.computeVertexNormals();
+  }
+  return g;
+}
+
+interface Species {
+  limbs:{at:readonly P3[];r:readonly number[];flare?:number}[];
+  lobes:number[][];
+  cards:readonly [low:number,many:number,few:number];
+  size:number;
+  bark:number;
+  shade:number; mid:number; light:number;
+  spray?:Spray; tiered?:boolean;
+}
+
+function growTree(max:number,k:Species):InstancedProp {
+  const low=performanceProfile().constrained, count=k.cards[low?0:max>60?1:2];
+  let bark=0;
+  const tree=botanical(max,add=>{
+    for(const l of k.limbs){const g=limb(l.at,l.r,low||max>60?7:10,l.flare);bark+=g.attributes.position.count;add(g,k.bark,0,0,0);}
+    // Tiered crowns need only their spine filled in; the boughs overlap enough to hide the rest
+    for(const [x,y,z,r,flat=1] of k.lobes) if(!k.tiered||flat>.6||max<=6) add(new THREE.SphereGeometry(r*(k.tiered?.52:.80),9,6).scale(1,flat,1),mixColor(k.shade,k.mid,.12),x,y,z);
   });
+  const mesh=tree.meshes[0];
+  mesh.geometry=addLeafCards(mesh.geometry,k.lobes,k.shade,k.mid,k.light,count,k.size*Math.min(1.45,Math.sqrt(k.cards[2]/count)),bark,k.tiered);
+  leafMaterial(mesh.material as THREE.MeshStandardMaterial,k.spray);
+  return tree;
+}
+
+/** Several species behind one interface, each still a single instanced draw. */
+function mixedGrove(kinds:{prop:InstancedProp;share:number}[]):InstancedProp {
+  const placements:{x:number;z:number;s:number;rot:number}[]=[], tint=new THREE.Color();
+  const pick=(x:number,z:number)=>{const h=Math.sin(x*127.1+z*311.7)*43758.5453;let f=h-Math.floor(h);for(const k of kinds){if((f-=k.share)<0)return k.prop;}return kinds[0].prop;};
+  return {
+    meshes:kinds.map(k=>k.prop.meshes[0]), placements, count:0,
+    place(x,z,s,rot){pick(x,z).place(x,z,s,rot);placements.push({x,z,s,rot});this.count=placements.length;},
+    setSway(){/* trees sway on the GPU */}, commit(){},
+    finalize(){
+      for(const {prop} of kinds){
+        prop.finalize();
+        // No two neighbours quite the same green
+        prop.placements.forEach((p,i)=>{const h=Math.abs(Math.sin(p.x*12.9+p.z*78.2)*43758.5)%1,v=.86+.24*h;prop.meshes[0].setColorAt(i,tint.setRGB(v*(1+.10*(h-.5)),v,v*(1-.10*(h-.5))));});
+      }
+    },
+  };
+}
+
+export function makeTrees(max:number,canopy=0x479750,trunk=0x6a4c38):InstancedProp {
+  const red=(canopy>>16)&255,green=(canopy>>8)&255,blossom=red>green*1.2&&(canopy&255)>green*.8;
+  const shade=mixColor(canopy,blossom?0x7a2c56:red>green?0x5a2414:0x15372e,blossom?.4:.44), light=mixColor(canopy,blossom?0xfff4f2:0xffec95,blossom?.6:.34);
+  const tones={shade,mid:canopy,light,bark:trunk};
+  const ring=(n:number,r:number,y:number,size:number,jig=0)=>Array.from({length:n},(_,i)=>{const a=i*2.39996+jig;return [r*Math.cos(a),y+(i%3)*.07,r*Math.sin(a),size*(.92+(i%4)*.06)];});
+  // Spreading crown on a forked trunk
+  const broad:Species={...tones,cards:[70,96,230],size:.66,
+    limbs:[{at:[[0,-.04,0],[.03,.34,.01],[-.03,.72,.02],[.02,1.24,-.02]],r:[.17,.105,.092,.045],flare:.75},
+      {at:[[-.02,.62,.02],[-.22,.86,.08],[-.40,1.12,.10]],r:[.062,.046,.022]},{at:[[0,.70,.02],[.22,.93,-.05],[.42,1.20,-.04]],r:[.060,.044,.020]},{at:[[0,.74,0],[.04,.98,.24],[.05,1.18,.40]],r:[.05,.036,.018]}],
+    lobes:[[0,1.30,0,.46],...ring(5,.46,1.13,.33),...ring(4,.27,1.52,.31,.8),[-.03,1.80,.02,.27]]};
+  if(max===1||blossom) return growTree(max,broad);
+  // Upright, layered crown
+  const tall:Species={...tones,shade:mixColor(shade,0x0e2f30,.25),mid:mixColor(canopy,0x2e7a4c,red>green?0:.28),cards:[70,92,220],size:.70,
+    limbs:[{at:[[0,-.04,0],[-.02,.5,.02],[.03,1.1,0],[0,1.9,0]],r:[.15,.096,.075,.028],flare:.65},{at:[[0,.78,0],[.24,1.0,.10]],r:[.042,.018]},{at:[[0,.92,0],[-.24,1.18,-.06]],r:[.04,.018]}],
+    lobes:[[0,1.08,0,.42],...ring(4,.30,1.12,.30),...ring(3,.24,1.56,.29,.5),[.02,1.98,0,.28],[-.03,2.24,.02,.17]]};
+  if(red>green) return mixedGrove([{prop:growTree(max,broad),share:.6},{prop:growTree(max,tall),share:.4}]);
+  // Korean red pine: a leaning, sinuous trunk under flat clouds of needles
+  const pine:Species={...tones,shade:0x12362c,mid:0x2f6d46,light:0x9cbc62,bark:0x9c5534,cards:[80,110,240],size:.62,spray:'needle',tiered:true,
+    limbs:[{at:[[0,-.04,0],[.10,.42,.02],[-.05,.92,-.03],[.12,1.42,.02],[.04,1.96,0]],r:[.14,.098,.082,.058,.024],flare:.55},
+      {at:[[-.03,.98,-.02],[-.28,1.18,.05],[-.52,1.27,.08]],r:[.046,.034,.014]},{at:[[.08,1.28,0],[.34,1.46,-.05],[.56,1.53,-.06]],r:[.044,.030,.014]},{at:[[.05,1.50,.01],[-.10,1.68,.24]],r:[.034,.014]}],
+    lobes:[[-.54,1.33,.08,.32,.40],[-.30,1.38,.02,.24,.42],[.57,1.60,-.06,.33,.40],[.30,1.63,-.04,.25,.42],[-.12,1.78,.26,.29,.42],[.05,2.05,0,.36,.44],[.18,1.90,-.20,.24,.42]]};
+  return mixedGrove([{prop:growTree(max,broad),share:.46},{prop:growTree(max,tall),share:.30},{prop:growTree(max,pine),share:.24}]);
+}
+
+export interface BushSpot { x:number; y:number; z:number; w:number; h:number; d:number; yaw:number; tint:number }
+
+/** Leafy, wind-touched shrubs drawn in one call; each spot has its own size and hue. */
+export function makeBushes(plan:readonly BushSpot[]):THREE.InstancedMesh {
+  // A tall thicket is several crowns heaped up, never one shrub stretched skywards
+  const spots=plan.flatMap(s=>{
+    const tiers=Math.min(3,Math.max(1,Math.round(s.h/Math.max(s.w,s.d)/1.05)));
+    if(tiers===1) return [s];
+    const h=s.h/tiers*1.35, foot=s.y-s.h*.5;
+    return Array.from({length:tiers},(_,k)=>({...s,h,w:s.w*(1.06-.16*k),d:s.d*(1.06-.16*k),
+      y:foot+h*.42+k*(s.h-h*.9)/(tiers-1||1), x:s.x+Math.sin(s.yaw*3+k*2.1)*.22*k, z:s.z+Math.cos(s.yaw*5+k*1.7)*.2*k, yaw:s.yaw+k*2.2}));
+  });
+  // A whole treeline gets a lighter shrub than the few that frame a battle
+  const many=spots.length>300;
+  const lobes=many?[[0,.0,0,.43],[.25,-.1,.09,.32],[-.24,-.09,-.05,.33]]:[[0,-.04,0,.40],[.24,-.10,.10,.29],[-.25,-.08,.06,.30],[.05,-.12,.25,.28],[-.06,.12,-.05,.31]];
+  const low=performanceProfile().constrained;
+  // Neutral greens: the instance tint supplies the hue
+  const bush=botanical(1,add=>{
+    for(const [x,y,z,r] of lobes) add(new THREE.SphereGeometry(r*.80,many?7:9,many?5:6),0x4a5650,x,y,z);
+  });
+  const source=bush.meshes[0];
+  const geo=addLeafCards(source.geometry,lobes,0x56645c,0xc9d2c0,0xffffd2,many?(low?16:26):low?34:70,many?(low?1.1:.98):low?.9:.72);
+  const sway=geo.getAttribute('aLeaf') as THREE.BufferAttribute, pos=geo.getAttribute('position');
+  for(let i=0;i<sway.count;i++) sway.setX(i,sway.getX(i)*.55+Math.max(0,pos.getY(i))*.12);
+  const mesh=new THREE.InstancedMesh(geo,leafMaterial(source.material as THREE.MeshStandardMaterial),spots.length);
+  const o=new THREE.Object3D(),c=new THREE.Color();
+  spots.forEach((s,i)=>{
+    o.position.set(s.x,s.y,s.z);o.rotation.y=s.yaw;o.scale.set(s.w,s.h,s.d);o.updateMatrix();
+    mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,c.set(s.tint));
+  });
+  mesh.computeBoundingSphere();
+  mesh.name='leafy-bushes';
+  return mesh;
+}
+
+/** Snow-laden fir: drooping needle tiers, white wherever they face the sky. */
+export function makePines(max:number,needles=0x28645b,trunk=0x65422e):InstancedProp {
+  const lobes:number[][]=[];
+  // Whorls of boughs, each tier narrower than the one below and hanging a little at its tips
+  for(let i=0;i<8;i++){
+    const u=i/7,y=.40+u*1.78,r=.60*(1-u)**.85+.07,n=i<3?6:i<6?5:3;
+    for(let j=0;j<n;j++){const a=j/n*Math.PI*2+i*.77;lobes.push([Math.cos(a)*r*.62,y-r*.16,Math.sin(a)*r*.62,r*.40+.03,.42]);}
+    lobes.push([0,y+.05,0,r*.46+.03,.7]);
+  }
+  lobes.push([0,2.34,0,.075,2.2]);
+  return growTree(max,{limbs:[{at:[[0,-.04,0],[.02,.7,0],[0,2.2,0]],r:[.13,.09,.02],flare:.5}],lobes,cards:[120,150,380],size:1.08,
+    bark:trunk,shade:mixColor(needles,0x0c2a30,.45),mid:mixColor(needles,0xdceaf2,.30),light:0xffffff,spray:'needle',tiered:true});
 }
 
 export { makeMountainRange } from './Ridgeline';
@@ -273,14 +423,12 @@ export function makeSacredPeakCloudSea(width: number, depth: number): {
 
 /** Rocks / boulders. */
 export function makeRocks(max: number, color = 0x8d8578): InstancedProp {
-  const g = new THREE.IcosahedronGeometry(0.34, 1);
-  g.scale(1.3, 0.72, 1.02);
-  const cap = new THREE.DodecahedronGeometry(0.18, 0);
-  cap.scale(1.25, 0.45, 0.9);
-  return makeInstanced([
-    { geo: g, mat: toonMat(color), y: 0.22 },
-    { geo: cap, mat: toonMat(mixColor(color, 0xffffff, 0.18)), y: 0.39, x: -0.07, z: -0.02 },
-  ], max);
+  const source = makeBoulders([{ x: 0, y: 0, z: 0, w: 1, h: 1, d: 1, yaw: 0, tint: 0xffffff }], 'rock');
+  const g = source.geometry.scale(0.92, 0.62, 0.74);
+  const tone = new THREE.Color(color), paint = g.getAttribute('color');
+  for (let i = 0; i < paint.count; i++) paint.setXYZ(i, tone.r, tone.g, tone.b);
+  source.dispose();
+  return makeInstanced([{ geo: g, mat: source.material as THREE.Material, y: 0.2 }], max);
 }
 
 const foliageWindUniform = { value: 0 };
@@ -320,17 +468,20 @@ function attachFoliageWindShader(mat: THREE.Material, amplitude = 0.24): void {
 export function makeGrassTufts(max:number,tone=0x49b23a,snowy=false):InstancedProp {
   const pos:number[]=[],rgb:number[]=[],idx:number[]=[];
   const base=new THREE.Color(tone);
-  for(let i=0;i<20;i++) {
-    const a=i*2.399963, x=Math.sin(a), z=Math.cos(a), r=Math.sqrt(i/20)*.36;
-    const h=(.74-r*.92)*(.85+(i%5)*.06);
-    const start=pos.length/3;
-    for(const [radius,y,w,l] of [[r,0,-.073,.45],[r,0,.073,.45],[r+.048,h*.57,-.063,1],[r+.048,h*.57,.063,1],[r+.18,h,0,1.62]]){
-      pos.push(x*radius+z*w,y,z*radius-x*w);
-      const c=base.clone().lerp(new THREE.Color(0x357b57),.42).multiplyScalar(l*(.84+(i%3)*.12));
-      if (l>1) c.lerp(new THREE.Color(snowy?0xf4fdff:0xcbed64),snowy?.86:.37);
-      rgb.push(c.r,c.g,c.b);
-    }
-    for(const j of [0,2,1,1,2,3,2,4,3])idx.push(start+j);
+  const low=performanceProfile().constrained, blades=low?20:38;
+  for(let i=0;i<blades;i++) {
+    // Slim blades that rise together and arch over near the tip, no two alike
+    const a=i*2.399963, x=Math.sin(a), z=Math.cos(a), r=Math.sqrt(i/blades)*.38;
+    const vary=.72+((i*53)%17)/17*.5, h=(.80-r*.72)*vary, arch=.07+r*.55+((i*29)%13)/13*.10, wide=(low?.052:.036)*(.8+((i*7)%5)*.1);
+    const twist=((i*31)%19)/19*1.2-.6, sx=z*Math.cos(twist)+x*Math.sin(twist), sz=-x*Math.cos(twist)+z*Math.sin(twist);
+    const start=pos.length/3, dry=((i*17)%23)/23;
+    [[0,0,.85],[.40,.10,1],[.74,.42,.72],[1,1,0]].forEach(([u,bow,w],row)=>{
+      const cx=x*(r+arch*bow),cz=z*(r+arch*bow),y=h*(u-.10*bow*u);
+      const c=base.clone().lerp(new THREE.Color(0x24543a),.62*(1-u)).multiplyScalar(.40+.95*u);
+      c.lerp(new THREE.Color(snowy?0xf4fdff:dry>.8?0xd8c67a:0xb6d65c),(snowy?.86:.42)*u*u);
+      for(const side of row===3?[0]:[-1,1]){pos.push(cx+sx*wide*w*side,y,cz+sz*wide*w*side);rgb.push(c.r,c.g,c.b);}
+    });
+    for(const j of [0,2,1,1,2,3,2,4,3,3,4,5,4,6,5])idx.push(start+j);
   }
   const geo=new THREE.BufferGeometry();
   geo.setIndex(idx);
@@ -724,18 +875,37 @@ export function makePalmTree(seed = 0): THREE.Group {
     nut.position.set(topX + Math.cos(a) * 0.22, topY - 0.15, Math.sin(a) * 0.22);
     g.add(nut);
   }
-  // Crown of fronds — flattened, drooping blades radiating out.
-  const frondMat = toonMat(0x2f8a3f);
-  const nFronds = 7;
+  // Crown: arched midribs carrying paired leaflets that shorten toward the tip and
+  // hang a little lower each step, merged into one mesh.
+  const pos: number[] = [], col: number[] = [], idx: number[] = [];
+  const deep = new THREE.Color(0x2b7440), lit = new THREE.Color(0x86b64c), c = new THREE.Color();
+  const nFronds = 11, steps = 13;
   for (let i = 0; i < nFronds; i++) {
-    const a = (i / nFronds) * Math.PI * 2 + rnd(3) * 0.6;
-    const frond = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.5, 4), frondMat);
-    frond.position.set(topX + Math.cos(a) * 0.75, topY + 0.15, Math.sin(a) * 0.75);
-    frond.rotation.z = Math.PI / 2 - 0.5;   // lay it near-horizontal, drooping
-    frond.rotation.y = -a;
-    frond.scale.set(1, 1, 0.4);   // flatten into a blade
-    g.add(frond);
+    const a = (i / nFronds) * Math.PI * 2 + rnd(i + 3) * 0.4;
+    const reach = 1.35 + rnd(i + 20) * 0.35, rise = i % 2 ? 0.62 : 0.28;
+    const dx = Math.cos(a), dz = Math.sin(a);
+    for (let k = 1; k <= steps; k++) {
+      const t = k / steps, r = reach * t;
+      const y = topY + 0.05 + rise * Math.sin(t * 1.9) - 0.95 * t * t;
+      const len = 0.42 * Math.sin(Math.min(1, t * 1.25 + 0.18) * Math.PI * 0.86) + 0.07;
+      for (const side of [-1, 1]) {
+        const b = pos.length / 3;
+        const bx = topX + dx * r, bz = dz * r, w = 0.055;
+        // Leaflet: rib edge, rib edge, then a tip swept forward and down
+        pos.push(bx - dx * w, y, bz - dz * w, bx + dx * w, y - 0.01, bz + dz * w,
+          bx + dx * len * 0.55 - dz * side * len, y - len * (0.30 + 0.35 * t), bz + dz * len * 0.55 + dx * side * len);
+        idx.push(b, b + 1, b + 2);
+        c.copy(deep).lerp(lit, 0.2 + 0.55 * t + 0.2 * rnd(i * 31 + k));
+        col.push(c.r * 0.78, c.g * 0.78, c.b * 0.78, c.r * 0.78, c.g * 0.78, c.b * 0.78, c.r, c.g, c.b);
+      }
+    }
   }
+  const crown = new THREE.BufferGeometry();
+  crown.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  crown.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  crown.setIndex(idx);
+  crown.computeVertexNormals();
+  g.add(new THREE.Mesh(crown, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.7 })));
   return g;
 }
 
@@ -1427,14 +1597,10 @@ export function makeMineCart(): THREE.Group {
 /** Cherry-blossom tree — a trunk under two soft pink canopy puffs. */
 export function makeCherryTree(): THREE.Group {
   const g = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, 0.62, 6), toonMat(0x6d4c33));
-  trunk.position.y = 0.31;
-  const blossom = 0xffb7d5;
-  const lo = new THREE.Mesh(new THREE.SphereGeometry(0.56, 8, 6), toonMat(blossom));
-  lo.scale.set(1, 0.85, 1); lo.position.y = 0.98;
-  const hi = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 6), toonMat(mixColor(blossom, 0xffffff, 0.22)));
-  hi.position.y = 1.4;
-  g.add(trunk, lo, hi);
+  const trees = makeTrees(1, 0xf3a3bd, 0x5d4038);
+  trees.place(0, 0, 1.05, 0);
+  trees.finalize();
+  g.add(...trees.meshes);
   return g;
 }
 

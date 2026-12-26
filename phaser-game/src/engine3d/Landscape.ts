@@ -1,7 +1,10 @@
+import { EARTH, EARTH_BUMP } from './NaturalGround';
 import * as THREE from 'three';
 import type { BuildingPlot, PropPlot } from './TerrainBuilder';
 import type { CityTileSpec } from './CityDetail3D';
 import { InteriorKit } from './InteriorKit';
+import { makeBushes, makePines, type BushSpot } from './Props';
+import { makeBoulders, type BoulderSpot } from './Stone';
 
 export const waterTiles = new Set([
   'WATER',
@@ -112,6 +115,13 @@ export function landscape(site: Site) {
   const cliff = sceneKey.startsWith('SunriseCliff');
   const summit = sceneKey === 'SacredPeakScene';
   const k = new InteriorKit(0x47a287);
+  const crags: BoulderSpot[] = [], frosted: BoulderSpot[] = [];
+  /** A solid rock tile: one standing stone with a smaller one fallen against it. */
+  const outcrop = (x: number, z: number, h: number, a: number, b: number, tint: number, frost: boolean) => {
+    const set = frost ? frosted : crags, spin = a * 6.28;
+    set.push({ x: x + (b - 0.5) * 0.12, y: h * 0.46, z: z + (a - 0.5) * 0.12, w: 1.22 + b * 0.34, h: h * 1.3, d: 1.14 + a * 0.3, yaw: spin, tint });
+    set.push({ x: x + Math.cos(spin) * 0.42, y: h * 0.17, z: z + Math.sin(spin) * 0.42, w: 0.62 + a * 0.3, h: h * 0.62, d: 0.56 + b * 0.26, yaw: spin * 2.3, tint });
+  };
   const g = ground.getContext('2d')!;
   const sx = ground.width / cols,
     sy = ground.height / rows;
@@ -380,8 +390,7 @@ export function landscape(site: Site) {
     }
     if (cliff && t === 'CLIFF') {
       const h = 0.95 + a * 0.85;
-      k.part('crag', x, z, h * 0.41, 1.25, 1.22, h, 0x784b37, b * 0.217);
-      k.part('stone', x, z, h * 0.89, 1.37, 1.27, h * 0.43, 0xb58861, a * 2);
+      outcrop(x, z, h, a, b, 0xa78c70, false);
     }
     if (t === 'GLOW' && !pinned.has(i)) {
       shade(x, z, 0.43, '#89ffcecc');
@@ -543,8 +552,8 @@ export function landscape(site: Site) {
     ) {
       const high = c === 0 || c === cols - 1 || r === 0;
       const h = high ? 1.15 + a * 0.48 : volcanic || sceneKey.startsWith('Rangrim') ? 0.52 + a * 0.63 : 0.55 + a * 0.3;
-      k.part('crag', x, z, h * 0.39, 1.23, 1.22, h, ice ? 0x658bbd : volcanic ? 0x49384a : 0x544151, a * 0.21);
-      k.part('stone', x, z, h * 0.856, 1.35, 1.32, h * 0.47, ice ? 0xb6e2f2 : volcanic ? 0x66485b : 0x7c6469, b * 3);
+      const buried = !cave && !ice && [at(c - 1, r), at(c + 1, r), at(c, r - 1), at(c, r + 1)].every(q => q === 'ROCK' || !q);
+      if (!buried) outcrop(x, z, h * (snowy && !cave ? 0.82 : 1), a, b, ice ? 0x86aacb : volcanic ? 0x66565a : snowy && !cave ? 0x8d8780 : 0x7f7274, (ice || snowy) && !cave);
       if (a > 0.68 && high) crystal(k, x, z + 0.17, 1.3, ice);
       shade(x, z, 0.88);
     } else if (t === 'BOULDER') {
@@ -598,8 +607,27 @@ export function landscape(site: Site) {
   }
   g.restore();
   const root = k.finish('landscape');
+  if (crags.length) root.add(makeBoulders(crags, 'rock'));
+  if (frosted.length) root.add(makeBoulders(frosted, 'snowy'));
   if (!summit) makeSurround(root, site, ice, cave, ocean);
   return root;
+}
+
+/** Same earth as the map itself, with bare rock showing through where a slope steepens. */
+function hillside(): THREE.MeshStandardMaterial {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, envMapIntensity: 0.28 });
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'varying vec3 vHill; varying vec3 vHillN;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHill=position; vHillN=normal;');
+    shader.fragmentShader = `varying vec3 vHill; varying vec3 vHillN;\nfloat pkRelief=0.;\n${EARTH}\n` + shader.fragmentShader
+      .replace('#include <color_fragment>', `
+        float hr; vec3 earth=pkEarth(vHill.xz,vColor.rgb,length(vViewPosition),pkRelief,hr);
+        float steep=smoothstep(.90,.74,normalize(vHillN).y+(pkNoise(vHill.xz*1.7)-.5)*.16);
+        vec3 crag=vec3(.27,.235,.20)*(.62+.6*pkNoise(vec2(vHill.x+vHill.z,vHill.y*5.)*2.2))*(.8+.4*pkNoise(vHill.xz*9.));
+        diffuseColor.rgb=mix(earth,crag,steep);`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + EARTH_BUMP);
+  };
+  mat.customProgramCacheKey = () => 'pk-hillside-v1';
+  return mat;
 }
 
 // Continue each exit into a shallow ring of terrain. The unplayable surround
@@ -607,12 +635,14 @@ export function landscape(site: Site) {
 function makeSurround(root: THREE.Group, site: Site, ice: boolean, cave: boolean, ocean: boolean) {
   const { cols, rows, kinds, snowy, sceneKey } = site;
   const k = new InteriorKit(0x386946);
+  const bushes: BushSpot[] = [];
+  const boulders: BoulderSpot[] = [], drifts: BoulderSpot[] = [], firs: { x: number; z: number; y: number; s: number }[] = [];
   const vertices: number[] = [],
     colors: number[] = [],
     indices: number[] = [];
   const coast = /Beach|Port|Coast|Haean|JejuCity|Pavilion/.test(sceneKey);
   const land = ice ? 0x769bb9 : cave ? 0x443641 : snowy ? 0xc5d9ec : coast ? 0xdfc89e : 0x76a858;
-  const distant = new THREE.Color(ice ? 0x6891ce : cave ? 0x2b2037 : snowy ? 0x86a7ca : 0x699488);
+  const distant = new THREE.Color(ice ? 0x6891ce : cave ? 0x2b2037 : snowy ? 0x9db9d4 : 0x4f8a48);
   function ground(x: number, z: number) {
     const i = THREE.MathUtils.clamp(Math.floor(x), 0, cols - 1);
     const j = THREE.MathUtils.clamp(Math.floor(z), 0, rows - 1);
@@ -621,11 +651,24 @@ function makeSurround(root: THREE.Group, site: Site, ice: boolean, cave: boolean
     const path = /^PATH|^ROAD|^DOCK|BRIDGE|GANGWAY|EXIT|GATE|CAVE/.test(tile);
     return { water, path };
   }
-  const skirt = 10;
+  const skirt = cave || ice ? 10 : 15;
+  // Rolling ground: heights come from smooth noise, so slopes read as hills rather than facets
+  const soft = (x: number, z: number) => {
+    const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
+    return THREE.MathUtils.lerp(THREE.MathUtils.lerp(hash(i, j), hash(i + 1, j), a), THREE.MathUtils.lerp(hash(i, j + 1), hash(i + 1, j + 1), a), b);
+  };
+  const height = (u: number, v: number) => {
+    const d = Math.max(0, -u, -v, u - cols, v - rows);
+    if (cave || ice) return Math.max(0, d - 1) * (0.1 + hash(u, v) * 0.24);
+    const swell = Math.max(0, d - 0.8) * (0.09 + soft(u * 0.23 + 9, v * 0.23) * 0.34);
+    return swell * (1 - 0.55 * THREE.MathUtils.smoothstep(d, 9, 15)) + soft(u * 0.7, v * 0.7) * 0.22 * Math.min(1, d * 0.4);
+  };
+  const normals: number[] = [];
   for (let z = -skirt; z < rows + skirt; z++)
     for (let x = -skirt; x < cols + skirt; x++) {
       if (x >= 0 && z >= 0 && x < cols && z < rows) continue;
       const { water, path } = ground(x, z);
+      if (water && !cave && !ice) continue;      // open water carries on in the far-land layer
       const s = hash(x, z),
         n = vertices.length / 3;
       for (const [u, v] of [
@@ -636,21 +679,34 @@ function makeSurround(root: THREE.Group, site: Site, ice: boolean, cave: boolean
       ]) {
         const d = Math.max(0, -u, -v, u - cols, v - rows);
         const edge = ground(u, v);
-        const h = edge.water || edge.path || v >= rows ? 0 : Math.max(0, d - 1) * (0.1 + hash(u, v) * 0.24);
+        const h = edge.water || edge.path || v >= rows ? 0 : height(u, v);
         vertices.push(u, h - 0.018, v);
-        const color = new THREE.Color(water ? 0x45aec3 : path ? (snowy ? 0xa9c2cb : cave ? 0x76605f : 0xcfae83) : land);
+        const flat = edge.water || edge.path || v >= rows;
+        const n3 = flat ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(height(u - 0.4, v) - height(u + 0.4, v), 0.8, height(u, v - 0.4) - height(u, v + 0.4)).normalize();
+        normals.push(n3.x, n3.y, n3.z);
+        const color = new THREE.Color(water ? 0x2f8199 : path ? (snowy ? 0xa9c2cb : cave ? 0x76605f : 0xcfae83) : land);
         color
-          .lerp(water ? new THREE.Color(0x2273a2) : distant, Math.min(d / 8, 1))
+          .lerp(water ? new THREE.Color(0x1c7fa6) : distant, Math.min(d / 8, 1))
           .multiplyScalar(0.97 + 0.06 * hash(u, v));
         colors.push(color.r, color.g, color.b);
       }
       indices.push(n, n + 2, n + 1, n, n + 3, n + 2);
       const dist = Math.max(-x, -z, x - cols + 1, z - rows + 1);
-      if (dist > 7 || water || path || s < 0.47) continue;
+      if (dist > (cave || ice ? 7 : 11) || water || path || s < 0.47) continue;
       const u = x + 0.5,
         v = z + 0.5;
       const h = z >= rows ? 0.19 : dist < 2 ? 0.44 : 1.04 + (dist - 1) * 0.29;
-      if (cave || coast || snowy) {
+      if (!cave && !ice && (coast || snowy)) {
+        const j = hash(x + 41, z - 17);
+        if (snowy) {
+          const slope = z >= rows ? 0 : Math.max(0, dist - 1) * 0.2;
+          if (dist > 1 && z < rows && j > 0.42) firs.push({ x: u + (j - 0.7) * 0.6, z: v, y: slope, s: 0.95 + s * 0.75 });
+          else drifts.push({ x: u, y: slope + h * 0.12, z: v, w: 2.3 + j, d: 1.9 + s * 0.6, h: h * (0.7 + j * 0.4), yaw: j * 6.28, tint: 0xdfeaf5 });
+        } else boulders.push({
+          x: u + (j - 0.5) * 0.7, y: h * 0.22, z: v, w: 1.15 + j * 0.9, d: 1.1 + s * 0.6, h: h * (0.7 + j * 0.8), yaw: j * 6.28,
+          tint: j > 0.6 ? 0xb3a285 : j > 0.3 ? 0x9c8f7b : 0x8a8178,
+        });
+      } else if (cave || coast || snowy) {
         k.part(
           'stone',
           u,
@@ -664,16 +720,34 @@ function makeSurround(root: THREE.Group, site: Site, ice: boolean, cave: boolean
         );
         if (snowy) k.part('stone', u, v, h * 0.76, 1.37, 1.33, h * 0.8, 0xeef7ff, s);
       } else {
-        k.part('stone', u, v, h * 0.44, 1.62, 1.57, h * 1.29, s > 0.7 ? 0x4b8e59 : 0x5c9b56, s);
-        k.part('stone', u - 0.29, v, h * 0.92, 1.26, 1.23, h * 0.73, s > 0.7 ? 0x7cb759 : 0x86bc57, s);
+        const j = hash(x + 41, z - 17);
+        bushes.push({
+          x: u + (j - 0.5) * 0.5, y: h * 0.55, z: v + (s - 0.7) * 0.8,
+          w: 1.75 + j * 0.5, d: 1.7 + s * 0.35, h: h * (1.35 + j * 0.45), yaw: j * 6.28,
+          tint: [0x4f9152, 0x5f9c50, 0x73ab50, 0x3f8052][Math.floor(j * 4)],
+        });
       }
     }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.setIndex(indices);
-  geo.computeVertexNormals();
-  const rim = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  if (cave || ice) geo.computeVertexNormals();
+  else geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  const rim = new THREE.Mesh(geo, cave || ice || snowy ? new THREE.MeshLambertMaterial({ vertexColors: true }) : hillside());
   rim.userData.noShadow = true;
   root.add(rim, k.finish('distant-hills'));
+  if (bushes.length) root.add(makeBushes(bushes));
+  if (boulders.length) root.add(makeBoulders(boulders, 'rock'));
+  if (drifts.length) root.add(makeBoulders(drifts, 'drift'));
+  if (firs.length) {
+    const wood = makePines(firs.length);
+    firs.forEach((f) => wood.place(f.x, f.z, f.s, f.x * 7 + f.z));
+    wood.finalize();
+    const m = new THREE.Matrix4();
+    for (const mesh of wood.meshes) {
+      firs.forEach((f, i) => { mesh.getMatrixAt(i, m); m.elements[13] += f.y; mesh.setMatrixAt(i, m); });
+      root.add(mesh);
+    }
+  }
 }

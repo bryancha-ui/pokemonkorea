@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { customForm } from '../data/CustomBattle';
+import { DexTracker } from './DexTracker';
 import { baseStatsFromData, PartyEntry, PartySystem, recomputeMaxHp } from './PartySystem';
 
 /**
@@ -52,7 +53,10 @@ export function purgeLegacyRemovedSpecies(registry: Phaser.Data.DataManager): bo
       const values = JSON.parse(raw) as string[];
       if (values.includes(retiredKey)) {
         changed = true;
-        registry.set(key, JSON.stringify(values.filter(v => v !== retiredKey)));
+        const kept = values.filter(v => v !== retiredKey);
+        // The entry became Noeryong, so its Pokédex record moves there too.
+        if (!kept.includes('noeryong')) kept.push('noeryong');
+        registry.set(key, JSON.stringify(kept));
       }
     } catch { /* leave malformed legacy data to the normal save recovery path */ }
   }
@@ -61,8 +65,18 @@ export function purgeLegacyRemovedSpecies(registry: Phaser.Data.DataManager): bo
     registry.remove('phase2Legendary');
     changed = true;
   }
+  changed = recordOwnedNoeryong(registry) || changed;
   changed = recoverMissingNabihalmang(registry) || changed;
   return changed;
+}
+
+/** Saves converted by an earlier version own Noeryong but lost its Pokédex record. */
+function recordOwnedNoeryong(registry: Phaser.Data.DataManager): boolean {
+  const owned = [...PartySystem.get(registry), ...PartySystem.getBox(registry)]
+    .some(entry => entry?.spriteKey === 'noeryong');
+  if (!owned || DexTracker.isCaught(registry, 'noeryong')) return false;
+  DexTracker.markCaught(registry, 'noeryong');
+  return true;
 }
 
 /**

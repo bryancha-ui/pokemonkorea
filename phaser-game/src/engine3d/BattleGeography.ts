@@ -18,6 +18,7 @@ import {
 } from './BattleSurfacePBR';
 import Phaser from 'phaser';
 import * as THREE from 'three';
+import { makeTurf } from './Turf';
 import { makeGrassTufts, makePines, makeRocks, makeTrees } from './Props';
 import type { EnvProfile } from './ThreeStage';
 
@@ -57,12 +58,12 @@ const THEMES: Record<Geography, OutdoorBattleTheme> = {
   },
   gorge: {
     geography: 'gorge', environment: 'battle',
-    center: 0x7d8d65, middle: 0x777665, edge: 0x5d574d, spot: 0xb9a178,
+    center: 0x82a05a, middle: 0x6f8f4c, edge: 0x527040, spot: 0xb9a178,
     rim: 0x615a50, tree: 0x486d3d, rock: 0x756e64, accent: 0x57aee0,
   },
   mountain: {
     geography: 'mountain', environment: 'battle',
-    center: 0x8b896a, middle: 0x77735c, edge: 0x5a564b, spot: 0xb9a67f,
+    center: 0x8ea258, middle: 0x74904a, edge: 0x55743c, spot: 0xb9a67f,
     rim: 0x686258, tree: 0x345e3b, rock: 0x7c7569, accent: 0xd8cfb0,
   },
   coast: {
@@ -133,7 +134,7 @@ const THEMES: Record<Geography, OutdoorBattleTheme> = {
 };
 
 const SCENE_GEOGRAPHY: Record<string, Geography> = {
-  RouteScene: 'mountain',
+  RouteScene: 'meadow',
   Route2Scene: 'woodland',
   Route3Scene: 'gorge',
   Route4Scene: 'coast',
@@ -706,6 +707,18 @@ export function buildGeographicBattleArena(root: THREE.Group, chosen?: OutdoorBa
     const ground = new THREE.Mesh(new THREE.CircleGeometry(11, 64), groundMat);
     ground.rotation.x = -Math.PI / 2;
     root.add(ground);
+    if (['meadow', 'woodland', 'forest', 'wetland', 'gorge', 'mountain'].includes(theme.geography) && groundMat.map) {
+      // Mown short where the Pokémon stand, left to grow towards the rim
+      const grow = new Float32Array(22 * 22);
+      for (let i = 0; i < grow.length; i++) {
+        const r = Math.hypot(i % 22 - 10.5, Math.floor(i / 22) - 10.5);
+        grow[i] = r > 10.4 ? 0 : 0.42 + 0.95 * THREE.MathUtils.smoothstep(r, 4.2, 8.5);
+      }
+      const turf = makeTurf(groundMat.map, 22, 22, grow, undefined, { x: -11, z: -11 });
+      root.add(turf.mesh);
+      const focus = { x: 0, z: 3 };
+      registerArenaAnimator(root, (t) => turf.update(t, focus));
+    }
   }
 
   addTerracePerimeter(root, theme);

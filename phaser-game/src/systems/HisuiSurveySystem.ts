@@ -3,6 +3,8 @@ import { dexEntry, dexKeyFor, POKEDEX } from '../data/Pokedex';
 import { DexTracker } from './DexTracker';
 import { Inventory, formatMoney } from './Items';
 import { t, pokeName } from './i18n';
+import { hudNote } from './FieldHud';
+import { esc } from './GameUi';
 import { mobileSafeInsets } from './TouchControls';
 import { sfxConfirm, sfxItemGet } from './UiSfx';
 
@@ -529,94 +531,13 @@ export interface HisuiToastOptions {
   holdMs?: number;
 }
 
-/**
- * Non-intrusive Onnuri ink-and-hanji scroll toast notification that safely cancels
- * camera zoom and marks children `no3d` so OverworldMirror never kidnaps UI banners.
- */
+/** A brief word at the top of the screen, over the canvas so no camera can move it. */
 export function showHisuiToast(scene: Phaser.Scene, opts: HisuiToastOptions): void {
   if (!scene || !scene.sys || !scene.scene.isActive()) return;
-  const prev = (scene as unknown as { __hisuiToast?: Phaser.GameObjects.Container }).__hisuiToast;
-  if (prev && prev.active) prev.destroy(true);
-
-  const designW = scene.scale.width;
-  const designH = scene.scale.height;
-  const safe = mobileSafeInsets(designW, designH);
-  const uiScale = Math.min(1.25, fontScaleForScene(scene));
-  const camera = scene.cameras?.main;
-  if (!camera) return;
-  const zoom = Math.max(0.01, camera.zoom || 1);
-  const camCx = camera.x + camera.width / 2;
-  const camCy = camera.y + camera.height / 2;
-  const toCamX = (x: number) => camCx + (x - camCx) / zoom;
-  const toCamY = (y: number) => camCy + (y - camCy) / zoom;
-
-  const width = Math.min(400 * uiScale, Math.max(260, safe.right - safe.left - 32));
-  const height = (opts.subtitle ? 58 : 44) * uiScale;
-  const screenX = safe.right - width / 2 - 16;
-  const screenY = safe.top + height / 2 + 54;
-  const accent = opts.accent ?? 0xe6bc56;
-
-  const container = scene.add.container(toCamX(screenX + 24), toCamY(screenY))
-    .setScrollFactor(0)
-    .setDepth(620)
-    .setAlpha(0)
-    .setScale(1 / zoom)
-    .setData('no3d', true);
-  (scene as unknown as { __hisuiToast?: Phaser.GameObjects.Container }).__hisuiToast = container;
-
-  const bg = scene.add.rectangle(0, 0, width, height, 0x101a2d, 0.94)
-    .setScrollFactor(0)
-    .setStrokeStyle(1.8, accent, 0.95)
-    .setData('no3d', true);
-  const seal = scene.add.rectangle(-width / 2 + 34 * uiScale, 0, 56 * uiScale, height - 12 * uiScale, accent, 0.22)
-    .setScrollFactor(0)
-    .setStrokeStyle(1.2, accent, 0.9)
-    .setData('no3d', true);
-  const badgeTxt = scene.add.text(-width / 2 + 34 * uiScale, 0, opts.badge, {
-    fontSize: `${Math.round(11 * uiScale)}px`,
-    color: '#fff4cf',
-    fontStyle: 'bold',
-  }).setOrigin(0.5).setScrollFactor(0).setData('no3d', true);
-
-  const textX = -width / 2 + 70 * uiScale;
-  const titleTxt = scene.add.text(textX, opts.subtitle ? -9 * uiScale : 0, opts.title, {
-    fontSize: `${Math.round(13 * uiScale)}px`,
-    color: '#fbf5e6',
-    fontStyle: 'bold',
-    fixedWidth: width - 82 * uiScale,
-  }).setOrigin(0, 0.5).setScrollFactor(0).setData('no3d', true);
-
-  container.add([bg, seal, badgeTxt, titleTxt]);
-
-  if (opts.subtitle) {
-    const subTxt = scene.add.text(textX, 11 * uiScale, opts.subtitle, {
-      fontSize: `${Math.round(10.5 * uiScale)}px`,
-      color: '#dfd2b5',
-      fixedWidth: width - 82 * uiScale,
-    }).setOrigin(0, 0.5).setScrollFactor(0).setData('no3d', true);
-    container.add(subTxt);
-  }
-
+  // Pale accents are for rims; a badge carries white text and needs a deeper one
+  const c = opts.accent ?? 0xb98a2c, f = (sh: number) => Math.min(170, Math.round(((c >> sh) & 255) * 0.78));
   sfxItemGet(scene);
-  scene.tweens.add({
-    targets: container,
-    alpha: 1,
-    x: toCamX(screenX),
-    duration: 210,
-    ease: 'Cubic.Out',
-    onComplete: () => {
-      scene.time.delayedCall(opts.holdMs ?? 2300, () => {
-        if (!container.active) return;
-        scene.tweens.add({
-          targets: container,
-          alpha: 0,
-          y: toCamY(screenY - 12),
-          duration: 220,
-          onComplete: () => container.destroy(true),
-        });
-      });
-    },
-  });
+  hudNote(scene, `<strong>${esc(opts.badge)}</strong><span><b>${esc(opts.title)}</b>${opts.subtitle ? `<small>${esc(opts.subtitle)}</small>` : ''}</span>`, `rgb(${f(16)},${f(8)},${f(0)})`, opts.holdMs ?? 2300);
 }
 
 /**

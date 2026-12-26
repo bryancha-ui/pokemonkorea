@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { daylight } from './Daylight';
 
 type Surface = 'fur' | 'feather' | 'cloth' | 'leaf' | 'wood' | 'metal' | 'eye' | 'spectral' | 'skin';
 
@@ -30,6 +31,8 @@ function attachHisuiWatercolorShader(
     rimStrength: number;
     celQuantize: number;
     cacheKey: string;
+    /** Grounded base by day; street-lamp wash and lit glass after dark. */
+    building?: boolean;
   },
 ): void {
   const contourS = opts.contourStrength.toFixed(3);
@@ -37,6 +40,31 @@ function attachHisuiWatercolorShader(
   const celQ = opts.celQuantize.toFixed(3);
 
   material.onBeforeCompile = (shader) => {
+    if (opts.building) {
+      shader.uniforms.uPkNight = daylight.night;
+      shader.vertexShader = 'varying vec3 vPkWorld;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vPkWorld = ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
+        #else
+          vPkWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
+        #endif`);
+      shader.fragmentShader = 'uniform float uPkNight;\nvarying vec3 vPkWorld;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `{
+        float h = max( 0.0, vPkWorld.y );
+        outgoingLight *= mix( 0.74, 1.0, smoothstep( 0.05, 1.1, h ) );
+        float up = inverseTransformDirection( normal, viewMatrix ).y;
+        // Lamps stand below the eaves: walls and roof undersides catch them, tiles do not
+        float wash = ( 0.62 * exp( -h * 0.42 ) + 0.10 * exp( -h * 0.10 ) ) * clamp( 0.85 - up, 0.0, 1.25 );
+        outgoingLight += diffuseColor.rgb * vec3( 1.0, 0.60, 0.27 ) * wash * uPkNight;
+        // Teal glazing glows from inside, floor by floor
+        vec3 a = diffuseColor.rgb;
+        float glass = smoothstep( 1.25, 1.7, min( a.g, a.b ) / max( 0.02, a.r ) ) * smoothstep( 0.72, 0.9, a.g / max( 0.02, a.b ) )
+          * smoothstep( 0.12, 0.3, a.g ) * ( 1.0 - smoothstep( 0.3, 0.7, abs( up ) ) );
+        vec3 room = floor( vPkWorld * vec3( 1.1, 1.3, 1.1 ) );
+        float lit = 0.45 + 0.55 * smoothstep( 0.2, 0.9, fract( sin( dot( room, vec3( 12.99, 78.23, 37.72 ) ) ) * 43758.5 ) );
+        outgoingLight += mix( a, vec3( 1.0, 0.80, 0.48 ), 0.30 ) * glass * lit * 0.34 * uPkNight;
+      }
+      #include <opaque_fragment>`);
+    }
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `float pkNdotV = clamp( dot( geometryNormal, geometryViewDir ), 0.0, 1.0 );
@@ -340,7 +368,8 @@ export function paintUntexturedArchitecture(root: THREE.Object3D, propId: string
     contourStrength: 0.34,
     rimStrength: 0.15,
     celQuantize: 0.28,
-    cacheKey: 'pk-hisui-arch-v1',
+    cacheKey: 'pk-hisui-arch-v2',
+    building: true,
   });
   archMat.userData.pkArchMaterial = true;
 
@@ -453,7 +482,8 @@ export function applyArchitecturalMaterials(root: THREE.Object3D, propId: string
           contourStrength: 0.34,
           rimStrength: 0.15,
           celQuantize: 0.28,
-          cacheKey: 'pk-hisui-arch-v1',
+          cacheKey: 'pk-hisui-arch-v2',
+    building: true,
         });
         next.userData.pkArchMaterial = true;
         cache.set(mat, next);
@@ -477,7 +507,8 @@ export function applyArchitecturalMaterials(root: THREE.Object3D, propId: string
           contourStrength: 0.34,
           rimStrength: 0.15,
           celQuantize: 0.28,
-          cacheKey: 'pk-hisui-arch-v1',
+          cacheKey: 'pk-hisui-arch-v2',
+    building: true,
         });
         next.userData.pkArchMaterial = true;
         cache.set(mat, next);

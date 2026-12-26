@@ -194,6 +194,10 @@ function ensureAllBaseStats(entries: PartyEntry[]): boolean {
     if (remastered && entry.spriteUrl !== remastered) {
       entry.spriteUrl = remastered;
       changed = true;
+    } else if (!entry.spriteUrl) {
+      // A save without a picture address left an empty portrait in the party.
+      const url = dataForEntry(entry)?.spriteUrl ?? dexEntry(dexKeyFor(entry.spriteKey))?.spriteUrl;
+      if (url) { entry.spriteUrl = url; changed = true; }
     }
     // Old saves created starters with their entire authored four-move catalog
     // at level 5. Migrate only uncurated pre-level-7 local Pokémon; TM choices

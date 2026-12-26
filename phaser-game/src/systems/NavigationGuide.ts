@@ -1,28 +1,18 @@
 import Phaser from 'phaser';
+import { isTouchDevice } from './TouchControls';
 import { t } from './i18n';
 import { currentQuest, completedQuestMilestones, selectActiveNorthernProvince } from './QuestGuide';
-import { mobileSafeInsets } from './TouchControls';
-import { fontScaleForScene } from './UiScale';
+import { FieldHud } from './FieldHud';
+import { Sheet, addStyle, backButton, esc } from './GameUi';
+import { sfxConfirm, sfxMove } from './UiSfx';
 import { BADGES } from '../data/Badges';
 import { isNorthStoryUnlocked, mapaeCount } from '../data/Mapae';
 import { HWANGEUM_STORY } from './HwangeumStory';
 
-// ── Beginner-Friendly Global Navigation & Route Guide ────────────────────────
-// Installs a Pokémon-Violet-style glassmorphic Navigation HUD + interactive
-// Beginner & Route Guide modal across every playable overworld map in the game.
-//
-// Key mobile & stage-progression guarantees:
-//   1. Camera-zoom compensation (`applyScreenTransform`): Phaser 3 scales
-//      `scrollFactor(0)` containers around `(W/2, H/2)` by `cameras.main.zoom`
-//      (`1.4..2.0`), which previously projected `(12, 12)` to negative screen
-//      coordinates off the top-left corner. Applying `1/zoom` keeps `(0, 0)` of
-//      the HUD and modal pinned to exact design-screen pixels on every device.
-//   2. Mobile `fontScaleForScene` layout adaptation: card width, wrap bounds and
-//      modal sections expand/reflow dynamically when `UiScale` enlarges text up
-//      to `2×` on phones.
-//   3. Real-time stage progression: listens to `registry.events` (`changedata` /
-//      `setdata`) and includes full sub-stage / mission / League floor state over
-//      the complete 134-scene Onnuri + Jeju + Northern 어사대 world graph.
+// ── Finding the way ──────────────────────────────────────────────────────────
+// A compass and two lines of text in the corner of every map: what to do next,
+// which way it lies, and how far. The compass opens a page with the whole route
+// and the controls. Follows the registry, so it turns the moment the story does.
 
 const NON_OVERWORLD_SCENES = new Set<string>([
   'OpenWorldScene',
@@ -830,26 +820,20 @@ function readScenePlayerPos(scene: Phaser.Scene): { x: number; y: number } | nul
   return null;
 }
 
-/**
- * Pin a `scrollFactor(0)` container to exact design-screen coordinates `(screenX, screenY)`
- * regardless of `cameras.main.zoom`. Without this, Phaser scales `scrollFactor(0)` objects
- * around `(W/2, H/2)` by `camera.zoom`, pushing `(12, 12)` off the top-left of the screen!
- */
-function applyScreenTransform(
-  container: Phaser.GameObjects.Container,
-  screenX: number,
-  screenY: number,
-  scene: Phaser.Scene,
-): number {
-  const W = scene.scale.width;
-  const H = scene.scale.height;
-  const rawZoom = scene.cameras?.main?.zoom;
-  const zoom = typeof rawZoom === 'number' && Number.isFinite(rawZoom) && rawZoom > 0 ? rawZoom : 1;
-  const s = 1 / zoom;
-  container.setScale(s);
-  container.setPosition(W * 0.5 * (1 - s) + screenX * s, H * 0.5 * (1 - s) + screenY * s);
-  return zoom;
-}
+const GUIDE_STYLE = String.raw`
+.ng{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:56u;min-height:0}
+.ng section{display:flex;flex-direction:column;gap:14u;min-height:0}.ng p{max-width:32em}
+.ng-way{list-style:none;margin:8u 0 0;padding:0}
+.ng-way li{position:relative;padding:0 0 18u 34u}
+.ng-way li::before{content:"";position:absolute;left:6u;top:6u;width:12u;height:12u;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2u var(--soft)}
+.ng-way li:not(:last-child)::after{content:"";position:absolute;left:11u;top:24u;bottom:0;border-left:2u solid rgba(195,202,214,.4)}
+.ng-way .now::before{background:var(--jade);box-shadow:0 0 0 4u rgba(108,201,182,.35)}.ng-way .end::before{background:var(--red);box-shadow:0 0 0 2u var(--cream)}
+.ng-way small{display:block}
+.ng-keys{display:grid;grid-template-columns:1fr 1fr;gap:9u 22u}.ng-keys div{display:flex;align-items:center;gap:12u}
+.ng-keys kbd{flex:none;min-width:58u;text-align:center;font:700 14u/1 system-ui,sans-serif;color:var(--ink);background:var(--cream);border-radius:6u;padding:7u 8u}
+.ng-done{margin:0;padding-left:18u;color:var(--soft)}
+.gu.low .ng{gap:30u}.gu.low .ng-keys{gap:5u 14u}.gu.low .ng-way li{padding-bottom:9u}
+`;
 
 function shouldMountOnScene(scene: Phaser.Scene): boolean {
   const key = scene.scene.key;
@@ -871,23 +855,6 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
     }
   }
 
-  // `installFontScaling` multiplies scene.add.text fontSize by `S = fontScaleForScene(scene)`
-  // (1.0 on desktop, up to 2.0 on compact phones). Scale card dimensions & padding
-  // with `S`, while slightly moderating base font sizes on mobile so the HUD stays
-  // compact, crisp, and completely unclipped inside the top-left safe zone.
-  const S = Math.max(1, fontScaleForScene(scene));
-  const isMobile = S > 1.08;
-  const fullCardW = Math.min(540, Math.round(336 + (S - 1) * 196));
-  const miniCardW = Math.min(344, Math.round(212 + (S - 1) * 124));
-  const padX = Math.round(13 + (S - 1) * 5);
-  const padTop = Math.round(9 + (S - 1) * 4);
-  const emblemR = Math.round(10 + (S - 1) * 4);
-  const emblemCx = padX + emblemR;
-  const headerLeft = emblemCx + emblemR + Math.round(8 + (S - 1) * 3);
-  const btnH = Math.round(18 + (S - 1) * 10);
-  const btnW = Math.round(20 + (S - 1) * 10);
-  const headerRowCy = padTop + Math.round(btnH * 0.5);
-
   const COLLAPSE_KEY = 'pk_nav_hud_collapsed';
   let collapsed = false;
   try { collapsed = localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { /* ignore */ }
@@ -896,385 +863,131 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
     try { localStorage.setItem(COLLAPSE_KEY, val ? '1' : '0'); } catch { /* ignore */ }
   };
 
-  const tagUi = <T extends Phaser.GameObjects.GameObject>(obj: T): T => {
-    const anyObj = obj as unknown as { setScrollFactor?: (x: number, y?: number) => void; setData?: (k: string, v: unknown) => void };
-    anyObj.setScrollFactor?.(0, 0);
-    anyObj.setData?.('no3d', true);
-    return obj;
-  };
-
-  // Base font sizes before UiScale's `× S` multiplier (`10px × 2.0 = 20px` on phone).
-  const titleFont = isMobile ? '10.5px' : '12px';
-  const stepFont = isMobile ? '9.5px' : '11.5px';
-  const compassFont = isMobile ? '9.5px' : '11px';
-  const pillFont = isMobile ? '9px' : '10.5px';
-  const collapseFont = isMobile ? '11px' : '13px';
-  const iconFont = isMobile ? '10.5px' : '12.5px';
-
-  const headerText = tagUi(scene.add.text(headerLeft, padTop, '', {
-    fontSize: titleFont, color: '#ffe57f', fontStyle: 'bold',
-    stroke: '#040a16', strokeThickness: 2,
-    wordWrap: { width: fullCardW - headerLeft - 90, useAdvancedWrap: true },
-  }));
-  const stepText = tagUi(scene.add.text(padX, 32, '', {
-    fontSize: stepFont, color: '#eef6ff',
-    stroke: '#040a16', strokeThickness: 2,
-    wordWrap: { width: fullCardW - padX * 2, useAdvancedWrap: true },
-    lineSpacing: Math.round(2 * S),
-  }));
-  const compassText = tagUi(scene.add.text(padX, 64, '', {
-    fontSize: compassFont, color: '#7ee6ff', fontStyle: 'bold',
-    stroke: '#040a16', strokeThickness: 2,
-    wordWrap: { width: fullCardW - padX * 2, useAdvancedWrap: true },
-  }));
-
-  const helpPillBg = tagUi(scene.add.graphics());
-  const helpPillTxt = tagUi(scene.add.text(fullCardW - 36, headerRowCy, t('? [N]', '? 가이드', '? [N]'), {
-    fontSize: pillFont, color: '#0d1626', fontStyle: 'bold',
-  }).setOrigin(1, 0.5));
-
-  const collapseBtnBg = tagUi(scene.add.graphics());
-  const collapseBtnTxt = tagUi(scene.add.text(fullCardW - padX, headerRowCy, collapsed ? '+' : '−', {
-    fontSize: collapseFont, color: '#ffe57f', fontStyle: 'bold',
-  }).setOrigin(0.5));
-
-  const panel = tagUi(scene.add.graphics());
-  const emblem = tagUi(scene.add.graphics());
-  const emblemIcon = tagUi(scene.add.text(emblemCx, headerRowCy, '🧭', { fontSize: iconFont }).setOrigin(0.5));
-
-  const hitZone = tagUi(scene.add.rectangle(fullCardW / 2, 42, fullCardW, 84, 0xffffff, 0.001)
-    .setInteractive({ useHandCursor: true }));
-  const collapseHit = tagUi(scene.add.rectangle(fullCardW - padX, headerRowCy, btnW + 10, btnH + 10, 0xffffff, 0.001)
-    .setInteractive({ useHandCursor: true }));
-
-  const hud = scene.add.container(14, 14, [
-    panel, emblem, emblemIcon, headerText, helpPillBg, helpPillTxt,
-    collapseBtnBg, collapseBtnTxt, stepText, compassText, hitZone, collapseHit,
-  ]).setScrollFactor(0).setDepth(420);
-  hud.setData('no3d', true);
-
-  let modal: Phaser.GameObjects.Container | null = null;
   const field = scene as Phaser.Scene & {terrainTiles3D?: unknown; interior3D?: boolean};
   const outdoor = !!field.terrainTiles3D && !field.interior3D && scene.scene.key !== 'DolmoeRuinsScene';
-  const toggleView = () => scene.registry.set('overheadView', !scene.registry.get('overheadView'));
-  const tools = tagUi(scene.add.container(0, 0));
-  if (outdoor) {
-    const button = (label: string, x: number, callback: () => void) => {
-      const text = tagUi(scene.add.text(x, 0, label, {
-        fontSize: isMobile ? '11px' : '13px', color: '#ffe6a2', fontStyle: 'bold',
-        padding: { x: 12, y: 8 },
-      })).setInteractive({ useHandCursor: true }).on('pointerdown', callback);
-      const bg = tagUi(scene.add.graphics()).fillStyle(0x091428, .87).fillRoundedRect(x, 0, text.width, text.height, 12);
-      tools.add([bg, text]);
-      return text.width;
-    };
-    button(t('View', '시점', '視点') + (isMobile ? '' : '  V'), 0, toggleView);
-    hud.add(tools);
-  }
-  let lastSig = '';
-  let lastZoom = -1;
+  const toggleView = () => { sfxMove(scene); scene.registry.set('overheadView', !scene.registry.get('overheadView')); };
 
-  const place = () => {
-    const W = scene.scale.width;
-    const H = scene.scale.height;
-    const safe = mobileSafeInsets(W, H);
-    const sx = safe.left + 14;
-    const sy = safe.top + 14;
-    lastZoom = applyScreenTransform(hud, sx, sy, scene);
-    if (modal) applyScreenTransform(modal, 0, 0, scene);
+  const hud = FieldHud.of(scene), corner = hud.part('way');
+  const way = document.createElement('button');
+  way.type = 'button';
+  way.className = 'fh-way';
+  way.setAttribute('aria-label', t('Adventure guide', '모험 길잡이', '冒険ガイド'));
+  way.innerHTML = '<span class="fh-dial"><i></i></span><span class="fh-words"><b></b><span></span><small></small></span>';
+  const dial = way.querySelector<HTMLElement>('.fh-dial')!, needle = dial.querySelector<HTMLElement>('i')!, words = way.querySelector<HTMLElement>('.fh-words')!;
+  const row = document.createElement('div');
+  row.className = 'fh-row';
+  const small = (label: string, key: string, act: () => void): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'fh-key';
+    b.innerHTML = `${esc(label)}<kbd>${key}</kbd>`;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); act(); });
+    row.appendChild(b);
+    return b;
+  };
+  way.addEventListener('pointerdown', e => { e.preventDefault(); openGuide(); });
+  small(t('Guide', '길잡이', 'ガイド'), 'N', () => openGuide());
+  if (outdoor) small(t('View', '시점', '視点'), 'V', toggleView);
+  small(t('Chronicle', '비록', '秘録'), 'J', () => { window.dispatchEvent(new Event('pokemonkorea:onnuri-chronicle')); });
+  small(t('Bond', '교감', '絆'), 'Y', () => { window.dispatchEvent(new Event('pokemonkorea:onnuri-bond')); });
+  if (isTouchDevice()) {
+    const foldBtn = document.createElement('button');
+    foldBtn.type = 'button';
+    foldBtn.className = 'fh-key';
+    foldBtn.setAttribute('aria-label', t('Toggle directions', '안내 접기/펼치기', 'ナビ切替'));
+    const syncFoldLabel = () => { foldBtn.textContent = collapsed ? '▾' : '▴'; };
+    syncFoldLabel();
+    foldBtn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      sfxMove(scene);
+      persistCollapsed(!collapsed);
+      syncFoldLabel();
+      lastSig = '';
+      redrawCard();
+    });
+    row.appendChild(foldBtn);
+  }
+  corner.prepend(way, row);
+
+  let guide: Sheet | null = null;
+  let lastSig = '', turn = 0;
+  const ANGLES: Record<string, number> = { '↑': 0, '↗': 45, '→': 90, '↘': 135, '↓': 180, '↙': 225, '←': 270, '↖': 315 };
+
+  /** Everything the player needs to know about where to go, in plain parts. */
+  const survey = () => {
+    const quest = currentQuest(scene.registry, scene.scene.key);
+    const resolved = resolveStoryTarget(scene.registry, scene.scene.key);
+    const route = findShortestRoute(scene.scene.key, resolved.targetScene, scene.registry);
+    const pos = readScenePlayerPos(scene), hereNow = scene.scene.key === resolved.targetScene;
+    let line = resolved.localAction, sub = quest.destination, angle: number | null = null, arrived = false;
+    if (hereNow && resolved.localPoint && pos) {
+      const dx = resolved.localPoint.x - pos.x, dy = resolved.localPoint.y - pos.y, far = Math.round(Math.hypot(dx, dy) / 32);
+      arrived = far <= 2;
+      angle = (Math.atan2(dx, -dy) * 180) / Math.PI;
+      sub = compassDirectionText(dx, dy).replace(/^[^\p{L}\p{N}]+/u, '');
+    } else if (!hereNow && route.nextEdge) {
+      line = t(route.nextEdge.dirEn, route.nextEdge.dirKo, route.nextEdge.dirJa);
+      angle = ANGLES[route.nextEdge.arrow] ?? null;
+    }
+    if (!hereNow && route.chain.length > 1) {
+      sub = route.chain.slice(1, 4).map(sceneLabel).join(' → ') + (route.chain.length > 4 ? ` → ${sceneLabel(resolved.targetScene)}` : '');
+    }
+    return { quest, resolved, route, line, sub, angle, arrived };
   };
 
   const redrawCard = () => {
-    const quest = currentQuest(scene.registry, scene.scene.key);
-    const resolved = resolveStoryTarget(scene.registry, scene.scene.key);
-    const route = findShortestRoute(scene.scene.key, resolved.targetScene, scene.registry);
-    const pos = readScenePlayerPos(scene);
-
-    const activeW = collapsed ? miniCardW : fullCardW;
-    const rawTitle = quest.progress ? `${quest.title} (${quest.progress})` : quest.title;
-    const compactProgress = quest.progress ? quest.progress.split(' · ')[0] : '';
-    const titleLine = collapsed
-      ? (compactProgress
-        ? `${quest.title.length > 7 ? `${quest.title.slice(0, 6)}…` : quest.title} (${compactProgress})`
-        : (rawTitle.length > 13 ? `${rawTitle.slice(0, 12)}…` : rawTitle))
-      : rawTitle;
-    let navLine = '';
-    if (collapsed) {
-      navLine = '';
-    } else if (scene.scene.key === resolved.targetScene) {
-      navLine = resolved.localAction;
-    } else if (route.nextEdge) {
-      const nextStepDir = t(route.nextEdge.dirEn, route.nextEdge.dirKo, route.nextEdge.dirJa);
-      navLine = `${route.nextEdge.arrow} ${nextStepDir}`;
-    } else {
-      navLine = resolved.localAction;
+    const w = survey();
+    if (w.angle !== null) {
+      // Turn the short way round
+      turn += ((w.angle - turn) % 360 + 540) % 360 - 180;
+      needle.style.transform = `rotate(${turn.toFixed(1)}deg)`;
     }
-
-    let compassLine = '';
-    if (scene.scene.key === resolved.targetScene && resolved.localPoint && pos) {
-      compassLine = `📍 ${compassDirectionText(resolved.localPoint.x - pos.x, resolved.localPoint.y - pos.y)}`;
-    } else if (route.chain.length > 1) {
-      const compactChain = route.chain.slice(0, 4).map(sceneLabel).join(' → ')
-        + (route.chain.length > 4 ? ` → ${sceneLabel(resolved.targetScene)}` : '');
-      compassLine = `🗺️ ${compactChain}`;
-    } else {
-      compassLine = `📍 ${quest.destination}`;
-    }
-
-    const sig = `${collapsed}|${titleLine}|${navLine}|${compassLine}|${resolved.targetScene}`;
+    dial.classList.toggle('here', w.arrived);
+    const sig = `${collapsed}|${w.quest.title}|${w.quest.progress ?? ''}|${w.line}|${w.sub}`;
     if (sig === lastSig) return;
     lastSig = sig;
-
-    helpPillTxt.setText(collapsed ? '?' : t('? [N]', '? 가이드', '? [N]'));
-    const pillPadX = Math.round(7 * S);
-    const pillW = Math.ceil(helpPillTxt.width) + pillPadX * 2;
-    const collapseX = activeW - padX - Math.round(btnW * 0.5);
-    const pillRight = collapseX - Math.round(btnW * 0.5) - Math.round(6 * S);
-    const pillLeft = pillRight - pillW;
-
-    headerText.setPosition(headerLeft, padTop);
-    headerText.setWordWrapWidth(Math.max(68, pillLeft - headerLeft - Math.round(8 * S)));
-    headerText.setText(titleLine);
-
-    stepText.setWordWrapWidth(activeW - padX * 2);
-    stepText.setVisible(!collapsed).setText(navLine);
-    compassText.setWordWrapWidth(activeW - padX * 2);
-    compassText.setVisible(!collapsed).setText(compassLine);
-    collapseBtnTxt.setText(collapsed ? '+' : '−');
-
-    const minHeaderBottom = padTop + Math.max(btnH, emblemR * 2);
-    const headerBottom = Math.max(minHeaderBottom, padTop + Math.ceil(headerText.height));
-    let totalH = headerBottom + padTop;
-    if (!collapsed) {
-      stepText.setPosition(padX, headerBottom + Math.round(5 * S));
-      const stepBottom = stepText.y + Math.ceil(stepText.height);
-      compassText.setPosition(padX, stepBottom + Math.round(4 * S));
-      totalH = compassText.y + Math.ceil(compassText.height) + padTop;
-    }
-
-    tools.y = totalH + 7;
-    const radius = Math.round(13 + (S - 1) * 4);
-    panel.clear();
-    panel.fillStyle(0x020612, 0.42);
-    panel.fillRoundedRect(2, 4, activeW, totalH, radius);
-    panel.fillStyle(0x091428, 0.88);
-    panel.fillRoundedRect(0, 0, activeW, totalH, radius);
-    panel.fillStyle(0xffffff, 0.05);
-    panel.fillRoundedRect(2, 2, activeW - 4, Math.min(28, Math.round(totalH * 0.4)), Math.max(6, radius - 2));
-    panel.lineStyle(1.6, 0xf4c84b, 0.9);
-    panel.strokeRoundedRect(0, 0, activeW, totalH, radius);
-
-    emblem.clear();
-    emblem.fillStyle(0xf7c948, 0.95);
-    emblem.fillCircle(emblemCx, headerRowCy, emblemR);
-    emblemIcon.setPosition(emblemCx, headerRowCy);
-
-    collapseBtnBg.clear();
-    collapseBtnBg.fillStyle(0x182d52, 0.95);
-    collapseBtnBg.fillRoundedRect(collapseX - btnW / 2, headerRowCy - btnH / 2, btnW, btnH, Math.round(6 * S));
-    collapseBtnBg.lineStyle(1, 0xf4c84b, 0.72);
-    collapseBtnBg.strokeRoundedRect(collapseX - btnW / 2, headerRowCy - btnH / 2, btnW, btnH, Math.round(6 * S));
-    collapseBtnTxt.setPosition(collapseX, headerRowCy);
-    collapseHit.setPosition(collapseX, headerRowCy).setSize(btnW + 12, btnH + 12);
-
-    helpPillBg.clear();
-    helpPillBg.fillStyle(0xf7c948, 0.95);
-    helpPillBg.fillRoundedRect(pillLeft, headerRowCy - btnH / 2, pillW, btnH, Math.round(btnH / 2));
-    helpPillTxt.setPosition(pillRight - pillPadX, headerRowCy);
-
-    const openZoneW = Math.max(48, collapseX - btnW / 2 - 6);
-    hitZone.setPosition(openZoneW / 2, totalH / 2).setSize(openZoneW, totalH);
+    way.classList.toggle('mini', collapsed);
+    words.children[0].textContent = w.quest.progress ? `${w.quest.title}  ${w.quest.progress.split(' · ')[0]}` : w.quest.title;
+    words.children[1].textContent = w.line;
+    words.children[2].textContent = w.sub;
   };
 
-  collapseHit.on('pointerdown', () => {
-    persistCollapsed(!collapsed);
-    lastSig = '';
-    redrawCard();
-  });
-
-  const closeModal = () => {
-    if (!modal) return;
-    modal.destroy(true);
-    modal = null;
-  };
-
-  const openGuideModal = () => {
-    if (modal) { closeModal(); return; }
-    const W = scene.scale.width;
-    const H = scene.scale.height;
-    const safe = mobileSafeInsets(W, H);
-    const mw = isMobile
-      ? Math.min(1180, W - Math.max(28, safe.left + safe.right + 20))
-      : Math.min(760, W - 40);
-    const maxMh = H - Math.max(24, safe.top + safe.bottom + 16);
-
-    const quest = currentQuest(scene.registry, scene.scene.key);
-    const resolved = resolveStoryTarget(scene.registry, scene.scene.key);
-    const route = findShortestRoute(scene.scene.key, resolved.targetScene, scene.registry);
-    const earnedBadges = BADGES.filter(b => !!scene.registry.get(b.flag)).length;
-    const earnedMapae = mapaeCount(scene.registry);
-    const showMapaeTag = earnedMapae > 0 || isNorthStoryUnlocked(scene.registry, scene.scene.key);
-    const milestones = completedQuestMilestones(scene.registry);
-    const fullChain = route.chain.map(sceneLabel).join('  →  ');
-
-    const titleSz = isMobile ? '13px' : '18px';
-    const tagSz = isMobile ? '10px' : '13px';
-    const bodySz = isMobile ? '9.5px' : '12.5px';
-    const tipSz = isMobile ? '9px' : '12px';
-    const btnSz = isMobile ? '10px' : '12.5px';
-    const innerPad = Math.round(20 + (S - 1) * 6);
-    const boxInX = Math.round(14 + (S - 1) * 4);
-    const textWrapW = mw - (boxInX + innerPad) * 2 + boxInX;
-
-    const title = tagUi(scene.add.text(0, 0, t(
-      '🧭 Adventure & Navigation Guide',
-      '🧭 모험 길찾기 & 트레이너 가이드',
-      '🧭 冒険ナビ＆トレーナーガイド',
-    ), {
-      fontSize: titleSz, color: '#ffe57f', fontStyle: 'bold',
-    }));
-
-    const progressTag = tagUi(scene.add.text(0, 0, t(
-      `Badges ${earnedBadges}/8` + (showMapaeTag ? ` · Mapae ${earnedMapae}/8` : ''),
-      `배지 ${earnedBadges}/8` + (showMapaeTag ? ` · 마패 ${earnedMapae}/8` : ''),
-      `バッジ ${earnedBadges}/8` + (showMapaeTag ? ` · マペ ${earnedMapae}/8` : ''),
-    ), {
-      fontSize: tagSz, color: '#7ee6ff', fontStyle: 'bold',
-    }).setOrigin(1, 0.5));
-
-    const sec1 = tagUi(scene.add.text(0, 0, [
-      `★ ${t('Current Objective', '현재 목표', '現在の目標')}: ${quest.title}  (${quest.destination}${quest.progress ? ` · ${quest.progress}` : ''})`,
-      `• ${resolved.localAction}`,
-      `• ${t('Recommended Route', '추천 이동 경로', 'おすすめルート')}: ${fullChain}`,
-    ].join('\n'), {
-      fontSize: bodySz, color: '#f4f9ff',
-      wordWrap: { width: textWrapW, useAdvancedWrap: true },
-      lineSpacing: Math.round(3 * S),
-    }));
-
-    const sec2 = tagUi(scene.add.text(0, 0, [
-      t('🎮 Controls & Convenience', '🎮 기본 조작 & 편의 기능', '🎮 基本操作＆便利機能'),
-      t(
-        '• Move: WASD / Arrows (or joystick)  • Run: SHIFT  • Talk / Enter / Surf: SPACE (or A)',
-        '• 이동: WASD / 방향키 (모바일 패드)  • 달리기: SHIFT  • 대화 / 입장 / 파도타기: SPACE (또는 A)',
-        '• 移動: WASD / 矢印キー  • ダッシュ: SHIFT  • 会話 / 入場 / なみのり: SPACE（またはA）',
-      ),
-      t(
-        '• Menu / Bag / Party / Town Map (Fly): M or B  • Bike: C  • Guide Toggle: N (tap HUD)',
-        '• 메뉴 / 가방 / 포켓몬 / 타운맵(공중날기): M 또는 B  • 자전거: C  • 가이드 열기/닫기: N (좌상단 탭)',
-        '• メニュー / バッグ / タウンマップ: M または B  • 自転車: C  • ガイド開閉: N',
-      ),
-    ].join('\n'), {
-      fontSize: tipSz, color: '#dcebff',
-      wordWrap: { width: textWrapW, useAdvancedWrap: true },
-      lineSpacing: Math.round(3 * S),
-    }));
-
-    const milestoneSummary = milestones.length
-      ? milestones.slice(-2).join(' · ')
-      : t('Just getting started — enjoy your journey across Onnuri!', '이제 막 모험 시작 — 온누리 지방 여정을 즐겨보세요!', '冒険の始まり — オンヌリ地方を旅しよう！');
-
-    const sec3 = tagUi(scene.add.text(0, 0, [
-      t('💡 Trainer Tips & Recent Progress', '💡 핵심 팁 & 최근 달성 기록', '💡 コツ＆最近の達成記録'),
-      t(
-        '• Free Healing at any Pokémon Center counter (SPACE). Fast-travel to visited cities via Town Map once HM Fly is earned.',
-        '• 빨간 지붕 포켓몬센터 카운터(SPACE)에서 무료 전체 회복! 방문한 도시는 공중날기 획득 후 타운맵에서 즉시 이동 가능합니다.',
-        '• ポケモンセンターで無料全回復！訪れた街へはタウンマップで飛べます。',
-      ),
-      `• ${t('Recent Milestones', '최근 달성', '最近の達成')}: ${milestoneSummary}`,
-    ].join('\n'), {
-      fontSize: tipSz, color: '#cfe8ff',
-      wordWrap: { width: textWrapW, useAdvancedWrap: true },
-      lineSpacing: Math.round(3 * S),
-    }));
-
-    const toggleHudBtn = tagUi(scene.add.text(0, 0, collapsed
-      ? t('Expand HUD Widget', '길찾기 카드 펼치기', 'ナビカードを広げる')
-      : t('Minimize HUD Widget', '길찾기 카드 접기', 'ナビカードを折りたたむ'), {
-      fontSize: btnSz, color: '#ffe57f', backgroundColor: '#1b3158',
-      padding: { x: 10, y: 6 }, fontStyle: 'bold',
-    }).setOrigin(0, 0.5).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
-      persistCollapsed(!collapsed);
-      lastSig = '';
-      redrawCard();
-      closeModal();
-    }));
-
-    const closeBtn = tagUi(scene.add.text(0, 0, t('Close [N / ESC]', '닫기 [N / ESC]', '閉じる [N / ESC]'), {
-      fontSize: btnSz, color: '#0b1424', backgroundColor: '#f4c84b',
-      padding: { x: 14, y: 6 }, fontStyle: 'bold',
-    }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true }).on('pointerdown', closeModal));
-
-    // Measure dynamic section heights so enlarged mobile fonts never clip or overlap.
-    const boxPadY = Math.round(8 * S);
-    const gapY = Math.round(8 * S);
-    const headerH = Math.max(Math.ceil(title.height), Math.ceil(progressTag.height)) + Math.round(16 * S);
-    const b1H = Math.ceil(sec1.height) + boxPadY * 2;
-    const b2H = Math.ceil(sec2.height) + boxPadY * 2;
-    const b3H = Math.ceil(sec3.height) + boxPadY * 2;
-    const footerH = Math.max(Math.ceil(toggleHudBtn.height), Math.ceil(closeBtn.height)) + Math.round(18 * S);
-    const showSec3 = headerH + b1H + gapY + b2H + gapY + b3H + footerH <= maxMh;
-    const contentH = headerH + b1H + gapY + b2H + (showSec3 ? gapY + b3H : 0) + footerH;
-    const mh = Math.min(maxMh, Math.max(320, contentH));
-    const mx = Math.round((W - mw) / 2);
-    const my = Math.round((H - mh) / 2);
-
-    const backdrop = tagUi(scene.add.rectangle(W / 2, H / 2, W * 2, H * 2, 0x020611, 0.74)
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', closeModal));
-    const cardBlocker = tagUi(scene.add.rectangle(W / 2, H / 2, mw, mh, 0xffffff, 0.001).setInteractive());
-
-    const card = tagUi(scene.add.graphics());
-    card.fillStyle(0x0b162c, 0.97);
-    card.fillRoundedRect(mx, my, mw, mh, 18);
-    card.lineStyle(2, 0xf4c84b, 0.95);
-    card.strokeRoundedRect(mx, my, mw, mh, 18);
-
-    const headerCy = my + Math.round(headerH * 0.5);
-    title.setOrigin(0, 0.5).setPosition(mx + innerPad, headerCy);
-    progressTag.setPosition(mx + mw - innerPad, headerCy);
-
-    let curY = my + headerH;
-    card.fillStyle(0x15274a, 0.92);
-    card.fillRoundedRect(mx + boxInX, curY, mw - boxInX * 2, b1H, 12);
-    sec1.setPosition(mx + innerPad, curY + boxPadY);
-    curY += b1H + gapY;
-
-    card.fillStyle(0x10203d, 0.92);
-    card.fillRoundedRect(mx + boxInX, curY, mw - boxInX * 2, b2H, 12);
-    sec2.setPosition(mx + innerPad, curY + boxPadY);
-    curY += b2H + gapY;
-
-    sec3.setVisible(showSec3);
-    if (showSec3) {
-      card.fillStyle(0x10203d, 0.92);
-      card.fillRoundedRect(mx + boxInX, curY, mw - boxInX * 2, b3H, 12);
-      sec3.setPosition(mx + innerPad, curY + boxPadY);
-    }
-
-    const footerCy = my + mh - Math.round(footerH * 0.5);
-    toggleHudBtn.setPosition(mx + innerPad, footerCy);
-    closeBtn.setPosition(mx + mw - innerPad, footerCy);
-
-    modal = scene.add.container(0, 0, [
-      backdrop, cardBlocker, card, title, progressTag, sec1, sec2, sec3, toggleHudBtn, closeBtn,
-    ]).setScrollFactor(0).setDepth(950);
-    modal.setData('no3d', true);
-    applyScreenTransform(modal, 0, 0, scene);
-  };
-
-  hitZone.on('pointerdown', openGuideModal);
-
-  place();
-  redrawCard();
+  const closeGuide = () => { guide?.drop(); guide = null; };
+  function openGuide(): void {
+    if (guide) { closeGuide(); return; }
+    if (!hud.root.isConnected || corner.classList.contains('off')) return;
+    sfxConfirm(scene);
+    addStyle('ng-style', GUIDE_STYLE);
+    const w = survey(), badges = BADGES.filter(b => !!scene.registry.get(b.flag)).length, mapae = mapaeCount(scene.registry);
+    const done = completedQuestMilestones(scene.registry).slice(-3).reverse();
+    const stops = w.route.chain.slice(0, 7);
+    const thumb: Record<string, string> = { WASD: t('Stick', '스틱', 'スティック'), Shift: 'B', Space: 'A', M: '≡', C: t('Bike', '자전거', 'じてんしゃ'), F: t('Aim', '조준', 'ねらう') };
+    const key = (k: string, label: string) => `<div><kbd>${esc(isTouchDevice() ? thumb[k] ?? k : k)}</kbd><span>${esc(label)}</span></div>`;
+    const draw = () => guide?.show(`<header class="gu-head">${backButton(t('Close', '닫기', '閉じる'))}<h1 class="grow">${esc(t('Adventure guide', '모험 길잡이', '冒険ガイド'))}</h1>
+        <div class="gu-stat"><small>${esc(t('Gym Badges', '체육관 배지', 'ジムバッジ'))}</small><b class="num">${badges} / 8</b></div>${mapae > 0 || isNorthStoryUnlocked(scene.registry, scene.scene.key) ? `<div class="gu-stat"><small>${esc(t('Mapae', '마패', 'マペ'))}</small><b class="num">${mapae} / 8</b></div>` : ''}</header>
+      <main class="ng"><section class="gu-scroll"><h2>${esc(w.quest.title)}</h2><p>${esc(w.resolved.localAction)}</p>
+          <ol class="ng-way">${stops.map((x, i) => `<li class="${i === 0 ? 'now' : i === stops.length - 1 ? 'end' : ''}"><b>${esc(sceneLabel(x))}</b>${i === 0 ? `<small>${esc(w.route.chain.length > 1 ? w.line : t('You are here', '지금 여기예요', 'いま ここ'))}</small>` : ''}</li>`).join('')}</ol></section>
+        <section class="gu-scroll"><b>${esc(t('Controls', '조작', 'そうさ'))}</b><div class="ng-keys">
+          ${key('WASD', t('Move', '이동', '移動'))}${key('Shift', t('Run', '달리기', 'ダッシュ'))}${key('Space', t('Talk, enter, surf', '대화 · 입장 · 파도타기', '会話・入る・なみのり'))}${key('M', t('Menu and bag', '메뉴와 가방', 'メニューとバッグ'))}${key('C', t('Bicycle', '자전거', '自転車'))}${key('F', t('Hold to aim, let go to throw', '누르고 조준, 떼면 던지기', 'おして ねらい、はなして なげる'))}</div>
+          <p class="dim">${esc(t('Pokémon Centers heal your team for free. With Fly you can return to any city from the Town Map.', '포켓몬센터에서는 언제든 무료로 회복할 수 있어요. 공중날기를 얻으면 마을 지도에서 가 본 도시로 바로 갈 수 있습니다.', 'ポケモンセンターでは いつでも 無料で回復。そらをとぶが あれば タウンマップから 移動できる。'))}</p>
+          ${done.length ? `<b>${esc(t('So far', '지나온 길', 'これまで'))}</b><ul class="ng-done">${done.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</section></main>
+      <footer class="gu-foot"><button class="f gu-btn" data-first data-id="fold" data-do="fold">${esc(collapsed ? t('Show directions on screen', '화면에 길 안내 표시하기', '画面に ナビを 出す') : t('Show only the compass', '화면에는 나침반만 남기기', '画面は コンパスだけに する'))}</button><span class="grow"></span></footer>`);
+    guide = new Sheet(scene, {
+      act: () => { persistCollapsed(!collapsed); lastSig = ''; redrawCard(); draw(); },
+      back: closeGuide,
+      other: code => { if (code === 78) closeGuide(); return true; },
+    }, t('Adventure guide', '모험 길잡이', '冒険ガイド'));
+    draw();
+  }
 
   const syncHudNow = () => {
     if (!scene.sys.isActive()) return;
-    const currentZoom = scene.cameras?.main?.zoom || 1;
-    if (Math.abs(currentZoom - lastZoom) > 0.001) place();
     const sAny = scene as unknown as {
       cutsceneActive?: boolean;
       cutscene?: boolean;
+      photo?: unknown;
+      bigMap?: unknown;
+      __hisuiCraftModal?: { active?: boolean };
+      __onnuriChronicleOpen?: boolean;
       dialog?: { isOpen?: () => boolean };
       cutsceneDialog?: { isOpen?: () => boolean };
     };
@@ -1286,11 +999,16 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
       || scene.scene.isActive('NurseryManageScene')
       || !!sAny.cutsceneActive
       || !!sAny.cutscene
+      || !!sAny.photo
+      || !!sAny.bigMap
+      || !!sAny.__hisuiCraftModal?.active
+      || !!sAny.__onnuriChronicleOpen
       || !!sAny.dialog?.isOpen?.()
       || !!sAny.cutsceneDialog?.isOpen?.();
-    hud.setVisible(!busyOverlay);
+    hud.show('way', !busyOverlay);
     if (!busyOverlay) redrawCard();
   };
+  syncHudNow();
 
   // Immediate updates whenever any stage/badge/trainer/puzzle registry key is set or mutated.
   const onRegistryChange = () => {
@@ -1311,28 +1029,19 @@ function mountSceneNavigationHud(scene: Phaser.Scene): void {
     if (!scene.sys.isActive()) return;
     const tag = (ev.target as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if (outdoor && !ev.repeat && !ev.metaKey && !ev.ctrlKey && !ev.altKey && !modal) {
-      if (ev.code === 'KeyV' && hud.visible) toggleView();
-    }
-    if (ev.key === 'n' || ev.key === 'N') {
-      openGuideModal();
-    } else if (ev.key === 'Escape' && modal) {
-      closeModal();
-    }
+    if (ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey || guide || corner.classList.contains('off')) return;
+    if (outdoor && ev.code === 'KeyV') toggleView();
+    else if (ev.code === 'KeyN') openGuide();
   };
   window.addEventListener('keydown', onKeyDown);
-  scene.scale.on('resize', place);
-  window.addEventListener('pokemonkorea:mobile-layout', place);
 
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
     timer.remove(false);
-    closeModal();
+    closeGuide();
     scene.registry.events.off('changedata', onRegistryChange);
     scene.registry.events.off('setdata', onRegistryChange);
     scene.registry.events.off('removedata', onRegistryChange);
     window.removeEventListener('keydown', onKeyDown);
-    scene.scale.off('resize', place);
-    window.removeEventListener('pokemonkorea:mobile-layout', place);
     anyScene.__pkNavMounted = false;
   });
 }
@@ -1353,6 +1062,7 @@ export function installNavigationGuide(game: Phaser.Game): void {
   };
 
   const hooked = new WeakSet<Phaser.Scene>();
+  let stepCount = 0;
   const scanScenes = () => {
     for (const sc of game.scene.scenes) {
       if (!hooked.has(sc)) {
@@ -1363,6 +1073,8 @@ export function installNavigationGuide(game: Phaser.Game): void {
   };
 
   game.events.on(Phaser.Core.Events.READY, scanScenes);
-  game.events.on(Phaser.Core.Events.STEP, scanScenes);
+  game.events.on(Phaser.Core.Events.STEP, () => {
+    if ((++stepCount % 12) === 0) scanScenes();
+  });
   scanScenes();
 }

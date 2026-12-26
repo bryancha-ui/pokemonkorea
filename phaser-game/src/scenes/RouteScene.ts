@@ -436,11 +436,11 @@ export class RouteScene extends Phaser.Scene {
       fontSize: '13px', color: '#ffe44e', backgroundColor: '#00000099', padding: { x: 6, y: 3 },
     }).setScrollFactor(0).setDepth(51);
 
-    this.add.text(400, 490, tr('WASD/Arrows: move  |  SHIFT: run  |  M: menu'), {
+    this.add.text(640, 710, tr('WASD/Arrows: move  |  SHIFT: run  |  M: menu'), {
       fontSize: '10px', color: '#cccccc', backgroundColor: '#00000088', padding: { x: 5, y: 2 },
     }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(51);
 
-    this.saveToast = this.add.text(400, 455, tr('💾 Saved'), {
+    this.saveToast = this.add.text(640, 668, tr('💾 Saved'), {
       fontSize: '13px', color: '#ffe44e', backgroundColor: '#00000099', padding: { x: 8, y: 4 },
     }).setOrigin(0.5).setScrollFactor(0).setDepth(52).setAlpha(0);
 

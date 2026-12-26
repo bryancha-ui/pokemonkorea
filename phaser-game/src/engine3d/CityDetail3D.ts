@@ -1,6 +1,7 @@
 import { lanternGlass } from './LocalLight';
 import { bakeJoint, batchStreetProps } from './ModelBatch';
 import * as THREE from 'three';
+import { weatherGround } from './Daylight';
 import { toonMat, toonRamp } from './Props';
 
 // ── City street detail ───────────────────────────────────────────────────────
@@ -44,10 +45,12 @@ export interface CityTileSpec {
 export interface CityDetailResult {
   group: THREE.Group;
   update(t: number): void;
+  /** Walkable top surface height (in terrain-local units) at tile coordinates (x, z). */
+  surfaceY(x: number, z: number): number;
 }
 
-const ROAD_Y = 0.012;          // just above the painted ground decal
-const WALK_TOP = 0.14;         // sidewalk slab height
+export const ROAD_Y = 0.012;          // just above the painted ground decal
+export const WALK_TOP = 0.14;         // sidewalk slab height
 const LANE = 0.9;
 
 function isIn(list: number[] | undefined, v: number): boolean {
@@ -89,62 +92,119 @@ function asphaltTexture(): THREE.CanvasTexture {
   return t;
 }
 
-function pavingTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#b9b3a6';
-  ctx.fillRect(0, 0, 128, 128);
-  // paving slabs, 4×4 with joints
-  ctx.strokeStyle = 'rgba(120,114,104,0.85)';
-  ctx.lineWidth = 2;
-  for (let i = 0; i <= 4; i++) {
-    const p = i * 32;
-    ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 128); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(128, p); ctx.stroke();
+interface StoneSurface { map: THREE.CanvasTexture; bump: THREE.CanvasTexture }
+
+/** Paint colour and height together, wrapping every stone across the tile seam. */
+function stoneSurface(
+  size: number,
+  joint: string,
+  paint: (stone: (x: number, y: number, w: number, h: number, r: number, tone: string, lift: number) => void, rnd: () => number) => void,
+): StoneSurface {
+  const [color, height] = [0, 1].map(() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    return c.getContext('2d')!;
+  });
+  const rnd = mulberry(4417);
+  color.fillStyle = joint; color.fillRect(0, 0, size, size);
+  height.fillStyle = '#303030'; height.fillRect(0, 0, size, size);
+  const wrapped = (x: number, y: number, w: number, h: number, draw: (x: number, y: number) => void) => {
+    for (const dx of [0, -size]) for (const dy of [0, -size]) {
+      if (x + dx < size && x + dx + w > 0 && y + dy < size && y + dy + h > 0) draw(x + dx, y + dy);
+    }
+  };
+  paint((x, y, w, h, r, tone, lift) => wrapped(x, y, w, h, (px, py) => {
+    const face = color.createLinearGradient(px, py, px + w * 0.4, py + h);
+    face.addColorStop(0, 'rgba(255,250,236,0.20)');
+    face.addColorStop(0.45, 'rgba(255,250,236,0)');
+    face.addColorStop(1, 'rgba(44,38,46,0.16)');
+    color.fillStyle = tone;
+    color.beginPath(); color.roundRect(px, py, w, h, r); color.fill();
+    color.fillStyle = face; color.fill();
+    // Worn edge in the height map: a soft shoulder, then the level top
+    for (const [inset, v] of [[0, 0.52], [1.5, 0.8], [3.5, 1]] as const) {
+      const g = Math.round(255 * lift * v);
+      height.fillStyle = `rgb(${g},${g},${g})`;
+      height.beginPath(); height.roundRect(px + inset, py + inset, w - inset * 2, h - inset * 2, Math.max(1, r - inset)); height.fill();
+    }
+  }), rnd);
+  for (let i = 0; i < size * 14; i++) {
+    const x = rnd() * size, y = rnd() * size, s = 0.8 + rnd() * 1.8, dark = rnd() > 0.45;
+    color.fillStyle = dark ? 'rgba(62,54,56,0.10)' : 'rgba(255,248,230,0.12)';
+    color.fillRect(x, y, s, s);
+    height.fillStyle = dark ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.08)';
+    height.fillRect(x, y, s, s);
   }
-  for (let i = 0; i < 900; i++) {
-    const g = 150 + Math.random() * 60;
-    ctx.fillStyle = `rgba(${g},${g - 4},${g - 12},0.10)`;
-    ctx.fillRect(Math.random() * 128, Math.random() * 128, 2, 2);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
+  const [map, bump] = [color, height].map((ctx) => {
+    const t = new THREE.CanvasTexture(ctx.canvas);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  });
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, bump };
 }
 
-function cobbleTexture(): THREE.CanvasTexture {
+/** Dressed granite in a running bond of mixed lengths: 4 × 4 map tiles per repeat. */
+function pavingTexture(): StoneSurface {
+  const tones = ['#bdb5a8', '#b2aba1', '#c8c0b1', '#aaa49d', '#c1b4a2', '#b7b2ab'];
+  return stoneSurface(1024, '#756d66', (stone, rnd) => {
+    const course = 1024 / 8;
+    for (let row = 0; row < 8; row++) {
+      let x = rnd() * 120;
+      const end = x + 1024;
+      while (x < end - 1) {
+        let w = [128, 176, 224][Math.floor(rnd() * 3)];
+        if (end - x - w < 110) w = end - x;
+        stone(x % 1024 + 2, row * course + 2, w - 4, course - 4, 5, tones[Math.floor(rnd() * tones.length)], 0.84 + rnd() * 0.16);
+        x += w;
+      }
+    }
+  });
+}
+
+/** Hand-laid river setts, each a little different in size, tone and height. */
+function cobbleTexture(): StoneSurface {
+  const tones = ['#b0a28a', '#a3967f', '#bfb199', '#978b79', '#ab9a86', '#9d9a91', '#b8a68a'];
+  return stoneSurface(1024, '#6d6152', (stone, rnd) => {
+    const course = 1024 / 16;
+    for (let row = 0; row < 16; row++) {
+      const n = 13 + (row * 5) % 3;
+      const cuts = Array.from({ length: n }, (_, k) => (k + (rnd() - 0.5) * 0.34) * (1024 / n));
+      const shift = rnd() * 60;
+      for (let k = 0; k < n; k++) {
+        const w = (k + 1 < n ? cuts[k + 1] : cuts[0] + 1024) - cuts[k];
+        const drop = rnd() * 5;
+        stone((cuts[k] + shift + 1024) % 1024 + 2, row * course + 2 + drop * 0.4, w - 5, course - 5 - drop, 16 + rnd() * 8,
+          tones[Math.floor(rnd() * tones.length)], 0.72 + rnd() * 0.28);
+      }
+    }
+  });
+}
+
+function stoneMaterial(surface: StoneSurface, repeatX: number, repeatY: number, tint = 0xffffff): THREE.MeshStandardMaterial {
+  surface.map.repeat.set(repeatX, repeatY);
+  surface.bump.repeat.set(repeatX, repeatY);
+  const mat = new THREE.MeshStandardMaterial({
+    map: surface.map, bumpMap: surface.bump, bumpScale: 2.2, color: tint, roughness: 0.84, metalness: 0, envMapIntensity: 0.5,
+  });
+  weatherGround(mat);
+  return mat;
+}
+
+/** Soft darkening where a building meets the pavement. */
+function makeBaseShade(): THREE.MeshBasicMaterial {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#9c8f7a';
-  ctx.fillRect(0, 0, 128, 128);
-  // rounded setts in offset courses, warm stone tones
-  const tones = ['#b3a58c', '#a89a80', '#c0b298', '#9d9078'];
-  for (let row = 0; row < 8; row++) {
-    const off = (row % 2) * 8;
-    for (let col = -1; col < 9; col++) {
-      const x = col * 16 + off, y = row * 16;
-      ctx.fillStyle = tones[(row * 3 + col + 8) % tones.length];
-      ctx.beginPath();
-      const r = 5;
-      ctx.moveTo(x + r, y + 1);
-      ctx.arcTo(x + 15, y + 1, x + 15, y + 15, r);
-      ctx.arcTo(x + 15, y + 15, x + 1, y + 15, r);
-      ctx.arcTo(x + 1, y + 15, x + 1, y + 1, r);
-      ctx.arcTo(x + 1, y + 1, x + 15, y + 1, r);
-      ctx.fill();
-    }
-  }
-  for (let i = 0; i < 700; i++) {
-    ctx.fillStyle = `rgba(90,84,72,${0.04 + Math.random() * 0.07})`;
-    ctx.fillRect(Math.random() * 128, Math.random() * 128, 2, 2);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
+  ctx.shadowColor = 'rgba(28,26,42,0.95)';
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetX = 256;               // only the blur lands on the canvas
+  ctx.fillStyle = '#000';
+  for (let i = 0; i < 2; i++) ctx.fillRect(20 - 256, 20, 88, 88);
+  return new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.5, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
 }
 
 // ── Road markings (drawn once onto a big overlay canvas) ─────────────────────
@@ -505,9 +565,13 @@ export function buildCityDetail(
 
   // ── 1. Road surface (one merged plane grid) ──
   // Scenic towns are paved in cobbled stone; cities in asphalt.
-  const surface = scenic ? cobbleTexture() : asphaltTexture();
-  surface.repeat.set(cols * (scenic ? 0.42 : 0.55), rows * (scenic ? 0.42 : 0.55));
-  const roadMat = new THREE.MeshLambertMaterial({ map: surface });
+  let roadMat: THREE.Material;
+  if (scenic) roadMat = stoneMaterial(cobbleTexture(), cols * 0.21, rows * 0.21);
+  else {
+    const asphalt = asphaltTexture();
+    asphalt.repeat.set(cols * 0.55, rows * 0.55);
+    roadMat = new THREE.MeshLambertMaterial({ map: asphalt });
+  }
   const roadPos: number[] = [], roadUv: number[] = [], roadIdx: number[] = [];
   let rq = 0;
   for (let y = 0; y < rows; y++) {
@@ -552,8 +616,7 @@ export function buildCityDetail(
 
   // ── 2. Sidewalks: raised slab + curb faces ──
   const paving = pavingTexture();
-  paving.repeat.set(cols * 0.5, rows * 0.5);
-  const walkTopMat = new THREE.MeshLambertMaterial({ map: paving });
+  const walkTopMat = stoneMaterial(paving, cols * 0.25, rows * 0.25);
   const curbMat = new THREE.MeshLambertMaterial({ color: 0xd6d0c4 });
 
   const topPos: number[] = [], topUv: number[] = [], topIdx: number[] = [];
@@ -601,6 +664,37 @@ export function buildCityDetail(
     const curbMesh = new THREE.Mesh(g3, curbMat);
     curbMesh.userData.noShadow = true;
     group.add(curbMesh);
+  }
+
+  // ── 2b. Building plots: stone right up to the walls plus a contact shade, in
+  // place of the bare painted rectangle the 2D map leaves under each house ──
+  const plots = opts.buildingPlots ?? [];
+  if (plots.length) {
+    const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    const shadePos: number[] = [], shadeUv: number[] = [];
+    plots.forEach((p, i) => {
+      const [x0, z0, x1, z1] = [p.x, p.y, p.x + p.w, p.y + p.h];
+      pos.push(x0, 0.03, z0, x1, 0.03, z0, x1, 0.03, z1, x0, 0.03, z1);
+      uv.push(x0 / cols, 1 - z0 / rows, x1 / cols, 1 - z0 / rows, x1 / cols, 1 - z1 / rows, x0 / cols, 1 - z1 / rows);
+      const m = 0.75, y = WALK_TOP + 0.012;
+      shadePos.push(x0 - m, y, z0 - m, x1 + m, y, z0 - m, x1 + m, y, z1 + m, x0 - m, y, z1 + m);
+      shadeUv.push(0, 1, 1, 1, 1, 0, 0, 0);
+      const b = i * 4;
+      idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
+    });
+    const flat = (p: number[], t: number[], mat: THREE.Material) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.userData.noShadow = true;
+      group.add(mesh);
+      return mesh;
+    };
+    flat(pos, uv, walkTopMat);
+    flat(shadePos, shadeUv, makeBaseShade()).renderOrder = 1;
   }
 
   const firstProp=group.children.length;
@@ -734,5 +828,11 @@ export function buildCityDetail(
   return {
     group,
     update() { /* static geometry; lamps could pulse at night later */ },
+    surfaceY(x: number, z: number): number {
+      const tx = Math.floor(x), tz = Math.floor(z);
+      if (isWalk(tx, tz)) return WALK_TOP;
+      if (isRoad(tx, tz)) return ROAD_Y;
+      return 0;
+    },
   };
 }

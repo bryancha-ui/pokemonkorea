@@ -1,3 +1,4 @@
+import { daylight } from './Daylight';
 import * as THREE from 'three';
 import type { BattleArenaTheme } from './BattleArenaThemes';
 import type { OutdoorBattleTheme } from './BattleGeography';
@@ -95,6 +96,7 @@ function makeCycloramaMaterial(
   glowStrength: number,
   bottomFade = 0.10,
   topFade = 0.94,
+  outdoors = false,
 ): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,
@@ -108,6 +110,8 @@ function makeCycloramaMaterial(
       glowMix: { value: glowStrength },
       bottomEdge: { value: bottomFade },
       topEdge: { value: topFade },
+      hourTint: outdoors ? daylight.backdrop : { value: new THREE.Color(0xffffff) },
+      night: outdoors ? daylight.night : { value: 0 },
     },
     vertexShader: `
       varying vec2 vUv;
@@ -124,6 +128,8 @@ function makeCycloramaMaterial(
       uniform float glowMix;
       uniform float bottomEdge;
       uniform float topEdge;
+      uniform vec3 hourTint;
+      uniform float night;
       varying vec2 vUv;
 
       void main() {
@@ -132,6 +138,10 @@ function makeCycloramaMaterial(
         float band = (vUv.y - 0.34) / 0.22;
         float horizonBand = exp(-band * band);
         col += glow * (glowMix * horizonBand);
+        // Moonlight drains colour before it dims; brighter paint keeps a silver edge
+        float value = dot(col, vec3(0.299, 0.587, 0.114));
+        col = mix(col, vec3(value), night * 0.55) * hourTint;
+        col += night * vec3(0.05, 0.07, 0.12) * smoothstep(0.55, 0.95, value);
 
         float fadeBot = smoothstep(0.0, bottomEdge, vUv.y);
         float fadeTop = 1.0 - smoothstep(topEdge, 1.0, vUv.y);
@@ -156,6 +166,7 @@ function makeParallaxMistBand(radius: number, height: number, arcRad: number, co
     uniforms: {
       mistColor: { value: new THREE.Color(colorHex) },
       maxAlpha: { value: opacity },
+      hourTint: daylight.backdrop,
     },
     vertexShader: `
       varying vec2 vUv;
@@ -167,13 +178,14 @@ function makeParallaxMistBand(radius: number, height: number, arcRad: number, co
     fragmentShader: `
       uniform vec3 mistColor;
       uniform float maxAlpha;
+      uniform vec3 hourTint;
       varying vec2 vUv;
       void main() {
         float bell = sin(clamp(vUv.y, 0.0, 1.0) * 3.14159265);
         float side = smoothstep(0.0, 0.12, vUv.x) * (1.0 - smoothstep(0.88, 1.0, vUv.x));
         float a = pow(max(bell, 0.0), 1.6) * side * maxAlpha;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(mistColor, a);
+        gl_FragColor = vec4(mistColor * hourTint, a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -269,6 +281,7 @@ export function addOutdoorBackdrop3D(root: THREE.Group, theme: OutdoorBattleThem
     tex, cfg.tint, cfg.tintMix, cfg.glow, cfg.glowMix,
     0.09,
     isEnclosedCavern ? 0.97 : 0.93,
+    !isEnclosedCavern,
   );
   const dome = new THREE.Mesh(domeGeo, domeMat);
   dome.position.set(1.8, -0.45, -1.8);

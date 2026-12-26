@@ -1020,7 +1020,6 @@ export class CapitolCityScene extends Phaser.Scene {
         fontSize: `${size}px`, color: '#222', backgroundColor: '#ffffff88', padding: { x: 3, y: 1 },
       }).setOrigin(0.5).setDepth(4);
 
-    lbl('So-ol City\n소올 시티 · 온누리의 수도', 24, CROWS - 3, 10);
     lbl('Han River', 24, 39);
     lbl('Grand Civic Plaza', 33, 55);
     lbl('Residential District', 38, 62);
